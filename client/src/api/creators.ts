@@ -1,22 +1,10 @@
-import {
-  TopTitleData,
-  TopTitleDataWithAuthor,
-  WordFrequency,
-} from "../model/insights";
+import { TopTitleDataWithAuthor, WordFrequency } from "../model/insights";
 import { runGetRequest } from "../utils";
 import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
 
 interface CountBySubreddit {
   subreddit: string;
   count: number;
-}
-
-interface CommentInfo {
-  body: string;
-  permalink: string;
-  score: number;
-  on_nsfw_post: boolean;
-  response_count: number;
 }
 
 interface ContentTypeInfo<T> {

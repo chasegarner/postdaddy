@@ -9,7 +9,6 @@ import {
   Input,
   Spinner,
   Stack,
-  Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
 import * as React from "react";
@@ -25,7 +24,7 @@ import { useStripeContext } from "../../context/StripeContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { Paths } from "../../routes";
-import { capitalize, formatCurrency, setPageTitle } from "../../utils";
+import { formatCurrency, setPageTitle } from "../../utils";
 import { StripeElementsWrapper } from "./components/StripeElementsWrapper";
 import { useStripePayment } from "./hooks";
 import { useApplicationContext } from "../../context/UserInfoContext";

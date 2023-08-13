@@ -34,7 +34,7 @@ export function PostGrid(props: Props) {
     props.posts === undefined ? (
       <>
         <Stack spacing={4}>
-          <DateLabel children={undefined} />
+          <DateLabel />
           <Stack spacing={3}>
             <PostGridItem
               generateEndButtons={props.generateEndButtons}
@@ -51,7 +51,7 @@ export function PostGrid(props: Props) {
           </Stack>
         </Stack>
         <Stack spacing={4}>
-          <DateLabel children={undefined} />
+          <DateLabel />
           <Stack spacing={3}>
             <PostGridItem
               generateEndButtons={props.generateEndButtons}
@@ -178,25 +178,24 @@ export function PostGridItem(props: PostGridItemProps) {
                 </HStack>
               )}
               <PostPreview
-                children={
-                  !spaceOutData && (
-                    <Text
-                      fontSize="sm"
-                      fontWeight="medium"
-                      overflow="hidden"
-                      pt="1"
-                      textOverflow="ellipsis"
-                      whiteSpace="nowrap"
-                    >
-                      {thePost.account} → r/{thePost.content.subreddit}
-                    </Text>
-                  )
-                }
                 contents={thePost.content.body}
                 nsfw={thePost.content.nsfw}
                 showPreview
                 title={thePost.content.title}
-              />
+              >
+                {!spaceOutData && (
+                  <Text
+                    fontSize="sm"
+                    fontWeight="medium"
+                    overflow="hidden"
+                    pt="1"
+                    textOverflow="ellipsis"
+                    whiteSpace="nowrap"
+                  >
+                    {thePost.account} → r/{thePost.content.subreddit}
+                  </Text>
+                )}
+              </PostPreview>
             </Stack>
             {spaceOutData && (
               <>

@@ -41,6 +41,8 @@ export function PickSubscriptionView() {
     loadSubscriptionPrices();
   }, []);
 
+  const textColor = useColorModeValue("gray.600", "gray.400");
+
   if (prices === undefined) {
     return (
       <Stack align="center" justify="center">
@@ -65,7 +67,7 @@ export function PickSubscriptionView() {
         Save time with PostDaddy!
       </Heading>
       <Text
-        color={useColorModeValue("gray.600", "gray.400")}
+        color={textColor}
         fontSize={isDesktop ? "xl" : "lg"}
         fontWeight="medium"
         mt="4"

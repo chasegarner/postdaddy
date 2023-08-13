@@ -45,7 +45,7 @@ export function SubredditAutoCompleteInput(props: Props) {
   }
 
   React.useEffect(() => {
-    if (waiting == false) {
+    if (waiting === false) {
       if (props.value === undefined || props.value.trim() !== "") {
         loadNewSuggestions(props.value);
       }

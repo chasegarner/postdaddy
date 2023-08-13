@@ -32,7 +32,7 @@ export function HeadingGroup(props: HeadingGroupProps) {
       <Heading fontWeight="semibold" size={size ?? "sm"}>
         {title}
       </Heading>
-      {props.description && (
+      {description && (
         <Text color={useColorModeValue("gray.600", "gray.400")}>
           {description}
         </Text>

@@ -5,7 +5,6 @@ import {
   HStack,
   Icon,
   IconButton,
-  Img,
   Spinner,
   Square,
   Stack,

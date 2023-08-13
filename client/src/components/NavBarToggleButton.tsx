@@ -1,9 +1,7 @@
 import {
-  Badge,
   Box,
   Button,
   chakra,
-  IconButton,
   IconButtonProps,
   useColorModeValue,
 } from "@chakra-ui/react";

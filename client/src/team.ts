@@ -67,7 +67,7 @@ export async function attemptSwitchTeam(
   contextId: string | undefined,
   dispatch: ReturnType<typeof useContextDispatch>,
 ) {
-  if (teamId == getActiveTeamId() && contextId == getActiveContextId()) {
+  if (teamId === getActiveTeamId() && contextId === getActiveContextId()) {
     return;
   }
   if (teamId === undefined || contextId === undefined) {

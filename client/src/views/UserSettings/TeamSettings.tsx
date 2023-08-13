@@ -80,10 +80,6 @@ export function TeamSettings(props: StackProps) {
 
 function TeamsTable() {
   const disclosure = useDisclosure();
-  const isMobile = useBreakpointValue(
-    { base: true, md: false },
-    { ssr: false },
-  );
 
   const appContext = useApplicationContext();
   const contextDispatch = useContextDispatch();
@@ -403,7 +399,7 @@ function InvitesTable() {
 
   const appContext = useApplicationContext();
   const contextDispatch = useContextDispatch();
-  const { timezone, use24HourTime } = useDatePreferences();
+  const { timezone } = useDatePreferences();
 
   const toast = useToast();
 

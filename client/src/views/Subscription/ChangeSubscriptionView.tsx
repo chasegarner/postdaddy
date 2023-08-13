@@ -141,8 +141,8 @@ export function ChangeSubscriptionView() {
             if (
               currentPlan &&
               currentPeriod &&
-              currentPlan == selectedPeriod &&
-              currentPeriod == selectedPeriod
+              currentPlan === selectedPeriod &&
+              currentPeriod === selectedPeriod
             ) {
               return "Currently Subscribed";
             } else if (selectedPlan && selectedPeriod) {

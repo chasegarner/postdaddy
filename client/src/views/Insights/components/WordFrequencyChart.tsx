@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function WordFrequencyChart(props: Props) {
-  const { colorMode, toggleColorMode } = useColorMode();
+  const { colorMode } = useColorMode();
 
   const isDesktop = useIsDesktop();
 

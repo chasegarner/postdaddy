@@ -139,7 +139,7 @@ const settingCards: SettingCard<AllSettings>[] = [
 ];
 
 export function AccountPreferences(props: StackProps) {
-  const cards = settingCards.map((card) => (
+  return settingCards.map((card) => (
     <Stack as="section" key={card.title} spacing="6" {...props}>
       <HeadingGroup
         description={card.description}
@@ -149,7 +149,6 @@ export function AccountPreferences(props: StackProps) {
       <PreferencesCard settings={card.settings} />
     </Stack>
   ));
-  return <>{cards}</>;
 }
 
 const defaultState: State<AllSettings, string | boolean> = {

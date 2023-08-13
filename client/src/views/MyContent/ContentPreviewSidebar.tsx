@@ -2,7 +2,6 @@ import React from "react";
 import { ContentFile, ContentResolution } from "../../api/content";
 import {
   AspectRatio,
-  Box,
   Button,
   Divider,
   HStack,

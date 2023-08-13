@@ -9,7 +9,6 @@ export function convertPostStubToYupFormat(
 ): Yup.InferType<CreateStandalonePostSchema> {
   const postData = stub.data;
   const date = postData.scheduled_date;
-  const userLang = navigator.language;
   const display = DateTime.fromISO(date, {
     zone: "UTC",
   }).setZone(timezone, {

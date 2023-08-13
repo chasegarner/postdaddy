@@ -1,4 +1,4 @@
-import { Box, HStack, Img, Stack, StackProps, Text } from "@chakra-ui/react";
+import { Box, HStack, Stack, StackProps, Text } from "@chakra-ui/react";
 import * as React from "react";
 import {
   ContentPreview,

@@ -2,7 +2,6 @@ import {
   Box,
   BoxProps,
   Button,
-  CloseButton,
   Container,
   Icon,
   Square,

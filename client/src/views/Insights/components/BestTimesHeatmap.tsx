@@ -9,7 +9,7 @@ interface Props {
 }
 
 export function BestTimesHeatmap(props: Props) {
-  const { colorMode, toggleColorMode } = useColorMode();
+  const { colorMode } = useColorMode();
 
   const theme: ApexTheme = {
     mode: colorMode === "dark" ? "dark" : "light",

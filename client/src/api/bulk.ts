@@ -1,4 +1,4 @@
-import { PostStub, ValidatedPostStub } from "../model/posts";
+import { ValidatedPostStub } from "../model/posts";
 import {
   runDeleteRequest,
   runGetRequest,

@@ -24,16 +24,24 @@ interface OwnEditFileTagsModalProps {
 type EditFileTagsModalProps = ManagableDialogProps & OwnEditFileTagsModalProps;
 
 export function EditFileTagsModal(props: EditFileTagsModalProps) {
-  const { file, allTags, onAddTag, onDeleteTag } = props;
+  const {
+    file,
+    allTags,
+    onAddTag,
+    onDeleteTag,
+    isOpen,
+    onClose,
+    onCloseComplete,
+  } = props;
 
   const initialFocusRef = React.useRef<any>();
 
   return (
     <Modal
       initialFocusRef={initialFocusRef}
-      isOpen={props.isOpen}
-      onClose={props.onClose}
-      onCloseComplete={props.onCloseComplete}
+      isOpen={isOpen}
+      onClose={onClose}
+      onCloseComplete={onCloseComplete}
       size="xl"
     >
       <ModalOverlay />

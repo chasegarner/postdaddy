@@ -17,7 +17,7 @@ interface Props<T> {
 }
 
 export function TanChakraTable<T>(props: Props<T>) {
-  const { table } = props;
+  const { table, stickyHeaders } = props;
   const isDesktop = useIsDesktop();
 
   const selectedRowBackgroundColor = useColorModeValue("gray.200", "gray.600");
@@ -44,10 +44,10 @@ export function TanChakraTable<T>(props: Props<T>) {
                 borderBottom={0}
                 borderTop={0}
                 key={header.id}
-                position={props.stickyHeaders ? "sticky" : undefined}
+                position={stickyHeaders ? "sticky" : undefined}
                 px={isDesktop ? 4 : 0}
                 py={isDesktop ? 2 : 0}
-                top={props.stickyHeaders ? "0" : undefined}
+                top={stickyHeaders ? "0" : undefined}
                 zIndex={1}
               >
                 {header.isPlaceholder

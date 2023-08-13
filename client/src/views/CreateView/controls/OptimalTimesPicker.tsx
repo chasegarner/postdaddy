@@ -128,6 +128,7 @@ export function OptimalTimesPicker(props: Props) {
         break;
       case "indexing_disabled":
         statusMessage = "Indexing is disabled";
+        break;
       default:
         statusMessage =
           "Select a subreddit and a date to select from best times";

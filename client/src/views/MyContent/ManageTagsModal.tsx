@@ -1,4 +1,4 @@
-import { Stack, Text } from "@chakra-ui/react";
+import { Stack } from "@chakra-ui/react";
 import React from "react";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import DialogBox from "../../components/DialogBox";

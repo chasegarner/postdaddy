@@ -94,7 +94,7 @@ async function transformEmbedLink(link: string) {
     const response = await runSimpleGetRequest(
       `https://api.gfycat.com/v1/gfycats/${id}`,
     );
-    if (response.status == 200) {
+    if (response.status === 200) {
       const url: string | undefined = response.body?.gfyItem?.mobileUrl;
       if (url === undefined) {
         return link;

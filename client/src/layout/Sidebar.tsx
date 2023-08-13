@@ -5,7 +5,6 @@ import { Paths } from "../routes";
 import {
   getInviteCount,
   useApplicationContext,
-  useLoggedIn,
 } from "../context/UserInfoContext";
 import {
   FaChartBar,
@@ -33,7 +32,6 @@ interface Props {
 export function Sidebar(props: Props) {
   const appContext = useApplicationContext();
   const inviteCount = getInviteCount(appContext);
-  const { logoutUi } = useLoggedIn();
   const colorMode = useColorMode();
 
   const failedPostCount = appContext.context.reddit.post_stats.failed;
@@ -216,7 +214,7 @@ interface SectionProps {
 
 function Section(props: SectionProps) {
   if (props.isDesktop) {
-    return <>{props.children}</>;
+    return props.children;
   }
   return (
     <SidebarGroup id={props.id} label={props.label}>

@@ -29,25 +29,18 @@ import {
   hasUserMaxxedRedditConnections,
   hasUserMaxxedRedgifsConnections,
   useApplicationContext,
-  useDatePreferences,
 } from "../../context/UserInfoContext";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
 import { isTeamSelected } from "../../team";
-import { connectRedditAccount, removeRedditAccount } from "../../api/reddit";
+import { connectRedditAccount } from "../../api/reddit";
 import { RedditAccount, RedgifsAccount } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
-import {
-  FaEllipsisH,
-  FaExclamationTriangle,
-  FaHammer,
-  FaLink,
-} from "react-icons/fa";
+import { FaEllipsisH, FaExclamationTriangle, FaHammer } from "react-icons/fa";
 import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
 import { connectRedgifsAccount } from "../../api/redgifs";
 import { DeleteRedgifsAccountModal } from "./DeleteRedgifsAccountModal";
 import { UpdateRedditAccountSettingsModal } from "./UpdateRedditAccountSettingsModal";
-import { formatBillingDate } from "../../utilities/date";
 import { useIsDesktop } from "../../hooks/desktop";
 
 export function ConnectedAccountSettings(props: StackProps) {
@@ -299,12 +292,12 @@ export function RedditAccountsTable(props: Props) {
                     <Button
                       isLoading={connectAccountLoading}
                       leftIcon={<BsPlusLg />}
-                      loadingText={"Connecting to Reddit..."}
+                      loadingText="Connecting to Reddit..."
                       onClick={() =>
                         addRedditAccount(setConnectAccountLoading, toast)
                       }
-                      size={"sm"}
-                      variant={"solid"}
+                      size="sm"
+                      variant="solid"
                       // colorScheme={accountsMaxed ? "gray" : "blue"}
                       isDisabled={accountsMaxed}
                     >
@@ -484,16 +477,15 @@ export function RedgifsAccountsTable(props: RedgifsProps) {
                     shouldWrapChildren
                   >
                     <Button
+                      isDisabled={accountsMaxed}
                       isLoading={connectAccountLoading}
                       leftIcon={<BsPlusLg />}
-                      loadingText={"Connecting to RedGIFs..."}
+                      loadingText="Connecting to RedGIFs..."
                       onClick={() =>
                         addRedgifsAccount(setConnectAccountLoading, toast)
                       }
-                      size={"sm"}
-                      variant={"solid"}
-                      // colorScheme={accountsMaxed ? "gray" : "blue"}
-                      isDisabled={accountsMaxed}
+                      size="sm"
+                      variant="solid"
                     >
                       Connect RedGIFs Account{limits}
                     </Button>

@@ -1,11 +1,4 @@
-import {
-  Center,
-  Skeleton,
-  Spinner,
-  Stack,
-  Text,
-  useToast,
-} from "@chakra-ui/react";
+import { Center, Spinner, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import DialogBox from "../../components/DialogBox";
@@ -31,7 +24,7 @@ interface OwnProps {
 type Props = ManagableDialogProps & OwnProps;
 
 export function DeleteRedditAccountModal(props: Props) {
-  const { account, onClose } = props;
+  const { account, onClose, isOpen, onCloseComplete } = props;
   const toast = useToast();
   const contextDispatch = useContextDispatch();
 
@@ -59,7 +52,7 @@ export function DeleteRedditAccountModal(props: Props) {
   return (
     <DialogBox
       awaiting={deleteLoading}
-      isOpen={props.isOpen}
+      isOpen={isOpen}
       modalProps={{
         size: "2xl",
       }}
@@ -88,8 +81,8 @@ export function DeleteRedditAccountModal(props: Props) {
         isDisabled: scheduledPostCount === undefined,
       }}
       okButtonTitle={`Disconnect "${account.username}"`}
-      onClose={props.onClose}
-      onCloseComplete={props.onCloseComplete}
+      onClose={onClose}
+      onCloseComplete={onCloseComplete}
       title="Disconnect Reddit account?"
     >
       {scheduledPostCount === undefined && (

@@ -2,7 +2,6 @@ import {
   Center,
   Flex,
   Skeleton,
-  Spinner,
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";

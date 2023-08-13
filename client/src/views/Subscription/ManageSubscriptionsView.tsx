@@ -1,4 +1,4 @@
-import { Grid, GridItem, Stack, Text } from "@chakra-ui/react";
+import { Grid, GridItem, Stack } from "@chakra-ui/react";
 import React from "react";
 import { EditSubscriptionCard } from "./components/EditSubscriptionCard";
 import { PaymentMethodCard } from "./components/PaymentMethodCard";

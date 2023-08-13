@@ -1,12 +1,8 @@
 import {
   AspectRatio,
-  Box,
   BoxProps,
-  Button,
   Flex,
   Icon,
-  Image,
-  ImageProps,
   LinkBox,
   LinkOverlay,
   Stack,

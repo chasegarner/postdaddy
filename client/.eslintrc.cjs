@@ -22,6 +22,14 @@ module.exports = {
     "plugin:no-unsanitized/DOM",
   ],
   rules: {
+    "@typescript-eslint/no-unused-vars": [
+      "warn",
+      {
+        argsIgnorePattern: "^_",
+        varsIgnorePattern: "^_",
+        caughtErrorsIgnorePattern: "^_",
+      },
+    ],
     "array-bracket-newline": "off",
     "array-element-newline": "off",
     camelcase: "off",
@@ -64,6 +72,7 @@ module.exports = {
     "react/jsx-closing-tag-location": "off",
     "react/jsx-curly-newline": "off",
     "react/jsx-filename-extension": "off",
+    "react/jsx-handler-names": "off",
     "react/jsx-indent": "off",
     "react/jsx-indent-props": "off",
     "react/jsx-max-depth": "off", // Reconsider later
@@ -98,5 +107,11 @@ module.exports = {
     "unicorn/prevent-abbreviations": "off",
     "unicorn/switch-case-braces": "off",
     "wrap-regex": "off",
+    // Temporary Rules
+    "@typescript-eslint/no-explicit-any": "off",
+    "max-params": "off",
+    "no-magic-numbers": "off",
+    "no-use-before-define": "off",
+    "react/jsx-no-bind": "off"
   },
 };

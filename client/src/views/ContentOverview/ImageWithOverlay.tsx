@@ -1,14 +1,4 @@
-import {
-  Box,
-  BoxProps,
-  Button,
-  Heading,
-  Image,
-  LightMode,
-  Skeleton,
-  Stack,
-  Text,
-} from "@chakra-ui/react";
+import { Box, BoxProps, Image, Skeleton } from "@chakra-ui/react";
 import * as React from "react";
 
 type ImageWithOverlayProps = BoxProps & {

@@ -1,4 +1,4 @@
-import { Center, Icon, Spinner, Stack, Text } from "@chakra-ui/react";
+import { Center, Icon, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FaExclamationCircle } from "react-icons/fa";
 

@@ -125,7 +125,7 @@ export function getMonthFormat(date: DateTime) {
 
 export function fromMonthDay(monthDay: string) {
   const date = DateTime.fromFormat(monthDay, "L-d").toJSDate();
-  if (isNaN(date.getTime())) {
+  if (Number.isNaN(date.getTime())) {
     return undefined;
   }
   return date;

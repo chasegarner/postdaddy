@@ -47,7 +47,7 @@ export function FileActionsMenu(props: Props) {
   return (
     <Menu placement="bottom-end">
       <MenuButton
-        aria-label={`See more for ${props.file.filename}`}
+        aria-label={`See more for ${file.filename}`}
         as={IconButton}
         icon={<FaEllipsisH />}
         onClick={(e) => e.stopPropagation()}
@@ -145,8 +145,8 @@ export function FileActionsMenu(props: Props) {
             onClick={(e) => {
               e.stopPropagation();
               pushModal(FileDeleteModal, {
-                file: props.file,
-                onDelete: () => onDeleteFile(props.file),
+                file,
+                onDelete: () => onDeleteFile(file),
               });
             }}
           >

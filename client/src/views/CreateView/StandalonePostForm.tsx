@@ -32,7 +32,6 @@ import { FormPostDeletionOptions } from "./controls/FormPostDeletionOptions";
 import { FormAutoCommentInput } from "./controls/FormAutoCommentInput";
 import { FormMoreOptions } from "./controls/FormMoreOptions";
 import { FormPostTypeRadio } from "./controls/FormPostTypeRadio";
-import { useApplicationContext } from "../../context/UserInfoContext";
 import { useBasePostEditor } from "./hooks";
 import DialogBox from "../../components/DialogBox";
 import { useBeforeUnload } from "../../hooks/unload";
@@ -65,7 +64,6 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   props: StandalonePostFormProps<T>,
 ) {
   const navigate = useNavigate();
-  const appContext = useApplicationContext();
   const isDesktop = useIsDesktop();
   const [submitting, setSubmitting] = React.useState(false);
 

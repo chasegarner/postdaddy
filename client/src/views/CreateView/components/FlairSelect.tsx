@@ -1,4 +1,4 @@
-import { Box, Flex, HStack, Image, Text, TextProps } from "@chakra-ui/react";
+import { Flex, HStack, Image, Text, TextProps } from "@chakra-ui/react";
 import React from "react";
 import { LinkFlair } from "../../../api/subreddits";
 import { CustomSelect } from "../../../components/CustomSelect";

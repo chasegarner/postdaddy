@@ -1,4 +1,4 @@
-import { FormControl, FormErrorMessage, FormLabel } from "@chakra-ui/react";
+import { FormControl, FormLabel } from "@chakra-ui/react";
 import React from "react";
 import { RedditAccountSelect } from "../../../components/RedditSelect";
 import { FormikType } from "../shared";

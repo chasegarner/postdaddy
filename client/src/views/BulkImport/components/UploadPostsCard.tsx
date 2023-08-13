@@ -1,6 +1,5 @@
-import { Button, HStack, Link, Stack, Text, useToast } from "@chakra-ui/react";
+import { HStack, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import { FiDownload } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { DuplicateColumnsError, ServerError } from "../../../api/bulk";
 import { Card } from "../../../components/Card";

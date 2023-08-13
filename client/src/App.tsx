@@ -72,7 +72,7 @@ export function App() {
   }, [userInfo.state.context?.user]);
 
   async function getContextOnInitialPageLoad() {
-    const [success, response, code] = await reloadUserInfo(userInfo.dispatch);
+    const [success, _response, code] = await reloadUserInfo(userInfo.dispatch);
     if (!success) {
       if (code === 403) {
         return;
@@ -86,7 +86,7 @@ export function App() {
   }
 
   async function prepareStripe() {
-    loadStripeContext(stripeInfo.dispatch);
+    await loadStripeContext(stripeInfo.dispatch);
   }
 
   if (problem) {

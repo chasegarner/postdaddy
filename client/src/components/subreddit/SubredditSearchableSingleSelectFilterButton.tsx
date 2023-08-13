@@ -2,7 +2,6 @@ import React from "react";
 import { SearchableSingleSelectFilterButton } from "../filter/button/SearchableSingleSelectFilterButton";
 import { autocompleteSubreddits } from "../../api/subreddits";
 import { LifecycleStatus } from "../../model/posts";
-import { useIsDesktop } from "../../hooks/desktop";
 import { useQuery } from "@tanstack/react-query";
 import { ButtonProps } from "@chakra-ui/react";
 
@@ -15,9 +14,13 @@ interface Props {
 }
 
 export function SubredditSearchableSingleSelectFilterButton(props: Props) {
-  const { label, lifecycleStatus, selectedSubreddit, setSelectedSubreddit } =
-    props;
-  const isDesktop = useIsDesktop();
+  const {
+    label,
+    lifecycleStatus,
+    selectedSubreddit,
+    setSelectedSubreddit,
+    size,
+  } = props;
 
   const [query, setQuery] = React.useState("");
 
@@ -76,7 +79,7 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
               value: selectedSubreddit,
             }
       }
-      size={props.size ?? "md"}
+      size={size ?? "md"}
       unselectedLabel={label}
     />
   );

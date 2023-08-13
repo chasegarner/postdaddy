@@ -26,11 +26,7 @@ import {
 } from "../../../components/uploader/Uploader";
 import { showApiError } from "../../../context/NotificationContext";
 import { useContextDispatch } from "../../../context/UserInfoContext";
-import {
-  useFileSearchParams,
-  useFileSearchState,
-  useFiles,
-} from "../../../hooks/files";
+import { useFileSearchState, useFiles } from "../../../hooks/files";
 import { SmallSortFilter } from "../../MyContent/ContentToolbar";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../../routes";

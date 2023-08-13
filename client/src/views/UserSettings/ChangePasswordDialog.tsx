@@ -102,9 +102,9 @@ export function ChangePasswordDialog(props: Props) {
                 <Input
                   autoComplete="new-password"
                   id="new-password"
-                  type={"password"}
                   // @ts-ignore
                   passwordrules="minlength: 8; maxlength: 255;"
+                  type="password"
                   {...formik.getFieldProps("newPassword")}
                 />
               </GridItem>

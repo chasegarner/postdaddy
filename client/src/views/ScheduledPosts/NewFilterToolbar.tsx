@@ -151,7 +151,7 @@ export function FilterToolbar(props: Props) {
           }}
           onClick={() =>
             pushModal(SelectOnlyChooseFileModal, {
-              onSelect: (file, uuid) => {
+              onSelect: (file, _uuid) => {
                 props.updateFileId(file.id);
                 setSelectedFilename(file.filename);
               },

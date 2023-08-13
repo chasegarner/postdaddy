@@ -124,8 +124,6 @@ function NavItem(props: NavItemProps) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const badgeColor = useColorModeValue("red.500", "red.600");
-
   return (
     <MenuItem
       onClick={() => {

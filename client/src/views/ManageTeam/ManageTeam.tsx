@@ -76,7 +76,7 @@ export function ManageTeam() {
     return <Text>Unavailable.</Text>;
   }
 
-  if (team.role == "member") {
+  if (team.role === "member") {
     return <NotPermittedView />;
   }
 

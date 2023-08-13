@@ -12,18 +12,16 @@ export function TimeInvervalDisplay(props: Props) {
   }
 
   if (props.hours < 24) {
-    return <>{`${props.hours} hour${props.hours === 1 ? "" : "s"}`}</>;
+    return `${props.hours} hour${props.hours === 1 ? "" : "s"}`;
   }
   const days = Math.floor(props.hours / 24);
   const hours = props.hours % 24;
 
   if (hours === 0) {
-    return <>{`${days} day${days === 1 ? "" : "s"}`}</>;
+    return `${days} day${days === 1 ? "" : "s"}`;
   }
 
-  return (
-    <>{`${days} day${days === 1 ? "" : "s"}, ${hours} hour${
-      hours === 1 ? "" : "s"
-    }`}</>
-  );
+  return `${days} day${days === 1 ? "" : "s"}, ${hours} hour${
+    hours === 1 ? "" : "s"
+  }`;
 }

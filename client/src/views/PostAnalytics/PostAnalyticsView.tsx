@@ -1,5 +1,4 @@
 import {
-  Button,
   Collapse,
   Container,
   Heading,
@@ -8,11 +7,10 @@ import {
   Text,
 } from "@chakra-ui/react";
 import React from "react";
-import { FaFilter, FaUser } from "react-icons/fa";
+import { FaFilter } from "react-icons/fa";
 import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
 import { Card } from "../../components/Card";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
-import { RadioPopover } from "../../components/filter/popover/RadioPopover";
 import {
   useApplicationContext,
   useDatePreferences,
@@ -31,7 +29,6 @@ import { DateRangePresetSelectionButtons } from "../../components/DateRangePrese
 import { SubredditSearchableSingleSelectFilterButton } from "../../components/subreddit/SubredditSearchableSingleSelectFilterButton";
 import { useIsDesktop } from "../../hooks/desktop";
 import { ToggleButton } from "../../components/ToggleButton";
-import { ChevronDownIcon } from "@chakra-ui/icons";
 import { SingleSelectFilterButton } from "../../components/filter/button/SingleSelectFilterButton";
 
 export function PostAnalyticsView() {

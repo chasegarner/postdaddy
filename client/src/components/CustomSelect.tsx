@@ -5,7 +5,6 @@ import {
   BoxProps,
   List,
   ListItem,
-  Text,
   useColorModeValue,
 } from "@chakra-ui/react";
 import { ChevronDownIcon } from "@chakra-ui/icons";
@@ -23,7 +22,7 @@ interface Props<T> {
 }
 
 export function CustomSelect<T>(props: Props<T>) {
-  const allItems = [props.placeholder].concat(props.items);
+  const allItems = [props.placeholder, ...props.items];
 
   const {
     isOpen,

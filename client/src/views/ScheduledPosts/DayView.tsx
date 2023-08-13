@@ -100,12 +100,6 @@ export function DayView(props: Props) {
           <Box overflowX="auto">
             <PostTable
               alternateContent={<Center>No posts scheduled.</Center>}
-              posts={props.posts}
-              // showPreview={true}
-              // dateMode="time"
-              // onDeleteClick={props.onDeleteClick}
-              // onEditClick={props.onEditClick}
-              // condensed={true}
               columns={[
                 {
                   header: "Post",
@@ -113,12 +107,12 @@ export function DayView(props: Props) {
                   transformer: (data: PostRow) => {
                     return (
                       <PostPreview
-                        title={data.content.title}
+                        accountName={data.account}
                         contents={data.content.body}
+                        nsfw={data.content.nsfw}
                         showPreview={true}
                         subreddit={data.content.subreddit}
-                        accountName={data.account}
-                        nsfw={data.content.nsfw}
+                        title={data.content.title}
                       />
                     );
                   },
@@ -153,12 +147,12 @@ export function DayView(props: Props) {
                     if (row.link) {
                       return (
                         <IconButton
-                          variant={"ghost"}
                           aria-label="view on Reddit"
                           icon={<FiExternalLink />}
                           onClick={() =>
                             row.link && window.open(row.link, "_blank")
                           }
+                          variant="ghost"
                         />
                       );
                     }
@@ -166,6 +160,7 @@ export function DayView(props: Props) {
                   },
                 },
               ]}
+              posts={props.posts}
             />
           </Box>
           <Button

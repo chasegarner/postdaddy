@@ -1,16 +1,8 @@
-import {
-  Box,
-  Flex,
-  SimpleGrid,
-  Spinner,
-  Stack,
-  useToast,
-} from "@chakra-ui/react";
+import { Box, Flex, SimpleGrid, Spinner, Stack } from "@chakra-ui/react";
 import * as React from "react";
 import { PeriodSwitcher } from "./PeriodSwitcher";
 import { PricingCard } from "./PricingCard";
 import { Prices, SubscriptionPrices } from "../../../model/subscriptions";
-import { capitalize } from "../../../utils";
 import {
   generateFeaturesList,
   getUserFacingPlanDescription,
@@ -32,11 +24,18 @@ interface Selected {
 }
 
 export function SubscriptionSelectGrid(props: Props) {
-  const [monthly, setMonthly] = React.useState(props.initialMonthly ?? true);
+  const {
+    prices,
+    selectAction,
+    initialMonthly,
+    current,
+    makeButtonText,
+    selected,
+  } = props;
+
+  const [monthly, setMonthly] = React.useState(initialMonthly ?? true);
 
   const cadence: keyof Prices = monthly ? "monthly" : "annual";
-
-  const { prices, selectAction } = props;
 
   if (!prices) {
     return (
@@ -47,13 +46,13 @@ export function SubscriptionSelectGrid(props: Props) {
   }
 
   const knownSubscriptionTypes = Object.entries(prices.prices.annual).map(
-    ([type, price]) => type,
+    ([type, _price]) => type,
   );
 
   return (
     <Box as="section" pb="6">
       <PeriodSwitcher
-        initialMonthly={props.initialMonthly ?? true}
+        initialMonthly={initialMonthly ?? true}
         mb={10}
         mt="8"
         onSwitch={(value) => setMonthly(value === "monthly")}
@@ -67,12 +66,12 @@ export function SubscriptionSelectGrid(props: Props) {
         >
           {knownSubscriptionTypes.map((subscriptionType) => (
             <PricingCard
-              buttonText={props.makeButtonText(subscriptionType, monthly)}
-              current={props.current?.plan === subscriptionType}
+              buttonText={makeButtonText(subscriptionType, monthly)}
+              current={current?.plan === subscriptionType}
               description={getUserFacingPlanDescription(subscriptionType)}
               disabled={
-                props.selected?.plan === subscriptionType &&
-                props.selected?.monthly === monthly
+                selected?.plan === subscriptionType &&
+                selected?.monthly === monthly
               }
               features={generateFeaturesList(
                 prices?.features[subscriptionType],

@@ -18,7 +18,7 @@ export async function logout() {
   leaveApp();
 }
 
-async function leaveApp() {
+function leaveApp() {
   clearLoginCookies();
   const scheme = window.location.protocol === "https:" ? "https:" : "http:";
   const port = window.location.port === "8081" ? ":8080" : "";

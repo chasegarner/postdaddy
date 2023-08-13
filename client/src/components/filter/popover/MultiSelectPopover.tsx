@@ -117,7 +117,7 @@ function CheckboxButton(props: CheckboxButtonProps) {
       <Checkbox
         flex={1}
         isChecked={checked}
-        onChange={(e) => onSelect(option.value, checked)}
+        onChange={() => onSelect(option.value, checked)}
         py={1}
       >
         {option.displayName}

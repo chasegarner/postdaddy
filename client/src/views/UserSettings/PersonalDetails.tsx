@@ -80,7 +80,7 @@ function EditUserForm() {
     newEmail: string,
     previouslyVerified: boolean,
   ) {
-    const [success, response] = await updateEmailAddress(newEmail);
+    const [success] = await updateEmailAddress(newEmail);
     if (success) {
       generateNotification(
         {

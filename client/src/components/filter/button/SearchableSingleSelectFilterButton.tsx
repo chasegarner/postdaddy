@@ -65,7 +65,6 @@ export function SearchableSingleSelectFilterButton(props: Props) {
         backgroundColor="transparent"
         borderColor="chakra-border-color"
         borderWidth="1px"
-        onClick={() => {}}
         rightIcon={<ChevronDownIcon />}
         size={size}
       >

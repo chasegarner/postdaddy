@@ -4,7 +4,6 @@ import { RedditAccount } from "../../model/app-context";
 import DialogBox from "../../components/DialogBox";
 import {
   Center,
-  HStack,
   Select,
   Spinner,
   Stack,

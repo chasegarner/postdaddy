@@ -3,15 +3,13 @@ import {
   HStack,
   Icon,
   IconButton,
-  LinkBox,
-  LinkOverlay,
   Stack,
   Text,
   TextProps,
   useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
-import { FaMinus, FaQuestionCircle, FaRegQuestionCircle } from "react-icons/fa";
+import { FaMinus, FaRegQuestionCircle } from "react-icons/fa";
 import RPTable, { Column } from "../../components/RPTable";
 import { useManagedDrawer } from "../../components/ManagedDrawer";
 

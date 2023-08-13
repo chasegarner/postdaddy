@@ -1,5 +1,5 @@
 import { SubscriptionFeatures } from "../../../model/subscriptions";
-import { capitalize, formatBytes } from "../../../utils";
+import { capitalize } from "../../../utils";
 
 const planNamesToUserFacingNames: Record<string, string> = {
   basic: "Hobbyist",

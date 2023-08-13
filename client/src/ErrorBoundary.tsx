@@ -9,23 +9,14 @@ interface State {
   hasError: boolean;
 }
 
-export class ErrorBoundary extends React.Component<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    this.state = { hasError: false };
-  }
-
-  static getDerivedStateFromError(error: Error) {
+export class ErrorBoundary extends React.PureComponent<Props, State> {
+  static getDerivedStateFromError(_error: Error) {
     return { hasError: true };
   }
 
-  override componentDidCatch(error: Error, info: React.ErrorInfo) {
-    // Example "componentStack":
-    //   in ComponentThatThrows (created by App)
-    //   in ErrorBoundary (created by App)
-    //   in div (created by App)
-    //   in App
-    // logErrorToMyService(error, info.componentStack);
+  constructor(props: Props) {
+    super(props);
+    this.state = { hasError: false };
   }
 
   override render() {

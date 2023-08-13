@@ -1,4 +1,4 @@
-import { Input, InputGroup, InputLeftAddon } from "@chakra-ui/react";
+import { InputGroup } from "@chakra-ui/react";
 import React from "react";
 
 interface Props {

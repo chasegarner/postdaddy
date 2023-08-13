@@ -1,7 +1,6 @@
 import {
   FormControl,
   FormErrorMessage,
-  FormHelperText,
   FormLabel,
   Stack,
 } from "@chakra-ui/react";

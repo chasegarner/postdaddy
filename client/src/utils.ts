@@ -167,7 +167,7 @@ async function refreshTokens() {
   } catch {
     return false;
   }
-  if (result && result.statusCode == 200) {
+  if (result && result.statusCode === 200) {
     storeCredentialsIfLocalhost(result);
     return true;
   }
@@ -308,7 +308,7 @@ export function makeGrammaticalList(
   let result = "";
 
   for (const index in items) {
-    if (Number.parseInt(index) == items.length - 1) {
+    if (Number.parseInt(index) === items.length - 1) {
       result += `${conjunction} ${quoteItems ? '"' : ""}${items[index]}${
         quoteItems ? '"' : ""
       }`;

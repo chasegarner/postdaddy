@@ -27,7 +27,7 @@ export function RedditAccountSelect(props: Props) {
           ? [
               {
                 value: "Add a new Reddit account...",
-                onChange: (value) => navigate(Paths.ConnectedAccounts),
+                onChange: () => navigate(Paths.ConnectedAccounts),
               },
             ]
           : undefined
