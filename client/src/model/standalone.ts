@@ -1,3 +1,4 @@
+/* eslint immutable/no-this: 0 */
 /* eslint no-invalid-this: 0 */
 /* eslint unicorn/no-thenable: 0 */
 

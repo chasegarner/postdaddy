@@ -289,8 +289,8 @@ export function formatBytes(a: number, b = 2) {
   }`;
 }
 
-export async function sleep(ms: number) {
-  return await new Promise((resolve) => {
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
 }

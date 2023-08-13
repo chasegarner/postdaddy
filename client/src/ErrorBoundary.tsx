@@ -1,3 +1,5 @@
+/* eslint immutable/no-this: 0 */
+
 import React from "react";
 
 interface Props {

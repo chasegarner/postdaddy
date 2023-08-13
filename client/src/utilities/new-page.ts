@@ -1,3 +1,5 @@
+/* eslint immutable/no-this: 0 */
+
 import React, { useMemo } from "react";
 
 type PaginatorState =
