@@ -31,7 +31,7 @@ interface Selected {
   monthly: boolean;
 }
 
-export const SubscriptionSelectGrid = (props: Props) => {
+export function SubscriptionSelectGrid(props: Props) {
   const [monthly, setMonthly] = React.useState(props.initialMonthly ?? true);
 
   const cadence: keyof Prices = monthly ? "monthly" : "annual";
@@ -40,7 +40,7 @@ export const SubscriptionSelectGrid = (props: Props) => {
 
   if (!prices) {
     return (
-      <Stack align={"center"} justify={"center"}>
+      <Stack align="center" justify="center">
         <Spinner size="xl" />
       </Stack>
     );
@@ -54,40 +54,40 @@ export const SubscriptionSelectGrid = (props: Props) => {
     <Box as="section" pb="6">
       <PeriodSwitcher
         initialMonthly={props.initialMonthly ?? true}
-        onSwitch={(value) => setMonthly(value === "monthly")}
-        mt="8"
         mb={10}
+        mt="8"
+        onSwitch={(value) => setMonthly(value === "monthly")}
       />
-      <Flex justify={"center"} align="center">
+      <Flex align="center" justify="center">
         <SimpleGrid
-          mt={6}
+          autoRows="1fr"
           columns={{ base: 1, lg: knownSubscriptionTypes.length }}
+          mt={6}
           spacing={{ base: "12", lg: "8" }}
-          autoRows={"1fr"}
         >
           {knownSubscriptionTypes.map((subscriptionType) => (
             <PricingCard
-              name={getUserFacingPlanName(subscriptionType)}
-              description={getUserFacingPlanDescription(subscriptionType)}
-              key={subscriptionType}
-              features={generateFeaturesList(
-                prices?.features[subscriptionType],
-              )}
-              price={prices?.prices[cadence][subscriptionType]!}
-              salePrice={prices?.sale?.prices[cadence][subscriptionType]!}
-              monthly={monthly}
-              plan={subscriptionType}
+              buttonText={props.makeButtonText(subscriptionType, monthly)}
               current={props.current?.plan === subscriptionType}
+              description={getUserFacingPlanDescription(subscriptionType)}
               disabled={
                 props.selected?.plan === subscriptionType &&
                 props.selected?.monthly === monthly
               }
+              features={generateFeaturesList(
+                prices?.features[subscriptionType],
+              )}
+              key={subscriptionType}
+              monthly={monthly}
+              name={getUserFacingPlanName(subscriptionType)}
+              plan={subscriptionType}
+              price={prices?.prices[cadence][subscriptionType]!}
+              salePrice={prices?.sale?.prices[cadence][subscriptionType]!}
               selectAction={() => selectAction(subscriptionType, monthly)}
-              buttonText={props.makeButtonText(subscriptionType, monthly)}
             />
           ))}
         </SimpleGrid>
       </Flex>
     </Box>
   );
-};
+}

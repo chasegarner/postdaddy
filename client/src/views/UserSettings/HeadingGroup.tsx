@@ -15,13 +15,13 @@ interface HeadingGroupProps extends StackProps {
   size?: HeadingProps["size"];
 }
 
-export const HeadingGroup = (props: HeadingGroupProps) => {
+export function HeadingGroup(props: HeadingGroupProps) {
   const isDesktop = useIsDesktop();
   const { title, description, size, ...stackProps } = props;
 
   if (!isDesktop) {
     return (
-      <Heading size={size ?? "xs"} fontWeight="semibold">
+      <Heading fontWeight="semibold" size={size ?? "xs"}>
         {title}
       </Heading>
     );
@@ -29,7 +29,7 @@ export const HeadingGroup = (props: HeadingGroupProps) => {
 
   return (
     <Stack spacing="1" {...stackProps}>
-      <Heading size={size ?? "sm"} fontWeight="semibold">
+      <Heading fontWeight="semibold" size={size ?? "sm"}>
         {title}
       </Heading>
       {props.description && (
@@ -39,4 +39,4 @@ export const HeadingGroup = (props: HeadingGroupProps) => {
       )}
     </Stack>
   );
-};
+}

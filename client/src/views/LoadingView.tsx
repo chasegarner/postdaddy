@@ -1,17 +1,17 @@
 import { Center, Spinner, Stack } from "@chakra-ui/react";
 import React from "react";
 
-export const LoadingView = () => {
+export function LoadingView() {
   return (
-    <Center minHeight={"100vh"}>
-      <Spinner size={"xl"} />
+    <Center minHeight="100vh">
+      <Spinner size="xl" />
     </Center>
   );
-};
+}
 
 export function FlexLoadingView() {
   return (
-    <Stack flex={1} height="100%" justify="center" align={"center"}>
+    <Stack align="center" flex={1} height="100%" justify="center">
       <Spinner size="xl" />
     </Stack>
   );

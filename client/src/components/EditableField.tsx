@@ -51,8 +51,8 @@ export function EditableField(props: Props) {
     ) : (
       <IconButton
         aria-label="edit field"
-        size="sm"
         icon={<EditIcon />}
+        size="sm"
         {...getEditButtonProps()}
       />
     );
@@ -60,7 +60,6 @@ export function EditableField(props: Props) {
 
   return (
     <Editable
-      value={props.value}
       isPreviewFocusable={false}
       onChange={props.onChange}
       onSubmit={async (updatedValue) => {
@@ -69,16 +68,17 @@ export function EditableField(props: Props) {
         setLoading(false);
       }}
       submitOnBlur={false}
+      value={props.value}
     >
-      <HStack justify={"space-between"} align="center">
+      <HStack align="center" justify="space-between">
         <EditablePreview />
         <Input
+          as={EditableInput}
           autoCapitalize="off"
-          autoCorrect="off"
           autoComplete="off"
+          autoCorrect="off"
           spellCheck="false"
           type={props.type}
-          as={EditableInput}
         />
         <EditableControls />
       </HStack>

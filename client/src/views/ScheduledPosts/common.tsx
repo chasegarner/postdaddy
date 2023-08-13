@@ -16,22 +16,22 @@ export function generateEndButtons(
     <HStack spacing="1">
       {onEditClick && (
         <IconButton
-          icon={<FiEdit fontSize="1.25rem" />}
-          variant="ghost"
           aria-label="Edit post"
+          icon={<FiEdit fontSize="1.25rem" />}
           onClick={() => {
             onEditClick(data);
           }}
+          variant="ghost"
         />
       )}
       {onDeleteClick && (
         <IconButton
-          icon={<FiTrash2 fontSize="1.25rem" />}
-          variant="ghost"
           aria-label="Delete post"
+          icon={<FiTrash2 fontSize="1.25rem" />}
           onClick={() => {
             onDeleteClick(data, index);
           }}
+          variant="ghost"
         />
       )}
     </HStack>

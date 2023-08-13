@@ -46,16 +46,12 @@ export function CreatePostView() {
 
   return (
     <StandalonePostForm
-      title="Create Post"
       actionType="create"
-      showPostType={true}
-      showSecondaryButton={true}
-      showCancelButton={false}
       initialValues={{
         type: fileId === "" ? "link" : "media",
         title: "",
         link: "",
-        fileId: fileId,
+        fileId,
         subreddit: initialSubreddit,
         nsfw: false,
         spoilers: false,
@@ -95,11 +91,14 @@ export function CreatePostView() {
             toast,
           );
           return true;
-        } else {
-          showApiError(toast, "Failed to schedule post.", response);
-          return false;
         }
+        showApiError(toast, "Failed to schedule post.", response);
+        return false;
       }}
+      showCancelButton={false}
+      showPostType
+      showSecondaryButton
+      title="Create Post"
     />
   );
 }

@@ -44,35 +44,35 @@ export function FormTimeInput(props: Props) {
           props.formik.errors.minute !== undefined)
       }
     >
-      {isDesktop && <FormLabel userSelect={"none"}>&nbsp;</FormLabel>}
+      {isDesktop && <FormLabel userSelect="none">&nbsp;</FormLabel>}
       <Stack
-        spacing={isDesktop ? undefined : 4}
         direction={isDesktop ? "row" : "column"}
-        justify={"center"}
+        justify="center"
+        spacing={isDesktop ? undefined : 4}
       >
         <TimeSelect
           flex={1}
-          twentyFourHour={props.use24HourTime}
           hour={props.formik.values.hour}
           minute={props.formik.values.minute as Minute}
           onTimeChange={(hour, minute) => {
             onTimeChange(hour, minute);
             setBestTimeSelected(false);
           }}
+          twentyFourHour={props.use24HourTime}
         />
         <OptimalTimesPicker
-          date={props.formik.values.day}
-          subreddit={props.lastSubreddit}
           bestTimeUsed={bestTimeSelected}
+          buttonProps={{
+            width: "100%",
+          }}
           currentHour={props.formik.values.hour}
           currentMinute={props.formik.values.minute}
+          date={props.formik.values.day}
           onTimeChange={(hour, minute) => {
             onTimeChange(hour, minute);
             setBestTimeSelected(true);
           }}
-          buttonProps={{
-            width: "100%",
-          }}
+          subreddit={props.lastSubreddit}
         />
       </Stack>
       <FormErrorMessage>

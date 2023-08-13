@@ -15,17 +15,16 @@ export function MostConsistentCreators(props: ConsistentContentCreatorsProps) {
   const externalLinkTransformer = (row: MostConsistentCreatorData) => (
     <>
       <IconButton
-        isExternal
+        aria-label={`go to u/${row.author} on Reddit`}
         as={Link}
         href={`https://reddit.com/u/${row.author}`}
-        variant={"ghost"}
-        aria-label={`go to u/${row.author} on Reddit`}
         icon={<FiExternalLink />}
+        isExternal
+        variant="ghost"
       />
-      {row.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
+      {row.nsfw && <Badge colorScheme="red">NSFW</Badge>}
     </>
   );
-
   const columns: Column<MostConsistentCreatorData>[] = isDesktop
     ? [
         {
@@ -35,9 +34,9 @@ export function MostConsistentCreators(props: ConsistentContentCreatorsProps) {
             //   as={RouterLink}
             //   to={Paths.CreatorInsights + `?user=${row.author}`}
             // >
-            <Text fontWeight={"medium"}>{row.author}</Text>
-            // </Link>
+            <Text fontWeight="medium">{row.author}</Text>
           ),
+          // </Link>
         },
         {
           header: "Top posts",
@@ -54,22 +53,22 @@ export function MostConsistentCreators(props: ConsistentContentCreatorsProps) {
           header: "Title (Number of top posts)",
           transformer: (row) => (
             <Stack>
-              <HStack justify={"space-between"}>
+              <HStack justify="space-between">
                 <Text>{row.author}</Text>
                 <IconButton
-                  isExternal
+                  aria-label={`go to u/${row.author} on Reddit`}
                   as={Link}
                   href={`https://reddit.com/u/${row.author}`}
-                  variant={"ghost"}
-                  aria-label={`go to u/${row.author} on Reddit`}
                   icon={<FiExternalLink />}
+                  isExternal
                   size="sm"
+                  variant="ghost"
                 />
               </HStack>
-              <HStack justify={"space-between"}>
-                <Text fontSize={"xs"}>{row.total_posts.toLocaleString()}</Text>
+              <HStack justify="space-between">
+                <Text fontSize="xs">{row.total_posts.toLocaleString()}</Text>
                 {row.nsfw && (
-                  <Badge size="sm" colorScheme={"red"}>
+                  <Badge colorScheme="red" size="sm">
                     NSFW
                   </Badge>
                 )}
@@ -81,8 +80,8 @@ export function MostConsistentCreators(props: ConsistentContentCreatorsProps) {
   return (
     <RPTable
       columns={columns}
-      rows={props.rows}
       keyGetter={(row) => row.author}
+      rows={props.rows}
     />
   );
 }

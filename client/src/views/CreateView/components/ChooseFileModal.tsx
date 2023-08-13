@@ -51,16 +51,16 @@ export function ChooseFileModal(props: Props) {
 
   return (
     <Modal
-      size="4xl"
+      closeOnEsc={allowClose}
+      closeOnOverlayClick={allowClose}
       isOpen={props.isOpen}
       onClose={props.onClose}
       onCloseComplete={props.onCloseComplete}
-      closeOnEsc={allowClose}
-      closeOnOverlayClick={allowClose}
+      size="4xl"
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader userSelect={"none"}>Choose File</ModalHeader>
+        <ModalHeader userSelect="none">Choose File</ModalHeader>
         {allowClose && <ModalCloseButton />}
         <ModalBody>
           <Tabs index={tabIndex} onChange={(index) => setTabIndex(index)}>
@@ -74,12 +74,8 @@ export function ChooseFileModal(props: Props) {
               <TabPanel>
                 <Uploader
                   allowMultiple={false}
-                  completedView={(files, uuids) => {
-                    return null;
-                  }}
-                  onUploadStart={() => {
-                    setUploaderStatus("uploading");
-                  }}
+                  completedView={(files, uuids) => null}
+                  onClose={props.onClose}
                   onUploadComplete={async (_files, uuids) => {
                     setUploaderStatus("completed");
                     if (uuids[0] !== undefined) {
@@ -94,20 +90,22 @@ export function ChooseFileModal(props: Props) {
                       props.onClose();
                     }
                   }}
-                  onClose={props.onClose}
+                  onUploadStart={() => {
+                    setUploaderStatus("uploading");
+                  }}
                 />
               </TabPanel>
               <TabPanel>
                 <FileView
-                  onUploadClick={() => setTabIndex(0)}
                   onClose={props.onClose}
                   onSelect={props.onSelect}
+                  onUploadClick={() => setTabIndex(0)}
                 />
               </TabPanel>
             </TabPanels>
           </Tabs>
         </ModalBody>
-        <ModalFooter></ModalFooter>
+        <ModalFooter />
       </ModalContent>
     </Modal>
   );
@@ -168,43 +166,43 @@ function FileView(props: FileViewProps) {
   const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
 
   return (
-    <Flex maxH={"50vh"} overflowY={"scroll"} direction={"column"}>
+    <Flex direction="column" maxH="50vh" overflowY="scroll">
       <SmallSortFilter
         allTags={fileTags ?? []}
-        sortBy={sortBy}
-        sortOrder={sortOrder}
+        clearAllFilters={clearAllFilters}
+        contentClassificationFilter={contentClassificationFilter}
+        fileTypeFilter={fileTypeFilter}
+        filterToolbarOpen
+        filtersEnabled={filtersEnabled}
+        onChangeContentClassificationFilter={setContentClassificationFilter}
+        onChangeFileTypeFilter={setFileTypeFilter}
         onChangeSortBy={(value) => setSortBy(value)}
         onChangeSortOrder={(value) => setSortOrder(value)}
-        tagFilter={tagFilter}
-        contentClassificationFilter={contentClassificationFilter}
-        onChangeContentClassificationFilter={setContentClassificationFilter}
-        fileTypeFilter={fileTypeFilter}
-        onChangeFileTypeFilter={setFileTypeFilter}
         onChangeTagFilter={setTagFilter}
-        filtersEnabled={filtersEnabled}
-        clearAllFilters={clearAllFilters}
-        filterToolbarOpen={true}
         setFilterToolbarOpen={setFilterToolbarOpen}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        tagFilter={tagFilter}
       />
       <FilesTableView
         files={files}
-        selectedFiles={[]}
         hasNext={hasNext}
-        loadNext={loadNext}
-        isLoading={isLoading}
-        onUploadClick={props.onUploadClick}
         hideColumns={{ size: true }}
+        isLoading={isLoading}
         lastColumnControls={(file, index) => (
           <Button
-            size="sm"
             onClick={() => {
               props.onSelect(file, file.id);
               props.onClose();
             }}
+            size="sm"
           >
             Select
           </Button>
         )}
+        loadNext={loadNext}
+        onUploadClick={props.onUploadClick}
+        selectedFiles={[]}
       />
     </Flex>
   );
@@ -220,23 +218,23 @@ export function SelectOnlyChooseFileModal(props: SelectOnlyProps) {
   const navigate = useNavigate();
   return (
     <Modal
-      size="4xl"
       isOpen={props.isOpen}
       onClose={props.onClose}
       onCloseComplete={props.onCloseComplete}
+      size="4xl"
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader userSelect={"none"}>Choose File</ModalHeader>
+        <ModalHeader userSelect="none">Choose File</ModalHeader>
         <ModalCloseButton />
         <ModalBody>
           <FileView
-            onUploadClick={() => navigate(Paths.MyContent + "?showUpload=true")}
             onClose={props.onClose}
             onSelect={props.onSelect}
+            onUploadClick={() => navigate(`${Paths.MyContent}?showUpload=true`)}
           />
         </ModalBody>
-        <ModalFooter></ModalFooter>
+        <ModalFooter />
       </ModalContent>
     </Modal>
   );

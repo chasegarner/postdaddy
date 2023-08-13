@@ -50,16 +50,16 @@ export function DayView(props: Props) {
   return (
     <Drawer
       isOpen={props.isOpen}
-      placement="right"
       onClose={props.onClose}
-      size={"lg"}
+      placement="right"
+      size="lg"
       // finalFocusRef={btnRef}
     >
       <DrawerOverlay />
       <DrawerContent>
         <DrawerHeader>
-          <HStack justify={"space-between"} mb={4}>
-            <Heading size={"xs"}>
+          <HStack justify="space-between" mb={4}>
+            <Heading size="xs">
               {props.date?.setLocale(userLang).toLocaleString({
                 weekday: "long",
                 year: "numeric",
@@ -68,7 +68,7 @@ export function DayView(props: Props) {
               })}
             </Heading>
             <HStack>
-              <Button variant={"ghost"}>Today</Button>
+              <Button variant="ghost">Today</Button>
               <IconButton
                 aria-label="Previous day"
                 icon={<FiChevronLeft />}
@@ -80,16 +80,16 @@ export function DayView(props: Props) {
               <IconButton
                 aria-label="Next day"
                 icon={<FiChevronRight />}
-                variant="ghost"
                 onClick={() =>
                   props.onNextClick?.(props.date ?? DateTime.now())
                 }
+                variant="ghost"
               />
               <IconButton
                 aria-label="Close"
                 icon={<FiX />}
-                variant="ghost"
                 onClick={props.onClose}
+                variant="ghost"
               />
             </HStack>
           </HStack>
@@ -99,6 +99,13 @@ export function DayView(props: Props) {
         <DrawerBody>
           <Box overflowX="auto">
             <PostTable
+              alternateContent={<Center>No posts scheduled.</Center>}
+              posts={props.posts}
+              // showPreview={true}
+              // dateMode="time"
+              // onDeleteClick={props.onDeleteClick}
+              // onEditClick={props.onEditClick}
+              // condensed={true}
               columns={[
                 {
                   header: "Post",
@@ -159,30 +166,20 @@ export function DayView(props: Props) {
                   },
                 },
               ]}
-              posts={props.posts}
-              // showPreview={true}
-              // dateMode="time"
-              // onDeleteClick={props.onDeleteClick}
-              // onEditClick={props.onEditClick}
-              // condensed={true}
-              alternateContent={<Center>No posts scheduled.</Center>}
-            ></PostTable>
+            />
           </Box>
           <Button
-            isDisabled={props.date && isInDailyPast(props.date, timezone)}
-            marginRight={10}
-            size={"sm"}
-            colorScheme={"blue"}
-            leftIcon={<RiAddFill fontSize="1.25em" />}
             as={Link}
-            to={
-              Paths.CreatePost +
-              `?initialDate=${props.date?.month}-${props.date?.day}`
-            }
+            colorScheme="blue"
+            isDisabled={props.date && isInDailyPast(props.date, timezone)}
+            leftIcon={<RiAddFill fontSize="1.25em" />}
+            marginRight={10}
+            size="sm"
+            to={`${Paths.CreatePost}?initialDate=${props.date?.month}-${props.date?.day}`}
           >
             Schedule new post
           </Button>
-          <Flex justifyContent={"flex-end"}></Flex>
+          <Flex justifyContent="flex-end" />
         </DrawerBody>
 
         <DrawerFooter>

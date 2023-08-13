@@ -12,10 +12,10 @@ interface Props {
 export function PostTable(props: Props) {
   return (
     <RPTable
-      keyGetter={(row) => row.id}
-      rows={props.posts}
       columns={props.columns}
+      keyGetter={(row) => row.id}
       loadingRowCount={7}
+      rows={props.posts}
       noDataContent={props.alternateContent}
       // TODO: Breaks border radius
       // tableHeadProps={{

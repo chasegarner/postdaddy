@@ -22,20 +22,20 @@ export function ManageTagsModal(props: ManageTagsModalProps) {
 
   return (
     <DialogBox
-      title="Edit Tags"
+      awaiting={false}
       isOpen={props.isOpen}
-      onClose={props.onClose}
-      okButtonTitle="Close"
+      modalProps={{ size: "3xl", initialFocusRef }}
       okButtonAction={props.onClose}
       okButtonProps={{
         isDisabled: false,
       }}
-      awaiting={false}
+      okButtonTitle="Close"
+      onClose={props.onClose}
       onCloseComplete={props.onCloseComplete}
-      modalProps={{ size: "3xl", initialFocusRef }}
+      title="Edit Tags"
     >
       <Stack>
-        <RPTable rows={props.tags} columns={columns} keyGetter={(tag) => tag} />
+        <RPTable columns={columns} keyGetter={(tag) => tag} rows={props.tags} />
       </Stack>
     </DialogBox>
   );

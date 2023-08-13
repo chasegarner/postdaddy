@@ -18,10 +18,10 @@ export function MultiSelectDropdown(props: Props) {
     props;
   return (
     <MultiSelectPopover
-      title={title}
+      onOptionsChange={onOptionsChange}
       options={options}
       selectedOptions={selectedOptions}
-      onOptionsChange={onOptionsChange}
+      title={title}
     >
       <PopoverButton title={title} {...boxProps} />
     </MultiSelectPopover>
@@ -38,18 +38,13 @@ const PopoverButton = React.forwardRef(
 
     return (
       <button style={{ flex: "1", maxWidth: "380px" }}>
-        <Box
-          ref={ref}
-          borderRightWidth={"1px"}
-          whiteSpace={"nowrap"}
-          {...boxProps}
-        >
-          <HStack spacing={10} px={4} py={2} justify={"space-between"}>
-            <Stack spacing={1} align="start">
-              <Text fontSize={"sm"} fontWeight={"semibold"}>
+        <Box borderRightWidth="1px" ref={ref} whiteSpace="nowrap" {...boxProps}>
+          <HStack justify="space-between" px={4} py={2} spacing={10}>
+            <Stack align="start" spacing={1}>
+              <Text fontSize="sm" fontWeight="semibold">
                 {title}
               </Text>
-              <Text fontSize={"xs"}>Subtext</Text>
+              <Text fontSize="xs">Subtext</Text>
             </Stack>
             <Icon as={FaChevronDown} />
           </HStack>

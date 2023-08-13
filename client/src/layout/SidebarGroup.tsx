@@ -17,7 +17,7 @@ interface Props extends BoxProps {
   startOpen?: boolean;
 }
 
-export const SidebarGroup = (props: Props) => {
+export function SidebarGroup(props: Props) {
   const { label, children, id, isCollapsable, startOpen, ...boxProps } = props;
   const { isOpen, onToggle } = useDisclosure({
     defaultIsOpen: getSidebarOpenState(id) ?? startOpen ?? false,
@@ -32,27 +32,27 @@ export const SidebarGroup = (props: Props) => {
         }}
       >
         <Text
-          px="3"
           fontSize="sm"
           fontWeight="semibold"
-          textTransform="uppercase"
           letterSpacing="wide"
-          whiteSpace="pre"
           mb="3"
+          px="3"
+          textTransform="uppercase"
+          whiteSpace="pre"
         >
           {isCollapsable && (isOpen ? "▼   " : "▶   ")}
           {label}
         </Text>
       </HStack>
       {isCollapsable && (
-        <Collapse in={isOpen} animateOpacity>
+        <Collapse animateOpacity in={isOpen}>
           <Stack spacing="1">{children}</Stack>
         </Collapse>
       )}
       {!isCollapsable && <Stack spacing="1">{children}</Stack>}
     </Box>
   );
-};
+}
 
 function setSidebarOpenState(sectionId: string, newState: boolean) {
   localStorage.setItem(getSidebarKey(sectionId), newState.toString());

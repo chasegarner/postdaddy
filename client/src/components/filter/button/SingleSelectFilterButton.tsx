@@ -24,50 +24,50 @@ export function SingleSelectFilterButton(props: Props) {
     return (
       <HStack spacing={0}>
         <RadioPopover
-          options={options}
-          selectedOption={selectedOption?.value}
+          closeOnSelect
+          matchWidth={false}
           onOptionChange={(option) => {
             onSelect(option);
           }}
-          closeOnSelect={true}
-          matchWidth={false}
+          options={options}
+          selectedOption={selectedOption?.value}
           size={size}
         >
-          <Button flex={1} colorScheme="blue" size={size} borderRightRadius={0}>
+          <Button borderRightRadius={0} colorScheme="blue" flex={1} size={size}>
             {selectedOption.label}
           </Button>
         </RadioPopover>
         <IconButton
           aria-label="Clear selection"
-          colorScheme="blue"
-          size={size}
-          borderLeft={"1px"}
-          borderColor={"whiteAlpha.200"}
+          borderColor="whiteAlpha.200"
+          borderLeft="1px"
           borderLeftRadius={0}
+          colorScheme="blue"
           icon={<FiX />}
           onClick={() => onSelect(undefined)}
+          size={size}
         />
       </HStack>
     );
   }
   return (
     <RadioPopover
-      options={options}
-      selectedOption={undefined}
+      closeOnSelect
+      matchWidth={false}
       onOptionChange={(option) => {
         onSelect(option);
       }}
-      closeOnSelect={true}
-      matchWidth={false}
+      options={options}
+      selectedOption={undefined}
       size={size}
     >
       <Button
-        backgroundColor={"transparent"}
-        onClick={() => {}}
-        borderColor={"chakra-border-color"}
+        backgroundColor="transparent"
+        borderColor="chakra-border-color"
         borderWidth="1px"
-        size={size}
+        onClick={() => {}}
         rightIcon={<ChevronDownIcon />}
+        size={size}
       >
         {unselectedLabel}
       </Button>

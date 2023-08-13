@@ -11,7 +11,7 @@ export function CalendarView() {
   const navigate = useNavigate();
   const { timezone } = useDatePreferences();
 
-  let [currentMonth, _setCurrentMonth] = React.useState<DateTime>(
+  const [currentMonth, _setCurrentMonth] = React.useState<DateTime>(
     DateTime.now().startOf("month").setZone(timezone),
   );
 
@@ -21,14 +21,14 @@ export function CalendarView() {
 
   return (
     <BaseView
-      status={undefined}
       dateRangeOptions={{
         mode: "all",
         initialRange: getMonthDateRange(currentMonth, timezone),
         managed: true,
       }}
-      paginate={false}
       initialSortOrder="ascending"
+      paginate={false}
+      status={undefined}
     >
       {(
         rows,
@@ -42,7 +42,10 @@ export function CalendarView() {
         clearAllFilters,
       ) => (
         <CalendarMainView
-          posts={rows}
+          currentMonth={currentMonth}
+          onDeleteClick={(row, index) => {
+            promptDeleteRow(row);
+          }}
           onEditClick={(row) => {
             if (row.lifecycle !== "completed") {
               navigate(`/posts/edit/${row["id"]}`, {
@@ -50,10 +53,7 @@ export function CalendarView() {
               });
             }
           }}
-          onDeleteClick={(row, index) => {
-            promptDeleteRow(row);
-          }}
-          currentMonth={currentMonth}
+          posts={rows}
           setCurrentMonth={(month: DateTime) => {
             _setCurrentMonth(month);
             updateDateRange(getMonthDateRange(month, timezone));

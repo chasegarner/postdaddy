@@ -31,7 +31,9 @@ function createStore(initialState: ActionStackState): ActionStackStore {
     setStateFn: (values: ActionStackState) => ActionStackState,
   ) => {
     state = setStateFn(state);
-    listeners.forEach((l) => l());
+    for (const l of listeners) {
+      l();
+    }
   };
 
   return {
@@ -53,14 +55,12 @@ function createStore(initialState: ActionStackState): ActionStackStore {
     },
 
     push: (dialog) => {
-      setState((previous) => {
-        return { items: [...previous["items"], dialog] };
-      });
+      setState((previous) => ({ items: [...previous["items"], dialog] }));
     },
 
     removeItem: (id) => {
       setState((prevState) => ({
-        items: [...prevState["items"].filter((dialog) => dialog.id !== id)],
+        items: prevState["items"].filter((dialog) => dialog.id !== id),
       }));
     },
   };

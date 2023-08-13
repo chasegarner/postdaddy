@@ -34,7 +34,7 @@ export function useStripePayment(clientSecret: string) {
 
     setPaymentLoading(true);
 
-    const baseUrl = window.location.protocol + "//" + window.location.host;
+    const baseUrl = `${window.location.protocol}//${window.location.host}`;
 
     const { error } = await stripe.confirmPayment({
       elements,
@@ -52,9 +52,8 @@ export function useStripePayment(clientSecret: string) {
 
     if (error.type === "card_error" || error.type === "validation_error") {
       return error.message;
-    } else {
-      return "An unexpected error occurred.";
     }
+    return "An unexpected error occurred.";
   };
 
   const stripeLoaded = stripe && elements;

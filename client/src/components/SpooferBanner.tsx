@@ -21,7 +21,7 @@ import { clearAllSpoofing } from "../team";
 
 interface Props extends BoxProps {}
 
-export const SpooferBanner = (props: Props) => {
+export function SpooferBanner(props: Props) {
   const isMobile = useBreakpointValue(
     { base: true, md: false },
     { ssr: false },
@@ -38,52 +38,52 @@ export const SpooferBanner = (props: Props) => {
 
   const nameOfUser = spoofedUser.name;
   const identity =
-    spoofedUser.name !== ""
-      ? `${nameOfUser} (${spoofedUser.email})`
-      : spoofedUser.email;
+    spoofedUser.name === ""
+      ? spoofedUser.email
+      : `${nameOfUser} (${spoofedUser.email})`;
 
   return (
     <Box
-      zIndex={1249}
       bg="yellow.500"
       color="on-accent"
-      width={"100%"}
+      width="100%"
+      zIndex={1249}
       {...props}
     >
-      <Container py={{ base: "4", md: "2.5" }} position="relative">
+      <Container position="relative" py={{ base: "4", md: "2.5" }}>
         <Stack
+          align="center"
           direction={{ base: "column", sm: "row" }}
           justify="space-between"
-          align={"center"}
           spacing={{ base: "3", md: "2" }}
         >
           <Stack
-            spacing="4"
-            direction={{ base: "column", md: "row" }}
             align={{ base: "start", md: "center" }}
+            direction={{ base: "column", md: "row" }}
+            spacing="4"
           >
             {!isMobile && (
-              <Square size="12" bg="bg-accent-subtle" borderRadius="md">
+              <Square bg="bg-accent-subtle" borderRadius="md" size="12">
                 <Icon as={FiInfo} boxSize="6" />
               </Square>
             )}
             <Stack
               direction={{ base: "column", md: "row" }}
-              spacing={{ base: "0.5", md: "1.5" }}
               pe={{ base: "4", sm: "0" }}
+              spacing={{ base: "0.5", md: "1.5" }}
             >
               <Text fontWeight="medium">Spoofing enabled.</Text>
               <Text color="on-accent-muted">Spoofing as {identity}</Text>
             </Stack>
           </Stack>
           <Button
-            variant="primary-on-accent"
             isLoading={loading}
             onClick={async () => {
               setLoading(true);
               await resetSpoof();
               setLoading(false);
             }}
+            variant="primary-on-accent"
           >
             Return to primary account
           </Button>
@@ -91,4 +91,4 @@ export const SpooferBanner = (props: Props) => {
       </Container>
     </Box>
   );
-};
+}

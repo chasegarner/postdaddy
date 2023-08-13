@@ -11,26 +11,21 @@ export function NotFoundView() {
   }, []);
 
   return (
-    <Stack
-      padding={10}
-      alignItems={"center"}
-      justify={"center"}
-      height={"85vh"}
-    >
-      <Heading size={"lg"}>404'd.</Heading>
-      <Text textAlign={"center"} fontSize={"xl"} pb={4}>
+    <Stack alignItems="center" height="85vh" justify="center" padding={10}>
+      <Heading size="lg">404'd.</Heading>
+      <Text fontSize="xl" pb={4} textAlign="center">
         The page you've requested does not exist.
       </Text>
       <Button
         as={Link}
-        to={Paths.ScheduledPosts}
-        colorScheme={"gray"}
+        colorScheme="gray"
         iconSpacing="1"
-        size={"md"}
-        variant={"outline"}
         leftIcon={<FiArrowLeft />}
+        size="md"
+        to={Paths.ScheduledPosts}
+        variant="outline"
       >
-        {"Return to Posts"}
+        Return to Posts
       </Button>
     </Stack>
   );

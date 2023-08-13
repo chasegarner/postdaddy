@@ -38,15 +38,17 @@ export function buildOptions(): ActionOption[] {
   ];
 }
 
-export const DangerZoneSettings = (props: StackProps) => (
-  <Stack as="section" spacing="6" {...props}>
-    <HeadingGroup
-      title="Danger Zone"
-      description="Permanently delete account or account data."
-      size={"xs"}
-    />
-    <Card>
-      <ActionOptionStack actions={buildOptions()} />
-    </Card>
-  </Stack>
-);
+export function DangerZoneSettings(props: StackProps) {
+  return (
+    <Stack as="section" spacing="6" {...props}>
+      <HeadingGroup
+        description="Permanently delete account or account data."
+        size="xs"
+        title="Danger Zone"
+      />
+      <Card>
+        <ActionOptionStack actions={buildOptions()} />
+      </Card>
+    </Stack>
+  );
+}

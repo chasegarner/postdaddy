@@ -10,7 +10,7 @@ export function HelpCircle(props: Props) {
   return (
     <Tooltip hasArrow label={props.helpContent}>
       <span>
-        <Icon strokeWidth={"3"} as={FiAlertTriangle}></Icon>
+        <Icon as={FiAlertTriangle} strokeWidth="3" />
       </span>
     </Tooltip>
   );

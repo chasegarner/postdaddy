@@ -21,10 +21,12 @@ export const useKeyPress = (
   // handle what happens on key press
   const handleKeyPress = useCallback(
     (event: KeyboardEvent) => {
-      if (event.key === shortcut.key) {
-        if (shortcut.modifier === "ctrl" && event.ctrlKey) {
-          callbackRef.current(event);
-        }
+      if (
+        event.key === shortcut.key &&
+        shortcut.modifier === "ctrl" &&
+        event.ctrlKey
+      ) {
+        callbackRef.current(event);
       }
     },
     [shortcut],

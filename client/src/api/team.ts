@@ -50,7 +50,7 @@ export async function inviteUsers(
   contextId: string,
 ): AsyncApiResponse<InviteUsersResponse> {
   const response = await runPostRequest(getApiEndpoint("teams/invite"), {
-    emails: emails,
+    emails,
     team_id: teamId,
     contexts: [contextId],
   });

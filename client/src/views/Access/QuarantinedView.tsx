@@ -7,12 +7,12 @@ interface Props {
 
 export function QuarantinedView(props: Props) {
   return (
-    <Stack align={"center"} justify="center" height={"25vh"}>
-      <Text fontWeight={"semibold"} fontSize={"3xl"}>
+    <Stack align="center" height="25vh" justify="center">
+      <Text fontSize="3xl" fontWeight="semibold">
         Quarantined
       </Text>
-      <Text maxW="lg" align={"center"}>
-        <Box display={"inline"} fontWeight={"medium"}>
+      <Text align="center" maxW="lg">
+        <Box display="inline" fontWeight="medium">
           r/{props.subredditName}
         </Box>{" "}
         has been quarantined by Reddit admins. Cannot load this content.

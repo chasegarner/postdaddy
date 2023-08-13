@@ -16,57 +16,61 @@ import { PriceDisplay } from "./PriceDisplay";
 import { Price } from "../../../api/context";
 import { FaRegCheckCircle } from "react-icons/fa";
 
-const PricingDetail = (props: ListItemProps) => {
+function PricingDetail(props: ListItemProps) {
   const { children, ...rest } = props;
   return (
-    <ListItem display="flex" alignItems="center" fontWeight="medium" {...rest}>
+    <ListItem alignItems="center" display="flex" fontWeight="medium" {...rest}>
       <Icon as={FaRegCheckCircle} color={mode("blue.500", "blue.300")} />
-      <Text as="span" ml="4" display="inline-block">
+      <Text as="span" display="inline-block" ml="4">
         {children}
       </Text>
     </ListItem>
   );
-};
+}
 
-const PopularBadge = (props: BoxProps) => (
-  <Box
-    whiteSpace="nowrap"
-    top="-4"
-    left="50%"
-    transform="translateX(-50%)"
-    pos="absolute"
-    rounded="md"
-    fontWeight="bold"
-    fontSize="sm"
-    px="4"
-    py="1"
-    textTransform="uppercase"
-    bg="blue.500"
-    color="white"
-    {...props}
-  />
-);
+function PopularBadge(props: BoxProps) {
+  return (
+    <Box
+      bg="blue.500"
+      color="white"
+      fontSize="sm"
+      fontWeight="bold"
+      left="50%"
+      pos="absolute"
+      px="4"
+      py="1"
+      rounded="md"
+      textTransform="uppercase"
+      top="-4"
+      transform="translateX(-50%)"
+      whiteSpace="nowrap"
+      {...props}
+    />
+  );
+}
 
-const SelectedBadge = (props: BoxProps) => (
-  <Box
-    whiteSpace="nowrap"
-    top="-4"
-    left="50%"
-    transform="translateX(-50%)"
-    pos="absolute"
-    rounded="md"
-    fontWeight="bold"
-    fontSize="sm"
-    px="4"
-    py="1"
-    textTransform="uppercase"
-    bg="blue.500"
-    color="white"
-    {...props}
-  />
-);
+function SelectedBadge(props: BoxProps) {
+  return (
+    <Box
+      bg="blue.500"
+      color="white"
+      fontSize="sm"
+      fontWeight="bold"
+      left="50%"
+      pos="absolute"
+      px="4"
+      py="1"
+      rounded="md"
+      textTransform="uppercase"
+      top="-4"
+      transform="translateX(-50%)"
+      whiteSpace="nowrap"
+      {...props}
+    />
+  );
+}
 
-const PricingWrapper = (props: BoxProps & { highlight?: boolean }) => {
+function PricingWrapper(props: BoxProps & { highlight?: boolean }) {
   const { highlight, ...rest } = props;
 
   const popularStyles: BoxProps = {
@@ -83,19 +87,19 @@ const PricingWrapper = (props: BoxProps & { highlight?: boolean }) => {
 
   return (
     <Box
-      maxW="md"
       bg={mode("white", "gray.700")}
-      px="10"
-      pt="8"
+      maxW="md"
       pb="8"
+      position="relative"
+      pt="8"
+      px="10"
       rounded="lg"
       shadow="base"
-      position="relative"
       {...styles}
       {...rest}
     />
   );
-};
+}
 
 interface PricingCardProps extends BoxProps {
   features: string[];
@@ -113,7 +117,7 @@ interface PricingCardProps extends BoxProps {
   buttonText?: string;
 }
 
-export const PricingCard = (props: PricingCardProps) => {
+export function PricingCard(props: PricingCardProps) {
   const {
     features,
     name,
@@ -132,17 +136,17 @@ export const PricingCard = (props: PricingCardProps) => {
   } = props;
 
   return (
-    <PricingWrapper height={"100%"} highlight={popular} {...rest}>
+    <PricingWrapper height="100%" highlight={popular} {...rest}>
       {popular && <PopularBadge>Most Popular</PopularBadge>}
       {current && <SelectedBadge>Current Subscription</SelectedBadge>}
       {selected && <SelectedBadge>Selected Subscription</SelectedBadge>}
 
-      <Stack height={"100%"} justify={"space-between"}>
+      <Stack height="100%" justify="space-between">
         <Box mb="6">
           <Flex direction="column" justify="center">
             <Text
-              fontFamily={"heading"}
               align="center"
+              fontFamily="heading"
               fontSize="2xl"
               fontWeight="bold"
             >
@@ -156,28 +160,28 @@ export const PricingCard = (props: PricingCardProps) => {
             <Text
               align="center"
               color={mode("gray.600", "gray.400")}
-              mx="auto"
               mb="2"
+              mx="auto"
             >
               {description}
             </Text>
             {buttonText && (
               <Button
-                minH="3.5rem"
-                rounded="lg"
+                colorScheme="green"
                 fontWeight="bold"
-                colorScheme={"green"}
-                mt="4"
-                w="100%"
-                onClick={selectAction}
                 isDisabled={disabled}
+                minH="3.5rem"
+                mt="4"
+                onClick={selectAction}
+                rounded="lg"
+                w="100%"
               >
                 {buttonText}
               </Button>
             )}
           </Flex>
 
-          <List stylePosition="outside" mt="8" spacing={4}>
+          <List mt="8" spacing={4} stylePosition="outside">
             {features.map((feature, idx) => (
               <PricingDetail key={idx}>{feature}</PricingDetail>
             ))}
@@ -186,4 +190,4 @@ export const PricingCard = (props: PricingCardProps) => {
       </Stack>
     </PricingWrapper>
   );
-};
+}

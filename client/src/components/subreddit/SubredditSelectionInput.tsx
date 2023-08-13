@@ -28,25 +28,25 @@ interface Props {
 export function SubredditSelectionInput(props: Props) {
   return (
     <FieldWrapper
-      label={props.buttonLabel}
-      onSubmit={() => props.onSubmit(props.value)}
+      errorMessage={props.errorMessage}
       isInvalid={props.isInvalid ?? false}
       isLoading={props.isLoading}
-      errorMessage={props.errorMessage}
+      label={props.buttonLabel}
+      onSubmit={() => props.onSubmit(props.value)}
       size={props.size}
     >
       <SubredditAutoCompleteInput
-        value={props.value}
         isLoading={props.isLoading}
-        onSubmit={(selectedValue) => {
-          props.onSubmit(selectedValue);
-        }}
         onChange={(currentValue) => {
           props.onChange(currentValue);
         }}
-        submitOnBlur={false}
+        onSubmit={(selectedValue) => {
+          props.onSubmit(selectedValue);
+        }}
         showNsfw={props.showNsfw}
         size={props.size}
+        submitOnBlur={false}
+        value={props.value}
       />
     </FieldWrapper>
   );
@@ -73,22 +73,22 @@ function FieldWrapper(props: FieldWrapperProps) {
         {props.children}
         {isDesktop && (
           <Button
+            colorScheme="blue"
             isLoading={props.isLoading}
             onClick={() => props.onSubmit()}
             size={props.size}
-            colorScheme="blue"
           >
             {props.label}
           </Button>
         )}
         {!isDesktop && (
           <IconButton
-            icon={<FaArrowRight />}
             aria-label={props.label}
-            size={props.size}
-            isLoading={props.isLoading}
             colorScheme="blue"
+            icon={<FaArrowRight />}
+            isLoading={props.isLoading}
             onClick={() => props.onSubmit()}
+            size={props.size}
           />
         )}
       </HStack>

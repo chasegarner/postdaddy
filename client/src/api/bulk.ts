@@ -90,7 +90,7 @@ export async function uploadAndImportPosts(
     getApiEndpoint("reddit/posts/import"),
     data,
     {
-      token: token,
+      token,
       localzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     },
     true,
@@ -180,8 +180,8 @@ export async function updatePendingPost(
     getApiEndpoint("reddit/posts/import/update"),
     {
       import_id: importId,
-      index: index,
-      post: post,
+      index,
+      post,
     },
   );
   return makeApiResponse(response);
@@ -199,7 +199,7 @@ export async function deletePendingPost(
     getApiEndpoint("reddit/posts/import/delete"),
     {
       import_id: importId,
-      index: index,
+      index,
     },
   );
   return makeApiResponse(response);
@@ -217,7 +217,7 @@ export async function restorePendingPost(
     getApiEndpoint("reddit/posts/import/restore"),
     {
       import_id: importId,
-      index: index,
+      index,
     },
   );
   return makeApiResponse(response);

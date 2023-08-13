@@ -40,7 +40,7 @@ export function MyContentView() {
   }, []);
 
   React.useEffect(() => {
-    let uploadParam = searchParams.get("showUpload");
+    const uploadParam = searchParams.get("showUpload");
 
     if (uploadParam === "true") {
       onUploadClick();
@@ -136,13 +136,13 @@ export function MyContentView() {
   const lastColumnControls = React.useCallback(
     (file: ContentFile, index: number) => (
       <FileActionsMenu
-        file={file}
-        onUpdateFile={updateFile}
-        onDeleteFile={onDeleteFile}
-        setFileLoading={() => {}}
         allTags={fileTags}
+        file={file}
         onAddTag={addFileTag}
+        onDeleteFile={onDeleteFile}
         onDeleteTag={deleteFileTag}
+        onUpdateFile={updateFile}
+        setFileLoading={() => {}}
       />
     ),
     [updateFile, onDeleteFile, fileTags, addFileTag, deleteFileTag],
@@ -151,88 +151,86 @@ export function MyContentView() {
   const sidebarBorderColor = useColorModeValue("gray.200", "gray.700");
 
   return (
-    <>
-      <Stack height={"100vh"} flex="1" spacing={0}>
-        <ContentToolbar
-          allTags={fileTags ?? []}
-          onUploadClick={onUploadClick}
-          sortBy={sortBy}
-          sortOrder={sortOrder}
-          onChangeSortBy={(value) => setSortBy(value)}
-          onChangeSortOrder={(value) => setSortOrder(value)}
-          tagFilter={tagFilter}
-          contentClassificationFilter={contentClassificationFilter}
-          onChangeContentClassificationFilter={setContentClassificationFilter}
-          fileTypeFilter={fileTypeFilter}
-          onChangeFileTypeFilter={setFileTypeFilter}
-          onChangeTagFilter={setTagFilter}
-          filtersEnabled={filtersEnabled}
-          clearAllFilters={clearAllFilters}
-          filterToolbarOpen={filterToolbarOpen}
-          setFilterToolbarOpen={setFilterToolbarOpen}
-        />
-        <Stack overflowY={"scroll"} flex="1" bg={"bg-surface"}>
-          <HStack height={"100%"} spacing={0}>
-            <FilesTableView
-              files={files}
-              selectedFiles={selectedFiles}
-              setSelectedFiles={setSelectedFiles}
-              onUploadClick={onUploadClick}
-              lastColumnControls={lastColumnControls}
-              hasNext={hasNext}
-              loadNext={loadNext}
-              isLoading={isLoading}
-            />
-            {isDesktop && selectedFiles.length > 0 && (
-              <Box
-                overflowY={"scroll"}
-                height={"100%"}
-                as="aside"
-                w="sm"
-                p="8"
-                borderLeft={"1px"}
-                borderColor={sidebarBorderColor}
-              >
-                <ContentPreviewSidebar
-                  files={selectedFiles}
-                  onDeleteFile={onDeleteFile}
-                  updateFile={updateFile}
-                  allTags={fileTags}
-                  onAddTag={addFileTag}
-                  onDeleteTag={deleteFileTag}
-                />
-              </Box>
-            )}
-            {!isDesktop && files && (
-              <Drawer
-                isOpen={selectedFiles.length > 0}
-                placement="right"
-                size={"full"}
-                onClose={() => setSelectedFiles([])}
-              >
-                <DrawerOverlay />
-                <DrawerContent backgroundColor={"bg-surface"}>
-                  <DrawerCloseButton />
-                  <DrawerHeader></DrawerHeader>
-                  <DrawerBody mt="6" mb="10">
-                    <ContentPreviewSidebar
-                      files={selectedFiles}
-                      onDeleteFile={onDeleteFile}
-                      updateFile={updateFile}
-                      allTags={fileTags}
-                      onAddTag={addFileTag}
-                      onDeleteTag={deleteFileTag}
-                    />
-                  </DrawerBody>
-                </DrawerContent>
-                <DrawerFooter />
-              </Drawer>
-            )}
-          </HStack>
-        </Stack>
-        <AppContextFileStatusBar stats={fileStats} />
+    <Stack flex="1" height="100vh" spacing={0}>
+      <ContentToolbar
+        allTags={fileTags ?? []}
+        clearAllFilters={clearAllFilters}
+        contentClassificationFilter={contentClassificationFilter}
+        fileTypeFilter={fileTypeFilter}
+        filterToolbarOpen={filterToolbarOpen}
+        filtersEnabled={filtersEnabled}
+        onChangeContentClassificationFilter={setContentClassificationFilter}
+        onChangeFileTypeFilter={setFileTypeFilter}
+        onChangeSortBy={(value) => setSortBy(value)}
+        onChangeSortOrder={(value) => setSortOrder(value)}
+        onChangeTagFilter={setTagFilter}
+        onUploadClick={onUploadClick}
+        setFilterToolbarOpen={setFilterToolbarOpen}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        tagFilter={tagFilter}
+      />
+      <Stack bg="bg-surface" flex="1" overflowY="scroll">
+        <HStack height="100%" spacing={0}>
+          <FilesTableView
+            files={files}
+            hasNext={hasNext}
+            isLoading={isLoading}
+            lastColumnControls={lastColumnControls}
+            loadNext={loadNext}
+            onUploadClick={onUploadClick}
+            selectedFiles={selectedFiles}
+            setSelectedFiles={setSelectedFiles}
+          />
+          {isDesktop && selectedFiles.length > 0 && (
+            <Box
+              as="aside"
+              borderColor={sidebarBorderColor}
+              borderLeft="1px"
+              height="100%"
+              overflowY="scroll"
+              p="8"
+              w="sm"
+            >
+              <ContentPreviewSidebar
+                allTags={fileTags}
+                files={selectedFiles}
+                onAddTag={addFileTag}
+                onDeleteFile={onDeleteFile}
+                onDeleteTag={deleteFileTag}
+                updateFile={updateFile}
+              />
+            </Box>
+          )}
+          {!isDesktop && files && (
+            <Drawer
+              isOpen={selectedFiles.length > 0}
+              onClose={() => setSelectedFiles([])}
+              placement="right"
+              size="full"
+            >
+              <DrawerOverlay />
+              <DrawerContent backgroundColor="bg-surface">
+                <DrawerCloseButton />
+                <DrawerHeader />
+                <DrawerBody mb="10" mt="6">
+                  <ContentPreviewSidebar
+                    allTags={fileTags}
+                    files={selectedFiles}
+                    onAddTag={addFileTag}
+                    onDeleteFile={onDeleteFile}
+                    onDeleteTag={deleteFileTag}
+                    updateFile={updateFile}
+                  />
+                </DrawerBody>
+              </DrawerContent>
+              <DrawerFooter />
+            </Drawer>
+          )}
+        </HStack>
       </Stack>
-    </>
+      <AppContextFileStatusBar stats={fileStats} />
+    </Stack>
   );
 }
 

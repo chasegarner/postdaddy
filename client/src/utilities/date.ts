@@ -96,13 +96,11 @@ export function getWithinOffsetDateRange(
       start: date.toISO() ?? FIRST_VALID_ISO_DATE,
       end: offsetDateByDays(date, offsetInDays).toISO() ?? LAST_VALID_ISO_DATE,
     };
-  } else {
-    return {
-      end: date.toISO() ?? LAST_VALID_ISO_DATE,
-      start:
-        offsetDateByDays(date, offsetInDays).toISO() ?? FIRST_VALID_ISO_DATE,
-    };
   }
+  return {
+    end: date.toISO() ?? LAST_VALID_ISO_DATE,
+    start: offsetDateByDays(date, offsetInDays).toISO() ?? FIRST_VALID_ISO_DATE,
+  };
 }
 
 export function getOffsetDateRangeFromToday(

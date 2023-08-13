@@ -57,28 +57,28 @@ import {
 import { Invite, Team } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
 
-export const TeamSettings = (props: StackProps) => {
+export function TeamSettings(props: StackProps) {
   const appContext = useApplicationContext();
   const hasInvites = hasPendingInvites(appContext);
   return (
     <Stack as="section" spacing="6" {...props}>
       {hasInvites && (
         <>
-          <HeadingGroup title="Invites" description={"..."} size={"xs"} />
+          <HeadingGroup description="..." size="xs" title="Invites" />
           <InvitesTable />
         </>
       )}
       <HeadingGroup
+        description="Teams I own or am a part of."
+        size="xs"
         title="My Teams"
-        description={"Teams I own or am a part of."}
-        size={"xs"}
       />
       <TeamsTable />
     </Stack>
   );
-};
+}
 
-const TeamsTable = () => {
+function TeamsTable() {
   const disclosure = useDisclosure();
   const isMobile = useBreakpointValue(
     { base: true, md: false },
@@ -97,16 +97,14 @@ const TeamsTable = () => {
   const columns: Column<Team>[] = [
     {
       header: "Team",
-      transformer: (team) => {
-        return (
-          <HStack spacing="3">
-            <Box>
-              <Text fontWeight="medium">{team.name}</Text>
-              <Text color="muted">{team.description}</Text>
-            </Box>
-          </HStack>
-        );
-      },
+      transformer: (team) => (
+        <HStack spacing="3">
+          <Box>
+            <Text fontWeight="medium">{team.name}</Text>
+            <Text color="muted">{team.description}</Text>
+          </Box>
+        </HStack>
+      ),
     },
     {
       header: "Role",
@@ -243,35 +241,35 @@ const TeamsTable = () => {
     <>
       <Box
         bg="bg-surface"
-        boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
         borderRadius={useBreakpointValue(
           { base: "none", md: "lg" },
           { ssr: false },
         )}
+        boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
       >
         <Skeleton isLoaded={appContext.context.reddit.accounts !== undefined}>
           <Stack spacing="5">
             <Box overflowX="auto">
               <RPTable
-                rows={appContext.user.teams}
                 columns={columns}
                 keyGetter={(row) => row.id}
                 loadingRowCount={3}
-              ></RPTable>
+                rows={appContext.user.teams}
+              />
             </Box>
-            <Box px={{ base: "4", md: "6" }} pb="5">
-              <HStack spacing="3" justify="space-between">
+            <Box pb="5" px={{ base: "4", md: "6" }}>
+              <HStack justify="space-between" spacing="3">
                 <ButtonGroup
-                  spacing="3"
                   justifyContent="space-between"
-                  width={{ base: "full", md: "auto" }}
+                  spacing="3"
                   variant="secondary"
+                  width={{ base: "full", md: "auto" }}
                 >
                   <Button
                     leftIcon={<BsPlusLg />}
-                    variant={"solid"}
                     onClick={() => disclosure.onOpen()}
-                    size={"sm"}
+                    size="sm"
+                    variant="solid"
                   >
                     Create a new team
                   </Button>
@@ -288,7 +286,7 @@ const TeamsTable = () => {
       />
     </>
   );
-};
+}
 
 interface TeamInfoDialogProps {
   initialValues: TeamState;
@@ -310,89 +308,87 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
   const initialFocusRef = React.useRef(null);
   const toast = useToast();
   return (
-    <>
-      <DialogBox
-        okButtonAction={async () => {
-          setIsLoading(true);
-          const [succeeded, response] = await addTeam(
-            formik.values.name,
-            formik.values.description ?? "",
+    <DialogBox
+      cancelButtonProps={{ isDisabled: isLoading }}
+      closeButtonProps={{ isDisabled: isLoading }}
+      isOpen={props.isOpen}
+      modalProps={{
+        initialFocusRef,
+        closeOnEsc: !isLoading,
+        closeOnOverlayClick: !isLoading,
+      }}
+      okButtonAction={async () => {
+        setIsLoading(true);
+        const [succeeded, response] = await addTeam(
+          formik.values.name,
+          formik.values.description ?? "",
+        );
+        setIsLoading(false);
+        if (succeeded) {
+          generateNotification(
+            {
+              title: "Team created successfully!",
+              description: `Created team "${formik.values.name}".`,
+              type: NotificationType.Success,
+              hasClose: true,
+            },
+            toast,
           );
-          setIsLoading(false);
-          if (succeeded) {
-            generateNotification(
-              {
-                title: "Team created successfully!",
-                description: `Created team "${formik.values.name}".`,
-                type: NotificationType.Success,
-                hasClose: true,
-              },
-              toast,
-            );
-            reloadUserInfo(contextDispatch);
-            formik.resetForm();
-            props.onClose();
-          } else {
-            showApiError(toast, "Could not create a new team", response);
-          }
-        }}
-        title="Create a New Team"
-        isOpen={props.isOpen}
-        onClose={() => {
-          props.onClose();
+          reloadUserInfo(contextDispatch);
           formik.resetForm();
-        }}
-        modalProps={{
-          initialFocusRef: initialFocusRef,
-          closeOnEsc: !isLoading,
-          closeOnOverlayClick: !isLoading,
-        }}
-        okButtonProps={{ isDisabled: !formik.isValid, isLoading }}
-        cancelButtonProps={{ isDisabled: isLoading }}
-        closeButtonProps={{ isDisabled: isLoading }}
-      >
-        <Stack spacing={4}>
-          <FormControl
-            isInvalid={
-              formik.touched.name === true && formik.errors.name !== undefined
-            }
-          >
-            <FormLabel userSelect={"none"}>Name</FormLabel>
-            <Input
-              isDisabled={isLoading}
-              ref={initialFocusRef}
-              {...formik.getFieldProps("name")}
-            ></Input>
-            <FormErrorMessage>{formik.errors.name}</FormErrorMessage>
-          </FormControl>
-          <FormControl
-            isInvalid={
-              formik.touched.description === true &&
-              formik.errors.description !== undefined
-            }
-          >
-            <FormLabel userSelect={"none"}>Description</FormLabel>
-            <Textarea
-              isDisabled={isLoading}
-              {...formik.getFieldProps("description")}
-            ></Textarea>
-            <FormErrorMessage>{formik.errors.description}</FormErrorMessage>
-          </FormControl>
-        </Stack>
-      </DialogBox>
-    </>
+          props.onClose();
+        } else {
+          showApiError(toast, "Could not create a new team", response);
+        }
+      }}
+      okButtonProps={{ isDisabled: !formik.isValid, isLoading }}
+      onClose={() => {
+        props.onClose();
+        formik.resetForm();
+      }}
+      title="Create a New Team"
+    >
+      <Stack spacing={4}>
+        <FormControl
+          isInvalid={
+            formik.touched.name === true && formik.errors.name !== undefined
+          }
+        >
+          <FormLabel userSelect="none">Name</FormLabel>
+          <Input
+            isDisabled={isLoading}
+            ref={initialFocusRef}
+            {...formik.getFieldProps("name")}
+          />
+          <FormErrorMessage>{formik.errors.name}</FormErrorMessage>
+        </FormControl>
+        <FormControl
+          isInvalid={
+            formik.touched.description === true &&
+            formik.errors.description !== undefined
+          }
+        >
+          <FormLabel userSelect="none">Description</FormLabel>
+          <Textarea
+            isDisabled={isLoading}
+            {...formik.getFieldProps("description")}
+          />
+          <FormErrorMessage>{formik.errors.description}</FormErrorMessage>
+        </FormControl>
+      </Stack>
+    </DialogBox>
   );
 }
 
 export const TeamSchema = Yup.object().shape({
   name: Yup.string()
     .trim()
-    .min(5, `Group names must be at least 5 characters long.`)
-    .max(50, `Group names cannot be longer than 50 characters.`)
+    .min(5, "Group names must be at least 5 characters long.")
+    .max(50, "Group names cannot be longer than 50 characters.")
     .required("A team name is required."),
   description: Yup.string()
     .trim()
-    .max(255, `Group descriptions can't be longer than 255 characters.`),
+    .max(255, "Group descriptions can't be longer than 255 characters."),
 });
 
 export interface TeamState extends Yup.InferType<typeof TeamSchema> {}
@@ -402,7 +398,7 @@ const emptyTeamState: TeamState = {
   description: "",
 } as const;
 
-const InvitesTable = () => {
+function InvitesTable() {
   const disclosure = useDisclosure();
 
   const appContext = useApplicationContext();
@@ -440,13 +436,11 @@ const InvitesTable = () => {
       },
       {
         header: "Invited By",
-        transformer: (invite) => {
-          return (
-            <Text>
-              {invite.requestor_name} ({invite.requestor_email})
-            </Text>
-          );
-        },
+        transformer: (invite) => (
+          <Text>
+            {invite.requestor_name} ({invite.requestor_email})
+          </Text>
+        ),
       },
       {
         header: "Invited At",
@@ -461,32 +455,30 @@ const InvitesTable = () => {
       },
       {
         header: "",
-        transformer: (invite) => {
-          return (
-            <ButtonGroup>
-              <IconButton
-                aria-label="Join team"
-                variant="ghost"
-                colorScheme="green"
-                icon={<FiCheck />}
-                onClick={async () => {
-                  await actOnInvite(invite, "accept");
-                  reloadUserInfo(contextDispatch);
-                }}
-              />
-              <IconButton
-                aria-label="Delete invite"
-                variant="ghost"
-                colorScheme="red"
-                icon={<FiX />}
-                onClick={async () => {
-                  await actOnInvite(invite, "deny");
-                  reloadUserInfo(contextDispatch);
-                }}
-              />
-            </ButtonGroup>
-          );
-        },
+        transformer: (invite) => (
+          <ButtonGroup>
+            <IconButton
+              aria-label="Join team"
+              colorScheme="green"
+              icon={<FiCheck />}
+              onClick={async () => {
+                await actOnInvite(invite, "accept");
+                reloadUserInfo(contextDispatch);
+              }}
+              variant="ghost"
+            />
+            <IconButton
+              aria-label="Delete invite"
+              colorScheme="red"
+              icon={<FiX />}
+              onClick={async () => {
+                await actOnInvite(invite, "deny");
+                reloadUserInfo(contextDispatch);
+              }}
+              variant="ghost"
+            />
+          </ButtonGroup>
+        ),
       },
     ];
   }
@@ -495,21 +487,21 @@ const InvitesTable = () => {
     <>
       <Box
         bg="bg-surface"
-        boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
         borderRadius={useBreakpointValue(
           { base: "none", md: "lg" },
           { ssr: false },
         )}
+        boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
       >
         <Skeleton isLoaded={appContext.context.reddit.accounts !== undefined}>
           <Stack spacing="5">
             <Box overflowX="auto">
               <RPTable
-                rows={appContext.user.invites}
                 columns={buildColumns2()}
                 keyGetter={(row) => row.id}
                 loadingRowCount={3}
-              ></RPTable>
+                rows={appContext.user.invites}
+              />
             </Box>
           </Stack>
         </Skeleton>
@@ -521,4 +513,4 @@ const InvitesTable = () => {
       />
     </>
   );
-};
+}

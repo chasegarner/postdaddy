@@ -95,11 +95,9 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
 
   return (
     <DialogBox
-      title="Update Post"
+      awaiting={loading}
       isOpen={props.isOpen}
-      onClose={props.onClose}
-      onCloseComplete={props.onCloseComplete}
-      okButtonTitle="Update Post"
+      modalProps={{ size: "3xl" }}
       okButtonAction={async () => {
         if (managed.validationRules === undefined) {
           return;
@@ -112,37 +110,39 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           !managed.formik.dirty ||
           managed.validationRules === undefined,
       }}
-      awaiting={loading}
-      modalProps={{ size: "3xl" }}
-      shouldRemoveClose={true}
+      okButtonTitle="Update Post"
+      onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
+      shouldRemoveClose
+      title="Update Post"
     >
       <Stack>
         <FormRedditAccountSelect
-          formik={managed.formik}
           changeContext={managed.onContextChange}
-          subredditLoading={managed.subredditLoading}
+          formik={managed.formik}
+          highlightEmpty
           showAddNewAccount={false}
-          highlightEmpty={true}
+          subredditLoading={managed.subredditLoading}
         />
         <FormSubredditSelect
-          formik={managed.formik}
-          subredditLoading={managed.subredditLoading}
           changeContext={managed.onContextChange}
-          subredditError={managed.subredditError}
           clearSubredditError={managed.clearSubredditError}
+          formik={managed.formik}
           lastSubreddit={managed.lastSubreddit}
+          subredditError={managed.subredditError}
+          subredditLoading={managed.subredditLoading}
         />
         <FormPostTypeRadio
           formik={managed.formik}
-          validationRules={managed.validationRules}
           reactive={false}
+          validationRules={managed.validationRules}
         />
         <FormTitleInput formik={managed.formik} />
         {managed.formik.values.type === "text" && (
           <FormTextBodyInput
             formik={managed.formik}
-            validationRules={managed.validationRules}
             reactive={false}
+            validationRules={managed.validationRules}
           />
         )}
         {managed.formik.values.type === "link" && (
@@ -159,14 +159,14 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
         <FormDateInput formik={managed.formik} timezone={managed.timezone} />
         <FormTimeInput
           formik={managed.formik}
+          lastSubreddit={managed.lastSubreddit}
           timezone={managed.timezone}
           use24HourTime={managed.use24HourTime}
-          lastSubreddit={managed.lastSubreddit}
         />
         <FormPostTags
           formik={managed.formik}
-          validationRules={managed.validationRules}
           reactive={false}
+          validationRules={managed.validationRules}
         />
         <FormMoreOptions formik={managed.formik} />
         {managed.formik.values.addComment && (

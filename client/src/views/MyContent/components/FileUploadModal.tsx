@@ -31,39 +31,39 @@ export function FileUploadModal(props: Props) {
 
   return (
     <Modal
-      size="4xl"
+      closeOnEsc={allowClose}
+      closeOnOverlayClick={allowClose}
       isOpen={props.isOpen}
       onClose={props.onClose}
       onCloseComplete={props.onCloseComplete}
-      closeOnEsc={allowClose}
-      closeOnOverlayClick={allowClose}
+      size="4xl"
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader userSelect={"none"}>Upload Files</ModalHeader>
+        <ModalHeader userSelect="none">Upload Files</ModalHeader>
         {allowClose && <ModalCloseButton />}
         <ModalBody>
           <Uploader
-            allowMultiple={true}
-            completedView={(files, uuids) => {
-              return <FileUploadReportView files={files} uuids={uuids} />;
+            allowMultiple
+            completedView={(files, uuids) => (
+              <FileUploadReportView files={files} uuids={uuids} />
+            )}
+            onClose={props.onClose}
+            onUploadComplete={(_files, uuids) => {
+              setUploaderStatus("completed");
+              props.onUploadComplete?.(uuids);
+            }}
+            onUploadProgress={(progress) => {
+              props.onUploadProgress?.(progress);
             }}
             onUploadStart={() => {
               setUploaderStatus("uploading");
               props.onUploadStart?.();
             }}
-            onUploadProgress={(progress) => {
-              props.onUploadProgress?.(progress);
-            }}
-            onUploadComplete={(_files, uuids) => {
-              setUploaderStatus("completed");
-              props.onUploadComplete?.(uuids);
-            }}
-            onClose={props.onClose}
           />
         </ModalBody>
 
-        <ModalFooter></ModalFooter>
+        <ModalFooter />
       </ModalContent>
     </Modal>
   );

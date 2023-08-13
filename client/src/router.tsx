@@ -48,10 +48,10 @@ export const router = createBrowserRouter([
         path: "/",
         element: (
           <motion.div
-            key={"mainLayout"}
-            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
+            key="mainLayout"
           >
             <ScrollToTop />
             <CondensedSidebarLayout />
@@ -59,7 +59,7 @@ export const router = createBrowserRouter([
         ),
         children: [
           {
-            element: <Navigate to={Paths.ScheduledPosts} replace />,
+            element: <Navigate replace to={Paths.ScheduledPosts} />,
             index: true,
           },
           {
@@ -104,7 +104,7 @@ export const router = createBrowserRouter([
           },
           {
             path: Paths.Settings,
-            element: <Navigate to={Paths.UserPreferences} replace />,
+            element: <Navigate replace to={Paths.UserPreferences} />,
           },
           {
             path: Paths.UserPreferences,
@@ -132,10 +132,10 @@ export const router = createBrowserRouter([
         path: Paths.ImportPostsConfirm,
         element: (
           <motion.div
-            key={"importLayout"}
-            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
+            key="importLayout"
           >
             <BulkImportConfirmView />
             <ScrollToTop />
@@ -146,10 +146,10 @@ export const router = createBrowserRouter([
         path: Paths.CreateNewSubscription,
         element: (
           <motion.div
-            key={"importLayout"}
-            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
+            key="importLayout"
           >
             <HighLevelSubscriptionPaymentView />
             <ScrollToTop />
@@ -160,10 +160,10 @@ export const router = createBrowserRouter([
         path: Paths.ChangeSubscription,
         element: (
           <motion.div
-            key={"importLayout"}
-            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
+            key="importLayout"
           >
             <ChangeSubscriptionView />
             <ScrollToTop />
@@ -208,8 +208,8 @@ const theTheme = extendTheme(
       },
     },
     fonts: {
-      heading: `"Georama Variable", -apple-system, system-ui, sans-serif`,
-      body: `"Inter Variable", -apple-system, system-ui, sans-serif`,
+      heading: '"Georama Variable", -apple-system, system-ui, sans-serif',
+      body: '"Inter Variable", -apple-system, system-ui, sans-serif',
     },
   },
   theme,

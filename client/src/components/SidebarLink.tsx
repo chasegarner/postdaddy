@@ -19,7 +19,7 @@ interface SidebarLinkProps extends ButtonProps {
   badge?: string;
 }
 
-export const SidebarLink = (props: SidebarLinkProps) => {
+export function SidebarLink(props: SidebarLinkProps) {
   const {
     children,
     icon = BsFillCaretRightFill,
@@ -33,13 +33,13 @@ export const SidebarLink = (props: SidebarLinkProps) => {
   const active =
     location && currentLocation.pathname.startsWith(matchLocation ?? location);
   const innerContent = (
-    <HStack width={"100%"} spacing={"3"} alignItems="center">
-      <HStack spacing={"3"}>
+    <HStack alignItems="center" spacing="3" width="100%">
+      <HStack spacing="3">
         <Icon as={icon} boxSize="5" color="on-accent-subtle" />
         <Text>{children}</Text>
       </HStack>
       {badge && (
-        <Tag variant={"solid"} size="sm" colorScheme={"red"}>
+        <Tag colorScheme="red" size="sm" variant="solid">
           {badge}
         </Tag>
       )}
@@ -49,14 +49,14 @@ export const SidebarLink = (props: SidebarLinkProps) => {
     const activeProps = active ? activeStyle : {};
     return (
       <Button
-        variant="ghost-on-accent"
-        justifyContent="start"
-        as={Link}
-        to={location}
-        rounded="md"
-        cursor="pointer"
         _hover={activeStyle}
+        as={Link}
+        cursor="pointer"
+        justifyContent="start"
+        rounded="md"
+        to={location}
         transition="background .1s ease-out"
+        variant="ghost-on-accent"
         {...activeProps}
         {...buttonProps}
       >
@@ -66,16 +66,16 @@ export const SidebarLink = (props: SidebarLinkProps) => {
   }
   return (
     <Button
-      variant="ghost-on-accent"
-      justifyContent="start"
-      as="a"
-      rounded="md"
-      cursor="pointer"
       _hover={activeStyle}
+      as="a"
+      cursor="pointer"
+      justifyContent="start"
+      rounded="md"
       transition="background .1s ease-out"
+      variant="ghost-on-accent"
       {...buttonProps}
     >
       {innerContent}
     </Button>
   );
-};
+}

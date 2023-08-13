@@ -104,9 +104,9 @@ export default function DateRangeFilterButton(props: Props) {
     return `${fromDate} - ${toDate}`;
   }
 
-  let toDate: Date | undefined = undefined;
-  let fromDate: Date | undefined = undefined;
-  let defaultMonth: Date | undefined = internalRange?.from;
+  let toDate: Date | undefined;
+  let fromDate: Date | undefined;
+  const defaultMonth: Date | undefined = internalRange?.from;
 
   if (props.mode === "all") {
     toDate = undefined;
@@ -131,58 +131,57 @@ export default function DateRangeFilterButton(props: Props) {
         }}
       >
         <Box
-          tabIndex={-1}
           backgroundColor={backgroundColor}
+          className="dialog-sheet"
           style={{
             ...popper.styles["popper"],
           }}
-          className="dialog-sheet"
+          tabIndex={-1}
           {...popper.attributes["popper"]}
+          borderRadius="lg"
+          boxShadow={boxShadow}
           ref={setPopperElement}
           role="dialog"
-          boxShadow={boxShadow}
-          borderRadius={"lg"}
         >
           <DayPicker
-            numberOfMonths={numberOfMonths}
-            pagedNavigation={true}
-            initialFocus={isPopperOpen}
-            mode="range"
-            selected={internalRange}
-            onSelect={onRangeChanged}
             captionLayout="dropdown"
-            fromDate={fromDate}
-            toDate={toDate}
             defaultMonth={defaultMonth}
+            fromDate={fromDate}
+            initialFocus={isPopperOpen}
             max={props.maxDays}
+            mode="range"
+            numberOfMonths={numberOfMonths}
+            onSelect={onRangeChanged}
+            pagedNavigation
+            selected={internalRange}
+            toDate={toDate}
           />
         </Box>
       </FocusTrap>
     </Portal>
   );
-
   if (props.selectedRange !== undefined) {
     return (
       <Box>
-        <HStack spacing={0} ref={popperRef}>
+        <HStack ref={popperRef} spacing={0}>
           <Button
-            onClick={handleButtonClick}
-            flex={1}
-            colorScheme="blue"
-            size={props.size}
             borderRightRadius={0}
+            colorScheme="blue"
+            flex={1}
+            onClick={handleButtonClick}
+            size={props.size}
           >
             {formatDate()}
           </Button>
           <IconButton
             aria-label="Clear selection"
-            colorScheme="blue"
-            size={props.size}
-            borderLeft={"1px"}
-            borderColor={"whiteAlpha.200"}
+            borderColor="whiteAlpha.200"
+            borderLeft="1px"
             borderLeftRadius={0}
+            colorScheme="blue"
             icon={<FiX />}
             onClick={() => onRangeChanged(undefined)}
+            size={props.size}
           />
         </HStack>
         {isPopperOpen && popperContent}
@@ -191,14 +190,14 @@ export default function DateRangeFilterButton(props: Props) {
   }
   return (
     <Box>
-      <Stack flexGrow={1} direction={"row"} ref={popperRef}>
+      <Stack direction="row" flexGrow={1} ref={popperRef}>
         <Button
+          backgroundColor="transparent"
+          borderColor="chakra-border-color"
+          borderWidth="1px"
           flex={1}
-          backgroundColor={"transparent"}
           onClick={handleButtonClick}
           rightIcon={<ChevronDownIcon />}
-          borderColor={"chakra-border-color"}
-          borderWidth="1px"
           size={props.size}
         >
           Date range

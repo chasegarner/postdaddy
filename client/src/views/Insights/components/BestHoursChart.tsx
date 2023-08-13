@@ -45,7 +45,7 @@ export function BestHoursBarChart(props: Props) {
     tooltip: {
       y: {
         title: {
-          formatter: function () {
+          formatter() {
             return "";
           },
         },
@@ -54,13 +54,11 @@ export function BestHoursBarChart(props: Props) {
   };
 
   return (
-    <>
-      <ReactApexChart
-        options={options}
-        series={series}
-        type="bar"
-        height={25 * props.series.length}
-      />
-    </>
+    <ReactApexChart
+      height={25 * props.series.length}
+      options={options}
+      series={series}
+      type="bar"
+    />
   );
 }

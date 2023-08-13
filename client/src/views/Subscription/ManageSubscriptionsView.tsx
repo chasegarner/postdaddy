@@ -10,15 +10,15 @@ export function ManageSubscriptionsView() {
   return (
     <Stack spacing={6}>
       <Grid
-        templateColumns={{ base: "1fr", lg: "3fr 2fr", xl: "7fr 3fr" }}
-        gridAutoRows={isDesktop ? "1fr" : undefined}
         gap={6}
+        gridAutoRows={isDesktop ? "1fr" : undefined}
+        templateColumns={{ base: "1fr", lg: "3fr 2fr", xl: "7fr 3fr" }}
       >
         <GridItem>
-          <EditSubscriptionCard height={"100%"} />
+          <EditSubscriptionCard height="100%" />
         </GridItem>
         <GridItem>
-          <PaymentMethodCard height={"100%"} />
+          <PaymentMethodCard height="100%" />
         </GridItem>
       </Grid>
     </Stack>

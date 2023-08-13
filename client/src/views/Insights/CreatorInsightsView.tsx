@@ -146,13 +146,13 @@ export function CreatorInsightsView() {
     );
     commentAnalysis = (
       <>
-        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        <Heading fontSize="2xl" fontWeight="medium">
           Times when {`u/${redditUser}`} comments:
         </Heading>
         <Card>
           <BestTimesHeatmap series={commentSeries.heatmapSeries} />
         </Card>
-        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        <Heading fontSize="2xl" fontWeight="medium">
           Most used words in comments:
         </Heading>
         <Card>
@@ -161,37 +161,37 @@ export function CreatorInsightsView() {
             total={creatorInsightsResponse.comments.total}
           />
         </Card>
-        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        <Heading fontSize="2xl" fontWeight="medium">
           Top comments:
         </Heading>
         <TopTitlesTable
-          variant="creator"
           data={creatorInsightsResponse.comments.top}
+          variant="creator"
         />
       </>
     );
     postAnalysis = (
       <>
-        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        <Heading fontSize="2xl" fontWeight="medium">
           Times when {`u/${redditUser}`} posts:
         </Heading>
         <Card>
           <BestTimesHeatmap series={postSeries.heatmapSeries} />
         </Card>
-        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        <Heading fontSize="2xl" fontWeight="medium">
           Most used words in post titles:
         </Heading>
         <WordFrequencyChart
           data={creatorInsightsResponse.posts.words}
           total={creatorInsightsResponse.posts.total}
         />
-        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        <Heading fontSize="2xl" fontWeight="medium">
           Top post titles:
         </Heading>
         <Card>
           <TopTitlesTable
-            variant="creator"
             data={creatorInsightsResponse.posts.top}
+            variant="creator"
           />
         </Card>
       </>
@@ -212,33 +212,33 @@ export function CreatorInsightsView() {
   return (
     <>
       <HeadingGroup
-        title="Creator Insights"
         description="Get inspired by the best Reddit creators."
+        title="Creator Insights"
       />
-      <Divider mt={4} mb={6}></Divider>
+      <Divider mb={6} mt={4} />
       <CreatorSelectionInput
-        onSubmit={(value) => {
-          setCreatorInsightsResponse(undefined);
-          searchParams.set(userQueryParamName, value);
-          setSearchParams(searchParams);
-        }}
+        errorMessage={
+          userIsInvalid ? creatorInsightsResponse.reason : undefined
+        }
         initialValue={currentCreator}
+        inputDisplayPrefix="u/"
         isInvalid={userIsInvalid}
         isLoading={
           creatorInsightsResponse === undefined ||
           creatorInsightsResponse.status === "pending"
         }
-        errorMessage={
-          userIsInvalid ? creatorInsightsResponse.reason : undefined
-        }
-        inputDisplayPrefix={"u/"}
+        onSubmit={(value) => {
+          setCreatorInsightsResponse(undefined);
+          searchParams.set(userQueryParamName, value);
+          setSearchParams(searchParams);
+        }}
       />
       <Tabs
-        isFitted
-        size={"lg"}
         index={tabIndex}
-        onChange={handleTabChange}
+        isFitted
         isManual
+        onChange={handleTabChange}
+        size="lg"
       >
         <TabList>
           {/* <Tab>Subreddit Stats</Tab> */}
@@ -269,7 +269,7 @@ function Loader(props: LoaderProps) {
   }, 3000);
   return (
     <Center height="32">
-      <Spinner size={"xl"} />
+      <Spinner size="xl" />
     </Center>
   );
 }

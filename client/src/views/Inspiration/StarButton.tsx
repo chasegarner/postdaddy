@@ -16,9 +16,9 @@ export function StarButton(props: Props) {
 
   return (
     <IconButton
-      isLoading={loading}
       color={on ? "yellow.400" : "gray.400"}
       icon={on ? <FaStar /> : <FaRegStar />}
+      isLoading={loading}
       onClick={async () => {
         const func = on ? onOff : onOn;
         setLoading(true);

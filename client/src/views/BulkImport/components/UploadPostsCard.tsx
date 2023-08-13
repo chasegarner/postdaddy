@@ -22,8 +22,8 @@ export function UploadPostsCard() {
 
   const instructions = (
     <>
-      <HStack justify={"space-between"}>
-        <Text fontWeight={"medium"} fontSize={"xl"}>
+      <HStack justify="space-between">
+        <Text fontSize="xl" fontWeight="medium">
           How to Use
         </Text>
         <TemplateDownloadButton />
@@ -31,12 +31,13 @@ export function UploadPostsCard() {
       <InstructionsList />
     </>
   );
-
   return (
-    <Card height={"100%"}>
+    <Card height="100%">
       <Stack spacing={6}>
         {isDesktop && instructions}
         <CsvDropzone
+          dropzoneProps={{ centerProps: { height: "100%" } }}
+          onDeleteClick={() => {}}
           onUploadComplete={(sessionId, truncated) => {
             if (truncated) {
               generateNotification(
@@ -51,7 +52,7 @@ export function UploadPostsCard() {
                 false,
               );
             }
-            navigate(Paths.ImportPostsConfirm + `?session=${sessionId}`);
+            navigate(`${Paths.ImportPostsConfirm}?session=${sessionId}`);
           }}
           onUploadFailure={(error: ServerError | string, filename: string) => {
             const readableError = makeFriendlyCsvError(error, filename);
@@ -66,8 +67,6 @@ export function UploadPostsCard() {
               false,
             );
           }}
-          onDeleteClick={() => {}}
-          dropzoneProps={{ centerProps: { height: "100%" } }}
         />
       </Stack>
     </Card>

@@ -86,27 +86,25 @@ export function FilesTableView(props: Props) {
       if (props.setSelectedFiles) {
         columns.push({
           id: "select",
-          cell: ({ row }) => {
-            return (
-              <div
-                onClick={(e) => {
-                  // This is here since onClick isn't registered by Chakra UI's checkbox
+          cell: ({ row }) => (
+            <div
+              onClick={(e) => {
+                // This is here since onClick isn't registered by Chakra UI's checkbox
+                e.stopPropagation();
+              }}
+            >
+              <Checkbox
+                isChecked={row.getIsSelected()}
+                isDisabled={!row.getCanSelect()}
+                isIndeterminate={row.getIsSomeSelected()}
+                onChange={(e) => {
                   e.stopPropagation();
+                  row.toggleSelected(true);
                 }}
-              >
-                <Checkbox
-                  size={"lg"}
-                  isChecked={row.getIsSelected()}
-                  isDisabled={!row.getCanSelect()}
-                  isIndeterminate={row.getIsSomeSelected()}
-                  onChange={(e) => {
-                    e.stopPropagation();
-                    row.toggleSelected(true);
-                  }}
-                />
-              </div>
-            );
-          },
+                size="lg"
+              />
+            </div>
+          ),
         });
       }
 
@@ -118,7 +116,7 @@ export function FilesTableView(props: Props) {
             const innerContent =
               filename.length > truncateAt ? (
                 <Tooltip label={filename}>
-                  <Text>{filename.substring(0, truncateAt)}...</Text>
+                  <Text>{filename.slice(0, Math.max(0, truncateAt))}...</Text>
                 </Tooltip>
               ) : (
                 <Text>{filename}</Text>
@@ -126,8 +124,8 @@ export function FilesTableView(props: Props) {
             return (
               <HStack spacing={5}>
                 <ContentPreview
-                  initialContentType={typeToContentType[info.row.original.type]}
                   content={info.row.original.preview_url}
+                  initialContentType={typeToContentType[info.row.original.type]}
                   nsfw={info.row.original.classification !== "sfw"}
                 />
                 {innerContent}
@@ -189,30 +187,30 @@ export function FilesTableView(props: Props) {
             const innerContent =
               filename.length > 24 ? (
                 <Tooltip label={filename}>
-                  <Text>{filename.substring(0, 24)}...</Text>
+                  <Text>{filename.slice(0, 24)}...</Text>
                 </Tooltip>
               ) : (
                 <Text>{filename}</Text>
               );
             return (
-              <HStack pl="4" spacing={5} align={"center"}>
+              <HStack align="center" pl="4" spacing={5}>
                 <ContentPreview
-                  initialContentType={typeToContentType[info.row.original.type]}
                   content={info.row.original.preview_url}
+                  initialContentType={typeToContentType[info.row.original.type]}
                   nsfw={info.row.original.classification !== "sfw"}
                 />
                 <HStack
-                  flex={1}
-                  justify={"space-between"}
-                  borderBottom={"1px"}
+                  borderBottom="1px"
                   borderColor={borderColor}
-                  pt="3"
+                  flex={1}
+                  justify="space-between"
                   pb="11px"
+                  pt="3"
                 >
                   <Stack>
                     {innerContent}
-                    <HStack spacing={1} align={"center"}>
-                      <Text color="muted" fontSize={"xs"}>
+                    <HStack align="center" spacing={1}>
+                      <Text color="muted" fontSize="xs">
                         {makeVeryShortFormatDate(
                           info.row.original.upload_date,
                           timezone,
@@ -222,7 +220,7 @@ export function FilesTableView(props: Props) {
                       <Text color="muted" fontSize="6px">
                         •
                       </Text>
-                      <Text color="muted" fontSize={"xs"}>
+                      <Text color="muted" fontSize="xs">
                         {formatBytes(info.row.original.size)}
                       </Text>
                     </HStack>
@@ -257,9 +255,7 @@ export function FilesTableView(props: Props) {
         setSelectedFiles?.([]);
         return;
       }
-      const indices = new Set(
-        Object.keys(newSelection).map((index) => Number(index)),
-      );
+      const indices = new Set(Object.keys(newSelection).map(Number));
       if (files) {
         const newSelectedFiles = files.filter((file, index) =>
           indices.has(index),
@@ -287,7 +283,7 @@ export function FilesTableView(props: Props) {
   if (files === undefined) {
     return (
       <Center flex={1}>
-        <Spinner size={"xl"} />
+        <Spinner size="xl" />
       </Center>
     );
   }
@@ -297,19 +293,17 @@ export function FilesTableView(props: Props) {
   }
 
   return (
-    <Flex height={"100%"} overflowY={"scroll"} direction={"column"} flex={1}>
-      <Flex overflowX={"auto"} direction={"column"}>
-        {files?.length !== 0 && (
-          <TanChakraTable table={table} stickyHeaders={true} />
-        )}
+    <Flex direction="column" flex={1} height="100%" overflowY="scroll">
+      <Flex direction="column" overflowX="auto">
+        {files?.length !== 0 && <TanChakraTable stickyHeaders table={table} />}
         {hasNext && (
           <Button
-            isLoading={isLoading}
-            loadingText={"Loading more..."}
             colorScheme="blue"
+            flexShrink={0}
+            isLoading={isLoading}
+            loadingText="Loading more..."
             mx="3"
             my="3"
-            flexShrink={0}
             onClick={loadNext}
           >
             Load more
@@ -322,7 +316,7 @@ export function FilesTableView(props: Props) {
           e.stopPropagation();
           setSelectedFiles?.([]);
         }}
-      ></Flex>
+      />
     </Flex>
   );
 }

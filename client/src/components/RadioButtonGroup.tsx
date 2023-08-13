@@ -22,9 +22,9 @@ interface RadioButtonGroupProps<T>
   fullWidth?: boolean;
 }
 
-export const RadioButtonGroup = <T extends string>(
+export function RadioButtonGroup<T extends string>(
   props: RadioButtonGroupProps<T>,
-) => {
+) {
   const { children, name, defaultValue, value, onChange, fullWidth, ...rest } =
     props;
   const { getRootProps, getRadioProps } = useRadioGroup({
@@ -42,16 +42,16 @@ export const RadioButtonGroup = <T extends string>(
           const isFirstItem = index === 0;
           const isLastItem = array.length === index + 1;
 
-          const styleProps = Object.assign({
+          const styleProps = {
             ...(isFirstItem && !isLastItem ? { borderRightRadius: 0 } : {}),
             ...(!isFirstItem && isLastItem ? { borderLeftRadius: 0 } : {}),
             ...(!isFirstItem && !isLastItem ? { borderRadius: 0 } : {}),
-            ...(!isLastItem ? { mr: "-px" } : {}),
-          });
+            ...(isLastItem ? {} : { mr: "-px" }),
+          };
 
           return React.cloneElement(button, {
             ...styleProps,
-            fullWidth: fullWidth,
+            fullWidth,
             radioProps: getRadioProps({
               value: button.props.value,
               disabled: props.isDisabled || button.props.isDisabled,
@@ -65,7 +65,7 @@ export const RadioButtonGroup = <T extends string>(
       {buttons}
     </ButtonGroup>
   );
-};
+}
 
 interface RadioButtonProps extends ButtonProps {
   value: string;
@@ -74,7 +74,7 @@ interface RadioButtonProps extends ButtonProps {
   fullWidth?: boolean;
 }
 
-export const RadioButton = (props: RadioButtonProps) => {
+export function RadioButton(props: RadioButtonProps) {
   const { radioProps, fullWidth, ...rest } = props;
   const { getInputProps, getCheckboxProps, getLabelProps } =
     useRadio(radioProps);
@@ -99,17 +99,17 @@ export const RadioButton = (props: RadioButtonProps) => {
     >
       <input {...inputProps} aria-labelledby={id} />
       <Button
-        width={"100%"}
-        id={id}
-        as="div"
-        leftIcon={props.leftIcon}
         _checked={{
           backgroundColor: useColorModeValue("gray.200", "gray.700"),
         }}
         _focus={{ boxShadow: "none" }}
+        as="div"
+        id={id}
+        leftIcon={props.leftIcon}
+        width="100%"
         {...checkboxProps}
         {...rest}
       />
     </Box>
   );
-};
+}

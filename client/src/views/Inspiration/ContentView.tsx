@@ -82,12 +82,10 @@ export function ContentView(props: Props) {
     if (success) {
       if (response.status === "ready") {
         return [true, response];
-      } else {
-        return [false, response];
       }
-    } else {
       return [false, response];
     }
+    return [false, response];
   }
 
   function dataLoader(response: GetSubredditMediaSuccessResponse) {
@@ -134,11 +132,10 @@ export function ContentView(props: Props) {
         props.onComplete();
       }
       return false;
-    } else {
-      showApiError(toast, "Failed to load inspiration content", error);
-      props.onComplete();
-      return true;
     }
+    showApiError(toast, "Failed to load inspiration content", error);
+    props.onComplete();
+    return true;
   }
 
   function onSuccess(
@@ -184,13 +181,13 @@ export function ContentView(props: Props) {
       )}
       {!timedOut && !subredditUnavailableReason && indexing && (
         <IndexLoader
+          firstTime
           reload={async () => {
             contentPaginator.reset(defaultCursor);
             await contentPaginator.loadData();
             setLoadAttempts(loadAttempts + 1);
           }}
           subredditName={props.subreddit}
-          firstTime={true}
         />
       )}
       {!timedOut &&
@@ -203,17 +200,17 @@ export function ContentView(props: Props) {
                 <ContentGallery data={content} />
                 {hasNext && (
                   <Button
-                    mt="6"
-                    width={"100%"}
-                    colorScheme={"blue"}
-                    size="lg"
+                    colorScheme="blue"
                     isLoading={loadingMore}
                     loadingText="Loading more..."
+                    mt="6"
                     onClick={async () => {
                       setLoadingMore(true);
                       await contentPaginator.loadData();
                       setLoadingMore(false);
                     }}
+                    size="lg"
+                    width="100%"
                   >
                     Load more
                   </Button>

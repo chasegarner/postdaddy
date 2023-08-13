@@ -26,7 +26,7 @@ export function NGramTable(props: Props) {
         {
           header: "Count",
           transformer: (row) =>
-            row.count !== 0 ? `${row.count.toLocaleString()}` : <Text> </Text>,
+            row.count === 0 ? <Text> </Text> : `${row.count.toLocaleString()}`,
         },
       ]
     : [
@@ -35,7 +35,7 @@ export function NGramTable(props: Props) {
           transformer: (row) => (
             <Stack>
               <Text>{row.phrase}</Text>
-              <Text fontSize={"xs"}>{row.count.toLocaleString()}</Text>
+              <Text fontSize="xs">{row.count.toLocaleString()}</Text>
             </Stack>
           ),
         },
@@ -51,15 +51,9 @@ export function NGramTable(props: Props) {
   return (
     <RPTable
       columns={columns}
-      rows={props.data}
       keyGetter={(row) => row.phrase}
+      rows={props.data}
       tableProps={{ whiteSpace: "normal" }}
-    ></RPTable>
+    />
   );
-}
-
-function padArray(array: PhraseData[], length: number, fill: PhraseData) {
-  return length > array.length
-    ? array.concat(Array(length - array.length).fill(fill))
-    : array;
 }

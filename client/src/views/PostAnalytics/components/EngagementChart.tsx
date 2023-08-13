@@ -98,10 +98,10 @@ export function EnagagementChart(props: Props) {
   return (
     <Box overflowX={isDesktop ? undefined : "scroll"}>
       <ReactApexChart
+        height={400}
         options={options}
         series={series}
         type="line"
-        height={400}
         width={
           isDesktop
             ? "100%"

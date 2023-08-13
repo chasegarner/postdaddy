@@ -12,10 +12,10 @@ export function FileContentClassificationSelect(props: Props) {
 
   return (
     <Select
-      value={value}
       onChange={(e) => {
         onChange(e.target.value as ContentClassification);
       }}
+      value={value}
       {...selectProps}
     >
       <option value={"sfw" satisfies ContentClassification}>

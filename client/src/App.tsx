@@ -16,7 +16,7 @@ import { RedditMessageLoader } from "./components/RedditMessageLoader";
 import { SubscriptionConfettiView } from "./components/SubscriptionConfettiView";
 import { Crisp } from "crisp-sdk-web";
 
-export const App = () => {
+export function App() {
   const [problem, setProblem] = React.useState<ApiErrorType | undefined>();
   const { loggedIn } = useLoggedIn();
 
@@ -37,10 +37,8 @@ export const App = () => {
         if (colorMode !== "dark") {
           toggleColorMode();
         }
-      } else {
-        if (colorMode !== "light") {
-          toggleColorMode();
-        }
+      } else if (colorMode !== "light") {
+        toggleColorMode();
       }
       localStorage.removeItem("chakra-ui-color-mode");
       return;
@@ -109,6 +107,6 @@ export const App = () => {
       <SubscriptionConfettiView />
     </>
   );
-};
+}
 
 export default App;

@@ -49,58 +49,57 @@ export function Sidebar(props: Props) {
   const topSidebarContent = (
     <>
       <CreateContentButton
-        onClick={() => props.clickAction?.()}
         isDesktop={props.isDesktop}
+        onClick={() => props.clickAction?.()}
       />
       <Section id="posting" isDesktop={props.isDesktop} label="Posting">
         <SidebarItem
-          onClick={() => props.clickAction?.()}
+          asIcon={FaRegCalendarAlt}
+          badge={failedPostsBadge}
+          icon={<FaRegCalendarAlt />}
+          isDesktop={props.isDesktop}
+          label="Schedule"
           location={Paths.ScheduledPosts}
           matchLocation={Paths.ScheduleBase}
-          icon={<FaRegCalendarAlt />}
-          asIcon={FaRegCalendarAlt}
-          label="Schedule"
-          isDesktop={props.isDesktop}
-          badge={failedPostsBadge}
+          onClick={() => props.clickAction?.()}
         />
         <SidebarItem
-          onClick={() => props.clickAction?.()}
-          location={Paths.MyContent}
-          icon={<FaImages />}
           asIcon={FaImages}
-          label="My Content"
+          icon={<FaImages />}
           isDesktop={props.isDesktop}
+          label="My Content"
+          location={Paths.MyContent}
+          onClick={() => props.clickAction?.()}
         />
         <SidebarItem
-          onClick={() => props.clickAction?.()}
-          location={Paths.PostAnalytics}
-          icon={<FaChartBar />}
           asIcon={FaChartBar}
-          label="Post Analytics"
+          icon={<FaChartBar />}
           isDesktop={props.isDesktop}
+          label="Post Analytics"
+          location={Paths.PostAnalytics}
+          onClick={() => props.clickAction?.()}
         />
       </Section>
       <Section id="discovery" isDesktop={props.isDesktop} label="Discovery">
         <SidebarItem
-          onClick={() => props.clickAction?.()}
-          location={Paths.SubredditInsights}
-          icon={<FiTrendingUp />}
           asIcon={FiTrendingUp}
-          label="Subreddit Insights"
+          icon={<FiTrendingUp />}
           isDesktop={props.isDesktop}
+          label="Subreddit Insights"
+          location={Paths.SubredditInsights}
+          onClick={() => props.clickAction?.()}
         />
         <SidebarItem
-          onClick={() => props.clickAction?.()}
-          location={Paths.Inspiration}
-          icon={<RiLayoutMasonryFill />}
           asIcon={RiLayoutMasonryFill}
-          label="Inspiration"
+          icon={<RiLayoutMasonryFill />}
           isDesktop={props.isDesktop}
+          label="Inspiration"
+          location={Paths.Inspiration}
+          onClick={() => props.clickAction?.()}
         />
       </Section>
     </>
   );
-
   const bottomSidebarContent = (
     <>
       {/* <SidebarItem
@@ -110,23 +109,23 @@ export function Sidebar(props: Props) {
         isDesktop={props.isDesktop}
       /> */}
       <SidebarItem
+        asIcon={colorMode.colorMode === "light" ? FaMoon : FaSun}
+        icon={colorMode.colorMode === "light" ? <FaMoon /> : <FaSun />}
+        isDesktop={props.isDesktop}
+        label="Color Mode"
         onClick={() => {
           props.clickAction?.();
           pushModal(SwitchColorModeModal, {});
         }}
-        icon={colorMode.colorMode === "light" ? <FaMoon /> : <FaSun />}
-        asIcon={colorMode.colorMode === "light" ? FaMoon : FaSun}
-        label="Color Mode"
-        isDesktop={props.isDesktop}
       />
       <SidebarItem
-        onClick={() => props.clickAction?.()}
-        location={Paths.Settings}
-        icon={<FaGear />}
         asIcon={FiSettings}
         badge={inviteCount === 0 ? undefined : `${inviteCount}`}
-        label="Settings"
+        icon={<FaGear />}
         isDesktop={props.isDesktop}
+        label="Settings"
+        location={Paths.Settings}
+        onClick={() => props.clickAction?.()}
       />
       {/* {isTeamSelected() && isTeamAdmin(userInfo) && (
         <SidebarItem
@@ -144,13 +143,12 @@ export function Sidebar(props: Props) {
       </UserMenu>
     </>
   );
-
   return (
     <>
       {props.isDesktop && (
         <DesktopLayout
-          topContent={topSidebarContent}
           bottomContent={bottomSidebarContent}
+          topContent={topSidebarContent}
         />
       )}
       {!props.isDesktop && <MobileLayout topContent={topSidebarContent} />}
@@ -166,24 +164,20 @@ interface LayoutProps {
 function DesktopLayout(props: LayoutProps) {
   return (
     <Flex
-      flex="1"
       bg={useColorModeValue("bg-accent", "blue.900")}
       color="on-accent"
+      flex="1"
+      maxW="72px"
       overflowY="auto"
-      maxW={"72px"}
-      py="4"
       px="0"
+      py="4"
     >
-      <Stack width={"100%"} justify="space-between" spacing="1">
-        <Stack align={"center"} spacing="2">
+      <Stack justify="space-between" spacing="1" width="100%">
+        <Stack align="center" spacing="2">
           {props.topContent}
         </Stack>
-        <Stack
-          width={"100%"}
-          spacing={{ base: "5", sm: "6" }}
-          shouldWrapChildren
-        >
-          <Stack width={"100%"} align="center" spacing="1">
+        <Stack shouldWrapChildren spacing={{ base: "5", sm: "6" }} width="100%">
+          <Stack align="center" spacing="1" width="100%">
             {props.bottomContent}
           </Stack>
         </Stack>
@@ -195,15 +189,15 @@ function DesktopLayout(props: LayoutProps) {
 function MobileLayout(props: LayoutProps) {
   return (
     <Flex
-      flex="1"
       bg={useColorModeValue("bg-accent", "blue.900")}
       color="on-accent"
-      overflowY="auto"
+      flex="1"
       maxW={{ base: "full", sm: "xs" }}
-      py={{ base: "6", sm: "8" }}
+      overflowY="auto"
       px={{ base: "4", sm: "6" }}
+      py={{ base: "6", sm: "8" }}
     >
-      <Stack width={"100%"} justify="space-between" spacing="1">
+      <Stack justify="space-between" spacing="1" width="100%">
         <Stack spacing={{ base: "5", sm: "6" }}>{props.topContent}</Stack>
         <Stack spacing={{ base: "5", sm: "6" }}>
           <Stack spacing="1">{props.bottomContent}</Stack>

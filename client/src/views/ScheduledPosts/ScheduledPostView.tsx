@@ -13,13 +13,13 @@ export function ScheduledPostView() {
 
   return (
     <BaseView
-      status="scheduled"
       dateRangeOptions={{
         mode: "future",
         managed: false,
       }}
-      paginate={true}
       initialSortOrder="ascending"
+      paginate
+      status="scheduled"
     >
       {(
         rows,
@@ -41,50 +41,48 @@ export function ScheduledPostView() {
         return (
           <Stack spacing={8}>
             <PostGrid
-              posts={rows}
+              generateEndButtons={(post) => (
+                <HStack spacing="1">
+                  <IconButton
+                    aria-label="Edit post"
+                    fontSize="1.25rem"
+                    icon={<FiEdit />}
+                    onClick={() => {
+                      editPost(post);
+                    }}
+                    size="sm"
+                    variant="ghost"
+                  />
+                  <IconButton
+                    aria-label="Delete post"
+                    fontSize="1.25rem"
+                    icon={<FiTrash2 />}
+                    onClick={() => {
+                      promptDeleteRow(post);
+                    }}
+                    size="sm"
+                    variant="ghost"
+                  />
+                </HStack>
+              )}
               noContentView={
                 <NoPostsView
-                  title={filtersEnabled ? "No results" : "No posts"}
+                  buttonText="Create post"
                   message={
                     filtersEnabled
                       ? "No posts match the selected filters."
                       : "Go schedule some content!"
                   }
-                  buttonText="Create post"
-                  secondaryButtonText={
-                    filtersEnabled ? "Clear filters" : undefined
-                  }
                   secondaryButtonAction={
                     filtersEnabled ? clearAllFilters : undefined
                   }
+                  secondaryButtonText={
+                    filtersEnabled ? "Clear filters" : undefined
+                  }
+                  title={filtersEnabled ? "No results" : "No posts"}
                 />
               }
-              generateEndButtons={(post) => {
-                return (
-                  <HStack spacing="1">
-                    <IconButton
-                      icon={<FiEdit />}
-                      variant="ghost"
-                      aria-label="Edit post"
-                      onClick={() => {
-                        editPost(post);
-                      }}
-                      size={"sm"}
-                      fontSize={"1.25rem"}
-                    />
-                    <IconButton
-                      icon={<FiTrash2 />}
-                      variant="ghost"
-                      aria-label="Delete post"
-                      onClick={() => {
-                        promptDeleteRow(post);
-                      }}
-                      size={"sm"}
-                      fontSize={"1.25rem"}
-                    />
-                  </HStack>
-                );
-              }}
+              posts={rows}
             />
             {paginationInfo.hasMorePages && (
               <Button

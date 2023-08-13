@@ -22,15 +22,17 @@ interface Props {
 
 export function FilterToolbar(props: Props) {
   const [allSeenSubreddits] = React.useState<Set<string>>(new Set());
-  props.rows?.forEach((value) =>
-    allSeenSubreddits.add(value.content.subreddit),
-  );
+  if (props.rows) {
+    for (const value of props.rows) {
+      allSeenSubreddits.add(value.content.subreddit);
+    }
+  }
 
-  const availableSubreddits = Array.from(allSeenSubreddits).sort();
+  const availableSubreddits = [...allSeenSubreddits].sort();
 
   return (
-    <HStack justifyContent={"space-between"} alignItems={"flex-end"}>
-      <Stack width={"100%"}>
+    <HStack alignItems="flex-end" justifyContent="space-between">
+      <Stack width="100%">
         <Text fontWeight="medium">Reddit Account</Text>
         <RedditAccountSelect
           onChangeCallback={(value) => {
@@ -41,29 +43,29 @@ export function FilterToolbar(props: Props) {
             }
             props.resetTable();
           }}
-          value={props.selectedAccount}
-          showAddNewAccount={true}
           selectProps={{
             rounded: "base",
             size: "md",
             placeholder: "All accounts",
             backgroundColor: "bg-surface",
           }}
+          showAddNewAccount
+          value={props.selectedAccount}
         />
       </Stack>
-      <Stack width={"100%"}>
+      <Stack width="100%">
         <Text fontWeight="medium">Subreddit</Text>
         <Select
-          rounded="base"
-          size="md"
-          placeholder="All subreddits"
           backgroundColor="bg-surface"
-          value={props.selectedSubreddit}
           onChange={(e) =>
             props.onSubredditChange(
               e.target.value === "" ? undefined : e.target.value,
             )
           }
+          placeholder="All subreddits"
+          rounded="base"
+          size="md"
+          value={props.selectedSubreddit}
         >
           {availableSubreddits.map((subreddit) => (
             <option
@@ -74,16 +76,13 @@ export function FilterToolbar(props: Props) {
         </Select>
       </Stack>
       {props.showDateRange && (
-        <Stack width={"100%"}>
+        <Stack width="100%">
           <Text fontWeight="medium">Date Range</Text>
           <Select
-            rounded="base"
-            size="md"
-            placeholder="All posts"
             backgroundColor="bg-surface"
             onChange={(event) => {
               const newValue = event.target.value;
-              let range: DateRange | undefined = undefined;
+              let range: DateRange | undefined;
               if (newValue === "next24h") {
                 range = getWithinOffsetDateRange(DateTime.utc(), 1);
               } else if (newValue === "next7d") {
@@ -99,6 +98,9 @@ export function FilterToolbar(props: Props) {
               }
               props.onDateRangeChange(range);
             }}
+            placeholder="All posts"
+            rounded="base"
+            size="md"
           >
             {!props.usePastDates && (
               <>
@@ -122,9 +124,9 @@ export function FilterToolbar(props: Props) {
           <IconButton
             aria-label="Refresh"
             icon={<FiRefreshCw fontSize="1.25rem" />}
-            onClick={() => props.onClickRefresh()}
             isLoading={props.rows === undefined}
-          ></IconButton>
+            onClick={() => props.onClickRefresh()}
+          />
         </HStack>
       )}
     </HStack>

@@ -40,10 +40,10 @@ export function ToggleButton(props: Props) {
   if (children === undefined) {
     return (
       <IconButton
-        variant={"highContrastOutline"}
         aria-checked={toggle}
         icon={icon}
         onClick={onClick}
+        variant="highContrastOutline"
         {...buttonProps}
       />
     );
@@ -51,10 +51,10 @@ export function ToggleButton(props: Props) {
 
   return (
     <Button
-      variant={"highContrastOutline"}
       aria-checked={toggle}
-      onClick={onClick}
       leftIcon={icon}
+      onClick={onClick}
+      variant="highContrastOutline"
       {...buttonProps}
     >
       {children}

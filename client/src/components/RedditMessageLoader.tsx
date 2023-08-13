@@ -22,7 +22,7 @@ export function RedditMessageLoader() {
           description: (
             <Text>
               Successfully connected account{" "}
-              <Text as="span" fontWeight={"semibold"}>
+              <Text as="span" fontWeight="semibold">
                 {account}
               </Text>{" "}
               to PostDaddy.

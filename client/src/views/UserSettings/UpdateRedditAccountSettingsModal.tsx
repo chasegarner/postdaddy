@@ -90,12 +90,9 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
 
   return (
     <DialogBox
-      title={`Settings for u/${account.username}`}
-      isOpen={isOpen}
-      onClose={onClose}
-      onCloseComplete={onCloseComplete}
-      okButtonTitle="Save Changes"
       cancelButtonTitle="Discard Changes"
+      isOpen={isOpen}
+      modalProps={{ size: "2xl" }}
       okButtonAction={() => {
         if (accountSettings !== undefined && accountSettings !== "error") {
           updateLinkedRedgifsAccount(accountSettings.redgifs_account);
@@ -106,11 +103,14 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
           accountSettings === undefined || accountSettings === "error",
         isLoading: settingsSaving,
       }}
-      modalProps={{ size: "2xl" }}
+      okButtonTitle="Save Changes"
+      onClose={onClose}
+      onCloseComplete={onCloseComplete}
+      title={`Settings for u/${account.username}`}
     >
       {accountSettings === undefined && (
         <Center>
-          <Spinner size={"md"} />
+          <Spinner size="md" />
         </Center>
       )}
       {accountSettings !== undefined && accountSettings !== "error" && (
@@ -120,18 +120,18 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
             direction={isDesktop ? "row" : "column"}
             spacing={isDesktop ? "6" : "2"}
           >
-            <Text whiteSpace={"nowrap"}>Linked RedGIFs Account:</Text>
+            <Text whiteSpace="nowrap">Linked RedGIFs Account:</Text>
             <Select
               isDisabled={settingsSaving}
-              value={accountSettings.redgifs_account ?? ""}
               onChange={(event) =>
                 setAccountSettings({
                   ...accountSettings,
                   redgifs_account: event.target.value,
                 })
               }
+              value={accountSettings.redgifs_account ?? ""}
             >
-              <option value={""}>(None)</option>
+              <option value="">(None)</option>
               {appContext.context.redgifs?.accounts.map((account) => (
                 <option key={account.username} value={account.username}>
                   {account.username}

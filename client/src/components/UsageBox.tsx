@@ -3,24 +3,24 @@ import { Box, Button, Center, Progress, Stack, Text } from "@chakra-ui/react";
 
 export function UsageBox() {
   return (
-    <Box bg="bg-accent-subtle" px="4" py="5" borderRadius="lg">
+    <Box bg="bg-accent-subtle" borderRadius="lg" px="4" py="5">
       <Stack spacing="4">
         <Stack spacing="1">
           <Text fontSize="sm" fontWeight="medium">
             Monthly Usage
           </Text>
-          <Text fontSize="sm" color="on-accent-muted">
+          <Text color="on-accent-muted" fontSize="sm">
             Fill in some more information about you and your person.
           </Text>
         </Stack>
         <Progress
-          value={80}
-          size="sm"
-          variant="on-accent"
           aria-label="Profile Update Progress"
+          size="sm"
+          value={80}
+          variant="on-accent"
         />
         <Center>
-          <Button variant="ghost" size="sm" color="on-accent-muted">
+          <Button color="on-accent-muted" size="sm" variant="ghost">
             Upgrade Account
           </Button>
         </Center>

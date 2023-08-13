@@ -8,8 +8,8 @@ interface Props {
 export function InstructionsList(props: Props) {
   return (
     <OrderedList
-      spacing={1.5}
       listStylePosition={props.listStylePostition ?? "inside"}
+      spacing={1.5}
     >
       <ListItem>Download the CSV template file.</ListItem>
       <ListItem>

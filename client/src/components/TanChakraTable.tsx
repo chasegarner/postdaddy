@@ -25,26 +25,12 @@ export function TanChakraTable<T>(props: Props<T>) {
   const borderColor = useColorModeValue("gray.200", "gray.700");
 
   return (
-    <Table
-      cursor={"default"}
-      userSelect={"none"}
-      size={"sm"}
-      variant={"unstyled"}
-    >
-      <Thead bgColor={"inherit"}>
+    <Table cursor="default" size="sm" userSelect="none" variant="unstyled">
+      <Thead bgColor="inherit">
         {table.getHeaderGroups().map((headerGroup) => (
-          <Tr bgColor={"inherit"} key={headerGroup.id}>
+          <Tr bgColor="inherit" key={headerGroup.id}>
             {headerGroup.headers.map((header) => (
               <Th
-                zIndex={1}
-                bgColor={"inherit"}
-                position={props.stickyHeaders ? "sticky" : undefined}
-                top={props.stickyHeaders ? "0" : undefined}
-                px={isDesktop ? 4 : 0}
-                py={isDesktop ? 2 : 0}
-                borderTop={0}
-                borderBottom={0}
-                key={header.id}
                 _after={{
                   content: '""',
                   position: "absolute",
@@ -54,6 +40,15 @@ export function TanChakraTable<T>(props: Props<T>) {
                   borderBottom: "1px",
                   borderBottomColor: borderColor,
                 }}
+                bgColor="inherit"
+                borderBottom={0}
+                borderTop={0}
+                key={header.id}
+                position={props.stickyHeaders ? "sticky" : undefined}
+                px={isDesktop ? 4 : 0}
+                py={isDesktop ? 2 : 0}
+                top={props.stickyHeaders ? "0" : undefined}
+                zIndex={1}
               >
                 {header.isPlaceholder
                   ? null
@@ -80,6 +75,8 @@ export function TanChakraTable<T>(props: Props<T>) {
                 ? selectedRowBackgroundColor
                 : "inherit"
             }
+            borderBottom={isDesktop ? "1px" : undefined}
+            borderBottomColor={borderColor}
             key={row.id}
             onClick={(e) => {
               e.stopPropagation();
@@ -87,11 +84,9 @@ export function TanChakraTable<T>(props: Props<T>) {
                 row.toggleSelected(true);
               }
             }}
-            borderBottom={isDesktop ? "1px" : undefined}
-            borderBottomColor={borderColor}
           >
             {row.getVisibleCells().map((cell) => (
-              <Td px={isDesktop ? 4 : 0} py={isDesktop ? 2 : 0} key={cell.id}>
+              <Td key={cell.id} px={isDesktop ? 4 : 0} py={isDesktop ? 2 : 0}>
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </Td>
             ))}

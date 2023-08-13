@@ -23,7 +23,7 @@ export function AppContextFileStatusBar(props: AppContextFileStatusBarProps) {
       <Bar>
         <Center>
           <Skeleton>
-            <Text fontSize={"sm"}># files, ## _B used, ## _B available</Text>
+            <Text fontSize="sm"># files, ## _B used, ## _B available</Text>
           </Skeleton>
         </Center>
       </Bar>
@@ -34,12 +34,12 @@ export function AppContextFileStatusBar(props: AppContextFileStatusBarProps) {
     return (
       <Bar>
         <Text
+          align="center"
           color={useColorModeValue("red.300", "red.700")}
-          fontSize={"sm"}
-          cursor={"default"}
-          userSelect={"none"}
-          fontWeight={"medium"}
-          align={"center"}
+          cursor="default"
+          fontSize="sm"
+          fontWeight="medium"
+          userSelect="none"
         >
           Error loading file stats
         </Text>
@@ -54,8 +54,8 @@ export function AppContextFileStatusBar(props: AppContextFileStatusBarProps) {
   return (
     <FilesStatusBar
       fileCount={fileCount}
-      usedBytes={usedBytes}
       storageBytes={storageBytes}
+      usedBytes={usedBytes}
     />
   );
 }
@@ -77,12 +77,12 @@ function FilesStatusBar(props: Props) {
   return (
     <Bar>
       <Text
+        align="center"
         color={useColorModeValue("gray.700", "gray.300")}
-        fontSize={"sm"}
-        cursor={"default"}
-        userSelect={"none"}
-        fontWeight={"medium"}
-        align={"center"}
+        cursor="default"
+        fontSize="sm"
+        fontWeight="medium"
+        userSelect="none"
       >
         {fileCount} file{fileCount === 1 ? "" : "s"}, {formatBytes(usedBytes)}{" "}
         used{remainingString}
@@ -98,10 +98,10 @@ interface BarProps {
 function Bar(props: BarProps) {
   return (
     <Flex
-      borderTop={"1px"}
-      borderTopColor={useColorModeValue("gray.300", "gray.700")}
       bg={useColorModeValue("gray.100", "gray.900")}
-      direction={"column"}
+      borderTop="1px"
+      borderTopColor={useColorModeValue("gray.300", "gray.700")}
+      direction="column"
       py="3"
     >
       {props.children}

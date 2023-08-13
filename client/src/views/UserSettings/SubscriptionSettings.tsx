@@ -6,7 +6,7 @@ import { ManageSubscriptionsView } from "../Subscription/ManageSubscriptionsView
 import { PickSubscriptionView } from "../Subscription/PickSubscriptionView";
 import { HeadingGroup } from "./HeadingGroup";
 
-export const SubscriptionSettings = (props: StackProps) => {
+export function SubscriptionSettings(props: StackProps) {
   const appContext = useApplicationContext();
 
   if (appContext.subscription.current === null) {
@@ -16,20 +16,20 @@ export const SubscriptionSettings = (props: StackProps) => {
     <Stack spacing={10}>
       <Stack as="section" spacing="6" {...props}>
         <HeadingGroup
-          title="Active Subscription"
-          size="xs"
           description="Manage your subscription to PostDaddy."
+          size="xs"
+          title="Active Subscription"
         />
         <ManageSubscriptionsView />
       </Stack>
       <Stack as="section" spacing="6" {...props}>
         <HeadingGroup
-          title="Limits"
-          size="xs"
           description="Check your usage for the current month."
+          size="xs"
+          title="Limits"
         />
         <LimitsCard />
       </Stack>
     </Stack>
   );
-};
+}

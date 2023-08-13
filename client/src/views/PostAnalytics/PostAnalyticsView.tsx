@@ -59,9 +59,9 @@ export function PostAnalyticsView() {
         startDate: dateRange.start,
         endDate: dateRange.end,
       },
-      accounts: selectedAccount !== undefined ? [selectedAccount] : undefined,
+      accounts: selectedAccount === undefined ? undefined : [selectedAccount],
       subreddits:
-        selectedSubreddit !== undefined ? [selectedSubreddit] : undefined,
+        selectedSubreddit === undefined ? undefined : [selectedSubreddit],
     });
     if (success) {
       setAllAnalytics(response.analytics);
@@ -100,8 +100,8 @@ export function PostAnalyticsView() {
 
   if (allAnalytics === "error") {
     return (
-      <Container p="6" maxWidth={"8xl"}>
-        <Text fontWeight={"semibold"} color="red.500">
+      <Container maxWidth="8xl" p="6">
+        <Text color="red.500" fontWeight="semibold">
           Failed to load analytics. Please try again later.
         </Text>
       </Container>
@@ -112,26 +112,27 @@ export function PostAnalyticsView() {
     <>
       {accountFilters.length > 1 && (
         <SingleSelectFilterButton
-          size={isDesktop ? "md" : "sm"}
-          unselectedLabel="All Accounts"
-          options={
-            accountFilters == undefined
-              ? []
-              : accountFilters.map((filter) => {
-                  return { label: filter, value: filter };
-                })
-          }
-          selectedOption={
-            selectedAccount === undefined
-              ? undefined
-              : { label: selectedAccount, value: selectedAccount }
-          }
           onSelect={(option) => {
             setSelectedAccount(option?.value);
             if (option !== undefined) {
               setFilterToolbarOpen(true);
             }
           }}
+          options={
+            accountFilters == undefined
+              ? []
+              : accountFilters.map((filter) => ({
+                  label: filter,
+                  value: filter,
+                }))
+          }
+          selectedOption={
+            selectedAccount === undefined
+              ? undefined
+              : { label: selectedAccount, value: selectedAccount }
+          }
+          size={isDesktop ? "md" : "sm"}
+          unselectedLabel="All Accounts"
         />
         // <RadioPopover
         //   options={
@@ -179,56 +180,55 @@ export function PostAnalyticsView() {
       />
     </>
   );
-
   return (
-    <Container p="6" maxWidth={"8xl"}>
+    <Container maxWidth="8xl" p="6">
       <Heading size={isDesktop ? "sm" : "xs"}>Post Analytics</Heading>
       <Stack spacing={8}>
-        <HStack justify={"space-between"}>
+        <HStack justify="space-between">
           <DateRangePickerButton
-            fromDate={getSimpleDateFromString(dateRange.start)}
-            toDate={getSimpleDateFromString(dateRange.end)}
-            mode="past"
-            size={isDesktop ? "md" : "sm"}
-            maxDays={90}
-            onRangeChanged={(range) => {
-              setDateRange(
-                makeIsoStringDateRange(range.from, range.to, timezone),
-              );
-            }}
             footer={(closeDateOverlay) => (
               <DateRangePresetSelectionButtons
-                dateRange={dateRange}
                 buttonSize={{ base: "xs", lg: "sm" }}
+                dateRange={dateRange}
                 onSelect={(newRange) => {
                   setDateRange(newRange);
                   closeDateOverlay();
                 }}
               />
             )}
+            fromDate={getSimpleDateFromString(dateRange.start)}
+            maxDays={90}
+            mode="past"
+            onRangeChanged={(range) => {
+              setDateRange(
+                makeIsoStringDateRange(range.from, range.to, timezone),
+              );
+            }}
+            size={isDesktop ? "md" : "sm"}
+            toDate={getSimpleDateFromString(dateRange.end)}
           />
           <HStack>
             {isDesktop && filterButtons}
             {!isDesktop && (
               <ToggleButton
-                size={isDesktop ? "md" : "sm"}
-                initialState={filterToolbarOpen}
-                icon={<FaFilter />}
-                onOn={() => setFilterToolbarOpen(true)}
-                onOff={() => setFilterToolbarOpen(false)}
                 aria-label="Filters"
+                icon={<FaFilter />}
+                initialState={filterToolbarOpen}
+                onOff={() => setFilterToolbarOpen(false)}
+                onOn={() => setFilterToolbarOpen(true)}
+                size={isDesktop ? "md" : "sm"}
               />
             )}
           </HStack>
         </HStack>
         {!isDesktop && (
-          <Collapse in={filterToolbarOpen} animateOpacity>
+          <Collapse animateOpacity in={filterToolbarOpen}>
             <Stack>{filterButtons}</Stack>
           </Collapse>
         )}
         <StatsSummaryStack summary={allAnalytics.summary} />
         <Stack spacing={6}>
-          <Heading size={"xs"}>Posts &amp; Engagement</Heading>
+          <Heading size="xs">Posts &amp; Engagement</Heading>
           <Card>
             <EnagagementChart
               dailyData={allAnalytics.time.data}

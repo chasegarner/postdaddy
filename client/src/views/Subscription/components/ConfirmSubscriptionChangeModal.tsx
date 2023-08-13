@@ -78,14 +78,9 @@ export function ConfirmSubscriptionChangeModal(
   return (
     <StripeElementsWrapper stripe={stripeContext.state.stripe}>
       <DialogBox
-        title="Update Subscription"
+        awaiting={loading}
         isOpen={props.isOpen}
-        onClose={props.onClose}
-        onCloseComplete={props.onCloseComplete}
-        okButtonTitle={okButtonTitle}
-        okButtonProps={{
-          isDisabled: !subscriptionPreview || loading,
-        }}
+        modalProps={{ size: "2xl", initialFocusRef }}
         okButtonAction={async () => {
           setLoading(true);
 
@@ -121,7 +116,7 @@ export function ConfirmSubscriptionChangeModal(
                   toast,
                 );
                 props.onClose();
-                navigate(Paths.Subscription + "?subscription=upgrade");
+                navigate(`${Paths.Subscription}?subscription=upgrade`);
               }
               setLoading(false);
               return;
@@ -145,8 +140,13 @@ export function ConfirmSubscriptionChangeModal(
 
           setLoading(false);
         }}
-        awaiting={loading}
-        modalProps={{ size: "2xl", initialFocusRef }}
+        okButtonProps={{
+          isDisabled: !subscriptionPreview || loading,
+        }}
+        okButtonTitle={okButtonTitle}
+        onClose={props.onClose}
+        onCloseComplete={props.onCloseComplete}
+        title="Update Subscription"
       >
         <Stack>
           {!subscriptionPreview && (

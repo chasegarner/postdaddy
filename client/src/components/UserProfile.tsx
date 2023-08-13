@@ -7,13 +7,13 @@ interface UserProfileProps {
   email: string;
 }
 
-export const UserProfile = (props: UserProfileProps) => {
+export function UserProfile(props: UserProfileProps) {
   const { name, image, email } = props;
   return (
-    <HStack spacing="3" ps="2">
-      <Avatar name={name} src={image} boxSize="10" />
+    <HStack ps="2" spacing="3">
+      <Avatar boxSize="10" name={name} src={image} />
       <Box>
-        <Text color="on-accent" fontWeight="medium" fontSize="sm">
+        <Text color="on-accent" fontSize="sm" fontWeight="medium">
           {name}
         </Text>
         <Text color="on-accent-muted" fontSize="sm">
@@ -22,4 +22,4 @@ export const UserProfile = (props: UserProfileProps) => {
       </Box>
     </HStack>
   );
-};
+}

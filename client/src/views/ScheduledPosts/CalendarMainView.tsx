@@ -53,7 +53,7 @@ export function CalendarMainView(props: Props) {
             .setZone("local", { keepLocalTime: true })
             .toJSDate();
           return {
-            date: date,
+            date,
             row: post,
           };
         });
@@ -72,8 +72,8 @@ export function CalendarMainView(props: Props) {
             <MonthlyDay<Event>
               renderDay={(data) => (
                 <Flex
+                  direction="row"
                   mt={2}
-                  direction={"row"}
                   onClick={() => {
                     dayViewDisclosure.onOpen();
                     if (data.length > 0) {
@@ -87,10 +87,10 @@ export function CalendarMainView(props: Props) {
                 >
                   {data.map((item, index) => (
                     <PostPreview
-                      title={item.row.content.title}
                       contents={item.row.content.body}
-                      showPreview={true}
                       nsfw={item.row.content.nsfw}
+                      showPreview
+                      title={item.row.content.title}
                     />
                   ))}
                 </Flex>
@@ -100,14 +100,11 @@ export function CalendarMainView(props: Props) {
         </MonthlyCalendar>
       </Stack>
       <DayView
+        date={selectedDate}
         isOpen={dayViewDisclosure.isOpen}
         onClose={dayViewDisclosure.onClose}
-        posts={posts?.filter(
-          (row) =>
-            DateTime.fromISO(row.date_scheduled).setZone(timezone).day ===
-            selectedDate?.day,
-        )}
-        date={selectedDate}
+        onDeleteClick={onDeleteClick}
+        onEditClick={onEditClick}
         onNextClick={(lastDate) => {
           const newDate = offsetDateByDays(lastDate, 1);
           if (newDate.month !== lastDate.month) {
@@ -122,8 +119,11 @@ export function CalendarMainView(props: Props) {
           }
           setSelectedDate(newDate);
         }}
-        onDeleteClick={onDeleteClick}
-        onEditClick={onEditClick}
+        posts={posts?.filter(
+          (row) =>
+            DateTime.fromISO(row.date_scheduled).setZone(timezone).day ===
+            selectedDate?.day,
+        )}
       />
     </>
   );

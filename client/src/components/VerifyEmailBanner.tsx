@@ -58,52 +58,50 @@ export function VerifyEmailBanner(props: Props) {
   }
 
   const description = (
-    <AlertDescription fontSize={"sm"}>
+    <AlertDescription fontSize="sm">
       Confirm{" "}
-      <Text as="span" fontWeight={"semibold"}>
+      <Text as="span" fontWeight="semibold">
         {user.email}
       </Text>{" "}
       to increase your usage limits. Check your email for the confirmation link.
     </AlertDescription>
   );
-
   const resendButton = (
-    <Tooltip label="Email was resent" isDisabled={!used}>
+    <Tooltip isDisabled={!used} label="Email was resent">
       <span>
         <Button
           flexShrink={0}
-          onClick={resendConfirmationEmail}
-          variant="ghost"
-          size={"xs"}
           isDisabled={used}
           isLoading={loading}
+          onClick={resendConfirmationEmail}
+          size="xs"
+          variant="ghost"
         >
           Resend Confirmation Email
         </Button>
       </span>
     </Tooltip>
   );
-
   return (
     <Alert
-      status={"warning"}
-      borderRadius={props.rounded ? "xl" : "none"}
-      justifyContent={"space-between"}
       alignContent="center"
+      borderRadius={props.rounded ? "xl" : "none"}
+      justifyContent="space-between"
       py={4}
+      status="warning"
     >
       <Stack
-        width={"100%"}
-        spacing={4}
-        direction={{ base: "column", md: "row" }}
         align={{ base: "stretch", md: "center" }}
-        justify={"space-between"}
+        direction={{ base: "column", md: "row" }}
+        justify="space-between"
+        spacing={4}
+        width="100%"
       >
         <HStack spacing={4}>
-          <Icon w={6} h={6} as={FiInfo} />
+          <Icon as={FiInfo} h={6} w={6} />
           {!isMobile && description}
           {isMobile && (
-            <Box display={"inline"}>
+            <Box display="inline">
               {description} {resendButton}
             </Box>
           )}

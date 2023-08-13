@@ -30,27 +30,26 @@ export function SidebarItem(props: Props) {
   if (isDesktop) {
     return (
       <LinkSidebarButton
+        accentColor={accentColor}
         aria-label={`Go to ${label}`}
+        badge={badge}
+        hoverText={label}
+        icon={icon}
         location={location}
         matchLocation={matchLocation}
-        icon={icon}
-        hoverText={label}
-        accentColor={accentColor}
-        badge={badge}
         {...buttonProps}
       />
     );
-  } else {
-    return (
-      <SidebarLink
-        location={location}
-        matchLocation={matchLocation}
-        badge={badge}
-        icon={asIcon}
-        {...buttonProps}
-      >
-        {label}
-      </SidebarLink>
-    );
   }
+  return (
+    <SidebarLink
+      badge={badge}
+      icon={asIcon}
+      location={location}
+      matchLocation={matchLocation}
+      {...buttonProps}
+    >
+      {label}
+    </SidebarLink>
+  );
 }

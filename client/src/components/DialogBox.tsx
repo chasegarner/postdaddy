@@ -40,20 +40,20 @@ export function DialogBox(props: Props) {
   const okButtonText = props.okButtonTitle ?? "OK";
   return (
     <Modal
-      isOpen={props.isOpen}
-      onClose={props.onClose}
-      size={"xl"}
       closeOnEsc={props.awaiting !== true}
       closeOnOverlayClick={
         props.shouldRemoveClose !== true && props.awaiting !== true
       }
-      trapFocus={props.trapFocus ?? true}
+      isOpen={props.isOpen}
+      onClose={props.onClose}
       onCloseComplete={props.onCloseComplete}
+      size="xl"
+      trapFocus={props.trapFocus ?? true}
       {...props.modalProps}
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader userSelect={"none"}>{props.title}</ModalHeader>
+        <ModalHeader userSelect="none">{props.title}</ModalHeader>
         {!props.shouldRemoveClose && props.awaiting !== true && (
           <ModalCloseButton {...props.closeButtonProps} />
         )}
@@ -62,10 +62,10 @@ export function DialogBox(props: Props) {
           <ButtonGroup spacing={3}>
             {!props.shouldRemoveCancel && (
               <Button
-                variant="outline"
                 isDisabled={props.awaiting}
-                size={isDesktop ? "md" : "sm"}
                 onClick={props.cancelButtonAction ?? props.onClose}
+                size={isDesktop ? "md" : "sm"}
+                variant="outline"
                 {...props.cancelButtonProps}
               >
                 {props.cancelButtonTitle ?? "Cancel"}
@@ -75,8 +75,8 @@ export function DialogBox(props: Props) {
               colorScheme="blue"
               isLoading={props.awaiting}
               loadingText={okButtonText}
-              size={isDesktop ? "md" : "sm"}
               onClick={props.okButtonAction ?? props.onClose}
+              size={isDesktop ? "md" : "sm"}
               {...props.okButtonProps}
             >
               {okButtonText}

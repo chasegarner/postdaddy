@@ -15,17 +15,16 @@ export function TopScoringCreators(props: Props) {
   const externalLinkTransformer = (row: HighestScoringCreatorData) => (
     <>
       <IconButton
-        isExternal
+        aria-label={`go to u/${row.author} on Reddit`}
         as={Link}
         href={`https://reddit.com/u/${row.author}`}
-        variant={"ghost"}
-        aria-label={`go to u/${row.author} on Reddit`}
         icon={<FiExternalLink />}
+        isExternal
+        variant="ghost"
       />
-      {row.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
+      {row.nsfw && <Badge colorScheme="red">NSFW</Badge>}
     </>
   );
-
   const columns: Column<HighestScoringCreatorData>[] = isDesktop
     ? [
         {
@@ -35,9 +34,9 @@ export function TopScoringCreators(props: Props) {
             //   as={RouterLink}
             //   to={Paths.CreatorInsights + `?user=${row.author}`}
             // >
-            <Text fontWeight={"medium"}>{row.author}</Text>
-            // </Link>
+            <Text fontWeight="medium">{row.author}</Text>
           ),
+          // </Link>
         },
         {
           header: "Total Score",
@@ -53,22 +52,22 @@ export function TopScoringCreators(props: Props) {
           header: "Creator (Total Score)",
           transformer: (row) => (
             <Stack>
-              <HStack justify={"space-between"}>
+              <HStack justify="space-between">
                 <Text>{row.author}</Text>
                 <IconButton
-                  isExternal
+                  aria-label={`go to u/${row.author} on Reddit`}
                   as={Link}
                   href={`https://reddit.com/u/${row.author}`}
-                  variant={"ghost"}
-                  aria-label={`go to u/${row.author} on Reddit`}
                   icon={<FiExternalLink />}
+                  isExternal
                   size="sm"
+                  variant="ghost"
                 />
               </HStack>
-              <HStack justify={"space-between"}>
-                <Text fontSize={"xs"}>{row.score.toLocaleString()}</Text>
+              <HStack justify="space-between">
+                <Text fontSize="xs">{row.score.toLocaleString()}</Text>
                 {row.nsfw && (
-                  <Badge size="sm" colorScheme={"red"}>
+                  <Badge colorScheme="red" size="sm">
                     NSFW
                   </Badge>
                 )}
@@ -80,8 +79,8 @@ export function TopScoringCreators(props: Props) {
   return (
     <RPTable
       columns={columns}
-      rows={props.rows}
       keyGetter={(row) => row.author}
+      rows={props.rows}
     />
   );
 }

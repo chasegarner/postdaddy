@@ -50,20 +50,20 @@ import { UpdateRedditAccountSettingsModal } from "./UpdateRedditAccountSettingsM
 import { formatBillingDate } from "../../utilities/date";
 import { useIsDesktop } from "../../hooks/desktop";
 
-export const ConnectedAccountSettings = (props: StackProps) => {
+export function ConnectedAccountSettings(props: StackProps) {
   const appContext = useApplicationContext();
   const teamSelected = isTeamSelected();
   return (
-    <Stack spacing={"10"}>
+    <Stack spacing="10">
       <Stack as="section" spacing="6" {...props}>
         <HeadingGroup
-          title="Reddit Accounts"
           description={
             teamSelected
               ? undefined
               : "Connect accounts to schedule content. Go to Reddit.com and sign into the account that you want to link, then return to this page to link the account."
           }
-          size={"xs"}
+          size="xs"
+          title="Reddit Accounts"
         />
         <RedditAccountsTable
           accounts={appContext.context.reddit.accounts}
@@ -72,13 +72,13 @@ export const ConnectedAccountSettings = (props: StackProps) => {
       </Stack>
       <Stack as="section" spacing="6" {...props}>
         <HeadingGroup
-          title="RedGIFs Accounts"
           description={
             teamSelected
               ? undefined
               : "Connect RedGIFs accounts to automate adult content posts to Reddit."
           }
-          size={"xs"}
+          size="xs"
+          title="RedGIFs Accounts"
         />
         <RedgifsAccountsTable
           accounts={appContext.context.redgifs?.accounts ?? []}
@@ -87,14 +87,14 @@ export const ConnectedAccountSettings = (props: StackProps) => {
       </Stack>
     </Stack>
   );
-};
+}
 
 interface Props {
   accounts: RedditAccount[] | undefined;
   readOnly: boolean;
 }
 
-export const RedditAccountsTable = (props: Props) => {
+export function RedditAccountsTable(props: Props) {
   const isDesktop = useIsDesktop();
 
   const [connectAccountLoading, setConnectAccountLoading] =
@@ -123,22 +123,20 @@ export const RedditAccountsTable = (props: Props) => {
       ? [
           {
             header: "Name",
-            transformer: (account) => {
-              return (
-                <HStack spacing="3">
-                  <Avatar
-                    src={account.avatar}
-                    name={account.username}
-                    boxSize="10"
-                  />
-                  <Stack spacing={0}>
-                    <Text fontWeight="medium">{account.username}</Text>
-                    <Text color="muted">{"u/" + account.username}</Text>
-                    {account.linked === false && <AuthorizationError />}
-                  </Stack>
-                </HStack>
-              );
-            },
+            transformer: (account) => (
+              <HStack spacing="3">
+                <Avatar
+                  boxSize="10"
+                  name={account.username}
+                  src={account.avatar}
+                />
+                <Stack spacing={0}>
+                  <Text fontWeight="medium">{account.username}</Text>
+                  <Text color="muted">{`u/${account.username}`}</Text>
+                  {account.linked === false && <AuthorizationError />}
+                </Stack>
+              </HStack>
+            ),
           },
           {
             header: "Account Created",
@@ -147,18 +145,17 @@ export const RedditAccountsTable = (props: Props) => {
                 .setZone(timezone)
                 .setLocale(navigator.language);
               const durationAgo = date.toRelative();
-              return durationAgo !== null
-                ? durationAgo
-                : date.toLocaleString(DateTime.DATE_FULL);
+              return durationAgo === null
+                ? date.toLocaleString(DateTime.DATE_FULL)
+                : durationAgo;
             },
           },
           {
             header: "Total Karma",
-            transformer: (account) => {
-              return `${(
+            transformer: (account) =>
+              `${(
                 account.comment_karma + account.link_karma
-              ).toLocaleString()}`;
-            },
+              ).toLocaleString()}`,
           },
           // {
           //   header: "Rating",
@@ -174,162 +171,155 @@ export const RedditAccountsTable = (props: Props) => {
       : [
           {
             header: "Account",
-            transformer: (account) => {
-              return (
-                <HStack justify={"space-between"}>
-                  <HStack spacing="3">
-                    <Avatar
-                      src={account.avatar}
-                      name={account.username}
-                      boxSize="10"
+            transformer: (account) => (
+              <HStack justify="space-between">
+                <HStack spacing="3">
+                  <Avatar
+                    boxSize="10"
+                    name={account.username}
+                    src={account.avatar}
+                  />
+                  <Stack spacing={0}>
+                    <Text fontWeight="medium">{account.username}</Text>
+                    <Text color="muted">
+                      {`Karma: ${(
+                        account.comment_karma + account.link_karma
+                      ).toLocaleString()}`}
+                    </Text>
+                    {account.linked === false && <AuthorizationError />}
+                  </Stack>
+                </HStack>
+                {!props.readOnly && (
+                  <Menu>
+                    <MenuButton
+                      aria-label={`Options for u/${account.username}`}
+                      as={IconButton}
+                      icon={<FaEllipsisH fontSize="1.25rem" />}
+                      variant="ghost"
                     />
-                    <Stack spacing={0}>
-                      <Text fontWeight="medium">{account.username}</Text>
-                      <Text color="muted">
-                        {"Karma: " +
-                          (
-                            account.comment_karma + account.link_karma
-                          ).toLocaleString()}
-                      </Text>
-                      {account.linked === false && <AuthorizationError />}
-                    </Stack>
-                  </HStack>
-                  {!props.readOnly && (
-                    <Menu>
-                      <MenuButton
-                        as={IconButton}
-                        aria-label={`Options for u/${account.username}`}
-                        icon={<FaEllipsisH fontSize="1.25rem" />}
-                        variant={"ghost"}
-                      />
-                      <MenuList>
+                    <MenuList>
+                      <MenuItem
+                        onClick={() =>
+                          pushModal(UpdateRedditAccountSettingsModal, {
+                            account,
+                          })
+                        }
+                      >
+                        Account settings...
+                      </MenuItem>
+                      {account.linked === false && (
                         <MenuItem
                           onClick={() =>
-                            pushModal(UpdateRedditAccountSettingsModal, {
-                              account,
-                            })
+                            addRedditAccount(setConnectAccountLoading, toast)
                           }
                         >
-                          Account settings...
+                          Relink account...
                         </MenuItem>
-                        {account.linked === false && (
-                          <MenuItem
-                            onClick={() =>
-                              addRedditAccount(setConnectAccountLoading, toast)
-                            }
-                          >
-                            Relink account...
-                          </MenuItem>
-                        )}
-                        <MenuDivider />
-                        <MenuItem
-                          onClick={() => {
-                            pushModal(DeleteRedditAccountModal, { account });
-                          }}
-                        >
-                          Disconnect account...
-                        </MenuItem>
-                      </MenuList>
-                    </Menu>
-                  )}
-                </HStack>
-              );
-            },
+                      )}
+                      <MenuDivider />
+                      <MenuItem
+                        onClick={() => {
+                          pushModal(DeleteRedditAccountModal, { account });
+                        }}
+                      >
+                        Disconnect account...
+                      </MenuItem>
+                    </MenuList>
+                  </Menu>
+                )}
+              </HStack>
+            ),
           },
         ];
     if (isDesktop && !props.readOnly) {
       columns.push({
         header: "",
-        transformer: (account) => {
-          return (
-            <HStack spacing="1">
-              <IconButton
-                aria-label={`Account settings for u/${account.username}`}
-                icon={<FiSettings fontSize="1.25rem" />}
-                variant={"ghost"}
-                onClick={() =>
-                  pushModal(UpdateRedditAccountSettingsModal, { account })
-                }
-              />
-              {account.linked === false && <RelinkButton />}
-              <IconButton
-                icon={<FiTrash2 fontSize="1.25rem" />}
-                variant="ghost"
-                aria-label="Delete account"
-                onClick={() => {
-                  pushModal(DeleteRedditAccountModal, { account });
-                }}
-              />
-            </HStack>
-          );
-        },
+        transformer: (account) => (
+          <HStack spacing="1">
+            <IconButton
+              aria-label={`Account settings for u/${account.username}`}
+              icon={<FiSettings fontSize="1.25rem" />}
+              onClick={() =>
+                pushModal(UpdateRedditAccountSettingsModal, { account })
+              }
+              variant="ghost"
+            />
+            {account.linked === false && <RelinkButton />}
+            <IconButton
+              aria-label="Delete account"
+              icon={<FiTrash2 fontSize="1.25rem" />}
+              onClick={() => {
+                pushModal(DeleteRedditAccountModal, { account });
+              }}
+              variant="ghost"
+            />
+          </HStack>
+        ),
       });
     }
     return columns;
   }
 
   return (
-    <>
-      <Box
-        bg="bg-surface"
-        boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-        borderRadius={useBreakpointValue(
-          { base: "none", md: "lg" },
-          { ssr: false },
-        )}
-      >
-        <Skeleton isLoaded={props.accounts !== undefined}>
-          <Stack spacing="5">
-            <Box overflowX="auto">
-              <RPTable
-                rows={props.accounts}
-                columns={buildColumns()}
-                keyGetter={(row) => row.username}
-                loadingRowCount={3}
-              ></RPTable>
-            </Box>
-            {!props.readOnly && (
-              <Box px={{ base: "4", md: "6" }} pb="5">
-                <HStack spacing="3" justify="space-between">
-                  <ButtonGroup
-                    spacing="3"
-                    justifyContent="space-between"
-                    width={{ base: "full", md: "auto" }}
-                    variant="secondary"
+    <Box
+      bg="bg-surface"
+      borderRadius={useBreakpointValue(
+        { base: "none", md: "lg" },
+        { ssr: false },
+      )}
+      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+    >
+      <Skeleton isLoaded={props.accounts !== undefined}>
+        <Stack spacing="5">
+          <Box overflowX="auto">
+            <RPTable
+              columns={buildColumns()}
+              keyGetter={(row) => row.username}
+              loadingRowCount={3}
+              rows={props.accounts}
+            />
+          </Box>
+          {!props.readOnly && (
+            <Box pb="5" px={{ base: "4", md: "6" }}>
+              <HStack justify="space-between" spacing="3">
+                <ButtonGroup
+                  justifyContent="space-between"
+                  spacing="3"
+                  variant="secondary"
+                  width={{ base: "full", md: "auto" }}
+                >
+                  <Tooltip
+                    fontSize="sm"
+                    hasArrow
+                    isDisabled={!accountsMaxed}
+                    label="Upgrade your plan to link more accounts."
+                    mt="1"
+                    shouldWrapChildren
                   >
-                    <Tooltip
-                      hasArrow={true}
-                      label={"Upgrade your plan to link more accounts."}
-                      fontSize="sm"
-                      isDisabled={!accountsMaxed}
-                      shouldWrapChildren
-                      mt="1"
+                    <Button
+                      isLoading={connectAccountLoading}
+                      leftIcon={<BsPlusLg />}
+                      loadingText={"Connecting to Reddit..."}
+                      onClick={() =>
+                        addRedditAccount(setConnectAccountLoading, toast)
+                      }
+                      size={"sm"}
+                      variant={"solid"}
+                      // colorScheme={accountsMaxed ? "gray" : "blue"}
+                      isDisabled={accountsMaxed}
                     >
-                      <Button
-                        leftIcon={<BsPlusLg />}
-                        variant={"solid"}
-                        // colorScheme={accountsMaxed ? "gray" : "blue"}
-                        isDisabled={accountsMaxed}
-                        onClick={() =>
-                          addRedditAccount(setConnectAccountLoading, toast)
-                        }
-                        size={"sm"}
-                        isLoading={connectAccountLoading}
-                        loadingText={"Connecting to Reddit..."}
-                      >
-                        Connect Reddit Account{limits}
-                      </Button>
-                    </Tooltip>
-                  </ButtonGroup>
-                </HStack>
-              </Box>
-            )}
-          </Stack>
-        </Skeleton>
-      </Box>
-    </>
+                      Connect Reddit Account{limits}
+                    </Button>
+                  </Tooltip>
+                </ButtonGroup>
+              </HStack>
+            </Box>
+          )}
+        </Stack>
+      </Skeleton>
+    </Box>
   );
-};
+}
 
 async function addRedditAccount(
   setLoading: (loading: boolean) => void,
@@ -351,7 +341,7 @@ interface RedgifsProps {
   readOnly: boolean;
 }
 
-export const RedgifsAccountsTable = (props: RedgifsProps) => {
+export function RedgifsAccountsTable(props: RedgifsProps) {
   const isDesktop = useIsDesktop();
 
   const [connectAccountLoading, setConnectAccountLoading] =
@@ -379,156 +369,144 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
       ? [
           {
             header: "Name",
-            transformer: (account) => {
-              return (
-                <HStack spacing="3">
-                  <Avatar
-                    src={account.avatar}
-                    name={account.username}
-                    boxSize="10"
-                  />
-                  <Box>
-                    <Text fontWeight="medium">{account.username}</Text>
-                    {account.expired === true ||
-                      (account.authorized === false && <AuthorizationError />)}
-                  </Box>
-                </HStack>
-              );
-            },
+            transformer: (account) => (
+              <HStack spacing="3">
+                <Avatar
+                  boxSize="10"
+                  name={account.username}
+                  src={account.avatar}
+                />
+                <Box>
+                  <Text fontWeight="medium">{account.username}</Text>
+                  {account.expired === true ||
+                    (account.authorized === false && <AuthorizationError />)}
+                </Box>
+              </HStack>
+            ),
           },
           {
             header: "Verified",
-            transformer: (account) => {
-              return account.verified ? "Yes" : "No";
-            },
+            transformer: (account) => (account.verified ? "Yes" : "No"),
           },
         ]
       : [
           {
             header: "Account",
-            transformer: (account) => {
-              return (
-                <HStack justify={"space-between"}>
-                  <HStack spacing="3">
-                    <Avatar
-                      src={account.avatar}
-                      name={account.username}
-                      boxSize="10"
-                    />
-                    <Stack spacing={0}>
-                      <Text fontWeight="medium">{account.username}</Text>
-                      <Text color="muted">
-                        Verified: {account.verified ? "Yes" : "No"}
-                      </Text>
-                      {account.expired === true ||
-                        (account.authorized === false && (
-                          <AuthorizationError />
-                        ))}
-                    </Stack>
-                  </HStack>
-                  {!props.readOnly && (
-                    <IconButton
-                      aria-label={`Options for u/${account.username}`}
-                      icon={<FiTrash2 fontSize="1.25rem" />}
-                      variant={"ghost"}
-                      onClick={() => {
-                        pushModal(DeleteRedgifsAccountModal, { account });
-                      }}
-                    />
-                  )}
+            transformer: (account) => (
+              <HStack justify="space-between">
+                <HStack spacing="3">
+                  <Avatar
+                    boxSize="10"
+                    name={account.username}
+                    src={account.avatar}
+                  />
+                  <Stack spacing={0}>
+                    <Text fontWeight="medium">{account.username}</Text>
+                    <Text color="muted">
+                      Verified: {account.verified ? "Yes" : "No"}
+                    </Text>
+                    {account.expired === true ||
+                      (account.authorized === false && <AuthorizationError />)}
+                  </Stack>
                 </HStack>
-              );
-            },
+                {!props.readOnly && (
+                  <IconButton
+                    aria-label={`Options for u/${account.username}`}
+                    icon={<FiTrash2 fontSize="1.25rem" />}
+                    onClick={() => {
+                      pushModal(DeleteRedgifsAccountModal, { account });
+                    }}
+                    variant="ghost"
+                  />
+                )}
+              </HStack>
+            ),
           },
         ];
     if (isDesktop && !props.readOnly) {
       columns.push({
         header: "",
-        transformer: (account) => {
-          return (
-            <HStack spacing="1">
-              {account.expired === true ||
-                (account.authorized === false && (
-                  <RefreshConnectionButton account={account} />
-                ))}
-              <IconButton
-                icon={<FiTrash2 fontSize="1.25rem" />}
-                variant="ghost"
-                aria-label="Delete account"
-                onClick={() => {
-                  pushModal(DeleteRedgifsAccountModal, { account });
-                }}
-              />
-            </HStack>
-          );
-        },
+        transformer: (account) => (
+          <HStack spacing="1">
+            {account.expired === true ||
+              (account.authorized === false && (
+                <RefreshConnectionButton account={account} />
+              ))}
+            <IconButton
+              aria-label="Delete account"
+              icon={<FiTrash2 fontSize="1.25rem" />}
+              onClick={() => {
+                pushModal(DeleteRedgifsAccountModal, { account });
+              }}
+              variant="ghost"
+            />
+          </HStack>
+        ),
       });
     }
     return columns;
   }
 
   return (
-    <>
-      <Box
-        bg="bg-surface"
-        boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-        borderRadius={useBreakpointValue(
-          { base: "none", md: "lg" },
-          { ssr: false },
-        )}
-      >
-        <Skeleton isLoaded={props.accounts !== undefined}>
-          <Stack spacing="5">
-            <Box overflowX="auto">
-              <RPTable
-                rows={props.accounts}
-                columns={buildColumns()}
-                keyGetter={(row) => row.username}
-                loadingRowCount={3}
-              ></RPTable>
-            </Box>
-            {!props.readOnly && (
-              <Box px={{ base: "4", md: "6" }} pb="5">
-                <HStack spacing="3" justify="space-between">
-                  <ButtonGroup
-                    spacing="3"
-                    justifyContent="space-between"
-                    width={{ base: "full", md: "auto" }}
-                    variant="secondary"
+    <Box
+      bg="bg-surface"
+      borderRadius={useBreakpointValue(
+        { base: "none", md: "lg" },
+        { ssr: false },
+      )}
+      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+    >
+      <Skeleton isLoaded={props.accounts !== undefined}>
+        <Stack spacing="5">
+          <Box overflowX="auto">
+            <RPTable
+              columns={buildColumns()}
+              keyGetter={(row) => row.username}
+              loadingRowCount={3}
+              rows={props.accounts}
+            />
+          </Box>
+          {!props.readOnly && (
+            <Box pb="5" px={{ base: "4", md: "6" }}>
+              <HStack justify="space-between" spacing="3">
+                <ButtonGroup
+                  justifyContent="space-between"
+                  spacing="3"
+                  variant="secondary"
+                  width={{ base: "full", md: "auto" }}
+                >
+                  <Tooltip
+                    fontSize="sm"
+                    hasArrow
+                    isDisabled={!accountsMaxed}
+                    label="Upgrade your plan to link more accounts."
+                    mt="1"
+                    shouldWrapChildren
                   >
-                    <Tooltip
-                      hasArrow={true}
-                      label={"Upgrade your plan to link more accounts."}
-                      fontSize="sm"
-                      isDisabled={!accountsMaxed}
-                      shouldWrapChildren
-                      mt="1"
+                    <Button
+                      isLoading={connectAccountLoading}
+                      leftIcon={<BsPlusLg />}
+                      loadingText={"Connecting to RedGIFs..."}
+                      onClick={() =>
+                        addRedgifsAccount(setConnectAccountLoading, toast)
+                      }
+                      size={"sm"}
+                      variant={"solid"}
+                      // colorScheme={accountsMaxed ? "gray" : "blue"}
+                      isDisabled={accountsMaxed}
                     >
-                      <Button
-                        leftIcon={<BsPlusLg />}
-                        variant={"solid"}
-                        // colorScheme={accountsMaxed ? "gray" : "blue"}
-                        isDisabled={accountsMaxed}
-                        onClick={() =>
-                          addRedgifsAccount(setConnectAccountLoading, toast)
-                        }
-                        size={"sm"}
-                        isLoading={connectAccountLoading}
-                        loadingText={"Connecting to RedGIFs..."}
-                      >
-                        Connect RedGIFs Account{limits}
-                      </Button>
-                    </Tooltip>
-                  </ButtonGroup>
-                </HStack>
-              </Box>
-            )}
-          </Stack>
-        </Skeleton>
-      </Box>
-    </>
+                      Connect RedGIFs Account{limits}
+                    </Button>
+                  </Tooltip>
+                </ButtonGroup>
+              </HStack>
+            </Box>
+          )}
+        </Stack>
+      </Skeleton>
+    </Box>
   );
-};
+}
 
 async function addRedgifsAccount(
   setLoading: (loading: boolean) => void,
@@ -548,8 +526,8 @@ async function addRedgifsAccount(
 function AuthorizationError() {
   return (
     <HStack>
-      <Icon color={"red.500"} as={FaExclamationTriangle} />
-      <Text fontWeight={"medium"} color={"red.500"}>
+      <Icon as={FaExclamationTriangle} color="red.500" />
+      <Text color="red.500" fontWeight="medium">
         Account must be relinked to PostDaddy.
       </Text>
     </HStack>
@@ -563,9 +541,9 @@ function RelinkButton() {
     <IconButton
       aria-label="Relink"
       icon={<FaHammer />}
-      variant={"ghost"}
-      onClick={() => addRedditAccount(setLoading, toast)}
       isLoading={loading}
+      onClick={() => addRedditAccount(setLoading, toast)}
+      variant="ghost"
     />
   );
 }
@@ -579,14 +557,14 @@ function RefreshConnectionButton(props: RefreshButtonProps) {
   const { account } = props;
   const [loading, setLoading] = React.useState(false);
   return (
-    <Tooltip hasArrow label={`Refresh connection`}>
+    <Tooltip hasArrow label="Refresh connection">
       <span>
         <IconButton
           aria-label={`Renew connection for RedGIFs account ${account.username}`}
           icon={<FiRefreshCcw />}
-          variant={"ghost"}
-          onClick={() => addRedgifsAccount(setLoading, toast)}
           isLoading={loading}
+          onClick={() => addRedgifsAccount(setLoading, toast)}
+          variant="ghost"
         />
       </span>
     </Tooltip>

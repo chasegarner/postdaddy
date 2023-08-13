@@ -31,17 +31,16 @@ export function TopTitlesTable(props: Props) {
   const externalLinkTransformer = (row: TopTitleDataWithAuthor) => (
     <>
       <IconButton
-        isExternal
+        aria-label="go to post on Reddit"
         as={Link}
         href={`https://reddit.com${row.permalink}`}
-        variant={"ghost"}
-        aria-label={`go to post on Reddit`}
         icon={<FiExternalLink />}
+        isExternal
+        variant="ghost"
       />
-      {row.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
+      {row.nsfw && <Badge colorScheme="red">NSFW</Badge>}
     </>
   );
-
   const columns: Column<TopTitleDataWithAuthor>[] = isDesktop
     ? [
         {
@@ -84,22 +83,22 @@ export function TopTitlesTable(props: Props) {
           whiteSpace: "normal",
           transformer: (row) => (
             <Stack>
-              <HStack justify={"space-between"}>
+              <HStack justify="space-between">
                 <Text>{row.title}</Text>
                 <IconButton
-                  isExternal
+                  aria-label="go to post on Reddit"
                   as={Link}
                   href={`https://reddit.com${row.permalink}`}
-                  variant={"ghost"}
-                  aria-label={`go to post on Reddit`}
                   icon={<FiExternalLink />}
-                  size={"sm"}
+                  isExternal
+                  size="sm"
+                  variant="ghost"
                 />
               </HStack>
-              <HStack justify={"space-between"}>
-                <Text fontSize={"xs"}>{row.score.toLocaleString()}</Text>
+              <HStack justify="space-between">
+                <Text fontSize="xs">{row.score.toLocaleString()}</Text>
                 {row.nsfw && (
-                  <Badge colorScheme={"red"} size="sm">
+                  <Badge colorScheme="red" size="sm">
                     NSFW
                   </Badge>
                 )}
@@ -111,10 +110,10 @@ export function TopTitlesTable(props: Props) {
   return (
     <RPTable
       columns={columns}
-      rows={data}
       keyGetter={(row) => row.permalink}
+      rows={data}
       tableProps={{ ...tableProps, whiteSpace: "normal" }}
-    ></RPTable>
+    />
   );
 }
 
@@ -126,19 +125,19 @@ function TitleComponent(props: TitleComponentProps) {
   const [buttonsVisible, setButtonsVisible] = React.useState(false);
   return (
     <HStack
-      spacing={1}
-      onMouseOver={() => setButtonsVisible(true)}
       onMouseOut={() => setButtonsVisible(false)}
+      onMouseOver={() => setButtonsVisible(true)}
+      spacing={1}
     >
       <Text fontWeight="medium">{props.text}</Text>
       {buttonsVisible && (
-        <Tooltip placement="top" hasArrow label="Copy title">
+        <Tooltip hasArrow label="Copy title" placement="top">
           <IconButton
-            variant={"ghost"}
-            size="xs"
-            icon={<FaRegCopy />}
             aria-label="Copy title"
+            icon={<FaRegCopy />}
             onClick={() => navigator.clipboard.writeText(props.text)}
+            size="xs"
+            variant="ghost"
           />
         </Tooltip>
       )}

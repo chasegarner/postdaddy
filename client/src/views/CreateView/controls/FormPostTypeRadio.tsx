@@ -18,10 +18,10 @@ export function FormPostTypeRadio(props: Props) {
   const isDesktop = useIsDesktop();
   return (
     <RadioButtonGroup
-      id="type"
       defaultValue="link"
-      size={"md"}
-      fullWidth={isDesktop ? false : true}
+      fullWidth={!isDesktop}
+      id="type"
+      size="md"
       {...props.formik.getFieldProps("type")}
       onChange={(updatedValue) => {
         if (

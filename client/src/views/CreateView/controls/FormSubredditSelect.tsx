@@ -30,14 +30,11 @@ export function FormSubredditSelect(props: Props) {
       }
       zIndex={2}
     >
-      <FormLabel userSelect={"none"} htmlFor="subreddit">
+      <FormLabel htmlFor="subreddit" userSelect="none">
         Subreddit
       </FormLabel>
       <SubredditAutoCompleteInput
         isLoading={props.subredditLoading}
-        submitOnBlur={true}
-        value={props.formik.values.subreddit}
-        showNsfw={settings.show_nsfw_in_autocomplete}
         onChange={async (value) => {
           props.clearSubredditError();
           await props.formik.setFieldValue("subreddit", value);
@@ -53,12 +50,15 @@ export function FormSubredditSelect(props: Props) {
           await props.formik.setFieldValue("subreddit", value);
           props.formik.setTouched({ ...props.formik.touched, subreddit: true });
         }}
+        showNsfw={settings.show_nsfw_in_autocomplete}
+        submitOnBlur
+        value={props.formik.values.subreddit}
       />
       <FormErrorMessage>
         {props.formik.errors.subreddit ||
-          (props.subredditError !== undefined
-            ? subredditErrorToSupport[props.subredditError]
-            : undefined)}
+          (props.subredditError === undefined
+            ? undefined
+            : subredditErrorToSupport[props.subredditError])}
       </FormErrorMessage>
     </FormControl>
   );

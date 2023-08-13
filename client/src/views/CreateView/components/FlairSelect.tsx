@@ -22,16 +22,16 @@ const placeholder: LinkFlair = {
 export function FlairSelect(props: Props) {
   return (
     <CustomSelect
-      items={props.flair ?? []}
-      stringBuilder={(flair) => flair?.id ?? "(unknown)"}
-      keyGetter={(flair) => flair?.id ?? "(empty)"}
+      isDisabled={props.flair === undefined || props.flair.length === 0}
+      isInvalid={props.isInvalid}
       itemBuilder={(item, selected) => {
         if (!item) {
           return null;
         }
         return buildFlair(item);
       }}
-      value={props.selectedFlair ?? placeholder}
+      items={props.flair ?? []}
+      keyGetter={(flair) => flair?.id ?? "(empty)"}
       onChange={(item) => {
         props.onSelect(
           item === undefined
@@ -41,45 +41,45 @@ export function FlairSelect(props: Props) {
             : item,
         );
       }}
-      isDisabled={props.flair === undefined || props.flair.length === 0}
-      isInvalid={props.isInvalid}
       placeholder={placeholder}
+      stringBuilder={(flair) => flair?.id ?? "(unknown)"}
+      value={props.selectedFlair ?? placeholder}
     />
   );
 }
 
 export function buildFlair(flair: LinkFlair) {
   const baseStyles: TextProps =
-    flair.bg !== ""
-      ? {
+    flair.bg === ""
+      ? {}
+      : {
           backgroundColor: flair.bg,
           py: "0.5",
           px: "1.5",
           textColor: flair.c === "l" ? "white" : "black",
           borderRadius: "md",
           overflowX: "clip",
-        }
-      : {};
+        };
   if (flair.t === "t") {
     return (
-      <Text display={"inline"} {...baseStyles}>
+      <Text display="inline" {...baseStyles}>
         {flair.v}
       </Text>
     );
   }
   return (
-    <Flex height={"100%"} align={"center"}>
+    <Flex align="center" height="100%">
       <HStack spacing={0} {...baseStyles}>
         {flair.v.map((token, index) =>
           token.startsWith("https://") ? (
-            <Image boxSize={"18px"} key={index} src={token} alt="flair-emoji" />
+            <Image alt="flair-emoji" boxSize="18px" key={index} src={token} />
           ) : (
-            <Text lineHeight={"normal"} key={index}>
-              {token.replace(" ", "\u00a0")}
+            <Text key={index} lineHeight="normal">
+              {token.replace(" ", "\u00A0")}
             </Text>
           ),
         )}
-        <Text lineHeight={"normal"}>{"\u00a0"}</Text>
+        <Text lineHeight="normal">{"\u00A0"}</Text>
       </HStack>
     </Flex>
   );

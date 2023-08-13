@@ -48,16 +48,16 @@ export function buildImportTableColumns(
         const contents = buildContentField(stub);
         return (
           <PostPreview
-            title={title}
-            contents={contents}
-            showPreview={true}
-            nsfw={stub.data.content.nsfw}
-            titleError={stub.data.errors?.title?.join("; ")}
             contentError={
               stub.data.errors?.text?.join("; ") ||
               stub.data.errors?.link?.join("; ") ||
               stub.data.errors?.file_id?.join("; ")
             }
+            contents={contents}
+            nsfw={stub.data.content.nsfw}
+            showPreview
+            title={title}
+            titleError={stub.data.errors?.title?.join("; ")}
           />
         );
       },
@@ -77,9 +77,7 @@ export function buildImportTableColumns(
     {
       header: "Account",
       errors: (stub) => stub.data.errors?.account,
-      transformer: (stub) => {
-        return stub.data.account;
-      },
+      transformer: (stub) => stub.data.account,
       errorTransformer: (stub, errors) => (
         <InvalidFieldDisplay content={stub.data.account} errors={errors} />
       ),
@@ -99,11 +97,9 @@ export function buildImportTableColumns(
     {
       header: "Send Replies",
       errors: (stub) => stub.data.errors?.send_replies,
-      transformer: (stub) => {
-        return (
-          <BooleanDisplay value={stub.data.content.send_replies_to_inbox} />
-        );
-      },
+      transformer: (stub) => (
+        <BooleanDisplay value={stub.data.content.send_replies_to_inbox} />
+      ),
       errorTransformer: (stub, errors) => (
         <InvalidFieldDisplay
           content={`${stub.data.content.send_replies_to_inbox}`}
@@ -115,9 +111,7 @@ export function buildImportTableColumns(
     {
       header: "NSFW",
       errors: (stub) => stub.data.errors?.nsfw,
-      transformer: (stub) => {
-        return <BooleanDisplay value={stub.data.content.nsfw} />;
-      },
+      transformer: (stub) => <BooleanDisplay value={stub.data.content.nsfw} />,
       errorTransformer: (stub, errors) => (
         <InvalidFieldDisplay
           content={`${stub.data.content.nsfw}`}
@@ -132,9 +126,9 @@ export function buildImportTableColumns(
     columns.push({
       header: "Spoilers",
       errors: (stub) => stub.data.errors?.spoiler,
-      transformer: (stub) => {
-        return <BooleanDisplay value={stub.data.content.spoilers} />;
-      },
+      transformer: (stub) => (
+        <BooleanDisplay value={stub.data.content.spoilers} />
+      ),
       errorTransformer: (stub, errors) => (
         <InvalidFieldDisplay
           content={`${stub.data.content.spoilers}`}
@@ -149,9 +143,9 @@ export function buildImportTableColumns(
     columns.push({
       header: "OC",
       errors: (stub) => stub.data.errors?.oc,
-      transformer: (stub) => {
-        return <BooleanDisplay value={stub.data.content.original_content} />;
-      },
+      transformer: (stub) => (
+        <BooleanDisplay value={stub.data.content.original_content} />
+      ),
       errorTransformer: (stub, errors) => (
         <InvalidFieldDisplay
           content={`${stub.data.content.original_content}`}
@@ -166,11 +160,10 @@ export function buildImportTableColumns(
     columns.push({
       header: "Flair",
       errors: (stub) => stub.data.errors?.flair,
-      transformer: (stub) => {
-        return stub.display?.flair
+      transformer: (stub) =>
+        stub.display?.flair
           ? buildFlair(stub.display.flair)
-          : stub.data.content.flair;
-      },
+          : stub.data.content.flair,
       errorTransformer: (stub, errors) => (
         <InvalidFieldDisplay
           content={stub.data.content.flair}
@@ -185,9 +178,8 @@ export function buildImportTableColumns(
       header: "Comment",
       maxWidth: "sm",
       errors: (stub) => stub.data.errors?.comment,
-      transformer: (stub) => {
-        return stub.data.content.comments?.[0]?.body ?? <Icon as={FaMinus} />;
-      },
+      transformer: (stub) =>
+        stub.data.content.comments?.[0]?.body ?? <Icon as={FaMinus} />,
       errorTransformer: (stub, errors) => (
         <InvalidFieldDisplay
           content={stub.data.content.comments?.[0]?.body}
@@ -198,41 +190,41 @@ export function buildImportTableColumns(
   }
 
   if (show.deletion) {
-    columns.push({
-      header: "Delete After",
-      errors: (stub) => stub.data.errors?.delete_after,
-      transformer: (stub) => {
-        return (
+    columns.push(
+      {
+        header: "Delete After",
+        errors: (stub) => stub.data.errors?.delete_after,
+        transformer: (stub) => (
           <TimeInvervalDisplay
             hours={stub.data.deletion_options?.interval_in_hours}
           />
-        );
+        ),
+        errorTransformer: (stub, errors) => (
+          <InvalidFieldDisplay
+            content={`${stub.data.deletion_options!.interval_in_hours!}`}
+            errors={errors}
+          />
+        ),
       },
-      errorTransformer: (stub, errors) => (
-        <InvalidFieldDisplay
-          content={`${stub.data.deletion_options!.interval_in_hours!}`}
-          errors={errors}
-        />
-      ),
-    });
-    columns.push({
-      header: "Delete If Less Than",
-      errors: (stub) => stub.data.errors?.deletion_threshold,
-      transformer: (stub) => {
-        const threshold = stub.data.deletion_options?.karma_threshold;
-        return typeof threshold === "number" ? (
-          `${threshold} point${threshold === 1 ? "" : "s"}`
-        ) : (
-          <Icon as={FaMinus} />
-        );
+      {
+        header: "Delete If Less Than",
+        errors: (stub) => stub.data.errors?.deletion_threshold,
+        transformer: (stub) => {
+          const threshold = stub.data.deletion_options?.karma_threshold;
+          return typeof threshold === "number" ? (
+            `${threshold} point${threshold === 1 ? "" : "s"}`
+          ) : (
+            <Icon as={FaMinus} />
+          );
+        },
+        errorTransformer: (stub, errors) => (
+          <InvalidFieldDisplay
+            content={`${stub.data.deletion_options!.karma_threshold!}`}
+            errors={errors}
+          />
+        ),
       },
-      errorTransformer: (stub, errors) => (
-        <InvalidFieldDisplay
-          content={`${stub.data.deletion_options!.karma_threshold!}`}
-          errors={errors}
-        />
-      ),
-    });
+    );
   }
 
   return columns;
@@ -242,7 +234,7 @@ function displayDateField(stub: ValidatedPostStub, use24HourTime: boolean) {
   if (stub.display?.loading_time === true) {
     return (
       <HStack>
-        <Spinner size={"sm"} />
+        <Spinner size="sm" />
         <Text>Loading best time...</Text>
       </HStack>
     );
@@ -260,7 +252,7 @@ function transformDate(stub: ValidatedPostStub, use24HourTime: boolean) {
   if (!date.isValid) {
     return dateString;
   }
-  const display = date.setLocale(userLang).toLocaleString({
+  return date.setLocale(userLang).toLocaleString({
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -270,7 +262,6 @@ function transformDate(stub: ValidatedPostStub, use24HourTime: boolean) {
     hour12: !use24HourTime,
     timeZone: "utc",
   });
-  return display;
 }
 
 export function buildImportTableFloatingLeftColumn() {
@@ -287,52 +278,45 @@ export function buildImportTableFloatingRightColumn(
 ) {
   const rightFloatingColumn: FloatingColumn<ValidatedPostStub> = {
     builder: (row) => (
-      <>
-        <ButtonGroup>
-          {row.data.marked_as_scheduled && (
-            <Stack pl={8} justify={"center"} align={"center"}>
-              <Tooltip label="Previously imported.">
-                <span>
-                  <Icon
-                    boxSize={5}
-                    flexGrow={1}
-                    color="green.500"
-                    as={FaCheck}
-                  />
-                </span>
-              </Tooltip>
-            </Stack>
-          )}
-          {!row.data.marked_as_deleted && !row.data.marked_as_scheduled && (
-            <>
-              <Tooltip
-                isDisabled={row.display?.loading_time === true ? false : true}
-                label="Can't edit until best time is loaded."
-              >
-                <span>
-                  <IconButton
-                    aria-label={`Edit row ${row.data.csv_index}`}
-                    icon={<FiEdit />}
-                    isDisabled={row.display?.loading_time === true}
-                    onClick={() => onEditClick(row)}
-                  />
-                </span>
-              </Tooltip>
-              <IconButton
-                aria-label={`Delete row ${row.data.csv_index}`}
-                icon={<FiTrash2 />}
-                onClick={() => onDeleteClick(row)}
-              />
-            </>
-          )}
-          {row.data.marked_as_deleted && (
+      <ButtonGroup>
+        {row.data.marked_as_scheduled && (
+          <Stack align="center" justify="center" pl={8}>
+            <Tooltip label="Previously imported.">
+              <span>
+                <Icon as={FaCheck} boxSize={5} color="green.500" flexGrow={1} />
+              </span>
+            </Tooltip>
+          </Stack>
+        )}
+        {!row.data.marked_as_deleted && !row.data.marked_as_scheduled && (
+          <>
+            <Tooltip
+              isDisabled={row.display?.loading_time !== true}
+              label="Can't edit until best time is loaded."
+            >
+              <span>
+                <IconButton
+                  aria-label={`Edit row ${row.data.csv_index}`}
+                  icon={<FiEdit />}
+                  isDisabled={row.display?.loading_time === true}
+                  onClick={() => onEditClick(row)}
+                />
+              </span>
+            </Tooltip>
             <IconButton
-              aria-label={`Restore row ${row.data.csv_index}`}
-              icon={<FaTrashRestore />}
+              aria-label={`Delete row ${row.data.csv_index}`}
+              icon={<FiTrash2 />}
+              onClick={() => onDeleteClick(row)}
             />
-          )}
-        </ButtonGroup>
-      </>
+          </>
+        )}
+        {row.data.marked_as_deleted && (
+          <IconButton
+            aria-label={`Restore row ${row.data.csv_index}`}
+            icon={<FaTrashRestore />}
+          />
+        )}
+      </ButtonGroup>
     ),
   };
   return rightFloatingColumn;

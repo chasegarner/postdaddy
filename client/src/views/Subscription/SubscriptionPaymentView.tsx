@@ -82,19 +82,19 @@ export function HighLevelSubscriptionPaymentView() {
     stripeContext.state.stripe === null
   ) {
     inner = (
-      <Center height={"90vh"}>
-        <Spinner size={"xl"} />
+      <Center height="90vh">
+        <Spinner size="xl" />
       </Center>
     );
   } else {
     inner = (
       <SubscriptionPaymentView
-        subscriptionResponse={initiateSubscriptionResponse}
         clientSecret={initiateSubscriptionResponse.client_secret}
         percentOff={initiateSubscriptionResponse.percent_off}
-        stripe={stripeContext.state.stripe}
-        selectedPlan={plan}
         selectedPeriod={period}
+        selectedPlan={plan}
+        stripe={stripeContext.state.stripe}
+        subscriptionResponse={initiateSubscriptionResponse}
       />
     );
   }
@@ -105,9 +105,9 @@ export function HighLevelSubscriptionPaymentView() {
 
   return (
     <ProcessLayout
-      title={"Confirm Subscription"}
-      backButtonText="Return to app"
       backButtonAction={returnToSubscriptionSelect}
+      backButtonText="Return to app"
+      title="Confirm Subscription"
     >
       {inner}
     </ProcessLayout>
@@ -128,31 +128,31 @@ function SubscriptionPaymentView(props: Props) {
 
   return (
     <StripeElementsWrapper
-      stripe={props.stripe}
       clientSecret={props.clientSecret}
+      stripe={props.stripe}
     >
       <Stack
+        align="center"
         direction={useBreakpointValue(
           { base: "column", xl: "row" },
           { ssr: false },
         )}
-        justify={"center"}
-        align={"center"}
-        width={"100%"}
-        px={isDesktop ? 6 : 3}
-        pt={6}
+        justify="center"
         pb={12}
-        spacing={"10"}
+        pt={6}
+        px={isDesktop ? 6 : 3}
+        spacing="10"
+        width="100%"
       >
         <PriceSummaryView
-          plan={props.selectedPlan}
           period={props.selectedPeriod}
+          plan={props.selectedPlan}
           subscriptionResponse={props.subscriptionResponse}
         />
         <PaymentInfoColumn
           {...props}
-          percentOff={props.percentOff}
           clientSecret={props.clientSecret}
+          percentOff={props.percentOff}
         />
       </Stack>
     </StripeElementsWrapper>
@@ -173,15 +173,15 @@ interface PriceSummaryViewProps {
 function PriceSummaryView(props: PriceSummaryViewProps) {
   return (
     <PricingCard
-      name={getUserFacingPlanName(props.plan)}
       description={getUserFacingPlanDescription(props.plan)}
+      disabled
       features={generateFeaturesList(props.subscriptionResponse.features)}
+      monthly={props.period === "monthly"}
+      name={getUserFacingPlanName(props.plan)}
+      plan={props.plan}
       price={props.subscriptionResponse.price}
       salePrice={props.subscriptionResponse.sale_price}
-      monthly={props.period === "monthly"}
-      plan={props.plan}
-      selected={true}
-      disabled={true}
+      selected
     />
   );
 }
@@ -196,16 +196,16 @@ export function PaymentInfoColumn(props: Props2) {
   if (!stripeLoaded) {
     return (
       <Center>
-        <Spinner size={"xl"} />
+        <Spinner size="xl" />
       </Center>
     );
   }
 
   return (
-    <Container maxW={"container.sm"}>
+    <Container maxW="container.sm">
       <Box as="section">
         {props.percentOff && props.percentOff > 0 && (
-          <PromotionBanner mb="6" icon={FiThumbsUp} title="Good timing!">
+          <PromotionBanner icon={FiThumbsUp} mb="6" title="Good timing!">
             You're saving{" "}
             {props.percentOff.toLocaleString(undefined, { style: "percent" })}{" "}
             off the normal price of PostDaddy!
@@ -232,13 +232,13 @@ export function PaymentInfoColumn(props: Props2) {
                 <Input
                   autoCapitalize="off"
                   autoCorrect="off"
-                  spellCheck="false"
-                  placeholder="John Smith"
-                  value={cardholderName}
                   onChange={(e) => {
                     setCardholderName(e.target.value);
                     setTouched(true);
                   }}
+                  placeholder="John Smith"
+                  spellCheck="false"
+                  value={cardholderName}
                 />
                 <FormErrorMessage>
                   Cardholder name is incomplete.
@@ -247,10 +247,10 @@ export function PaymentInfoColumn(props: Props2) {
               <PaymentElement id="payment-element" />
             </Stack>
             <Button
-              type="submit"
-              colorScheme={"blue"}
+              colorScheme="blue"
               id="submit"
               isLoading={paymentLoading || paymentIntent === undefined}
+              type="submit"
             >
               Subscribe & Pay{" "}
               {formatCurrency(

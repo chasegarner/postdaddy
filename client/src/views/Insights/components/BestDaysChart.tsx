@@ -51,7 +51,7 @@ export function BestDaysPieChart(props: Props) {
       // @ts-ignore
       formatter(val: number, opts: any) {
         const name = opts.w.globals.labels[opts.seriesIndex];
-        return [name, val.toFixed(1) + "%"];
+        return [name, `${val.toFixed(1)}%`];
       },
     },
     theme,
@@ -61,10 +61,10 @@ export function BestDaysPieChart(props: Props) {
   };
   return (
     <ReactApexChart
+      height={350}
       options={options}
       series={labelToSeries.map((item) => item.value)}
       type="pie"
-      height={350}
     />
   );
 }

@@ -152,7 +152,7 @@ export function Uploader(props: Props) {
 
     const handleUploadFinish = async (e: any) => {
       const event: LrDataOutputEvent = e;
-      const uuids = event.detail.data.map((file) => "uc_" + file.uuid);
+      const uuids = event.detail.data.map((file) => `uc_${file.uuid}`);
       await sleep(5000);
       props.onUploadComplete?.(event.detail.data, uuids);
       setUploaderState({
@@ -200,7 +200,7 @@ export function Uploader(props: Props) {
   const [classification, setClassification] =
     React.useState<ContentClassification>("sfw");
 
-  let uploaderRef = React.useCallback(
+  const uploaderRef = React.useCallback(
     (ref: any) => {
       if (params === "exceeded") {
         return;
@@ -237,27 +237,27 @@ export function Uploader(props: Props) {
   return (
     <>
       {params === undefined && (
-        <Center minHeight={"30vh"}>
+        <Center minHeight="30vh">
           <Spinner size="xl" />
         </Center>
       )}
       {params === "exceeded" && (
-        <Stack align={"center"} justify="center">
-          <Heading fontSize={"4xl"}>Upload limit reached.</Heading>
-          <Text fontWeight={"medium"} fontSize={"lg"}>
+        <Stack align="center" justify="center">
+          <Heading fontSize="4xl">Upload limit reached.</Heading>
+          <Text fontSize="lg" fontWeight="medium">
             Delete unused files or update your plan for additional storage
             space.
           </Text>
           <HStack pt="5">
             <Button
-              colorScheme={"blue"}
+              colorScheme="blue"
               leftIcon={<FaArrowUp />}
               onClick={() => navigate(Paths.Subscription)}
             >
               Upgrade
             </Button>
             {props.onClose && (
-              <Button onClick={props.onClose} leftIcon={<FiX />}>
+              <Button leftIcon={<FiX />} onClick={props.onClose}>
                 Close
               </Button>
             )}
@@ -269,19 +269,19 @@ export function Uploader(props: Props) {
           {uploaderState.status === "completed" &&
             props.completedView(uploaderState.files, uploaderState.uuids)}
           {uploaderState.status === "uploading" && (
-            <Stack minHeight={"30vh"}>
-              <Progress isAnimated hasStripe value={uploaderState.progress} />
+            <Stack minHeight="30vh">
+              <Progress hasStripe isAnimated value={uploaderState.progress} />
             </Stack>
           )}
           {uploaderState.status === "initial" && (
             <Stack
-              spacing={"6"}
               direction={isDesktop ? "column" : "column-reverse"}
+              spacing="6"
             >
-              <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
+              <Box display="flex" flexDir="row" minHeight="30vh">
                 <lr-file-uploader-inline
-                  css-src="https://unpkg.com/@uploadcare/blocks@0.25.4/web/file-uploader-inline.min.css"
                   class={classNames}
+                  css-src="https://unpkg.com/@uploadcare/blocks@0.25.4/web/file-uploader-inline.min.css"
                   ctx-name="my-content"
                   style={{
                     "--cfg-multiple": `${props.allowMultiple ? 1 : 0}`,
@@ -295,7 +295,7 @@ export function Uploader(props: Props) {
                   <lr-upload-ctx-provider
                     ctx-name="my-content"
                     ref={uploaderRef}
-                  ></lr-upload-ctx-provider>
+                  />
                 </lr-file-uploader-inline>
               </Box>
               <Stack
@@ -303,14 +303,14 @@ export function Uploader(props: Props) {
                 direction={isDesktop ? "row" : "column"}
                 spacing={isDesktop ? "6" : "3"}
               >
-                <Text whiteSpace={"nowrap"} flex={1} fontWeight={"medium"}>
+                <Text flex={1} fontWeight="medium" whiteSpace="nowrap">
                   Media Classification:
                 </Text>
                 <Select
-                  value={classification}
                   onChange={(e) =>
                     setClassification(e.target.value as ContentClassification)
                   }
+                  value={classification}
                 >
                   <option value={"sfw" satisfies ContentClassification}>
                     Non-Sensitive (SFW)

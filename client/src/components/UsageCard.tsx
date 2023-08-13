@@ -44,27 +44,27 @@ export function LimitsCard() {
   }, []);
 
   const usedBytes =
-    fileStats !== "error" ? fileStats?.size ?? "loading" : "error";
+    fileStats === "error" ? "error" : fileStats?.size ?? "loading";
 
   return (
     <Card>
-      <Center mb={"8"}>
-        <Heading size={"xs"}>{getMonthFormat(DateTime.utc())}</Heading>
+      <Center mb="8">
+        <Heading size="xs">{getMonthFormat(DateTime.utc())}</Heading>
       </Center>
       <Grid
+        alignItems="center"
+        gap="5"
         templateColumns={isDesktop ? "1fr 4fr" : "1fr"}
-        gap={"5"}
-        alignItems={"center"}
       >
         <GridItem>
           <Stack
-            align={"center"}
+            align="center"
             direction="row"
-            spacing="2"
             fontSize="sm"
             justify={isDesktop ? "flex-start" : "space-between"}
+            spacing="2"
           >
-            <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
+            <Text color="emphasized" fontSize="sm" fontWeight="medium">
               Posts
             </Text>
             {postLimit !== null && (
@@ -75,27 +75,27 @@ export function LimitsCard() {
           </Stack>
         </GridItem>
         <GridItem>
-          {postLimit !== null ? (
+          {postLimit === null ? (
+            "Unlimited 😎"
+          ) : (
             <Progress
               value={((scheduledPostCount ?? 0) / (postLimit ?? 1)) * 100}
             />
-          ) : (
-            "Unlimited 😎"
           )}
         </GridItem>
         <GridItem>
           <Stack
-            align={"center"}
+            align="center"
             direction="row"
-            spacing="2"
             fontSize="sm"
             justify={isDesktop ? "flex-start" : "space-between"}
+            spacing="2"
           >
             <Text
-              whiteSpace={"nowrap"}
-              fontSize={"sm"}
               color="emphasized"
+              fontSize="sm"
               fontWeight="medium"
+              whiteSpace="nowrap"
             >
               Linked Accounts
             </Text>
@@ -107,27 +107,27 @@ export function LimitsCard() {
           </Stack>
         </GridItem>
         <GridItem>
-          {accountLimit !== null ? (
+          {accountLimit === null ? (
+            "Unlimited 😎"
+          ) : (
             <Progress
               value={((linkedAccountCount ?? 0) / (accountLimit ?? 1)) * 100}
             />
-          ) : (
-            "Unlimited 😎"
           )}
         </GridItem>
         <GridItem>
           <Stack
-            align={"center"}
+            align="center"
             direction="row"
-            spacing="2"
             fontSize="sm"
             justify={isDesktop ? "flex-start" : "space-between"}
+            spacing="2"
           >
             <Text
-              whiteSpace={"nowrap"}
-              fontSize={"sm"}
               color="emphasized"
+              fontSize="sm"
               fontWeight="medium"
+              whiteSpace="nowrap"
             >
               Storage
             </Text>
@@ -140,12 +140,12 @@ export function LimitsCard() {
         </GridItem>
         {typeof usedBytes !== "string" && (
           <GridItem>
-            {storageBytes !== null ? (
+            {storageBytes === null ? (
+              "Unlimited 😎"
+            ) : (
               <Progress
                 value={((usedBytes ?? 0) / (storageBytes ?? 1)) * 100}
               />
-            ) : (
-              "Unlimited 😎"
             )}
           </GridItem>
         )}
@@ -156,7 +156,7 @@ export function LimitsCard() {
         )}
         {typeof usedBytes === "string" && usedBytes === "error" && (
           <GridItem>
-            <Text color={"red.300"}>
+            <Text color="red.300">
               Failed to load usage data. Try again later.
             </Text>
           </GridItem>

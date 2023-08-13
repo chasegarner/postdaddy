@@ -33,7 +33,7 @@ const tabToPageTitle: Partial<Record<Paths, string>> = {
   [Paths.Teams]: "Teams and Invites",
 };
 
-const UserSettings = () => {
+function UserSettings() {
   const location = useLocation();
   const navigate = useNavigate();
   const [tabIndex, setTabIndex] = React.useState<number | undefined>();
@@ -57,13 +57,13 @@ const UserSettings = () => {
   }, [tabIndex, location]);
 
   return (
-    <Container my={8} maxW={"7xl"}>
+    <Container maxW="7xl" my={8}>
       <Tabs
         index={tabIndex}
-        onChange={handleTabChange}
-        variant={"solid-rounded"}
-        size={"md"}
         isFitted={false}
+        onChange={handleTabChange}
+        size="md"
+        variant="solid-rounded"
       >
         <TabList>
           <Tab>Settings</Tab>
@@ -78,7 +78,7 @@ const UserSettings = () => {
           </Tab> */}
           <Tab>Subscription</Tab>
         </TabList>
-        <Divider mt={5} mb={6} />
+        <Divider mb={6} mt={5} />
         <TabPanels>
           <TabPanel>
             <Stack spacing="10">
@@ -98,9 +98,9 @@ const UserSettings = () => {
           </TabPanel>
         </TabPanels>
       </Tabs>
-      <Stack spacing="12"></Stack>
+      <Stack spacing="12" />
     </Container>
   );
-};
+}
 
 export default UserSettings;

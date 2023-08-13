@@ -38,40 +38,38 @@ export function ConfirmEmailView() {
           toast,
         );
         reloadUserInfo(contextDispatch);
+      } else if (code === 403) {
+        generateNotification(
+          {
+            title: "Email Verification Failed",
+            description: "",
+            type: NotificationType.Error,
+            hasClose: false,
+          },
+          toast,
+        );
+      } else if (code === 404) {
+        generateNotification(
+          {
+            title: "Email Verification Failed",
+            description:
+              "The request may be expired or invalid, or the confirmation link may intended for a different account.",
+            type: NotificationType.Error,
+            hasClose: true,
+          },
+          toast,
+          false,
+        );
       } else {
-        if (code === 403) {
-          generateNotification(
-            {
-              title: "Email Verification Failed",
-              description: "",
-              type: NotificationType.Error,
-              hasClose: false,
-            },
-            toast,
-          );
-        } else if (code === 404) {
-          generateNotification(
-            {
-              title: "Email Verification Failed",
-              description:
-                "The request may be expired or invalid, or the confirmation link may intended for a different account.",
-              type: NotificationType.Error,
-              hasClose: true,
-            },
-            toast,
-            false,
-          );
-        } else {
-          generateNotification(
-            {
-              title: "Email Verification Failed",
-              description: "An unknown error occurred.",
-              type: NotificationType.Error,
-              hasClose: false,
-            },
-            toast,
-          );
-        }
+        generateNotification(
+          {
+            title: "Email Verification Failed",
+            description: "An unknown error occurred.",
+            type: NotificationType.Error,
+            hasClose: false,
+          },
+          toast,
+        );
       }
     }
 

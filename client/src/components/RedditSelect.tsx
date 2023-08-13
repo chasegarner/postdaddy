@@ -22,11 +22,6 @@ export function RedditAccountSelect(props: Props) {
   return (
     <LoadingSelect
       {...props}
-      value={props.value}
-      values={appContext.context.reddit.accounts}
-      renderer={(account) => (
-        <option key={account.username}>{account.username}</option>
-      )}
       additionalValues={
         props.showAddNewAccount && !accountsMaxed
           ? [
@@ -37,6 +32,11 @@ export function RedditAccountSelect(props: Props) {
             ]
           : undefined
       }
-    ></LoadingSelect>
+      renderer={(account) => (
+        <option key={account.username}>{account.username}</option>
+      )}
+      value={props.value}
+      values={appContext.context.reddit.accounts}
+    />
   );
 }

@@ -25,7 +25,7 @@ interface DocTextProps extends Omit<TextProps, "lineHeight"> {}
 
 function DocText(props: DocTextProps) {
   return (
-    <Text lineHeight={"1.7"} {...props}>
+    <Text lineHeight="1.7" {...props}>
       {props.children}
     </Text>
   );
@@ -263,8 +263,8 @@ export function RequiredFieldsTable() {
   return (
     <RPTable
       columns={requiredFieldColumns}
-      rows={requiredRows}
       keyGetter={(row) => row.columnName}
+      rows={requiredRows}
     />
   );
 }
@@ -273,8 +273,8 @@ export function OptionalFieldsTable() {
   return (
     <RPTable
       columns={optionalFieldColumns}
-      rows={optionalRows}
       keyGetter={(row) => row.columnName}
+      rows={optionalRows}
     />
   );
 }
@@ -286,28 +286,24 @@ export function RequiredFieldsList() {
     <Stack spacing={0}>
       {requiredRows.map((row) => (
         <HStack
-          borderBottom={"1px"}
+          align="center"
+          borderBottom="1px"
           borderColor={dividerColor}
-          pt="3"
-          pb="11px"
+          justify="space-between"
           key={row.columnName}
-          align={"center"}
-          justify={"space-between"}
+          pb="11px"
+          pt="3"
         >
-          <Text fontWeight={"medium"}>{row.columnName}</Text>
+          <Text fontWeight="medium">{row.columnName}</Text>
           <IconButton
             aria-label={`Instructions for required column ${row.columnName}`}
             icon={<FaRegQuestionCircle />}
             onClick={() =>
               showDrawer({
                 title: (
-                  <Stack spacing={"1"}>
+                  <Stack spacing="1">
                     <Text>{row.columnName}</Text>
-                    <Text
-                      color="gray.500"
-                      fontWeight={"normal"}
-                      fontSize={"sm"}
-                    >
+                    <Text color="gray.500" fontSize="sm" fontWeight="normal">
                       Required Column
                     </Text>
                   </Stack>
@@ -330,31 +326,29 @@ export function OptionalFieldsList() {
     <Stack spacing={0}>
       {optionalRows.map((row) => (
         <HStack
-          borderBottom={"1px"}
+          align="center"
+          borderBottom="1px"
           borderColor={dividerColor}
-          pt="3"
-          pb="11px"
+          justify="space-between"
           key={row.columnName}
-          align={"center"}
-          justify={"space-between"}
+          pb="11px"
+          pt="3"
         >
           <Stack spacing={0}>
-            <Text fontWeight={"medium"}>{row.columnName}</Text>
-            <Text color="gray.500" fontSize={"xs"}>
+            <Text fontWeight="medium">{row.columnName}</Text>
+            <Text color="gray.500" fontSize="xs">
               Default: {row.default ? row.default : "(empty)"}
             </Text>
           </Stack>
           <IconButton
+            aria-label={`Instructions for optional column ${row.columnName}`}
+            icon={<FaRegQuestionCircle />}
             onClick={() =>
               showDrawer({
                 title: (
-                  <Stack spacing={"1"}>
+                  <Stack spacing="1">
                     <Text>{row.columnName}</Text>
-                    <Text
-                      color="gray.500"
-                      fontWeight={"normal"}
-                      fontSize={"sm"}
-                    >
+                    <Text color="gray.500" fontSize="sm" fontWeight="normal">
                       Optional Column
                     </Text>
                   </Stack>
@@ -363,8 +357,6 @@ export function OptionalFieldsList() {
                 action: (close) => close(),
               })
             }
-            aria-label={`Instructions for optional column ${row.columnName}`}
-            icon={<FaRegQuestionCircle />}
           />
         </HStack>
       ))}

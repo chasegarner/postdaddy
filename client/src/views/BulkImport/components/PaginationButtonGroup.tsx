@@ -22,32 +22,32 @@ export function PaginationButtonGroup(props: Props) {
   return (
     <HStack>
       <IconButton
-        variant={"ghost"}
         aria-label="First page"
         icon={<CgPushChevronLeft />}
-        onClick={props.firstPageAction}
         isDisabled={!props.firstPageEnabled}
+        onClick={props.firstPageAction}
+        variant="ghost"
       />
       <IconButton
-        variant={"ghost"}
         aria-label="Previous page"
         icon={<CgChevronLeft />}
-        onClick={props.previousPageAction}
         isDisabled={!props.previousPageEnabled}
+        onClick={props.previousPageAction}
+        variant="ghost"
       />
       <IconButton
-        variant={"ghost"}
         aria-label="Next page"
         icon={<CgChevronRight />}
-        onClick={props.nextPageAction}
         isDisabled={!props.nextPageEnabled}
+        onClick={props.nextPageAction}
+        variant="ghost"
       />
       <IconButton
-        variant={"ghost"}
         aria-label="Last page"
         icon={<CgPushChevronRight />}
-        onClick={props.lastPageAction}
         isDisabled={!props.lastPageEnabled}
+        onClick={props.lastPageAction}
+        variant="ghost"
       />
     </HStack>
   );

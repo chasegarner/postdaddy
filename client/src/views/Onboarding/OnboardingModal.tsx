@@ -44,18 +44,18 @@ export function OnboardingModal() {
 
   return (
     <Modal
-      size="lg"
-      isOpen={isOpen}
-      onClose={onClose}
       closeOnEsc={false}
       closeOnOverlayClick={false}
-      isCentered={true}
       initialFocusRef={connectButtonRef}
+      isCentered
+      isOpen={isOpen}
+      onClose={onClose}
+      size="lg"
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader userSelect={"none"}>
-          <HStack justify={"space-between"} align="center">
+        <ModalHeader userSelect="none">
+          <HStack align="center" justify="space-between">
             <Text>Connect to Reddit</Text>
             <Button
               onClick={async () => {
@@ -70,9 +70,9 @@ export function OnboardingModal() {
           </HStack>
         </ModalHeader>
         <ModalBody>
-          <Stack spacing={"5"}>
+          <Stack spacing="5">
             <Text>Connect a Reddit account to start using PostDaddy!</Text>
-            <OrderedList spacing={"1.5"} pl="6">
+            <OrderedList pl="6" spacing="1.5">
               <ListItem>
                 <Text>
                   In a separate tab, log into the Reddit account you want to use
@@ -87,21 +87,21 @@ export function OnboardingModal() {
               </ListItem>
             </OrderedList>
             <Button
-              ref={connectButtonRef}
               _hover={{ backgroundColor: "#cc3700" }}
-              iconSpacing={"3"}
+              backgroundColor="#ff4500"
               color="white"
-              backgroundColor={"#ff4500"}
-              leftIcon={<FaRedditAlien />}
+              iconSpacing="3"
               isLoading={loading}
-              loadingText={"Connecting to Reddit..."}
+              leftIcon={<FaRedditAlien />}
+              loadingText="Connecting to Reddit..."
               onClick={addRedditAccount}
+              ref={connectButtonRef}
             >
               Connect Reddit Account
             </Button>
           </Stack>
         </ModalBody>
-        <ModalFooter></ModalFooter>
+        <ModalFooter />
       </ModalContent>
     </Modal>
   );

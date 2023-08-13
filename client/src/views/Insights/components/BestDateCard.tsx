@@ -42,7 +42,7 @@ export function BestDateCard(props: Props) {
               weekday: "long",
             })}
           </Text>
-          <Text whiteSpace={"nowrap"}>
+          <Text whiteSpace="nowrap">
             {date.setLocale(navigator.language).toLocaleString({
               hour: "numeric",
               minute: "numeric",

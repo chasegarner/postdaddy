@@ -11,7 +11,7 @@ import { Sidebar } from "./Sidebar";
 import { Crisp } from "crisp-sdk-web";
 import { useIsDesktop } from "../hooks/desktop";
 
-export const CondensedSidebarLayout = () => {
+export function CondensedSidebarLayout() {
   const isDesktop = useIsDesktop();
   const { user, subscription } = useApplicationContext();
   const spoofDisclosure = useDisclosure();
@@ -30,28 +30,28 @@ export const CondensedSidebarLayout = () => {
     <>
       <Flex
         as="section"
+        bg="bg-canvas"
         direction={{ base: "column", md: "row" }}
         height={isDesktop ? "100vh" : undefined}
         minHeight={isDesktop ? undefined : "100vh"}
-        bg="bg-canvas"
-        position={"relative"}
+        position="relative"
       >
         {isDesktop ? (
           <Sidebar
-            openSpooferWindow={spoofDisclosure.onOpen}
             isDesktop={isDesktop}
+            openSpooferWindow={spoofDisclosure.onOpen}
           />
         ) : (
           <Navbar
-            openSpooferWindow={spoofDisclosure.onOpen}
             isDesktop={isDesktop}
+            openSpooferWindow={spoofDisclosure.onOpen}
           />
         )}
         <Flex
-          overflowY={isDesktop ? "auto" : "visible"}
-          flex="1"
-          direction="column"
           align="stretch"
+          direction="column"
+          flex="1"
+          overflowY={isDesktop ? "auto" : "visible"}
         >
           {user.spoofed && <SpooferBanner />}
           {user.email_verified === false && subscription.current === null && (
@@ -70,4 +70,4 @@ export const CondensedSidebarLayout = () => {
       )}
     </>
   );
-};
+}

@@ -130,7 +130,7 @@ export function BaseView(props: Props) {
     setSearchParams(searchParams);
   };
 
-  let rawFileId = searchParams.get("file");
+  const rawFileId = searchParams.get("file");
 
   const fileId = rawFileId ?? undefined;
   const setFileId = (fileId: string | undefined) => {
@@ -147,14 +147,14 @@ export function BaseView(props: Props) {
 
   return (
     <_BaseView
-      sortOrder={sortOrder}
-      setSortOrder={setSortOrder}
-      selectedAccounts={selectedAccounts}
-      setSelectedAccounts={setSelectedAccounts}
-      selectedSubreddits={selectedSubreddits}
-      setSelectedSubreddits={setSelectedSubreddits}
       fileId={fileId}
+      selectedAccounts={selectedAccounts}
+      selectedSubreddits={selectedSubreddits}
       setFileId={setFileId}
+      setSelectedAccounts={setSelectedAccounts}
+      setSelectedSubreddits={setSelectedSubreddits}
+      setSortOrder={setSortOrder}
+      sortOrder={sortOrder}
       {...props}
     />
   );
@@ -304,7 +304,7 @@ export function _BaseView(props: InnerProps) {
       children: (
         <Text>
           The post titled{" "}
-          <Text fontWeight={"semibold"} as="span">
+          <Text as="span" fontWeight="semibold">
             "{row.content.title}"
           </Text>{" "}
           will be deleted from the queue. This action cannot be undone.
@@ -347,7 +347,7 @@ export function _BaseView(props: InnerProps) {
       props.sortOrder,
       editPost,
       promptDeleteRow,
-      dateRange !== undefined ? setDateRange : () => {},
+      dateRange === undefined ? () => {} : setDateRange,
       toggleSortOrder,
       {
         isLoadingNextPage: isLoading,
@@ -360,72 +360,70 @@ export function _BaseView(props: InnerProps) {
 
   return (
     <Container
-      my={isDesktop ? 8 : 6}
-      width={isDesktop ? undefined : "100%"}
       maxW={isDesktop ? "7xl" : undefined}
+      my={isDesktop ? 8 : 6}
       px={isDesktop ? 16 : undefined}
+      width={isDesktop ? undefined : "100%"}
     >
-      <HStack align={"center"} justify={"space-between"}>
+      <HStack align="center" justify="space-between">
         {isDesktop && <Heading size="sm">My Schedule</Heading>}
         {!isDesktop && <SwitchViewLabel />}
         {props.hideFilters !== true && (
           <HStack>
             <SortMenu
-              size={"md"}
-              sortOrder={props.sortOrder}
               onChangeSortOrder={props.setSortOrder}
+              size="md"
+              sortOrder={props.sortOrder}
             />
             <ToggleButton
-              size={"md"}
-              initialState={filterToolbarOpen}
-              icon={<FaFilter />}
-              onOn={() => setFilterToolbarOpen(true)}
-              onOff={() => setFilterToolbarOpen(false)}
               aria-label={filterToolbarOpen ? "Hide filters" : "Show filters"}
+              icon={<FaFilter />}
+              initialState={filterToolbarOpen}
+              onOff={() => setFilterToolbarOpen(false)}
+              onOn={() => setFilterToolbarOpen(true)}
+              size="md"
             >
               {isDesktop ? "Filter" : undefined}
             </ToggleButton>
           </HStack>
         )}
       </HStack>
-      <Collapse in={filterToolbarOpen} animateOpacity>
+      <Collapse animateOpacity in={filterToolbarOpen}>
         <FilterToolbar
           accounts={
             redditAccountFilters === "error" ? [] : redditAccountFilters ?? []
           }
-          selectedAccounts={props.selectedAccounts}
-          updateSelectedAccounts={props.setSelectedAccounts}
-          selectedSubreddits={props.selectedSubreddits}
-          updateSelectedSubreddits={props.setSelectedSubreddits}
-          fileId={props.fileId}
-          updateFileId={props.setFileId}
-          dateRange={dateRange}
-          setDateRange={setDateRange}
-          dateMode={props.dateRangeOptions?.mode ?? "all"}
-          rows={posts}
-          lifecycleStatus={props.status}
           buttonSize="sm"
-          filtersEnabled={filtersEnabled}
           clearAllFilters={clearAllFilters}
+          dateMode={props.dateRangeOptions?.mode ?? "all"}
+          dateRange={dateRange}
+          fileId={props.fileId}
+          filtersEnabled={filtersEnabled}
+          lifecycleStatus={props.status}
+          rows={posts}
+          selectedAccounts={props.selectedAccounts}
+          selectedSubreddits={props.selectedSubreddits}
+          setDateRange={setDateRange}
+          updateFileId={props.setFileId}
+          updateSelectedAccounts={props.setSelectedAccounts}
+          updateSelectedSubreddits={props.setSelectedSubreddits}
         />
       </Collapse>
       {isDesktop && (
-        <>
-          <Tabs
-            mt={6}
-            index={pathToTab[location.pathname]}
-            onChange={(index) => {
-              const newLocation = pathForTabByIndex[index];
-              navigate(newLocation + location.search ?? Paths.ScheduledPosts);
-            }}
-          >
-            <TabList>
-              <Tab>Scheduled Posts</Tab>
-              <Tab>Published Posts</Tab>
-              <FailedPostsTab>Failed Posts</FailedPostsTab>
-            </TabList>
-          </Tabs>
-        </>
+        <Tabs
+          index={pathToTab[location.pathname]}
+          mt={6}
+          onChange={(index) => {
+            const newLocation = pathForTabByIndex[index];
+            navigate(newLocation + location.search ?? Paths.ScheduledPosts);
+          }}
+        >
+          <TabList>
+            <Tab>Scheduled Posts</Tab>
+            <Tab>Published Posts</Tab>
+            <FailedPostsTab>Failed Posts</FailedPostsTab>
+          </TabList>
+        </Tabs>
       )}
       <Box as="section" mt="8">
         {innerView}
@@ -456,12 +454,12 @@ const FailedPostsTab = React.forwardRef((props: TabProps, ref: any) => {
       {failedPostCount > 0 && (
         <Badge
           as="span"
-          variant={"solid"}
           bg={badgeColor}
+          colorScheme="red"
           ml="2"
           px="2"
-          size={"xs"}
-          colorScheme="red"
+          size="xs"
+          variant="solid"
         >
           {failedPostCount}
         </Badge>

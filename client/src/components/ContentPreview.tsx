@@ -40,78 +40,78 @@ export function ContentPreview(props: Props) {
     case ContentType.Link:
       return (
         <Center boxSize={10}>
-          <FiLink size={30}></FiLink>
+          <FiLink size={30} />
         </Center>
       );
     case ContentType.BrokenMedia:
       return (
         <Center boxSize={10}>
-          <FaUnlink size={30}></FaUnlink>
+          <FaUnlink size={30} />
         </Center>
       );
     case ContentType.Image:
       return (
         <ContentPopover
+          content={<NsfwAwareImage nsfw={props.nsfw} src={props.content} />}
           trigger={
-            <Box overflow={"hidden"} borderRadius={"lg"} flexShrink={0}>
+            <Box borderRadius="lg" flexShrink={0} overflow="hidden">
               <Img
-                objectFit="cover"
-                w="10"
-                h="10"
-                src={props.content}
                 alt=""
-                onError={() => setContentType(ContentType.Link)}
-                cursor={props.onClick !== undefined ? "pointer" : "auto"}
-                onClick={props.onClick}
-                borderRadius={"lg"}
-                filter={"auto"}
                 blur={props.nsfw ? "4px" : "none"}
+                borderRadius="lg"
+                cursor={props.onClick === undefined ? "auto" : "pointer"}
+                filter="auto"
+                h="10"
+                objectFit="cover"
+                onClick={props.onClick}
+                onError={() => setContentType(ContentType.Link)}
+                src={props.content}
+                w="10"
               />
             </Box>
           }
-          content={<NsfwAwareImage src={props.content} nsfw={props.nsfw} />}
         />
       );
     case ContentType.Video:
       return (
         <Flex
+          align="center"
+          borderColor="gray.400"
+          borderRadius="lg"
           borderWidth="1px"
-          borderColor={"gray.400"}
-          borderRadius={"lg"}
-          align={"center"}
-          justify={"center"}
-          boxSize={"10"}
+          boxSize="10"
+          justify="center"
         >
-          <Icon color="gray.400" boxSize={5} as={FaVideo} />
+          <Icon as={FaVideo} boxSize={5} color="gray.400" />
         </Flex>
       );
     case ContentType.Animation:
       return (
         <Flex
+          align="center"
+          borderColor="gray.400"
+          borderRadius="lg"
           borderWidth="1px"
-          borderColor={"gray.400"}
-          borderRadius={"lg"}
-          align={"center"}
-          justify={"center"}
-          boxSize={"10"}
+          boxSize="10"
+          justify="center"
         >
-          <Icon color="gray.400" boxSize={5} as={FaRegImages} />
+          <Icon as={FaRegImages} boxSize={5} color="gray.400" />
         </Flex>
       );
     case ContentType.Text:
       const content = (
         <Center
-          cursor={props.onClick !== undefined ? "pointer" : "auto"}
           boxSize={10}
+          cursor={props.onClick === undefined ? "auto" : "pointer"}
           onClick={props.onClick}
         >
-          <FiFileText size={30}></FiFileText>
+          <FiFileText size={30} />
         </Center>
       );
       return props.content === "" ? (
         content
       ) : (
-        <ContentPopover trigger={content} content={props.content} />
+        <ContentPopover content={props.content} trigger={content} />
       );
   }
 }

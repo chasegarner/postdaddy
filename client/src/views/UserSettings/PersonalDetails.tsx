@@ -28,18 +28,20 @@ import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { EditableField } from "../../components/EditableField";
 import { updateEmailAddress, updateUserAttributes } from "../../api/user";
 
-export const PersonalDetails = (props: StackProps) => (
-  <Stack as="section" spacing="6" {...props}>
-    <HeadingGroup
-      title="Personal Details"
-      description="Update your account details and login credentials."
-      size={"xs"}
-    />
-    <EditUserForm />
-  </Stack>
-);
+export function PersonalDetails(props: StackProps) {
+  return (
+    <Stack as="section" spacing="6" {...props}>
+      <HeadingGroup
+        description="Update your account details and login credentials."
+        size="xs"
+        title="Personal Details"
+      />
+      <EditUserForm />
+    </Stack>
+  );
+}
 
-const EditUserForm = () => {
+function EditUserForm() {
   const { user } = useApplicationContext();
   const contextDispatch = useContextDispatch();
   const [name, updateName] = React.useState<string>(user.name);
@@ -109,61 +111,61 @@ const EditUserForm = () => {
 
   return (
     <Card>
-      <Stack spacing="5" divider={<StackDivider />}>
+      <Stack divider={<StackDivider />} spacing="5">
         <FormControl id="name">
-          <Grid templateColumns={"1fr 4fr"} gap={"5"} alignItems={"center"}>
+          <Grid alignItems="center" gap="5" templateColumns="1fr 4fr">
             <GridItem>
-              <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
+              <Text color="emphasized" fontSize="sm" fontWeight="medium">
                 Name
               </Text>{" "}
             </GridItem>
             <GridItem>
               <EditableField
-                type="text"
-                value={name}
                 onChange={(e) => updateName(e)}
                 onSubmit={async (updatedName) =>
                   await updateNameField(updatedName)
                 }
+                type="text"
+                value={name}
               />
             </GridItem>
           </Grid>
         </FormControl>
         <FormControl id="email">
-          <Grid templateColumns={"1fr 4fr"} gap={"5"} alignItems={"center"}>
+          <Grid alignItems="center" gap="5" templateColumns="1fr 4fr">
             <GridItem>
-              <Stack spacing="0.5" fontSize="sm">
+              <Stack fontSize="sm" spacing="0.5">
                 <Stack
-                  alignItems={"center"}
+                  alignItems="center"
                   direction="row"
-                  spacing="1"
                   fontSize="sm"
+                  spacing="1"
                 >
-                  {!emailVerified && <WarningTwoIcon color={"yellow.400"} />}
+                  {!emailVerified && <WarningTwoIcon color="yellow.400" />}
                   <Text color="emphasized" fontWeight="medium">
                     Email
                   </Text>
                 </Stack>
                 {!emailVerified && (
-                  <Text whiteSpace={"nowrap"}>Not verified!</Text>
+                  <Text whiteSpace="nowrap">Not verified!</Text>
                 )}
               </Stack>
             </GridItem>
             <GridItem>
               <EditableField
-                type={"email"}
-                value={email}
                 onChange={(e) => updateEmail(e)}
                 onSubmit={async (updatedEmail) =>
                   await updateUserEmail(updatedEmail, user.email_verified)
                 }
+                type="email"
+                value={email}
               />
             </GridItem>
           </Grid>
         </FormControl>
         <FormControl id="new-password">
-          <Stack alignItems={"center"} justify="space-between" direction="row">
-            <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
+          <Stack alignItems="center" direction="row" justify="space-between">
+            <Text color="emphasized" fontSize="sm" fontWeight="medium">
               Password
             </Text>
             <Button
@@ -176,9 +178,9 @@ const EditUserForm = () => {
         </FormControl>
       </Stack>
       <ChangePasswordDialog
-        onClose={changePasswordDialogState.onClose}
         isOpen={changePasswordDialogState.isOpen}
+        onClose={changePasswordDialogState.onClose}
       />
     </Card>
   );
-};
+}

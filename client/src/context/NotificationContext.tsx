@@ -32,16 +32,16 @@ export function generateNotification(
 ) {
   toast({
     position: "top-right",
-    duration: autoclose ? 7_000 : null,
+    duration: autoclose ? 7000 : null,
     render: (props) => (
       <Notification
-        title={notification.title}
         content={notification.description}
-        icon={buildIcon(notification.type)}
         hasClose={notification.hasClose}
-        onClose={props.onClose}
+        icon={buildIcon(notification.type)}
         id={props.id}
-      ></Notification>
+        onClose={props.onClose}
+        title={notification.title}
+      />
     ),
   });
 }
@@ -57,10 +57,10 @@ export function showApiError(
     description = error;
   } else if (Array.isArray(error)) {
     description = error.join("\n");
-  } else if (!("type" in error)) {
-    description = error.error;
-  } else {
+  } else if ("type" in error) {
     description = "An unexpected error occurred.";
+  } else {
+    description = error.error;
   }
   return generateNotification(
     {

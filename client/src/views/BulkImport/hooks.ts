@@ -102,7 +102,6 @@ export function usePendingPosts(args: UsePendingPostArguments) {
         setImportSessionResponse(markRemainingLoadingPostsAsFailed());
         args.onBestTimesLoadError(response);
         setTimeLoadingRetryCount(5);
-        return;
       }
     }
   }, timeLoadingInterval);
@@ -157,12 +156,10 @@ export function usePendingPostsSuccess(
   function setPageNumber(newPageNumber: number) {
     if (newPageNumber < 0) {
       _setPageNumber(0);
+    } else if (newPageNumber > maxPageNumber) {
+      _setPageNumber(maxPageNumber);
     } else {
-      if (newPageNumber > maxPageNumber) {
-        _setPageNumber(maxPageNumber);
-      } else {
-        _setPageNumber(newPageNumber);
-      }
+      _setPageNumber(newPageNumber);
     }
   }
 

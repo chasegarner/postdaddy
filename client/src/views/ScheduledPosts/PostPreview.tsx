@@ -22,7 +22,7 @@ interface Props {
   children?: React.ReactNode;
 }
 
-export const PostPreview = (props: Props) => {
+export function PostPreview(props: Props) {
   const {
     title,
     contents,
@@ -42,10 +42,10 @@ export const PostPreview = (props: Props) => {
 
   return (
     <Stack
-      overflow={"hidden"}
-      direction="row"
-      spacing="4"
       align="center"
+      direction="row"
+      overflow="hidden"
+      spacing="4"
       {...stackProps}
     >
       {showPreview && (
@@ -77,16 +77,16 @@ export const PostPreview = (props: Props) => {
             })}
         </Box>
       )}
-      <Box overflow={"hidden"} textOverflow={"ellipsis"}>
+      <Box overflow="hidden" textOverflow="ellipsis">
         <HStack>
           <Text
-            fontSize="sm"
             color={titleError ? "red.500" : "inherit"}
+            fontSize="sm"
             fontWeight={titleError ? "bold" : "medium"}
-            maxW={"xs"}
-            overflow={"hidden"}
-            textOverflow={"ellipsis"}
-            whiteSpace={"nowrap"}
+            maxW="xs"
+            overflow="hidden"
+            textOverflow="ellipsis"
+            whiteSpace="nowrap"
           >
             {title}
           </Text>
@@ -94,13 +94,13 @@ export const PostPreview = (props: Props) => {
         </HStack>
         <HStack>
           <Text
-            fontSize="sm"
             color={contentError ? "red.500" : "gray.500"}
-            maxW={"xs"}
-            overflow={"hidden"}
-            textOverflow={"ellipsis"}
+            fontSize="sm"
             fontWeight={contentError ? "medium" : "normal"}
-            whiteSpace={"nowrap"}
+            maxW="xs"
+            overflow="hidden"
+            textOverflow="ellipsis"
+            whiteSpace="nowrap"
           >
             {subreddit && accountName
               ? `${accountName} → r/${subreddit}`
@@ -113,12 +113,12 @@ export const PostPreview = (props: Props) => {
         </HStack>
         {additionalText && (
           <Text
-            fontSize="sm"
             color={contentError ? "red.500" : "gray.500"}
-            maxW={"xs"}
-            overflow={"hidden"}
-            textOverflow={"ellipsis"}
+            fontSize="sm"
             fontWeight={contentError ? "medium" : "normal"}
+            maxW="xs"
+            overflow="hidden"
+            textOverflow="ellipsis"
           >
             {additionalText}
           </Text>
@@ -127,4 +127,4 @@ export const PostPreview = (props: Props) => {
       </Box>
     </Stack>
   );
-};
+}

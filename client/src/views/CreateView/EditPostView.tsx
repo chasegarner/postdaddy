@@ -58,43 +58,41 @@ export function EditPostView() {
     }
   }
 
-  if (error !== undefined) {
-    if (error === 400 || error === 404) {
-      return (
-        <Center height={{ base: "50vh", lg: "90vh" }}>
-          <Stack
-            padding={10}
-            border={"1px"}
-            borderColor={"gray.300"}
-            borderRadius={"md"}
-            alignItems={"center"}
+  if (error !== undefined && (error === 400 || error === 404)) {
+    return (
+      <Center height={{ base: "50vh", lg: "90vh" }}>
+        <Stack
+          alignItems="center"
+          border="1px"
+          borderColor="gray.300"
+          borderRadius="md"
+          padding={10}
+        >
+          <Icon as={FiAlertTriangle} boxSize="16" color="gray.600" />
+          <Heading size="md">404'd.</Heading>
+          <Text pb={2} textAlign="center">
+            The post you've requested does not exist.
+          </Text>
+          <Button
+            as={Link}
+            colorScheme="gray"
+            iconSpacing="1"
+            leftIcon={<FiArrowLeft fontSize="1.25em" />}
+            size="xs"
+            to={Paths.ScheduledPosts}
+            variant="outline"
           >
-            <Icon color={"gray.600"} boxSize={"16"} as={FiAlertTriangle}></Icon>
-            <Heading size={"md"}>404'd.</Heading>
-            <Text textAlign={"center"} pb={2}>
-              The post you've requested does not exist.
-            </Text>
-            <Button
-              as={Link}
-              to={Paths.ScheduledPosts}
-              colorScheme={"gray"}
-              iconSpacing="1"
-              size={"xs"}
-              variant={"outline"}
-              leftIcon={<FiArrowLeft fontSize="1.25em" />}
-            >
-              {"Return to Posts"}
-            </Button>
-          </Stack>
-        </Center>
-      );
-    }
+            Return to Posts
+          </Button>
+        </Stack>
+      </Center>
+    );
   }
 
   if (!existingPost) {
     return (
       <Center height={{ base: "50vh", lg: "90vh" }}>
-        <Spinner size={"xl"} />
+        <Spinner size="xl" />
       </Center>
     );
   }
@@ -103,25 +101,25 @@ export function EditPostView() {
     return (
       <Center height={{ base: "50vh", lg: "90vh" }}>
         <Stack
+          alignItems="center"
+          border="1px"
+          borderColor="gray.300"
+          borderRadius="md"
           padding={10}
-          border={"1px"}
-          borderColor={"gray.300"}
-          borderRadius={"md"}
-          alignItems={"center"}
         >
-          <Icon color={"gray.600"} boxSize={"16"} as={FiAlertTriangle}></Icon>
-          <Heading size={"md"}>Oops.</Heading>
+          <Icon as={FiAlertTriangle} boxSize="16" color="gray.600" />
+          <Heading size="md">Oops.</Heading>
           <Text pb={2}>This post has already been submitted to Reddit.</Text>
           <Button
             as={Link}
-            to={Paths.ScheduledPosts}
-            colorScheme={"gray"}
+            colorScheme="gray"
             iconSpacing="1"
-            size={"xs"}
-            variant={"outline"}
             leftIcon={<FiArrowLeft fontSize="1.25em" />}
+            size="xs"
+            to={Paths.ScheduledPosts}
+            variant="outline"
           >
-            {"Return to Posts"}
+            Return to Posts
           </Button>
         </Stack>
       </Center>
@@ -150,11 +148,7 @@ export function EditPostView() {
 
   return (
     <StandalonePostForm
-      title="Edit Post"
       actionType="edit"
-      showPostType={true}
-      showSecondaryButton={false}
-      showCancelButton={true}
       initialValues={{
         type: existingPost.content.body.type,
         title: existingPost.content.title,
@@ -172,7 +166,7 @@ export function EditPostView() {
         originalContent: existingPost.content.original_content,
         repliesToInbox: existingPost.content.send_replies_to_inbox,
         account: existingPost.account,
-        day: day,
+        day,
         hour: hours,
         minute: minutes,
         text:
@@ -207,11 +201,14 @@ export function EditPostView() {
             toast,
           );
           return true;
-        } else {
-          showApiError(toast, "Failed to update post.", response);
-          return false;
         }
+        showApiError(toast, "Failed to update post.", response);
+        return false;
       }}
+      showCancelButton
+      showPostType
+      showSecondaryButton={false}
+      title="Edit Post"
     />
   );
 }
@@ -229,7 +226,7 @@ function splitDate(isoDate: string, timezone: string | undefined) {
   date = date.setZone(undefined, { keepLocalTime: true });
   return {
     day: date.toJSDate(),
-    hours: hours,
-    minutes: minutes,
+    hours,
+    minutes,
   };
 }

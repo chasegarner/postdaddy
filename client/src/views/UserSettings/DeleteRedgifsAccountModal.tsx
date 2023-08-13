@@ -54,11 +54,11 @@ export function DeleteRedgifsAccountModal(props: Props) {
 
   return (
     <DialogBox
-      title="Disconnect RedGIFs account?"
+      awaiting={deleteLoading}
       isOpen={props.isOpen}
-      onClose={props.onClose}
-      onCloseComplete={props.onCloseComplete}
-      okButtonTitle={`Disconnect "${account.username}"`}
+      modalProps={{
+        size: "2xl",
+      }}
       okButtonAction={async () => {
         setDeleteLoading(true);
         const [success, response] = await deleteRedgifsAccount(
@@ -85,29 +85,29 @@ export function DeleteRedgifsAccountModal(props: Props) {
         colorScheme: "red",
         isDisabled: accountSettings === undefined,
       }}
-      modalProps={{
-        size: "2xl",
-      }}
-      awaiting={deleteLoading}
+      okButtonTitle={`Disconnect "${account.username}"`}
+      onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
+      title="Disconnect RedGIFs account?"
     >
       <Stack spacing={3}>
         <Text>
           The connection to RedGIFs account{" "}
-          <Text as="span" fontWeight={"semibold"}>
+          <Text as="span" fontWeight="semibold">
             {account.username}
           </Text>{" "}
           will be deleted.
         </Text>
         {accountSettings !== undefined &&
           accountSettings !== "error" &&
-          accountSettings.linked_reddit_accounts.length !== 0 && (
+          accountSettings.linked_reddit_accounts.length > 0 && (
             <>
               <Text>
                 This account is currently connected to the following Reddit
                 account
                 {accountSettings.linked_reddit_accounts.length === 1 ? "" : "s"}
                 :{" "}
-                <Text as="span" fontWeight={"semibold"}>
+                <Text as="span" fontWeight="semibold">
                   {makeGrammaticalList(
                     accountSettings.linked_reddit_accounts,
                     "and",

@@ -9,12 +9,12 @@ interface PriceDisplayProps {
   salePrice?: Price;
 }
 
-export const PriceDisplay = (props: PriceDisplayProps) => {
+export function PriceDisplay(props: PriceDisplayProps) {
   const { price, salePrice, monthly } = props;
 
   if (price === undefined) {
     return (
-      <Flex align="center" justify="center" my="5" fontWeight="extrabold">
+      <Flex align="center" fontWeight="extrabold" justify="center" my="5">
         <Spinner />
       </Flex>
     );
@@ -23,20 +23,20 @@ export const PriceDisplay = (props: PriceDisplayProps) => {
   const activePrice = salePrice ?? price;
 
   return (
-    <Stack align="center" justify="center" my="5" fontWeight="extrabold">
+    <Stack align="center" fontWeight="extrabold" justify="center" my="5">
       {salePrice && (
-        <Text as="s" fontSize="4xl" lineHeight="1" letterSpacing="tight">
+        <Text as="s" fontSize="4xl" letterSpacing="tight" lineHeight="1">
           {formatCurrency(price.amount / 100, price.currency, 0)}
         </Text>
       )}
-      <HStack spacing={"1"}>
-        <Text fontSize="5xl" lineHeight="1" letterSpacing="tight">
+      <HStack spacing="1">
+        <Text fontSize="5xl" letterSpacing="tight" lineHeight="1">
           {formatCurrency(activePrice.amount / 100, activePrice.currency, 0)}
         </Text>
-        <Text fontSize="2xl" marginStart="1" alignSelf="flex-end">
+        <Text alignSelf="flex-end" fontSize="2xl" marginStart="1">
           {monthly ? "/month" : "/year"}
         </Text>
       </HStack>
     </Stack>
   );
-};
+}

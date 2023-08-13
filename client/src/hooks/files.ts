@@ -108,7 +108,7 @@ export function useFiles(props: Props) {
         const deletedTag = response.deleted;
         updateFile({
           ...latestFile,
-          tags: [...latestFile.tags.filter((value) => value !== deletedTag)],
+          tags: latestFile.tags.filter((value) => value !== deletedTag),
         });
       } else {
         updateFile({ ...latestFile });

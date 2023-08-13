@@ -36,9 +36,8 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
 
       if (success) {
         return response.subreddit;
-      } else {
-        throw new Error("Failed to fetch subreddits");
       }
+      throw new Error("Failed to fetch subreddits");
     },
     {
       staleTime: 300_000, // 5 minutes
@@ -59,15 +58,16 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
     if (autocompleteSubredditFilters === undefined) {
       return [];
     }
-    return autocompleteSubredditFilters.map((subreddit) => {
-      return { label: subreddit, value: subreddit };
-    });
+    return autocompleteSubredditFilters.map((subreddit) => ({
+      label: subreddit,
+      value: subreddit,
+    }));
   };
 
   return (
     <SearchableSingleSelectFilterButton
-      size={props.size ?? "md"}
-      unselectedLabel={label}
+      getOptions={getOptions}
+      onSelect={(option) => setSelectedSubreddit(option?.value)}
       selectedOption={
         selectedSubreddit === undefined
           ? undefined
@@ -76,8 +76,8 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
               value: selectedSubreddit,
             }
       }
-      onSelect={(option) => setSelectedSubreddit(option?.value)}
-      getOptions={getOptions}
+      size={props.size ?? "md"}
+      unselectedLabel={label}
     />
   );
 }

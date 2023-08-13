@@ -152,9 +152,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   const actionButton = (
     <Button
-      width={isDesktop ? undefined : "100%"}
-      isDisabled={actionButtonDisabled}
       colorScheme={managed.guardrailsOff ? "yellow" : "blue"}
+      isDisabled={actionButtonDisabled}
       isLoading={submitting}
       onClick={async () => {
         if (managed.guardrailsOff) {
@@ -163,11 +162,11 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           await submitPost();
         }
       }}
+      width={isDesktop ? undefined : "100%"}
     >
       {`${actionLabel} Post`}
     </Button>
   );
-
   const submitPostAndClearForm = async () => {
     setSubmitting(true);
     const errors = await managed.formik.validateForm();
@@ -187,9 +186,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   const secondaryButton = (
     <Button
-      width={isDesktop ? undefined : "100%"}
+      colorScheme="gray"
       isDisabled={actionButtonDisabled}
-      colorScheme={"gray"}
       isLoading={submitting}
       onClick={async () => {
         if (managed.guardrailsOff) {
@@ -198,26 +196,26 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           await submitPostAndClearForm();
         }
       }}
+      width={isDesktop ? undefined : "100%"}
     >
       {`${actionLabel} + Create New`}
     </Button>
   );
-
   return (
-    <Container maxW={"7xl"} my={8}>
+    <Container maxW="7xl" my={8}>
       <DialogBox
-        title={
-          props.actionType === "create" ? "Cancel Post?" : "Cancel Editing?"
-        }
+        cancelButtonTitle="Keep Editing"
+        isOpen={blocker.state === "blocked"}
+        okButtonAction={() => blocker.proceed?.()}
+        okButtonProps={{ colorScheme: "red" }}
         okButtonTitle={
           props.actionType === "create" ? "Discard Post" : "Discard Changes"
         }
-        okButtonAction={() => blocker.proceed?.()}
-        okButtonProps={{ colorScheme: "red" }}
-        cancelButtonTitle="Keep Editing"
-        isOpen={blocker.state === "blocked"}
         onClose={() => blocker.reset?.()}
         shouldRemoveClose
+        title={
+          props.actionType === "create" ? "Cancel Post?" : "Cancel Editing?"
+        }
       >
         Are you sure you want to quit editing?{" "}
         {props.actionType === "create"
@@ -228,49 +226,49 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       <Stack
         alignItems={{ base: "stretch", md: "flex-end" }}
         direction={{ base: "column", md: "row" }}
-        justifyContent={"space-between"}
+        justifyContent="space-between"
         mb={isDesktop ? undefined : 4}
         spacing={isDesktop ? undefined : 3}
       >
-        <HeadingGroup title={props.title} description={props.description} />
+        <HeadingGroup description={props.description} title={props.title} />
         {props.showPostType && (
           <FormPostTypeRadio
             formik={managed.formik}
+            reactive
             validationRules={managed.validationRules}
-            reactive={true}
           />
         )}
       </Stack>
-      {isDesktop && <Divider mt={4} mb={6}></Divider>}
+      {isDesktop && <Divider mb={6} mt={4} />}
       <form onSubmit={managed.formik.handleSubmit}>
-        <Stack spacing={"4"} direction={"column"}>
+        <Stack direction="column" spacing="4">
           <FormRedditAccountSelect
-            formik={managed.formik}
             changeContext={managed.onContextChange}
+            formik={managed.formik}
+            showAddNewAccount
             subredditLoading={managed.subredditLoading}
-            showAddNewAccount={true}
           />
           <FormSubredditSelect
-            formik={managed.formik}
-            subredditLoading={managed.subredditLoading}
-            subredditError={managed.subredditError}
             changeContext={managed.onContextChange}
-            lastSubreddit={managed.lastSubreddit}
             clearSubredditError={managed.clearSubredditError}
+            formik={managed.formik}
+            lastSubreddit={managed.lastSubreddit}
+            subredditError={managed.subredditError}
+            subredditLoading={managed.subredditLoading}
           />
           <FormTitleInput formik={managed.formik} />
           <Flex display={showIf(managed.formik.values.type, "text")}>
             <FormTextBodyInput
               formik={managed.formik}
+              reactive
               validationRules={managed.validationRules}
-              reactive={true}
             />
           </Flex>
           <Flex display={showIf(managed.formik.values.type, "link")}>
             <FormLinkInput formik={managed.formik} />
           </Flex>
           <Flex
-            direction={"column"}
+            direction="column"
             display={showIf(managed.formik.values.type, "media")}
           >
             <FormImageInput formik={managed.formik} />
@@ -285,9 +283,9 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             />
             <FormTimeInput
               formik={managed.formik}
+              lastSubreddit={managed.lastSubreddit}
               timezone={managed.timezone}
               use24HourTime={managed.use24HourTime}
-              lastSubreddit={managed.lastSubreddit}
             />
           </Stack>
           <Stack
@@ -296,8 +294,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           >
             <FormPostTags
               formik={managed.formik}
+              reactive
               validationRules={managed.validationRules}
-              reactive={true}
             />
             <FormPostFlair
               formik={managed.formik}
@@ -314,32 +312,32 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             <FormPostDeletionOptions formik={managed.formik} />
           )}
           <Stack
+            direction={isDesktop ? "row-reverse" : "column"}
             pt={4}
             spacing={4}
-            direction={isDesktop ? "row-reverse" : "column"}
           >
             <Tooltip
-              label={actionButtonDisabledReason}
               isDisabled={!actionButtonDisabled}
+              label={actionButtonDisabledReason}
             >
               <span>{actionButton}</span>
             </Tooltip>
             {props.showSecondaryButton && (
               <Tooltip
-                label={actionButtonDisabledReason}
                 isDisabled={!actionButtonDisabled}
+                label={actionButtonDisabledReason}
               >
                 <span>{secondaryButton}</span>
               </Tooltip>
             )}
             {props.showCancelButton && (
               <Button
-                width={isDesktop ? undefined : "100%"}
-                colorScheme={"gray"}
+                colorScheme="gray"
                 isDisabled={submitting}
                 onClick={() => navigate(getLastView(), { replace: true })}
+                width={isDesktop ? undefined : "100%"}
               >
-                {"Cancel"}
+                Cancel
               </Button>
             )}
           </Stack>

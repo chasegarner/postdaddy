@@ -13,7 +13,7 @@ export function InvalidFieldDisplay(props: Props) {
   }
   return (
     <HStack spacing={3}>
-      <Text fontWeight={"bold"} color={"red.500"}>
+      <Text color="red.500" fontWeight="bold">
         {(typeof props.content === "string" || props.content == null) &&
           substituteEmptyStringIfNecessary(props.content)}
         {typeof props.content !== "string" && props.content}
@@ -25,7 +25,7 @@ export function InvalidFieldDisplay(props: Props) {
 
 function substituteEmptyStringIfNecessary(value: string | undefined | null) {
   if (value == null || value.trim() === "") {
-    return <Text as="i">{"(empty)"}</Text>;
+    return <Text as="i">(empty)</Text>;
   }
   return value;
 }

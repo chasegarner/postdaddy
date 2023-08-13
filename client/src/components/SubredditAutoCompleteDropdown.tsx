@@ -61,37 +61,37 @@ export function SubredditAutoCompleteInput(props: Props) {
   return (
     <AutoCompleteInput
       boxProps={props.boxProps}
-      leftAddonText={"r/"}
+      isReadOnly={props.isLoading}
+      itemBuilder={(item) => <Text>{item.name}</Text>}
+      items={suggestions}
+      keyGetter={(item) => item.name.toLowerCase()}
+      leftAddonText="r/"
       loadingView={
         <ReloadWaitingComponent
           callback={loadNewSuggestions}
           query={props.value}
         />
       }
-      stringBuilder={(item) => item?.name ?? ""}
-      keyGetter={(item) => item.name.toLowerCase()}
-      itemBuilder={(item) => <Text>{item.name}</Text>}
-      items={suggestions}
-      value={props.value}
-      isReadOnly={props.isLoading}
-      size={props.size}
-      onChange={(e) => {
-        setDelay(500);
-        props.onChange?.(e);
-      }}
-      onSelect={(item) => {
-        props.onSubmit(item.name);
-      }}
       onBlur={(value) => {
         if (props.submitOnBlur) {
           props.onSubmit(value);
         }
+      }}
+      onChange={(e) => {
+        setDelay(500);
+        props.onChange?.(e);
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter") {
           props.onSubmit(props.value);
         }
       }}
+      onSelect={(item) => {
+        props.onSubmit(item.name);
+      }}
+      size={props.size}
+      stringBuilder={(item) => item?.name ?? ""}
+      value={props.value}
     />
   );
 }

@@ -27,8 +27,11 @@ interface Props<ResponseType, ErrorType, DataType, CursorType> {
 
 export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
   private pages: DataType[][];
+
   private currentState: PaginatorState;
+
   private nextCursor: CursorType;
+
   private props: Props<ResponseType, ErrorType, DataType, CursorType>;
 
   constructor(
@@ -98,11 +101,11 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
   updateItemAtIndex(index: number, data: DataType) {
     const itemPosition = this.findItemPositionForFlattenedIndex(index);
 
-    if (itemPosition !== undefined) {
+    if (itemPosition === undefined) {
+      // TODO: Report an issue somehow
+    } else {
       const [pageNumber, indexInPage] = itemPosition;
       this.pages[pageNumber]![indexInPage] = data;
-    } else {
-      // TODO: Report an issue somehow
     }
 
     return this.getData();
@@ -111,11 +114,11 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
   deleteItemAtIndex(index: number) {
     const itemPosition = this.findItemPositionForFlattenedIndex(index);
 
-    if (itemPosition !== undefined) {
+    if (itemPosition === undefined) {
+      // TODO: Report an issue somehow
+    } else {
       const [pageNumber, indexInPage] = itemPosition;
       this.pages[pageNumber]!.splice(indexInPage, 1);
-    } else {
-      // TODO: Report an issue somehow
     }
 
     return this.getData();
@@ -125,7 +128,7 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
     index: number,
   ): [pageNumber: number, indexInPage: number] | undefined {
     if (index < 0) {
-      throw Error("Negative index for item update");
+      throw new Error("Negative index for item update");
     }
 
     let runningItemCount = 0;
@@ -155,11 +158,15 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
 
 export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
   private paginator: Paginator<ResponseType, ErrorType, DataType, CursorType>;
+
   private stateSetter: React.Dispatch<
     React.SetStateAction<DataType[] | undefined>
   >;
+
   private hasNextSetter: React.Dispatch<React.SetStateAction<boolean>>;
+
   private idGetter: (data: DataType) => string;
+
   constructor(
     paginator: Paginator<ResponseType, ErrorType, DataType, CursorType>,
     stateSetter: React.Dispatch<React.SetStateAction<DataType[] | undefined>>,

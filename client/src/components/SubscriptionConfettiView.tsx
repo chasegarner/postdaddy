@@ -40,7 +40,7 @@ export function SubscriptionConfettiView() {
   }, [searchParams.get("subscription")]);
 
   return confettiActive ? (
-    <Confetti recycle={false} numberOfPieces={500} />
+    <Confetti numberOfPieces={500} recycle={false} />
   ) : null;
 }
 

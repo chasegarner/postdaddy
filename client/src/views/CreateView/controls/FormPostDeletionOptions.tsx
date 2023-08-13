@@ -21,30 +21,30 @@ interface Props {
 export function FormPostDeletionOptions(props: Props) {
   const isDesktop = useIsDesktop();
   return (
-    <Flex direction={"column"}>
-      <FormLabel userSelect={"none"}>Auto-Deletion Options</FormLabel>
+    <Flex direction="column">
+      <FormLabel userSelect="none">Auto-Deletion Options</FormLabel>
       <Stack
-        borderWidth="1px"
         backgroundColor="bg-surface"
-        padding={4}
-        spacing={"5"}
         borderRadius="lg"
+        borderWidth="1px"
         direction={isDesktop ? "row" : "column"}
+        padding={4}
+        spacing="5"
       >
         Hours Until Deletion
-        <FormControl display="flex" alignItems="center">
+        <FormControl alignItems="center" display="flex">
           <FormLabel
-            userSelect={"none"}
-            whiteSpace={"nowrap"}
             htmlFor="autodeletion-interval-in-hours"
             mb="0"
+            userSelect="none"
+            whiteSpace="nowrap"
           >
             Delete post in hours:
           </FormLabel>
           <NumberInput
             id="autodeletion-interval-in-hours"
-            min={1}
             max={96}
+            min={1}
             {...props.formik.getFieldProps("autodeletionIntervalInHours")}
             onChange={async (strVal, intVal) =>
               await props.formik.setFieldValue(
@@ -61,12 +61,12 @@ export function FormPostDeletionOptions(props: Props) {
             </NumberInputStepper>
           </NumberInput>
         </FormControl>
-        <FormControl display="flex" alignItems="center">
+        <FormControl alignItems="center" display="flex">
           <FormLabel
-            userSelect={"none"}
-            whiteSpace={"nowrap"}
             htmlFor="autodeletion-karma-threshold"
             mb="0"
+            userSelect="none"
+            whiteSpace="nowrap"
           >
             If score is below:
           </FormLabel>
@@ -92,10 +92,10 @@ export function FormPostDeletionOptions(props: Props) {
             </NumberInputStepper>
           </NumberInput>
           <Switch
-            ml={4}
             id="enable-score-threshold"
-            size={"md"}
             isChecked={props.formik.values.postDeletionKarmaThresholdEnabled}
+            ml={4}
+            size="md"
             {...props.formik.getFieldProps("postDeletionKarmaThresholdEnabled")}
           />
         </FormControl>

@@ -27,16 +27,16 @@ export function ActionOptionStack(props: Props) {
   const isDesktop = useIsDesktop();
 
   return (
-    <Stack spacing="5" divider={<StackDivider />}>
+    <Stack divider={<StackDivider />} spacing="5">
       {props.actions.map((option, id) => (
         <Stack
-          key={id}
-          justify="space-between"
           alignItems={isDesktop ? "center" : "stretch"}
           direction={isDesktop ? "row" : "column"}
+          justify="space-between"
+          key={id}
           spacing={{ base: "4", md: "16" }}
         >
-          <Stack spacing="0.5" fontSize="sm">
+          <Stack fontSize="sm" spacing="0.5">
             <Text color="emphasized" fontWeight="medium">
               {option.name}
             </Text>
@@ -44,20 +44,20 @@ export function ActionOptionStack(props: Props) {
           </Stack>
           {!option.implemented && (
             <Tooltip
-              hasArrow={true}
-              label={option.notImplementedTooltip ?? "Not implemented."}
               fontSize="sm"
-              shouldWrapChildren
+              hasArrow
+              label={option.notImplementedTooltip ?? "Not implemented."}
               mt="1"
+              shouldWrapChildren
             >
               <span>
                 <Button
-                  minWidth={40}
                   colorScheme={option.buttonColorScheme ?? "blue"}
-                  size={"sm"}
+                  isDisabled
+                  minWidth={40}
                   onClick={option.onClick}
-                  isDisabled={true}
-                  width={"100%"}
+                  size="sm"
+                  width="100%"
                 >
                   {option.actionLabel}
                 </Button>
@@ -66,11 +66,11 @@ export function ActionOptionStack(props: Props) {
           )}
           {option.implemented && (
             <Button
-              minWidth={40}
-              width={"100%"}
               colorScheme={option.buttonColorScheme ?? "blue"}
-              size={"sm"}
+              minWidth={40}
               onClick={option.onClick}
+              size="sm"
+              width="100%"
             >
               {option.actionLabel}
             </Button>

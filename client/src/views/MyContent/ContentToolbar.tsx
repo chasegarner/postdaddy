@@ -67,18 +67,18 @@ export function ContentToolbar(props: Props) {
   return (
     <Stack>
       <HStack
-        mx={isDesktop ? 6 : 4}
-        mt={6}
+        justify="space-between"
         mb={isDesktop ? 6 : 3}
-        justify={"space-between"}
+        mt={6}
+        mx={isDesktop ? 6 : 4}
       >
         <HStack>
           {props.onUploadClick !== undefined && (
             <Button
-              size={isDesktop ? "md" : "sm"}
+              colorScheme="blue"
               leftIcon={<FiUpload />}
-              colorScheme={"blue"}
               onClick={props.onUploadClick}
+              size={isDesktop ? "md" : "sm"}
             >
               {isDesktop ? "Upload Files" : "Upload"}
             </Button>
@@ -86,38 +86,38 @@ export function ContentToolbar(props: Props) {
         </HStack>
         <HStack>
           <SortMenu
+            onChangeSortBy={props.onChangeSortBy}
+            onChangeSortOrder={props.onChangeSortOrder}
             size={isDesktop ? "md" : "sm"}
             sortByValue={props.sortBy}
             sortOrderValue={props.sortOrder}
-            onChangeSortBy={props.onChangeSortBy}
-            onChangeSortOrder={props.onChangeSortOrder}
           />
           <ToggleButton
-            size={isDesktop ? "md" : "sm"}
-            initialState={props.filterToolbarOpen}
-            icon={<FaFilter />}
-            onOn={() => props.setFilterToolbarOpen(true)}
-            onOff={() => props.setFilterToolbarOpen(false)}
             aria-label="Filters"
+            icon={<FaFilter />}
+            initialState={props.filterToolbarOpen}
+            onOff={() => props.setFilterToolbarOpen(false)}
+            onOn={() => props.setFilterToolbarOpen(true)}
+            size={isDesktop ? "md" : "sm"}
           >
             {isDesktop ? "Filters" : undefined}
           </ToggleButton>
         </HStack>
       </HStack>
       <Stack spacing={0}>
-        <Collapse in={props.filterToolbarOpen} animateOpacity>
+        <Collapse animateOpacity in={props.filterToolbarOpen}>
           <FilterToolbar
             allTags={props.allTags}
+            clearAllFilters={props.clearAllFilters}
             contentClassificationFilter={props.contentClassificationFilter}
             fileTypeFilter={props.fileTypeFilter}
-            tagFilter={props.tagFilter}
+            filtersEnabled={props.filtersEnabled}
             onChangeContentClassificationFilter={
               props.onChangeContentClassificationFilter
             }
             onChangeFileTypeFilter={props.onChangeFileTypeFilter}
             onChangeTagFilter={props.onChangeTagFilter}
-            filtersEnabled={props.filtersEnabled}
-            clearAllFilters={props.clearAllFilters}
+            tagFilter={props.tagFilter}
           />
           <Divider />
         </Collapse>
@@ -144,61 +144,59 @@ function FilterToolbar(props: FilterToolbarProps) {
   const isDesktop = useIsDesktop();
 
   return (
-    <HStack flex={1} mx={6} mb={6} spacing={6} justify="space-between">
-      <Stack direction={isDesktop ? "row" : "column"} spacing={3} flex={1}>
+    <HStack flex={1} justify="space-between" mb={6} mx={6} spacing={6}>
+      <Stack direction={isDesktop ? "row" : "column"} flex={1} spacing={3}>
         <SearchableSingleSelectFilterButton
-          size={isDesktop ? "md" : "sm"}
-          unselectedLabel="Tag"
-          selectedOption={
-            props.tagFilter === undefined
-              ? undefined
-              : { label: props.tagFilter, value: props.tagFilter }
-          }
           getOptions={(query) => {
             if (query.trim() === "") {
-              return props.allTags.slice(0, 5).map((tag) => {
-                return { label: tag, value: tag };
-              });
+              return props.allTags
+                .slice(0, 5)
+                .map((tag) => ({ label: tag, value: tag }));
             }
             const resolvedQuery = query.toLowerCase().trim();
             return props.allTags
               .filter((value) => value.startsWith(resolvedQuery))
               .slice(0, 10)
-              .map((tag) => {
-                return { label: tag, value: tag };
-              });
+              .map((tag) => ({ label: tag, value: tag }));
           }}
           onSelect={(option) => props.onChangeTagFilter(option?.value)}
+          selectedOption={
+            props.tagFilter === undefined
+              ? undefined
+              : { label: props.tagFilter, value: props.tagFilter }
+          }
+          size={isDesktop ? "md" : "sm"}
+          unselectedLabel="Tag"
         />
         <SingleSelectFilterButton
-          size={isDesktop ? "md" : "sm"}
-          unselectedLabel="File type"
+          onSelect={(option) =>
+            props.onChangeFileTypeFilter(option?.value as ContentFile["type"])
+          }
           options={typeOptions}
           selectedOption={typeOptions.find(
             (option) => option.value === props.fileTypeFilter,
           )}
-          onSelect={(option) =>
-            props.onChangeFileTypeFilter(option?.value as ContentFile["type"])
-          }
+          size={isDesktop ? "md" : "sm"}
+          unselectedLabel="File type"
         />
         <SingleSelectFilterButton
-          size={isDesktop ? "md" : "sm"}
-          unselectedLabel="Content classification"
-          options={contentClassifications}
-          selectedOption={contentClassifications.find(
-            (option) => option.value === props.contentClassificationFilter,
-          )}
           onSelect={(option) =>
             props.onChangeContentClassificationFilter(
               option?.value as ContentClassification,
             )
           }
+          options={contentClassifications}
+          selectedOption={contentClassifications.find(
+            (option) => option.value === props.contentClassificationFilter,
+          )}
+          size={isDesktop ? "md" : "sm"}
+          unselectedLabel="Content classification"
         />
         {props.filtersEnabled && (
           <Button
+            onClick={props.clearAllFilters}
             size={isDesktop ? "md" : "sm"}
             variant="ghost"
-            onClick={props.clearAllFilters}
           >
             Clear all
           </Button>
@@ -210,77 +208,69 @@ function FilterToolbar(props: FilterToolbarProps) {
 
 export function SmallSortFilter(props: Props) {
   return (
-    <HStack flex={1} mb={6} spacing={6} justify="space-between" align={"top"}>
-      <Stack
-        rowGap={"10px"}
-        wrap={"wrap"}
-        direction={"row"}
-        spacing={3}
-        flex={1}
-      >
+    <HStack align="top" flex={1} justify="space-between" mb={6} spacing={6}>
+      <Stack direction="row" flex={1} rowGap="10px" spacing={3} wrap="wrap">
         <SearchableSingleSelectFilterButton
-          size={"sm"}
-          unselectedLabel="Tag"
-          selectedOption={
-            props.tagFilter === undefined
-              ? undefined
-              : { label: props.tagFilter, value: props.tagFilter }
-          }
           getOptions={(query) => {
             if (query.trim() === "") {
-              return props.allTags.slice(0, 5).map((tag) => {
-                return { label: tag, value: tag };
-              });
+              return props.allTags
+                .slice(0, 5)
+                .map((tag) => ({ label: tag, value: tag }));
             }
             const resolvedQuery = query.toLowerCase().trim();
             return props.allTags
               .filter((value) => value.startsWith(resolvedQuery))
               .slice(0, 10)
-              .map((tag) => {
-                return { label: tag, value: tag };
-              });
+              .map((tag) => ({ label: tag, value: tag }));
           }}
           onSelect={(option) => props.onChangeTagFilter(option?.value)}
+          selectedOption={
+            props.tagFilter === undefined
+              ? undefined
+              : { label: props.tagFilter, value: props.tagFilter }
+          }
+          size="sm"
+          unselectedLabel="Tag"
         />
         <SingleSelectFilterButton
-          size={"sm"}
-          unselectedLabel="File type"
+          onSelect={(option) =>
+            props.onChangeFileTypeFilter(option?.value as ContentFile["type"])
+          }
           options={typeOptions}
           selectedOption={typeOptions.find(
             (option) => option.value === props.fileTypeFilter,
           )}
-          onSelect={(option) =>
-            props.onChangeFileTypeFilter(option?.value as ContentFile["type"])
-          }
+          size="sm"
+          unselectedLabel="File type"
         />
         <SingleSelectFilterButton
-          size={"sm"}
-          unselectedLabel="Content classification"
-          options={contentClassifications}
-          selectedOption={contentClassifications.find(
-            (option) => option.value === props.contentClassificationFilter,
-          )}
           onSelect={(option) =>
             props.onChangeContentClassificationFilter(
               option?.value as ContentClassification,
             )
           }
+          options={contentClassifications}
+          selectedOption={contentClassifications.find(
+            (option) => option.value === props.contentClassificationFilter,
+          )}
+          size="sm"
+          unselectedLabel="Content classification"
         />
         {props.filtersEnabled && (
-          <Button size={"sm"} variant="ghost" onClick={props.clearAllFilters}>
+          <Button onClick={props.clearAllFilters} size="sm" variant="ghost">
             Clear all
           </Button>
         )}
       </Stack>
       <Stack>
         <SortMenu
-          size={"sm"}
-          sortByValue={props.sortBy}
-          sortOrderValue={props.sortOrder}
+          noLabel
           onChangeSortBy={props.onChangeSortBy}
           onChangeSortOrder={props.onChangeSortOrder}
-          noLabel={true}
-          placement={"bottom-end"}
+          placement="bottom-end"
+          size="sm"
+          sortByValue={props.sortBy}
+          sortOrderValue={props.sortOrder}
         />
       </Stack>
     </HStack>

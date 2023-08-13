@@ -9,7 +9,7 @@ import { RedditPostValidationRules } from "./validation";
 import { LinkFlair } from "../api/subreddits";
 
 function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // $& means the whole matched string
+  return value.replaceAll(/[$()*+.?[\\\]^{|}]/g, "\\$&"); // $& means the whole matched string
 }
 
 function sanitize(value: string) {
@@ -108,7 +108,7 @@ Yup.addMethod(
   Yup.StringSchema,
   "urlStartsWithOneOf",
   function urlStartsWithOneOf(approvedBaseUrls: string[]) {
-    if (approvedBaseUrls.length == 0) {
+    if (approvedBaseUrls.length === 0) {
       return this;
     }
     return this.test(
@@ -130,7 +130,7 @@ Yup.addMethod(
   Yup.StringSchema,
   "excludeUrls",
   function excludeUrls(disallowedBaseUrls: string[]) {
-    if (disallowedBaseUrls.length == 0) {
+    if (disallowedBaseUrls.length === 0) {
       return this;
     }
     return this.test(
@@ -172,7 +172,7 @@ Yup.addMethod(
         ", ",
       )}`,
       (value, context) => {
-        if (requiredRegexes.length == 0) {
+        if (requiredRegexes.length === 0) {
           return true;
         }
         return requiredRegexes.some((regex: string) =>
@@ -265,9 +265,9 @@ export const createStandalonePostSchema = (
   const titleMinLength = rules?.title_min_length ?? 1;
   const titleMaxLength = rules?.title_max_length ?? 300;
   const textMinLength = rules?.text_body_min_length ?? 0;
-  const textMaxLength = rules?.text_body_max_length ?? 40000;
+  const textMaxLength = rules?.text_body_max_length ?? 40_000;
   const commentMinLength = 5;
-  const commentMaxLength = 10000;
+  const commentMaxLength = 10_000;
 
   return Yup.object().shape({
     type: Yup.string().oneOf(["text", "link", "media"]),
@@ -459,10 +459,10 @@ function contains(word: string, testValue: string) {
   // https://unicode.org/reports/tr18/#General_Category_Property
   // TODO (PD-4): Use a lookbehind once Safari 16.4 launches
   const startRegex = new RegExp(
-    "(?:(?=\\p{P}|\\p{S})|^|\\s|\\p{P}|\\p{S})(" + sanitize(word) + ").?",
+    `(?:(?=\\p{P}|\\p{S})|^|\\s|\\p{P}|\\p{S})(${sanitize(word)}).?`,
     "ug",
   );
-  const endRegex = new RegExp(sanitize(word) + "(?:$|\\s|\\p{P}|\\p{S})", "u");
+  const endRegex = new RegExp(`${sanitize(word)}(?:$|\\s|\\p{P}|\\p{S})`, "u");
   const matches = [...testValue.toLowerCase().matchAll(startRegex)];
 
   for (const match of matches) {
@@ -471,10 +471,9 @@ function contains(word: string, testValue: string) {
 
     if (/[\p{P}\p{S}]/u.test(lastChar)) {
       return true;
-    } else {
-      if (endRegex.test(match[0])) {
-        return true;
-      }
+    }
+    if (endRegex.test(match[0])) {
+      return true;
     }
   }
   return false;

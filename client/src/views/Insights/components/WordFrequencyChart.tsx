@@ -52,7 +52,7 @@ export function WordFrequencyChart(props: Props) {
     tooltip: {
       y: {
         title: {
-          formatter: function () {
+          formatter() {
             return "";
           },
         },
@@ -62,10 +62,10 @@ export function WordFrequencyChart(props: Props) {
 
   return (
     <ReactApexChart
+      height={isDesktop ? "100%" : slicedData.length * 25}
       options={options}
       series={series}
       type="bar"
-      height={isDesktop ? "100%" : slicedData.length * 25}
     />
   );
 }

@@ -14,11 +14,11 @@ export function StatsSummaryStack(props: Props) {
   return (
     <Grid
       gap={6}
-      templateColumns={isDesktop ? "1fr 1fr 1fr 1fr 1fr" : "1fr 1fr"}
       gridAutoRows="1fr"
+      templateColumns={isDesktop ? "1fr 1fr 1fr 1fr 1fr" : "1fr 1fr"}
     >
       <GridItem>
-        <Card height={"100%"}>
+        <Card height="100%">
           <Stat>
             <StatLabel>Posts Scheduled</StatLabel>
             <StatNumber>{summary.posts.toLocaleString()}</StatNumber>
@@ -26,7 +26,7 @@ export function StatsSummaryStack(props: Props) {
         </Card>
       </GridItem>
       <GridItem>
-        <Card height={"100%"}>
+        <Card height="100%">
           <Stat>
             <StatLabel>Total Score</StatLabel>
             <StatNumber>{summary.score.toLocaleString()}</StatNumber>
@@ -34,7 +34,7 @@ export function StatsSummaryStack(props: Props) {
         </Card>
       </GridItem>
       <GridItem>
-        <Card height={"100%"}>
+        <Card height="100%">
           <Stat>
             <StatLabel>Average Score/Post</StatLabel>
             <StatNumber>
@@ -47,7 +47,7 @@ export function StatsSummaryStack(props: Props) {
         </Card>
       </GridItem>
       <GridItem>
-        <Card height={"100%"}>
+        <Card height="100%">
           <Stat>
             <StatLabel>Comments Received</StatLabel>
             <StatNumber>{summary.comments.toLocaleString()}</StatNumber>
@@ -55,7 +55,7 @@ export function StatsSummaryStack(props: Props) {
         </Card>
       </GridItem>
       <GridItem>
-        <Card height={"100%"}>
+        <Card height="100%">
           <Stat>
             <StatLabel>Average Comments/Post</StatLabel>
             <StatNumber>

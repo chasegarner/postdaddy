@@ -33,9 +33,9 @@ interface Props<RowType, ErrorType = void> {
   stickyHeaders?: boolean;
 }
 
-export const RPTable = <RowType, ErrorType = void>(
+export function RPTable<RowType, ErrorType = void>(
   props: Props<RowType, ErrorType>,
-) => {
+) {
   const errorBackgroundColor: BackgroundProps["bgColor"] = useColorModeValue(
     "red.100",
     "red.900",
@@ -45,7 +45,7 @@ export const RPTable = <RowType, ErrorType = void>(
       props.errorView ? (
         props.errorView
       ) : (
-        <Center width={"100%"}>
+        <Center width="100%">
           <Text>Failed to load table data. Please try again later.</Text>
         </Center>
       )
@@ -74,21 +74,21 @@ export const RPTable = <RowType, ErrorType = void>(
 
   return (
     <>
-      <Table width={"100%"} {...props.tableProps}>
-        <Thead bgColor={"inherit"} {...props.tableHeadProps}>
-          <Tr bgColor={"inherit"}>
+      <Table width="100%" {...props.tableProps}>
+        <Thead bgColor="inherit" {...props.tableHeadProps}>
+          <Tr bgColor="inherit">
             {props.leftFloatColumn && (
               <Th
-                position={"sticky"}
-                left={0}
-                top={props.stickyHeaders ? "0" : "inherit"}
-                bgColor={"inherit"}
-                zIndex="1"
+                bgColor="inherit"
                 boxShadow={
                   props.stickyHeaders
                     ? `inset 0 1px 0 ${gray400}, inset 0 -1px 0 ${gray400}`
                     : "inherit"
                 }
+                left={0}
+                position="sticky"
+                top={props.stickyHeaders ? "0" : "inherit"}
+                zIndex="1"
                 {...props.tableColumnHeaderProps}
               >
                 {props.leftFloatColumn.header}
@@ -96,19 +96,19 @@ export const RPTable = <RowType, ErrorType = void>(
             )}
             {props.columns.map((column, index) => (
               <Th
-                textAlign={column.align ?? "inherit"}
-                bgColor={"inherit"}
-                key={`column-${column.header}`}
-                maxW={column.maxWidth}
-                minW={column.minWidth}
-                position={props.stickyHeaders ? "sticky" : "inherit"}
-                top={props.stickyHeaders ? "0" : "inherit"}
-                zIndex="1"
+                bgColor="inherit"
                 boxShadow={
                   props.stickyHeaders
                     ? `inset 0 1px 0 ${gray400}, inset 0 -1px 0 ${gray400}`
                     : "inherit"
                 }
+                key={`column-${column.header}`}
+                maxW={column.maxWidth}
+                minW={column.minWidth}
+                position={props.stickyHeaders ? "sticky" : "inherit"}
+                textAlign={column.align ?? "inherit"}
+                top={props.stickyHeaders ? "0" : "inherit"}
+                zIndex="1"
                 {...props.tableColumnHeaderProps}
               >
                 {column.header}
@@ -116,16 +116,16 @@ export const RPTable = <RowType, ErrorType = void>(
             ))}
             {props.rightFloatColumn && (
               <Th
-                position={"sticky"}
-                top={props.stickyHeaders ? "0" : "inherit"}
-                right={0}
-                bgColor={"inherit"}
-                zIndex="1"
+                bgColor="inherit"
                 boxShadow={
                   props.stickyHeaders
                     ? `inset 0 1px 0 ${gray400}, inset 0 -1px 0 ${gray400}`
                     : "inherit"
                 }
+                position="sticky"
+                right={0}
+                top={props.stickyHeaders ? "0" : "inherit"}
+                zIndex="1"
                 {...props.tableColumnHeaderProps}
               >
                 {props.rightFloatColumn.header}
@@ -134,14 +134,14 @@ export const RPTable = <RowType, ErrorType = void>(
           </Tr>
         </Thead>
         {props.rows !== "error" && (
-          <Tbody bgColor={"inherit"}>{innerContent}</Tbody>
+          <Tbody bgColor="inherit">{innerContent}</Tbody>
         )}
       </Table>
       {props.rows === "error" && innerContent}
       {tableHasNoRows && (props.noDataContent ?? null)}
     </>
   );
-};
+}
 
 function renderRows<RowType, ErrorType = void>(
   rows: RowType[],
@@ -176,12 +176,12 @@ function renderRows<RowType, ErrorType = void>(
         const tdKey = `data-${index}-${colIndex}-${keyGetter(row)}`;
         return (
           <Td
-            textAlign={column.align ?? "inherit"}
-            maxW={column.maxWidth}
-            minW={column.minWidth}
-            whiteSpace={column.whiteSpace ?? "nowrap"}
             key={tdKey}
+            maxW={column.maxWidth}
             maxWidth={column.fullWidth ? "99%" : "inherit"}
+            minW={column.minWidth}
+            textAlign={column.align ?? "inherit"}
+            whiteSpace={column.whiteSpace ?? "nowrap"}
           >
             {element}
           </Td>
@@ -195,17 +195,17 @@ function renderRows<RowType, ErrorType = void>(
     const [tableData, row, isValid] = contents;
     return (
       <Tr
-        bgColor={!isValid ? errorBackgroundColor : "inherit"}
+        bgColor={isValid ? "inherit" : errorBackgroundColor}
         key={`row-${index}-${keyGetter(row)}`}
       >
         {leftFloat && (
-          <Td bgColor={"inherit"} position={"sticky"} left={0}>
+          <Td bgColor="inherit" left={0} position="sticky">
             {leftFloat.builder(row)}
           </Td>
         )}
         {tableData}
         {rightFloat && (
-          <Td bgColor={"inherit"} position={"sticky"} right={0}>
+          <Td bgColor="inherit" position="sticky" right={0}>
             {rightFloat.builder(row)}
           </Td>
         )}
@@ -218,15 +218,13 @@ function renderSkeletonRows<RowType, ErrorType = void>(
   rowCount: number,
   columns: Column<RowType, ErrorType>[],
 ) {
-  return [...Array(rowCount)].map((_, index) => (
+  return [...new Array(rowCount)].map((_, index) => (
     <Tr key={`skeleton-row-${index}`}>
-      {columns.map((column, index) => {
-        return (
-          <Td whiteSpace="nowrap" key={`skeleton-data-${index}`}>
-            <Skeleton>{"Loading..."}</Skeleton>
-          </Td>
-        );
-      })}
+      {columns.map((column, index) => (
+        <Td key={`skeleton-data-${index}`} whiteSpace="nowrap">
+          <Skeleton>Loading...</Skeleton>
+        </Td>
+      ))}
     </Tr>
   ));
 }

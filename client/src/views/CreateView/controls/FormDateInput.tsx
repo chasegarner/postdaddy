@@ -20,20 +20,20 @@ export function FormDateInput(props: Props) {
         props.formik.errors.day !== undefined
       }
     >
-      <FormLabel userSelect={"none"}>
+      <FormLabel userSelect="none">
         Post Date (
         {props.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone})
       </FormLabel>
       {/* <Stack dir="row"> */}
       <DatePickerInput
+        fromDate={fromDate.toJSDate()}
         id="day"
         onDateChange={(day) => {
           props.formik.setFieldValue("day", day, true);
           props.formik.setFieldTouched("day", true, false);
         }}
-        value={props.formik.values.day}
-        fromDate={fromDate.toJSDate()}
         toDate={toDate.toJSDate()}
+        value={props.formik.values.day}
       />
       {/* <IconButton aria-label="Magic scheduler" icon={<FaMagic/>}></IconButton>
         </Stack> */}

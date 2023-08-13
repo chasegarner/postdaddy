@@ -89,13 +89,13 @@ export function DeletedUploadedContentModal(props: Props) {
   if (fileAlreadyDeleted) {
     return (
       <DialogBox
-        title="File Deleted"
         isOpen={isOpen}
+        okButtonAction={onClose}
+        okButtonTitle="Close"
         onClose={onClose}
         onCloseComplete={onCloseComplete}
-        okButtonTitle="Close"
-        okButtonAction={onClose}
-        shouldRemoveCancel={true}
+        shouldRemoveCancel
+        title="File Deleted"
       >
         <Stack spacing={3}>
           <Text>
@@ -110,20 +110,20 @@ export function DeletedUploadedContentModal(props: Props) {
   if (uploadData === "error") {
     return (
       <DialogBox
-        title="Delete Uploaded File"
         isOpen={isOpen}
+        okButtonAction={onClose}
+        okButtonTitle="Close"
         onClose={onClose}
         onCloseComplete={onCloseComplete}
-        okButtonTitle="Close"
-        okButtonAction={onClose}
-        shouldRemoveCancel={true}
+        shouldRemoveCancel
+        title="Delete Uploaded File"
       >
         <Stack spacing={3}>
           <Text>
             Could not retrieve information for{" "}
             {thirdPartyUploadserviceNameToUserVisibleName[uploadInfo.provider]}{" "}
             upload{" "}
-            <Link isExternal href={uploadInfo.url}>
+            <Link href={uploadInfo.url} isExternal>
               {uploadInfo.url}
             </Link>{" "}
             at this time.
@@ -136,11 +136,12 @@ export function DeletedUploadedContentModal(props: Props) {
 
   return (
     <DialogBox
-      title="Delete Uploaded File"
+      awaiting={deleting}
+      cancelButtonProps={{
+        isDisabled: uploadData === undefined,
+      }}
+      cancelButtonTitle="Keep File"
       isOpen={isOpen}
-      onClose={onClose}
-      onCloseComplete={onCloseComplete}
-      okButtonTitle="Delete Uploaded File"
       okButtonAction={async () => {
         await deleteUpload();
       }}
@@ -148,23 +149,22 @@ export function DeletedUploadedContentModal(props: Props) {
         isDisabled: uploadData === undefined,
         colorScheme: "red",
       }}
-      cancelButtonTitle="Keep File"
-      cancelButtonProps={{
-        isDisabled: uploadData === undefined,
-      }}
-      awaiting={deleting}
+      okButtonTitle="Delete Uploaded File"
+      onClose={onClose}
+      onCloseComplete={onCloseComplete}
+      title="Delete Uploaded File"
     >
       <Stack spacing={3}>
         {uploadData === undefined && (
           <Center>
-            <Spinner size={"md"} />
+            <Spinner size="md" />
           </Center>
         )}
         {uploadData !== undefined && uploadData.info && (
           <>
             <Text>
               The uploaded file (
-              <Link isExternal href={uploadInfo.url}>
+              <Link href={uploadInfo.url} isExternal>
                 {uploadInfo.url}
               </Link>
               ) will be deleted from{" "}

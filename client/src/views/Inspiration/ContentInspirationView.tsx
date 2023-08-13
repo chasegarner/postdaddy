@@ -66,16 +66,16 @@ export function ContentInspirationView() {
 
   return (
     <_ContentInspirationView
-      subreddit={sr}
       period={pd as Period}
-      setSubreddit={(subreddit) => {
-        searchParams.set("subreddit", subreddit);
-        setSearchParams(searchParams);
-      }}
       setPeriod={(period) => {
         searchParams.set("period", period);
         setSearchParams(searchParams);
       }}
+      setSubreddit={(subreddit) => {
+        searchParams.set("subreddit", subreddit);
+        setSearchParams(searchParams);
+      }}
+      subreddit={sr}
     />
   );
 }
@@ -158,69 +158,67 @@ function _ContentInspirationView(props: Props) {
   return (
     <Stack flex={1}>
       <Box
-        backgroundColor={"bg-canvas"}
-        zIndex={1}
-        top={isDesktop ? 0 : "64px"}
-        position={"sticky"}
+        backgroundColor="bg-canvas"
         boxShadow={shadow}
+        position="sticky"
+        top={isDesktop ? 0 : "64px"}
+        zIndex={1}
       >
         <Box px={6} py={6}>
           <Stack
-            spacing={4}
-            align={"center"}
+            align="center"
             direction={isDesktop ? "row" : "row-reverse"}
-            justify={"space-between"}
+            justify="space-between"
+            spacing={4}
           >
-            <HStack spacing={"4"}>
+            <HStack spacing="4">
               {/* <CategorySwitcherButton /> */}
               <LocalStateSubredditSelectionInput
-                viewLoading={viewLoading}
                 setSubreddit={props.setSubreddit}
                 subreddit={props.subreddit}
+                viewLoading={viewLoading}
               />
             </HStack>
             <TimePeriodSelectMenu
-              selectedPeriod={props.period}
               onPeriodSelect={props.setPeriod}
+              selectedPeriod={props.period}
               size={{ base: "md", "2xl": "lg" }}
             />
             {userSubredditInfo !== undefined && (
               <HStack>
                 <StarButton
-                  variant={"highContrastOutline"}
-                  initialState={userSubredditInfo.data.favorited}
                   aria-label={`Favorite r/${props.subreddit}`}
-                  size="lg"
-                  onOn={async () => {
-                    const [success, response] = await favoriteSubreddit(
-                      props.subreddit,
-                    );
-                    if (success) {
-                      return true;
-                    } else {
-                      showApiError(
-                        toast,
-                        "Failed to favorite Subreddit.",
-                        response,
-                      );
-                      return false;
-                    }
-                  }}
+                  initialState={userSubredditInfo.data.favorited}
                   onOff={async () => {
                     const [success, response] = await unfavoriteSubreddit(
                       props.subreddit,
                     );
                     if (success) {
                       return true;
-                    } else {
-                      showApiError(
-                        toast,
-                        "Failed to unfavorite Subreddit.",
-                        response,
-                      );
-                      return false;
                     }
+                    showApiError(
+                      toast,
+                      "Failed to unfavorite Subreddit.",
+                      response,
+                    );
+                    return false;
                   }}
+                  onOn={async () => {
+                    const [success, response] = await favoriteSubreddit(
+                      props.subreddit,
+                    );
+                    if (success) {
+                      return true;
+                    }
+                    showApiError(
+                      toast,
+                      "Failed to favorite Subreddit.",
+                      response,
+                    );
+                    return false;
+                  }}
+                  size="lg"
+                  variant="highContrastOutline"
                 />
               </HStack>
             )}
@@ -228,12 +226,12 @@ function _ContentInspirationView(props: Props) {
         </Box>
         <Divider />
       </Box>
-      <Box px={6} py={6} flex={1}>
+      <Box flex={1} px={6} py={6}>
         {showContentView && (
           <ContentView
-            subreddit={props.subreddit}
-            period={props.period}
             onComplete={() => setViewLoading(false)}
+            period={props.period}
+            subreddit={props.subreddit}
           />
         )}
         {!showContentView && subredditAttributes?.status !== "ready" && (
@@ -247,11 +245,7 @@ function _ContentInspirationView(props: Props) {
 
 function CategorySwitcherButton() {
   return (
-    <Button
-      size={"lg"}
-      variant={"highContrastOutline"}
-      rightIcon={<HiSelector />}
-    >
+    <Button rightIcon={<HiSelector />} size="lg" variant="highContrastOutline">
       Subreddit
     </Button>
   );
@@ -289,13 +283,13 @@ function LocalStateSubredditSelectionInput(
 
   return (
     <SubredditSelectionInput
-      value={intermediateSubredditValue}
       buttonLabel="View Subreddit"
       isLoading={props.viewLoading}
       onChange={(value) => setIntermediateSubredditValue(value)}
       onSubmit={props.setSubreddit}
-      size={{ base: "md", "2xl": "lg" }}
       showNsfw={settings.show_nsfw_in_autocomplete}
+      size={{ base: "md", "2xl": "lg" }}
+      value={intermediateSubredditValue}
     />
   );
 }

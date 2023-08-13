@@ -21,21 +21,20 @@ export function NsfwAwareImage(props: Props) {
   const image = (
     <Image
       {...props.imageProps}
-      filter={"auto"}
       blur={show ? "none" : "15px"}
+      filter="auto"
       objectFit="cover"
       src={props.src}
     />
   );
-
   return (
-    <Box {...props.boxProps} position={"relative"}>
+    <Box {...props.boxProps} position="relative">
       {image}
       {!show && (
         <Box
-          position={"absolute"}
-          top={"50%"}
-          left={"50%"}
+          left="50%"
+          position="absolute"
+          top="50%"
           transform="translate(-50%, -50%);"
         >
           <Button

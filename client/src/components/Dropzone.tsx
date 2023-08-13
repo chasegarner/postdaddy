@@ -17,7 +17,7 @@ import React from "react";
 import { Accept, useDropzone } from "react-dropzone";
 import { FiTrash2, FiUploadCloud } from "react-icons/fi";
 
-const BYTES_IN_A_MEGABYTE = 1000000;
+const BYTES_IN_A_MEGABYTE = 1_000_000;
 
 export interface DropzoneProps {
   maxSizeInMegabytes: number;
@@ -37,11 +37,11 @@ interface Preview {
   previewUrl: string;
 }
 
-export const Dropzone = (props: DropzoneProps) => {
+export function Dropzone(props: DropzoneProps) {
   const [file, setFile] = React.useState<Preview | undefined>();
 
   const onDrop = React.useCallback((acceptedFiles: File[]) => {
-    if (acceptedFiles.length < 1) {
+    if (acceptedFiles.length === 0) {
       return;
     }
     setFile({
@@ -66,75 +66,73 @@ export const Dropzone = (props: DropzoneProps) => {
 
   if (file !== undefined) {
     return (
-      <>
-        <Center
-          borderWidth="1px"
-          borderRadius="lg"
-          px="6"
-          py="8"
-          bg={useColorModeValue("white", "gray.800")}
-          {...props.centerProps}
-          pos={"relative"}
-        >
-          {props.loading && (
-            <Stack align={"center"} spacing={4}>
-              <Spinner />
-              {props.loadingChildren}
-            </Stack>
-          )}
-          {!props.loading && (
-            <>
-              <IconButton
-                position={"absolute"}
-                top={"1rem"}
-                right={"1.25rem"}
-                icon={<FiTrash2 fontSize="1.25rem" />}
-                variant="solid"
-                aria-label="Clear upload"
-                onClick={() => {
-                  URL.revokeObjectURL(file.previewUrl);
-                  setFile(undefined);
-                  props.onClear();
-                }}
-              />
-              {props.children}
-            </>
-          )}
-        </Center>
-      </>
+      <Center
+        bg={useColorModeValue("white", "gray.800")}
+        borderRadius="lg"
+        borderWidth="1px"
+        px="6"
+        py="8"
+        {...props.centerProps}
+        pos="relative"
+      >
+        {props.loading && (
+          <Stack align="center" spacing={4}>
+            <Spinner />
+            {props.loadingChildren}
+          </Stack>
+        )}
+        {!props.loading && (
+          <>
+            <IconButton
+              aria-label="Clear upload"
+              icon={<FiTrash2 fontSize="1.25rem" />}
+              onClick={() => {
+                URL.revokeObjectURL(file.previewUrl);
+                setFile(undefined);
+                props.onClear();
+              }}
+              position="absolute"
+              right="1.25rem"
+              top="1rem"
+              variant="solid"
+            />
+            {props.children}
+          </>
+        )}
+      </Center>
     );
   }
 
   return (
     <Center
-      borderWidth="3px"
+      bg={useColorModeValue("white", "gray.800")}
       borderRadius="lg"
-      borderStyle={"dashed"}
+      borderStyle="dashed"
+      borderWidth="3px"
       px="6"
       py="10"
-      bg={useColorModeValue("white", "gray.800")}
       {...props.centerProps}
       {...getRootProps()}
     >
-      <input {...getInputProps()}></input>
+      <input {...getInputProps()} />
       <VStack spacing="3">
-        <Square size="10" bg="bg-subtle" borderRadius="lg">
+        <Square bg="bg-subtle" borderRadius="lg" size="10">
           <Icon as={FiUploadCloud} boxSize="5" color="muted" />
         </Square>
         <VStack spacing="1">
           <HStack spacing="1" whiteSpace="nowrap">
-            <Button variant="link" colorScheme="blue" size="sm">
+            <Button colorScheme="blue" size="sm" variant="link">
               Click to upload
             </Button>
-            <Text fontSize="sm" color="muted">
+            <Text color="muted" fontSize="sm">
               or drag and drop
             </Text>
           </HStack>
-          <Text align="center" fontSize="xs" color="muted">
+          <Text align="center" color="muted" fontSize="xs">
             {props.description}
           </Text>
         </VStack>
       </VStack>
     </Center>
   );
-};
+}

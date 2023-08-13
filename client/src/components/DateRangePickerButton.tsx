@@ -81,10 +81,10 @@ export default function DateRangePickerButton(props: Props) {
     }
   }
 
-  let hiddenFunction: ((date: Date) => boolean) | undefined = undefined;
-  let toDate: Date | undefined = undefined;
-  let fromDate: Date | undefined = undefined;
-  let defaultMonth: Date | undefined = internalRange?.from;
+  let hiddenFunction: ((date: Date) => boolean) | undefined;
+  let toDate: Date | undefined;
+  let fromDate: Date | undefined;
+  const defaultMonth: Date | undefined = internalRange?.from;
 
   if (props.mode === "all") {
     hiddenFunction = undefined;
@@ -102,13 +102,13 @@ export default function DateRangePickerButton(props: Props) {
 
   return (
     <Box>
-      <Stack direction={"row"} ref={popperRef}>
+      <Stack direction="row" ref={popperRef}>
         <Button
-          backgroundColor={"transparent"}
-          onClick={handleButtonClick}
-          leftIcon={<FaRegCalendarAlt />}
-          borderColor={"chakra-border-color"}
+          backgroundColor="transparent"
+          borderColor="chakra-border-color"
           borderWidth="1px"
+          leftIcon={<FaRegCalendarAlt />}
+          onClick={handleButtonClick}
           size={props.size}
         >
           <>
@@ -128,30 +128,30 @@ export default function DateRangePickerButton(props: Props) {
             }}
           >
             <Box
-              tabIndex={-1}
               backgroundColor={backgroundColor}
+              className="dialog-sheet"
               style={{
                 ...popper.styles["popper"],
               }}
-              className="dialog-sheet"
+              tabIndex={-1}
               {...popper.attributes["popper"]}
+              borderRadius="lg"
+              boxShadow={boxShadow}
               ref={setPopperElement}
               role="dialog"
-              boxShadow={boxShadow}
-              borderRadius={"lg"}
             >
               <DayPicker
-                numberOfMonths={numberOfMonths}
-                pagedNavigation={true}
-                initialFocus={isPopperOpen}
-                mode="range"
-                selected={internalRange}
-                onSelect={onRangeChanged}
                 captionLayout="dropdown"
-                fromDate={fromDate}
-                toDate={toDate}
                 defaultMonth={defaultMonth}
+                fromDate={fromDate}
+                initialFocus={isPopperOpen}
                 max={props.maxDays}
+                mode="range"
+                numberOfMonths={numberOfMonths}
+                onSelect={onRangeChanged}
+                pagedNavigation
+                selected={internalRange}
+                toDate={toDate}
               />
               {props.footer && (
                 <Box pb="6" px="6">

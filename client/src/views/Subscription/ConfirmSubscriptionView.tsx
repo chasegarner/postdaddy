@@ -34,12 +34,10 @@ export function ConfirmSubscriptionView() {
         if (response.confirmed) {
           await reloadUserInfo(dispatch, true);
           setSubscriptionState("confirmed");
+        } else if (attempts <= 0) {
+          setSubscriptionState("not-confirmed");
         } else {
-          if (attempts <= 0) {
-            setSubscriptionState("not-confirmed");
-          } else {
-            setAttempts(attempts - 1);
-          }
+          setAttempts(attempts - 1);
         }
       } else {
         setSubscriptionState("error");
@@ -49,7 +47,7 @@ export function ConfirmSubscriptionView() {
   );
 
   if (subscriptionState === "confirmed") {
-    return <Navigate to={Paths.ScheduledPosts + "?subscription=initial"} />;
+    return <Navigate to={`${Paths.ScheduledPosts}?subscription=initial`} />;
   }
 
   if (subscriptionState === "not-confirmed") {

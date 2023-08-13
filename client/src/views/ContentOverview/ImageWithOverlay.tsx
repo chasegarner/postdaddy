@@ -19,7 +19,7 @@ type ImageWithOverlayProps = BoxProps & {
   spacing?: string;
 };
 
-export const ImageWithOverlay = (props: ImageWithOverlayProps) => {
+export function ImageWithOverlay(props: ImageWithOverlayProps) {
   const {
     title,
     url,
@@ -32,19 +32,19 @@ export const ImageWithOverlay = (props: ImageWithOverlayProps) => {
 
   return (
     <Box
-      height={"xs"}
       borderRadius="xl"
+      height="xs"
       overflow="hidden"
       position="relative"
-      width={"md"}
+      width="md"
       {...rest}
     >
       <Image
-        src={src}
         alt={alt}
+        fallback={<Skeleton />}
         objectFit="cover"
         objectPosition={objectPosition}
-        fallback={<Skeleton />}
+        src={src}
       />
       {/* <Box
         position="absolute"
@@ -63,4 +63,4 @@ export const ImageWithOverlay = (props: ImageWithOverlayProps) => {
       </Box> */}
     </Box>
   );
-};
+}

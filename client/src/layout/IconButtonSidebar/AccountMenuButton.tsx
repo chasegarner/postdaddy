@@ -28,32 +28,28 @@ export function AccountMenuButton(props: Props) {
 
   return (
     <ControlledTooltip
-      fontSize={"18"}
-      label={"Account + Usage"}
+      fontSize="18"
+      gutter={16}
+      label="Account + Usage"
       placement="right"
       px="10"
-      gutter={16}
     >
       <span>
         <Flex
-          align={"center"}
-          justify={"center"}
-          flex={1}
+          align="center"
           as="button"
+          flex={1}
+          justify="center"
           {...buttonProps}
+          _active={hoverStyle}
+          _hover={hoverStyle}
+          boxSize="60px"
+          cursor="pointer"
           rounded="full"
           transition="background .1s ease-out"
           userSelect="none"
-          cursor="pointer"
-          boxSize={"60px"}
-          _hover={hoverStyle}
-          _active={hoverStyle}
         >
-          <Avatar
-            src={user.profile_picture}
-            boxSize={"42px"}
-            name={user.email}
-          ></Avatar>
+          <Avatar boxSize="42px" name={user.email} src={user.profile_picture} />
         </Flex>
       </span>
     </ControlledTooltip>

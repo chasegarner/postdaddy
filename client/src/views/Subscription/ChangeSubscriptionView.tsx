@@ -67,14 +67,12 @@ export function ChangeSubscriptionView() {
 
   return (
     <ProcessLayout
-      backButtonText={isDesktop ? "Return to Settings" : "Back"}
       backButtonAction={returnToSubscriptionSettings}
+      backButtonText={isDesktop ? "Return to Settings" : "Back"}
       rightButton={
         <Button
-          colorScheme={"red"}
-          variant="ghost"
+          colorScheme="red"
           leftIcon={<FaRegTimesCircle />}
-          size={isDesktop ? "md" : "sm"}
           onClick={() =>
             showModal({
               title: "Cancel Subscription?",
@@ -86,13 +84,7 @@ export function ChangeSubscriptionView() {
               action: async (close, setLoading) => {
                 setLoading(true);
                 const [success, response] = await cancelSubscription();
-                if (!success) {
-                  showApiError(
-                    toast,
-                    "Could not cancel subscription, please reach out to support",
-                    response,
-                  );
-                } else {
+                if (success) {
                   await reloadUserInfo(contextDispatch);
                   generateNotification(
                     {
@@ -105,6 +97,12 @@ export function ChangeSubscriptionView() {
                   );
                   close();
                   returnToSubscriptionSettings();
+                } else {
+                  showApiError(
+                    toast,
+                    "Could not cancel subscription, please reach out to support",
+                    response,
+                  );
                 }
                 setLoading(false);
               },
@@ -115,30 +113,24 @@ export function ChangeSubscriptionView() {
               cancelButtonText: "Keep Subscription",
             })
           }
+          size={isDesktop ? "md" : "sm"}
+          variant="ghost"
         >
           Cancel Subscription
         </Button>
       }
     >
       <Stack>
-        <Heading size={isDesktop ? "lg" : "sm"} textAlign={"center"}>
+        <Heading size={isDesktop ? "lg" : "sm"} textAlign="center">
           Change Subscription
         </Heading>
         {/* TODO: If the user's current plan is no longer purchasable, let them know with the caveat flag */}
         <SubscriptionSelectGrid
-          initialMonthly={subscription.renewal?.period.value === "monthly"}
-          selected={
-            subscription.renewal
-              ? {
-                  plan: subscription.renewal.plan.value,
-                  monthly: subscription.renewal.period.value === "monthly",
-                }
-              : undefined
-          }
           current={{
             plan: subscription.current.plan.value,
             monthly: subscription.current.period.value === "monthly",
           }}
+          initialMonthly={subscription.renewal?.period.value === "monthly"}
           makeButtonText={(plan, monthly) => {
             const selectedPlan = plan === subscription.renewal?.plan.value;
             const selectedPeriod =
@@ -173,6 +165,14 @@ export function ChangeSubscriptionView() {
               },
             });
           }}
+          selected={
+            subscription.renewal
+              ? {
+                  plan: subscription.renewal.plan.value,
+                  monthly: subscription.renewal.period.value === "monthly",
+                }
+              : undefined
+          }
         />
       </Stack>
     </ProcessLayout>

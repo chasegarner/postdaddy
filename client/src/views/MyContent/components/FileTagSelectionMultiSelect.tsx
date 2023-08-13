@@ -74,9 +74,7 @@ export function FileTagSelectionMultiSelect(props: Props) {
     return allTags
       .filter((tag) => !selectedTags.includes(tag))
       .slice(0, 5)
-      .map((tag) => {
-        return { type: "tag" as any, tag };
-      });
+      .map((tag) => ({ type: "tag" as any, tag }));
   }
 
   function generateAutoCompleteMenuItems(
@@ -101,16 +99,16 @@ export function FileTagSelectionMultiSelect(props: Props) {
 
     const tagItems: TagListItem[] = [];
 
-    allTags.forEach((tag) => {
+    for (const tag of allTags) {
       // Only add tag items that aren't already selected
       // and that start with the input value
       if (
         !selectedTags.includes(tag) &&
         tag.toLowerCase().startsWith(inputValue.toLowerCase())
       ) {
-        tagItems.push({ type: "tag", tag: tag });
+        tagItems.push({ type: "tag", tag });
       }
-    });
+    }
 
     // Sort the tagItems array once after it has been filled
     tagItems.sort((a, b) =>
@@ -156,7 +154,7 @@ export function FileTagSelectionMultiSelect(props: Props) {
     },
     inputValue,
     onInputValueChange({ inputValue: newInputValue }) {
-      const cleanedInput = (newInputValue ?? "").replace(/\s+/g, "");
+      const cleanedInput = (newInputValue ?? "").replaceAll(/\s+/g, "");
       setInputValue(cleanedInput);
     },
     defaultHighlightedIndex: 0,
@@ -218,7 +216,7 @@ export function FileTagSelectionMultiSelect(props: Props) {
         {...getItemProps({ item, index })}
       >
         <Text>{item.type === "tag" ? item.tag : item.renderer()}</Text>
-        <Text fontSize={"sm"} color="gray.700">
+        <Text color="gray.700" fontSize="sm">
           {item.type === "tag" ? item.tag : ""}
         </Text>
       </ListItem>
@@ -229,68 +227,64 @@ export function FileTagSelectionMultiSelect(props: Props) {
     <Stack>
       <InputGroup size={controlSize}>
         <InputLeftElement
-          pointerEvents="none"
           children={<Icon as={FiTag} color="gray.300" />}
+          pointerEvents="none"
         />
         <Input
-          placeholder="Add a tag"
           autoCapitalize="off"
           autoComplete="off"
+          placeholder="Add a tag"
           {...getInputProps(getDropdownProps({ preventKeyAction: isOpen }))}
         />
       </InputGroup>
       <Box
-        position={"relative"}
-        width="100%"
-        display={"flex"}
+        display="flex"
         flexDirection="column"
         flexGrow={1}
-        zIndex={"2"}
+        position="relative"
+        width="100%"
+        zIndex="2"
       >
         <UnorderedList
-          mt={2}
-          position="absolute"
+          backgroundColor="bg-surface"
           borderRadius="lg"
-          backgroundColor={"bg-surface"}
-          width="100%"
           boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-          maxH={"48"}
+          maxH="48"
+          mt={2}
           overflowY="scroll"
+          position="absolute"
+          width="100%"
           {...getMenuProps()}
           margin={0}
         >
           {isOpen && menuItems.map((item, index) => makeListItem(item, index))}
         </UnorderedList>
       </Box>
-      <Box display={"inline-block"} zIndex={"1"}>
-        {selectedItems.map(
-          function renderSelectedItem(selectedItemForRender, index) {
-            return (
-              <Tag
-                size={controlSize}
-                borderRadius="full"
-                variant="solid"
-                colorScheme="blue"
-                marginRight={"1"}
-                marginBottom={"2"}
-                key={`selected-item-${index}`}
-                {...getSelectedItemProps({
-                  selectedItem: selectedItemForRender,
-                  index,
-                })}
-              >
-                <TagLabel>{selectedItemForRender}</TagLabel>
-                <TagCloseButton
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeSelectedItem(selectedItemForRender);
-                    onDeleteTag?.(file, selectedItemForRender);
-                  }}
-                />
-              </Tag>
-            );
-          },
-        )}
+      <Box display="inline-block" zIndex="1">
+        {selectedItems.map((selectedItemForRender, index) => (
+          <Tag
+            borderRadius="full"
+            colorScheme="blue"
+            key={`selected-item-${index}`}
+            marginBottom="2"
+            marginRight="1"
+            size={controlSize}
+            variant="solid"
+            {...getSelectedItemProps({
+              selectedItem: selectedItemForRender,
+              index,
+            })}
+          >
+            <TagLabel>{selectedItemForRender}</TagLabel>
+            <TagCloseButton
+              onClick={(e) => {
+                e.stopPropagation();
+                removeSelectedItem(selectedItemForRender);
+                onDeleteTag?.(file, selectedItemForRender);
+              }}
+            />
+          </Tag>
+        ))}
       </Box>
     </Stack>
   );

@@ -19,13 +19,13 @@ export function CompletedPostView() {
 
   return (
     <BaseView
-      status="completed"
       dateRangeOptions={{
         mode: "past",
         managed: false,
       }}
-      paginate={true}
       initialSortOrder="descending"
+      paginate
+      status="completed"
     >
       {(
         rows,
@@ -47,7 +47,6 @@ export function CompletedPostView() {
         return (
           <Stack spacing={8}>
             <PostGrid
-              posts={rows}
               generateEndButtons={(post) => {
                 if (post.lifecycle !== "completed") {
                   return;
@@ -56,8 +55,8 @@ export function CompletedPostView() {
                   <HStack spacing={1}>
                     <IconButton
                       // isDisabled={row.status.startsWith("deleted")}
-                      variant={"ghost"}
                       aria-label="view on Reddit"
+                      fontSize="1.25rem"
                       icon={<FiExternalLink />}
                       onClick={() =>
                         post.link &&
@@ -68,8 +67,8 @@ export function CompletedPostView() {
                           "_blank",
                         )
                       }
-                      size={"sm"}
-                      fontSize={"1.25rem"}
+                      size="sm"
+                      variant="ghost"
                     />
                     <CompletedPostMenu post={post} updatePost={() => {}} />
                   </HStack>
@@ -77,21 +76,22 @@ export function CompletedPostView() {
               }}
               noContentView={
                 <NoPostsView
-                  title={filtersEnabled ? "No results" : "No posts"}
+                  buttonText="Create post"
                   message={
                     filtersEnabled
                       ? "No posts match the selected filters."
                       : "Go schedule some content!"
                   }
-                  buttonText="Create post"
-                  secondaryButtonText={
-                    filtersEnabled ? "Clear filters" : undefined
-                  }
                   secondaryButtonAction={
                     filtersEnabled ? clearAllFilters : undefined
                   }
+                  secondaryButtonText={
+                    filtersEnabled ? "Clear filters" : undefined
+                  }
+                  title={filtersEnabled ? "No results" : "No posts"}
                 />
               }
+              posts={rows}
             />
             {paginationInfo.hasMorePages && (
               <Button

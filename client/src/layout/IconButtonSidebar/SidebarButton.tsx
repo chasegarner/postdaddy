@@ -30,31 +30,31 @@ export const SidebarButton = forwardRef<SidebarButtonProps, "div">(
 
     return (
       <Button
-        ref={ref}
-        variant="ghost-on-accent"
-        rounded="full"
-        cursor="pointer"
         _hover={hoverStyle}
-        transition="background .1s ease-out"
-        size={"xl"}
+        cursor="pointer"
         fontSize={24}
         px={0}
         py={0}
+        ref={ref}
+        rounded="full"
+        size="xl"
+        transition="background .1s ease-out"
+        variant="ghost-on-accent"
         {...buttonProps}
         {...activeProps}
       >
         {badge !== undefined && (
           <Badge
-            bg={badgeColor}
             as="span"
-            cursor={"pointer"}
-            userSelect={"none"}
-            right={"2px"}
-            top={"0px"}
-            position={"absolute"}
-            variant={"solid"}
-            size={"sm"}
+            bg={badgeColor}
             colorScheme="red"
+            cursor="pointer"
+            position="absolute"
+            right="2px"
+            size="sm"
+            top="0px"
+            userSelect="none"
+            variant="solid"
           >
             {badge}
           </Badge>

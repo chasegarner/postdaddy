@@ -43,7 +43,7 @@ export function PickSubscriptionView() {
 
   if (prices === undefined) {
     return (
-      <Stack align={"center"} justify={"center"}>
+      <Stack align="center" justify="center">
         <Spinner size="xl" />
       </Stack>
     );
@@ -52,36 +52,37 @@ export function PickSubscriptionView() {
   return (
     <Box>
       {prices && prices.sale !== undefined && (
-        <PromotionBanner title={prices.sale.info.title} icon={FaStar} mb="12">
+        <PromotionBanner icon={FaStar} mb="12" title={prices.sale.info.title}>
           {prices.sale.info.description}
         </PromotionBanner>
       )}
       <Heading
         as="h1"
-        size={isDesktop ? "xl" : "md"}
         fontWeight="bold"
-        textAlign={"center"}
+        size={isDesktop ? "xl" : "md"}
+        textAlign="center"
       >
         Save time with PostDaddy!
       </Heading>
       <Text
+        color={useColorModeValue("gray.600", "gray.400")}
+        fontSize={isDesktop ? "xl" : "lg"}
+        fontWeight="medium"
         mt="4"
         mx="auto"
-        fontSize={isDesktop ? "xl" : "lg"}
-        fontWeight={"medium"}
-        color={useColorModeValue("gray.600", "gray.400")}
-        textAlign={"center"}
+        textAlign="center"
       >
         Subscribe to PostDaddy today to optimize and accelerate your Reddit
         workflow!
       </Text>
       <SubscriptionSelectGrid
-        prices={prices}
         makeButtonText={() => "Subscribe"}
+        prices={prices}
         selectAction={(plan, monthly) => {
           navigate(
-            Paths.CreateNewSubscription +
-              `?plan=${plan}&period=${monthly ? "monthly" : "annual"}`,
+            `${Paths.CreateNewSubscription}?plan=${plan}&period=${
+              monthly ? "monthly" : "annual"
+            }`,
           );
         }}
       />

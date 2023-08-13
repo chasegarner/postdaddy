@@ -21,17 +21,13 @@ export function ChangePasswordDialog(props: Props) {
   return (
     <Formik
       initialValues={initialState}
-      validationSchema={PasswordChangeSchema}
       onSubmit={async (values) => {}}
+      validationSchema={PasswordChangeSchema}
     >
       {(formik) => (
         <DialogBox
-          title="Change Password"
+          awaiting={awaiting}
           isOpen={props.isOpen}
-          onClose={() => {
-            formik.resetForm();
-            props.onClose();
-          }}
           okButtonAction={async () => {
             setAwaiting(true);
             const [succeeded, response] = await updatePassword(
@@ -55,81 +51,85 @@ export function ChangePasswordDialog(props: Props) {
             }
             setAwaiting(false);
           }}
-          awaiting={awaiting}
           okButtonProps={{ isDisabled: !formik.dirty || !formik.isValid }}
+          onClose={() => {
+            formik.resetForm();
+            props.onClose();
+          }}
+          title="Change Password"
           trapFocus={false}
         >
           <form>
             <Grid
-              alignItems={"center"}
-              columnGap={"10"}
-              rowGap={"2"}
-              templateColumns={"1fr 4fr"}
+              alignItems="center"
+              columnGap="10"
+              rowGap="2"
+              templateColumns="1fr 4fr"
             >
               <GridItem>
                 <Text
-                  as={"label"}
-                  htmlFor="old-password"
-                  whiteSpace={"nowrap"}
-                  fontSize={"sm"}
+                  as="label"
                   color="emphasized"
+                  fontSize="sm"
                   fontWeight="medium"
+                  htmlFor="old-password"
+                  whiteSpace="nowrap"
                 >
                   Old Password
                 </Text>
               </GridItem>
               <GridItem>
                 <Input
-                  id="old-password"
-                  type={"password"}
                   autoComplete="current-password"
+                  id="old-password"
+                  type="password"
                   {...formik.getFieldProps("oldPassword")}
-                ></Input>
+                />
               </GridItem>
               <GridItem>
                 <Text
-                  as={"label"}
-                  htmlFor="new-password"
-                  whiteSpace={"nowrap"}
-                  fontSize={"sm"}
+                  as="label"
                   color="emphasized"
+                  fontSize="sm"
                   fontWeight="medium"
+                  htmlFor="new-password"
+                  whiteSpace="nowrap"
                 >
                   New Password
                 </Text>
               </GridItem>
               <GridItem>
                 <Input
+                  autoComplete="new-password"
                   id="new-password"
                   type={"password"}
                   // @ts-ignore
                   passwordrules="minlength: 8; maxlength: 255;"
-                  autoComplete="new-password"
                   {...formik.getFieldProps("newPassword")}
-                ></Input>
+                />
               </GridItem>
               <GridItem>
                 <Text
-                  as={"label"}
-                  htmlFor="confirm-password"
-                  whiteSpace={"nowrap"}
-                  fontSize={"sm"}
+                  as="label"
                   color="emphasized"
+                  fontSize="sm"
                   fontWeight="medium"
+                  htmlFor="confirm-password"
+                  whiteSpace="nowrap"
                 >
                   Confirm Password
                 </Text>
               </GridItem>
               <GridItem>
                 <Input
-                  id="confirm-password"
-                  type={"password"}
                   autoComplete="new-password"
+                  id="confirm-password"
+                  type="password"
                   {...formik.getFieldProps("confirmNewPassword")}
-                ></Input>
+                />
               </GridItem>
             </Grid>
-            <Text mt="2" color={"red.400"} fontSize={"xs"}>
+            <Text color="red.400" fontSize="xs" mt="2">
               {!formik.isValid && showError(formik)}
             </Text>
           </form>
@@ -148,12 +148,12 @@ export const PasswordChangeSchema = Yup.object().shape({
     .required("New password is required"),
   confirmNewPassword: Yup.string()
     .required()
-    .when("newPassword", ([newPassword], schema) => {
-      return schema.test({
+    .when("newPassword", ([newPassword], schema) =>
+      schema.test({
         test: (confirmNewPassword) => confirmNewPassword === newPassword,
         message: "Passwords don't match",
-      });
-    }),
+      }),
+    ),
 });
 
 function showError(formik: FormikProps<ChangePasswordState>) {

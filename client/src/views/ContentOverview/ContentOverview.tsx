@@ -12,13 +12,13 @@ interface Props {
 export function ContentOverview() {
   return (
     <>
-      <Header></Header>
+      <Header />
       <Divider mb={6} />
-      <Stats></Stats>
-      <Heading size={"sm"}>Upcoming Posts</Heading>
-      <ScheduledContentTable></ScheduledContentTable>
-      <Heading size={"sm"}>Completed Posts</Heading>
-      <CompletedContentTable></CompletedContentTable>
+      <Stats />
+      <Heading size="sm">Upcoming Posts</Heading>
+      <ScheduledContentTable />
+      <Heading size="sm">Completed Posts</Heading>
+      <CompletedContentTable />
     </>
   );
 }

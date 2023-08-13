@@ -23,21 +23,21 @@ export function RadioPopoverButton(props: Props) {
 
   return (
     <HStack
-      px={2}
       _hover={{
         backgroundColor: "blackAlpha.100",
         borderRadius: "lg",
       }}
-      align={"center"}
-      width={"100%"}
+      align="center"
+      px={2}
+      width="100%"
     >
       <Radio
+        flex={1}
+        isChecked={checked}
         onChange={() =>
           onSelect(option.value === undefined ? undefined : option)
         }
         py={1}
-        flex={1}
-        isChecked={checked}
         size={size}
       >
         {option.label}

@@ -26,24 +26,24 @@ interface Props {
 export function Banner(props: Props) {
   return (
     <Alert
-      as={HStack}
-      status={props.status}
-      borderRadius={props.rounded ? "xl" : "none"}
-      justifyContent={"space-between"}
       alignContent="center"
+      as={HStack}
+      borderRadius={props.rounded ? "xl" : "none"}
+      justifyContent="space-between"
       py={4}
+      status={props.status}
       {...props.hstackProps}
     >
       <Stack
-        width={"100%"}
-        spacing={4}
-        direction={{ base: "column", md: "row" }}
         align={{ base: "stretch", md: "center" }}
-        justify={"space-between"}
+        direction={{ base: "column", md: "row" }}
+        justify="space-between"
+        spacing={4}
+        width="100%"
       >
         <HStack spacing={4}>
-          <Icon w={10} h={10} as={FiInfo} />
-          <Stack spacing={"0.5"}>
+          <Icon as={FiInfo} h={10} w={10} />
+          <Stack spacing="0.5">
             <AlertTitle>{props.title}</AlertTitle>
             <AlertDescription>{props.description}</AlertDescription>
           </Stack>

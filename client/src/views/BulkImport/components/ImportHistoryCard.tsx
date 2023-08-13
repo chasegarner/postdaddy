@@ -71,20 +71,16 @@ export function ImportHistoryCard() {
           openImportSessions !== undefined &&
           openImportSessions.length === 0 && (
             <Stack
+              align="center"
               direction={{ base: "row", lg: "column" }}
-              py={{ base: 6, lg: 0 }}
-              spacing={"6"}
-              height={"100%"}
               flex={1}
-              align={"center"}
-              justify={"center"}
+              height="100%"
+              justify="center"
+              py={{ base: 6, lg: 0 }}
+              spacing="6"
             >
-              <Icon
-                color={"chakra-subtle-bg"}
-                boxSize={"20"}
-                as={FaCheckCircle}
-              />
-              <Text fontSize={"lg"} color="chakra-placeholder-color">
+              <Icon as={FaCheckCircle} boxSize="20" color="chakra-subtle-bg" />
+              <Text color="chakra-placeholder-color" fontSize="lg">
                 No pending imports.
               </Text>
             </Stack>
@@ -94,26 +90,23 @@ export function ImportHistoryCard() {
             <UnorderedList spacing={0}>
               {openImportSessions.map((session) => (
                 <ListItem
-                  borderBottom={"1px"}
-                  borderColor={dividerColor}
-                  pt="3"
                   _first={{
                     pt: "0",
                   }}
-                  pb="11px"
+                  borderBottom="1px"
+                  borderColor={dividerColor}
                   key={session.import_id}
+                  pb="11px"
+                  pt="3"
                 >
                   <HStack
+                    align="flex-start"
+                    justify="space-between"
                     key={session.import_id}
-                    justify={"space-between"}
-                    align={"flex-start"}
                   >
                     <Link
                       as={ReactRouterLink}
-                      to={
-                        Paths.ImportPostsConfirm +
-                        `?session=${session.import_id}`
-                      }
+                      to={`${Paths.ImportPostsConfirm}?session=${session.import_id}`}
                     >
                       <Stack spacing={0}>
                         <Text title={session.from_filename}>
@@ -122,7 +115,7 @@ export function ImportHistoryCard() {
                             isDesktop ? 30 : 24,
                           )}
                         </Text>
-                        <Text fontSize={"xs"} color="chakra-placeholder-color">
+                        <Text color="chakra-placeholder-color" fontSize="xs">
                           {makeDateString(
                             session.upload_date,
                             timezone,
@@ -132,10 +125,8 @@ export function ImportHistoryCard() {
                       </Stack>
                     </Link>
                     <IconButton
-                      variant={isDesktop ? "ghost" : undefined}
-                      icon={<FiTrash2 />}
-                      size={"md"}
                       aria-label={`Delete import ${session.from_filename}`}
+                      icon={<FiTrash2 />}
                       onClick={() =>
                         showModal({
                           title: "Delete Import Session",
@@ -187,6 +178,8 @@ export function ImportHistoryCard() {
                           },
                         })
                       }
+                      size="md"
+                      variant={isDesktop ? "ghost" : undefined}
                     />
                   </HStack>
                 </ListItem>

@@ -46,13 +46,13 @@ export function SortMenu(props: Props) {
       <MenuList>
         <MenuOptionGroup
           defaultValue={props.sortOrder}
-          title="Scheduled Date"
-          type="radio"
           onChange={(value) =>
             typeof value === "string"
               ? props.onChangeSortOrder(value as SortOrder)
               : {}
           }
+          title="Scheduled Date"
+          type="radio"
         >
           <MenuItemOption value="ascending">Ascending</MenuItemOption>
           <MenuItemOption value="descending">Descending</MenuItemOption>

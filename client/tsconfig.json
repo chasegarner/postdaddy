@@ -6,7 +6,7 @@
     "experimentalDecorators": true,
     "inlineSources": true,
     "jsx": "react",
-    "lib": ["DOM", "ESNext.Intl"],
+    "lib": ["DOM", "ESNext", "ESNext.Intl"],
     "module": "esnext",
     "moduleResolution": "Node",
     "noImplicitOverride": true,

@@ -9,11 +9,11 @@ export function FullScreenErrorLayout(props: Props) {
   return (
     <DarkMode>
       <Stack
-        spacing={"8"}
-        height={"100vh"}
-        backgroundColor={"blue.300"}
-        align={"center"}
+        align="center"
+        backgroundColor="blue.300"
+        height="100vh"
         justify="center"
+        spacing="8"
       >
         {props.children}
       </Stack>

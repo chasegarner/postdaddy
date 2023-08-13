@@ -54,15 +54,16 @@ export function CsvDropzone(props: CsvDropzoneProps) {
 
   return (
     <Dropzone
+      acceptedMimeTypes={{ "text/csv": [".csv"] }}
       description="CSV file, 500 rows max"
       loading={uploading}
       loadingChildren={
-        <Stack spacing={1} align={"center"}>
-          <Text fontSize={"sm"} fontWeight={"medium"}>
+        <Stack align="center" spacing={1}>
+          <Text fontSize="sm" fontWeight="medium">
             {progress ? `Uploading: ${progress.percent}%` : "Loading..."}
           </Text>
           {progress && (
-            <Text fontSize="xs" color="muted">
+            <Text color="muted" fontSize="xs">
               {progress?.bytesUploaded.toLocaleString()} /{" "}
               {progress?.fileSize?.toLocaleString()} bytes
             </Text>
@@ -70,7 +71,9 @@ export function CsvDropzone(props: CsvDropzoneProps) {
         </Stack>
       }
       maxSizeInMegabytes={1}
-      acceptedMimeTypes={{ "text/csv": [".csv"] }}
+      onClear={async () => {
+        props.onDeleteClick();
+      }}
       onFileDrop={async (file, clearData) => {
         const contents = (await file.text()).trim();
 
@@ -112,9 +115,6 @@ export function CsvDropzone(props: CsvDropzoneProps) {
         );
         setUploading(false);
       }}
-      onClear={async () => {
-        props.onDeleteClick();
-      }}
       onFileRejected={(file, code) => {
         if (code === ErrorCode.FileTooLarge) {
           alert(`File "${file.name}" is too large to upload.`);
@@ -129,14 +129,14 @@ export function CsvDropzone(props: CsvDropzoneProps) {
         }
       }}
       {...props.dropzoneProps}
-    ></Dropzone>
+    />
   );
 }
 
 async function getFileChecksum(fileData: string) {
   const normalizedLineEndings: string = fileData.includes("\r\n")
     ? fileData
-    : fileData.replace(/\n/g, "\r\n");
+    : fileData.replaceAll("\n", "\r\n");
   const data = new TextEncoder().encode(normalizedLineEndings);
   return await md5(data);
 }

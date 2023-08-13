@@ -26,32 +26,32 @@ export function TimePeriodSelectMenu(props: Props) {
     <Menu>
       {isDesktop && (
         <MenuButton
-          size={props.size}
-          borderColor={"chakra-border-color"}
-          borderWidth="1px"
-          backgroundColor={"transparent"}
           as={Button}
+          backgroundColor="transparent"
+          borderColor="chakra-border-color"
+          borderWidth="1px"
           leftIcon={<FaRegCalendarAlt />}
+          size={props.size}
         >
           {periodToLabel[props.selectedPeriod] ?? "Invalid Period"}
         </MenuButton>
       )}
       {!isDesktop && (
         <MenuButton
-          size={props.size}
-          borderColor={"chakra-border-color"}
-          borderWidth="1px"
-          backgroundColor={"transparent"}
           as={IconButton}
+          backgroundColor="transparent"
+          borderColor="chakra-border-color"
+          borderWidth="1px"
           icon={<FaRegCalendarAlt />}
-        ></MenuButton>
+          size={props.size}
+        />
       )}
       <MenuList>
         <MenuOptionGroup
-          title="Time Period"
           defaultValue={props.selectedPeriod}
-          type="radio"
           onChange={(value) => props.onPeriodSelect(value as Period)}
+          title="Time Period"
+          type="radio"
         >
           <MenuItemOption value="month">
             {periodToLabel["month"]}

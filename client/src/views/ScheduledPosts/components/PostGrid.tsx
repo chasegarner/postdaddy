@@ -37,16 +37,16 @@ export function PostGrid(props: Props) {
           <DateLabel children={undefined} />
           <Stack spacing={3}>
             <PostGridItem
-              post={undefined}
               generateEndButtons={props.generateEndButtons}
+              post={undefined}
             />
             <PostGridItem
-              post={undefined}
               generateEndButtons={props.generateEndButtons}
+              post={undefined}
             />
             <PostGridItem
-              post={undefined}
               generateEndButtons={props.generateEndButtons}
+              post={undefined}
             />
           </Stack>
         </Stack>
@@ -54,33 +54,32 @@ export function PostGrid(props: Props) {
           <DateLabel children={undefined} />
           <Stack spacing={3}>
             <PostGridItem
-              post={undefined}
               generateEndButtons={props.generateEndButtons}
+              post={undefined}
             />
             <PostGridItem
-              post={undefined}
               generateEndButtons={props.generateEndButtons}
+              post={undefined}
             />
           </Stack>
         </Stack>
       </>
     ) : (
-      Array.from(postGroups).map(([date, group]) => (
+      [...postGroups].map(([date, group]) => (
         <Stack key={date} spacing={4}>
           <DateLabel>{createDateLabel(date, timezone)}</DateLabel>
           <Stack spacing={3}>
             {group.map((post) => (
               <PostGridItem
+                generateEndButtons={props.generateEndButtons}
                 key={post.id}
                 post={post}
-                generateEndButtons={props.generateEndButtons}
               />
             ))}
           </Stack>
         </Stack>
       ))
     );
-
   return <Stack spacing={10}>{innerContent}</Stack>;
 }
 
@@ -135,86 +134,85 @@ export function PostGridItem(props: PostGridItemProps) {
 
   const timeComponent = (
     <Text
-      whiteSpace={"nowrap"}
-      fontSize={"sm"}
-      fontWeight={"medium"}
-      color={"muted"}
-      width={isDesktop ? "20" : "10"}
+      color="muted"
       flexShrink={0}
+      fontSize="sm"
+      fontWeight="medium"
+      whiteSpace="nowrap"
+      width={isDesktop ? "20" : "10"}
     >
       {formatTime(thePost.date_scheduled)}
     </Text>
   );
-
   return (
     <Skeleton isLoaded={post !== undefined}>
       <Box
-        py="3"
-        borderRadius={"lg"}
         bg="bg-surface"
+        borderRadius="lg"
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+        py="3"
       >
         <HStack
+          height="100%"
+          justify="space-between"
           px={isDesktop ? 8 : 2}
           spacing={6}
-          height={"100%"}
-          justify={"space-between"}
         >
           <HStack
-            spacing={6}
-            overflow={"hidden"}
-            flexShrink={isDesktop ? 0 : undefined}
             flex={isDesktop ? undefined : 1}
+            flexShrink={isDesktop ? 0 : undefined}
+            overflow="hidden"
+            spacing={6}
           >
             {isDesktop && timeComponent}
             <Stack
-              width={isDesktop ? postWidth : undefined}
-              maxW={isDesktop ? postWidth : undefined}
-              overflow={"hidden"}
               flex={1}
+              maxW={isDesktop ? postWidth : undefined}
+              overflow="hidden"
+              width={isDesktop ? postWidth : undefined}
             >
               {!isDesktop && (
-                <HStack px="1" justify={"space-between"}>
+                <HStack justify="space-between" px="1">
                   {timeComponent}
                   {generateEndButtons(thePost)}
                 </HStack>
               )}
               <PostPreview
-                title={thePost.content.title}
-                contents={thePost.content.body}
-                showPreview={true}
-                nsfw={thePost.content.nsfw}
                 children={
                   !spaceOutData && (
                     <Text
+                      fontSize="sm"
+                      fontWeight="medium"
+                      overflow="hidden"
                       pt="1"
-                      fontWeight={"medium"}
-                      fontSize={"sm"}
-                      whiteSpace={"nowrap"}
-                      overflow={"hidden"}
-                      textOverflow={"ellipsis"}
+                      textOverflow="ellipsis"
+                      whiteSpace="nowrap"
                     >
                       {thePost.account} → r/{thePost.content.subreddit}
                     </Text>
                   )
                 }
+                contents={thePost.content.body}
+                nsfw={thePost.content.nsfw}
+                showPreview
+                title={thePost.content.title}
               />
             </Stack>
             {spaceOutData && (
               <>
                 <Text
-                  fontWeight={"medium"}
-                  fontSize={"sm"}
-                  width={otherColumnWidth}
                   flexShrink={0}
+                  fontSize="sm"
+                  fontWeight="medium"
+                  width={otherColumnWidth}
                 >
                   {thePost.account}
                 </Text>
                 <Text
-                  fontWeight={"medium"}
-                  fontSize={"sm"}
-                  width={otherColumnWidth}
                   flexShrink={0}
+                  fontSize="sm"
+                  fontWeight="medium"
+                  width={otherColumnWidth}
                 >
                   r/{thePost.content.subreddit}
                 </Text>
@@ -222,18 +220,13 @@ export function PostGridItem(props: PostGridItemProps) {
             )}
           </HStack>
           {isDesktop && (
-            <Box justifySelf={"flex-end"}>{generateEndButtons(thePost)}</Box>
+            <Box justifySelf="flex-end">{generateEndButtons(thePost)}</Box>
           )}
         </HStack>
         {thePost.lifecycle === "attention" && (
-          <HStack px={isDesktop ? 8 : 2} mt="4">
-            <Text fontSize={"sm"} fontWeight={"medium"} color={"muted"}>
-              <Text
-                as="span"
-                fontSize={"sm"}
-                fontWeight={"bold"}
-                color={"muted"}
-              >
+          <HStack mt="4" px={isDesktop ? 8 : 2}>
+            <Text color="muted" fontSize="sm" fontWeight="medium">
+              <Text as="span" color="muted" fontSize="sm" fontWeight="bold">
                 Error:{" "}
               </Text>
               {thePost.failure_reason}
@@ -249,7 +242,7 @@ function groupPostsByDate(posts: PostRow[], timezone: string | undefined) {
   const postMap: Map<string, PostRow[]> = new Map();
   const defaultZone = timezone ?? "local";
 
-  posts.forEach((post) => {
+  for (const post of posts) {
     const date =
       DateTime.fromISO(post.date_scheduled).setZone(defaultZone).toISODate() ??
       "unknown";
@@ -259,7 +252,7 @@ function groupPostsByDate(posts: PostRow[], timezone: string | undefined) {
     } else {
       postMap.set(date, [post]);
     }
-  });
+  }
 
   return postMap;
 }

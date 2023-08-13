@@ -38,7 +38,7 @@ export function convertPostStubToYupFormat(
     hour: hour as number,
     minute,
     day: day as Date,
-    type: type,
+    type,
     account: postData.account,
     autodeletionKarmaThreshold:
       postData.deletion_options?.karma_threshold ?? 10,
@@ -74,10 +74,9 @@ export function buildContentField(
       type: "media",
       info: stub.display.media_file_info,
     };
-  } else {
-    return {
-      type: "text",
-      text: stub.data.content.text ?? "",
-    };
   }
+  return {
+    type: "text",
+    text: stub.data.content.text ?? "",
+  };
 }

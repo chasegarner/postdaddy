@@ -43,13 +43,12 @@ export function makeApiResponse<T, E = ApiErrorType>(
         "Request to the server timed out. Try reloading the page. If the problem persists, contact support.",
         -1,
       ];
-    } else {
-      return [
-        false,
-        "Response was not receieved from the server. Check your internet connection.",
-        -1,
-      ];
     }
+    return [
+      false,
+      "Response was not receieved from the server. Check your internet connection.",
+      -1,
+    ];
   }
   const wasSuccessful = successCodes.has(response.status);
 

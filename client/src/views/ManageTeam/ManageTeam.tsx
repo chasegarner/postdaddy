@@ -83,10 +83,10 @@ export function ManageTeam() {
   return (
     <>
       <HeadingGroup
+        description="Manage this team."
         title={`Team: ${team.name}`}
-        description={"Manage this team."}
       />
-      <Divider mt={4} mb={6}></Divider>
+      <Divider mb={6} mt={4} />
       <Stack spacing="10">
         <TeamDetails team={team} />
         <TeamMembers team={team} />
@@ -116,20 +116,18 @@ function TeamDetails(props: TeamDetailsProps) {
 
   return (
     <Stack as="section" spacing="6">
-      <HeadingGroup title="Team Details" size={"xs"} />
+      <HeadingGroup size="xs" title="Team Details" />
       <Card>
-        <Stack spacing="5" divider={<StackDivider />}>
+        <Stack divider={<StackDivider />} spacing="5">
           <FormControl id="name">
-            <Grid templateColumns={"1fr 4fr"} gap={"5"} alignItems={"center"}>
+            <Grid alignItems="center" gap="5" templateColumns="1fr 4fr">
               <GridItem>
-                <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
+                <Text color="emphasized" fontSize="sm" fontWeight="medium">
                   Name
                 </Text>
               </GridItem>
               <GridItem>
                 <EditableField
-                  type="text"
-                  value={updatedName}
                   onChange={(e) => setUpdatedName(e)}
                   onSubmit={async (updatedName) => {
                     const [success, response] = await updateTeam(
@@ -147,17 +145,17 @@ function TeamDetails(props: TeamDetailsProps) {
                       );
                     }
                   }}
+                  type="text"
+                  value={updatedName}
                 />
               </GridItem>
               <GridItem>
-                <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
+                <Text color="emphasized" fontSize="sm" fontWeight="medium">
                   Description
                 </Text>
               </GridItem>
               <GridItem>
                 <EditableField
-                  type="text"
-                  value={updatedDescription}
                   onChange={(e) => setUpdatedDescription(e)}
                   onSubmit={async (updatedDescription) => {
                     const [success, response] = await updateTeam(
@@ -175,6 +173,8 @@ function TeamDetails(props: TeamDetailsProps) {
                       );
                     }
                   }}
+                  type="text"
+                  value={updatedDescription}
                 />
               </GridItem>
             </Grid>
@@ -190,9 +190,9 @@ function TeamRedditAccounts() {
   return (
     <Stack as="section" spacing="6">
       <HeadingGroup
-        title="Reddit Accounts"
         description="Connect accounts to schedule content. Go to Reddit.com and sign into the account that you want to link, then return to this page to link the account."
-        size={"xs"}
+        size="xs"
+        title="Reddit Accounts"
       />
       <RedditAccountsTable
         accounts={appContext.context.reddit.accounts}
@@ -205,7 +205,7 @@ function TeamRedditAccounts() {
 function TeamSubscription() {
   return (
     <Stack as="section" spacing="6">
-      <HeadingGroup title="Team Subscription" description="..." size={"xs"} />
+      <HeadingGroup description="..." size="xs" title="Team Subscription" />
       <Card>...</Card>
     </Stack>
   );
@@ -236,27 +236,25 @@ function TeamMembers(props: TeamMembersProps) {
     return [
       {
         header: "User",
-        transformer: (user) => {
-          return (
-            <HStack spacing="3">
-              <Avatar src={user.image} name={user.email} boxSize="10" />
-              {user.confirmed && (
-                <Box>
-                  <Text fontWeight="medium">{user.name}</Text>
-                  <Text color="muted">{user.email}</Text>
-                </Box>
-              )}
-              {!user.confirmed && (
-                <Box>
-                  <Text fontWeight="medium">{user.email}</Text>
-                  <Text as="i" color="muted">
-                    Pending Invite
-                  </Text>
-                </Box>
-              )}
-            </HStack>
-          );
-        },
+        transformer: (user) => (
+          <HStack spacing="3">
+            <Avatar boxSize="10" name={user.email} src={user.image} />
+            {user.confirmed && (
+              <Box>
+                <Text fontWeight="medium">{user.name}</Text>
+                <Text color="muted">{user.email}</Text>
+              </Box>
+            )}
+            {!user.confirmed && (
+              <Box>
+                <Text fontWeight="medium">{user.email}</Text>
+                <Text as="i" color="muted">
+                  Pending Invite
+                </Text>
+              </Box>
+            )}
+          </HStack>
+        ),
       },
       {
         header: "Role",
@@ -270,12 +268,12 @@ function TeamMembers(props: TeamMembersProps) {
           }
           const name = user.name === "" ? user.email : user.name;
           const nameAndEmail =
-            user.name !== "" ? `${user.name} (${user.email})` : user.email;
+            user.name === "" ? user.email : `${user.name} (${user.email})`;
           return (
             <Menu>
               <MenuButton
-                as={IconButton}
                 aria-label="Options"
+                as={IconButton}
                 icon={<FiMenu />}
                 variant="outline"
               />
@@ -410,37 +408,37 @@ function TeamMembers(props: TeamMembersProps) {
   return (
     <>
       <Stack as="section" spacing="6">
-        <HeadingGroup title="Team Members" size={"xs"} />
+        <HeadingGroup size="xs" title="Team Members" />
         <Box
           bg="bg-surface"
-          boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
           borderRadius={useBreakpointValue(
             { base: "none", md: "lg" },
             { ssr: false },
           )}
+          boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
         >
           <Stack spacing="5">
             <Box overflowX="auto">
               <RPTable
-                rows={users}
                 columns={buildColumns()}
                 keyGetter={(row) => row.id}
                 loadingRowCount={3}
-              ></RPTable>
+                rows={users}
+              />
             </Box>
-            <Box px={{ base: "4", md: "6" }} pb="5">
-              <HStack spacing="3" justify="space-between">
+            <Box pb="5" px={{ base: "4", md: "6" }}>
+              <HStack justify="space-between" spacing="3">
                 <ButtonGroup
-                  spacing="3"
                   justifyContent="space-between"
-                  width={{ base: "full", md: "auto" }}
+                  spacing="3"
                   variant="secondary"
+                  width={{ base: "full", md: "auto" }}
                 >
                   <Button
                     leftIcon={<BsPlusLg />}
-                    variant={"solid"}
-                    size="sm"
                     onClick={() => disclosure.onOpen()}
+                    size="sm"
+                    variant="solid"
                   >
                     Invite users to team
                   </Button>
@@ -451,10 +449,10 @@ function TeamMembers(props: TeamMembersProps) {
         </Box>
       </Stack>
       <InviteUserDialog
-        team={props.team}
         isOpen={disclosure.isOpen}
         onClose={disclosure.onClose}
         onSuccess={async () => await getUsers1()}
+        team={props.team}
       />
     </>
   );
@@ -492,101 +490,99 @@ function InviteUserDialog(props: InviteUserDialogProps) {
   }
 
   return (
-    <>
-      <DialogBox
-        okButtonAction={async () => {
-          if (!context) {
-            return;
-          }
-          setIsLoading(true);
-          const [succeeded, response] = await inviteUsers(
-            emails,
-            props.team.id,
-            context,
+    <DialogBox
+      cancelButtonProps={{ isDisabled: isLoading }}
+      closeButtonProps={{ isDisabled: isLoading }}
+      isOpen={props.isOpen}
+      modalProps={{
+        initialFocusRef,
+        closeOnEsc: !isLoading,
+        closeOnOverlayClick: !isLoading,
+      }}
+      okButtonAction={async () => {
+        if (!context) {
+          return;
+        }
+        setIsLoading(true);
+        const [succeeded, response] = await inviteUsers(
+          emails,
+          props.team.id,
+          context,
+        );
+        setIsLoading(false);
+        if (succeeded) {
+          generateNotification(
+            {
+              title: "Invites sent!",
+              description: "Invited users successfully.",
+              type: NotificationType.Success,
+              hasClose: true,
+            },
+            toast,
           );
-          setIsLoading(false);
-          if (succeeded) {
-            generateNotification(
-              {
-                title: "Invites sent!",
-                description: `Invited users successfully.`,
-                type: NotificationType.Success,
-                hasClose: true,
-              },
-              toast,
-            );
-            reloadUserInfo(contextDispatch);
-            formik.resetForm();
-            setEmails([]);
-            props.onSuccess();
-            props.onClose();
-          } else {
-            showApiError(toast, "Could not invite users", response);
-          }
-        }}
-        title={`Invite users to "${props.team.name}"`}
-        isOpen={props.isOpen}
-        onClose={() => {
-          props.onClose();
-          setEmails([]);
+          reloadUserInfo(contextDispatch);
           formik.resetForm();
-        }}
-        modalProps={{
-          initialFocusRef: initialFocusRef,
-          closeOnEsc: !isLoading,
-          closeOnOverlayClick: !isLoading,
-        }}
-        okButtonProps={{ isDisabled: emails.length === 0, isLoading }}
-        cancelButtonProps={{ isDisabled: isLoading }}
-        closeButtonProps={{ isDisabled: isLoading }}
-      >
-        <Stack spacing={4}>
-          <FormControl
-            isInvalid={
-              formik.touched.email === true &&
-              formik.values.email !== "" &&
-              formik.errors.email !== undefined
-            }
-          >
-            <FormLabel userSelect={"none"}>Invitee Email Address</FormLabel>
-            <HStack>
-              <Input
-                isDisabled={isLoading}
-                ref={initialFocusRef}
-                autoComplete="off"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    updateEmails();
-                  }
-                }}
-                {...formik.getFieldProps("email")}
-              ></Input>
-              <IconButton
-                aria-label="add email"
-                icon={<FiPlus />}
-                isDisabled={!formik.isValid}
-                onClick={updateEmails}
+          setEmails([]);
+          props.onSuccess();
+          props.onClose();
+        } else {
+          showApiError(toast, "Could not invite users", response);
+        }
+      }}
+      okButtonProps={{ isDisabled: emails.length === 0, isLoading }}
+      onClose={() => {
+        props.onClose();
+        setEmails([]);
+        formik.resetForm();
+      }}
+      title={`Invite users to "${props.team.name}"`}
+    >
+      <Stack spacing={4}>
+        <FormControl
+          isInvalid={
+            formik.touched.email === true &&
+            formik.values.email !== "" &&
+            formik.errors.email !== undefined
+          }
+        >
+          <FormLabel userSelect="none">Invitee Email Address</FormLabel>
+          <HStack>
+            <Input
+              autoComplete="off"
+              isDisabled={isLoading}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  updateEmails();
+                }
+              }}
+              ref={initialFocusRef}
+              {...formik.getFieldProps("email")}
+            />
+            <IconButton
+              aria-label="add email"
+              icon={<FiPlus />}
+              isDisabled={!formik.isValid}
+              onClick={updateEmails}
+            />
+          </HStack>
+          <FormErrorMessage>
+            {formik.values.email !== "" && formik.errors.email}
+          </FormErrorMessage>
+        </FormControl>
+        <Flex direction="row" wrap="wrap">
+          {emails.map((currentEmail) => (
+            <Tag m={1}>
+              <TagLabel whiteSpace="nowrap">{currentEmail}</TagLabel>
+              <TagCloseButton
+                onClick={() =>
+                  setEmails(emails.filter((email) => email !== currentEmail))
+                }
               />
-            </HStack>
-            <FormErrorMessage>
-              {formik.values.email !== "" && formik.errors.email}
-            </FormErrorMessage>
-          </FormControl>
-          <Flex wrap={"wrap"} direction={"row"}>
-            {emails.map((currentEmail) => (
-              <Tag m={1}>
-                <TagLabel whiteSpace={"nowrap"}>{currentEmail}</TagLabel>
-                <TagCloseButton
-                  onClick={() =>
-                    setEmails(emails.filter((email) => email !== currentEmail))
-                  }
-                />
-              </Tag>
-            ))}
-          </Flex>
-        </Stack>
-      </DialogBox>
-    </>
+            </Tag>
+          ))}
+        </Flex>
+      </Stack>
+    </DialogBox>
   );
 }
 
@@ -628,9 +624,9 @@ export function TeamDangerZone() {
   return (
     <Stack as="section" spacing="6">
       <HeadingGroup
-        title="Danger Zone"
         description="Irreversible and destructive actions"
-        size={"xs"}
+        size="xs"
+        title="Danger Zone"
       />
       <Card>
         <ActionOptionStack actions={dangerZoneOptions} />

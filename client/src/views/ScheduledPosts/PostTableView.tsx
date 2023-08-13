@@ -20,22 +20,22 @@ interface Props {
   paginationInfo: PaginationInfo;
 }
 
-export const PostTableView = (props: Props) => {
+export function PostTableView(props: Props) {
   const isMobile = useBreakpointValue({ base: true, md: false });
   return (
     <Box
       bg="bg-surface"
-      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
       borderRadius={useBreakpointValue(
         { base: "none", md: "lg" },
         { ssr: false },
       )}
+      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
       my={{ base: "4", md: "8" }}
     >
       <Stack spacing="5">
         <Box overflowX="auto">{props.children}</Box>
-        <Box px={{ base: "4", md: "6" }} pb="5">
-          <HStack spacing="3" justify="space-between">
+        <Box pb="5" px={{ base: "4", md: "6" }}>
+          <HStack justify="space-between" spacing="3">
             {!isMobile && props.rows && (
               <Text color="muted" fontSize="sm">
                 Showing {props.rows?.length}{" "}
@@ -43,10 +43,10 @@ export const PostTableView = (props: Props) => {
               </Text>
             )}
             <ButtonGroup
-              spacing="3"
               justifyContent="space-between"
-              width={{ base: "full", md: "auto" }}
+              spacing="3"
               variant="secondary"
+              width={{ base: "full", md: "auto" }}
             >
               {props.paginationInfo.hasMorePages && (
                 <Button
@@ -62,6 +62,6 @@ export const PostTableView = (props: Props) => {
       </Stack>
     </Box>
   );
-};
+}
 
 export default PostTableView;

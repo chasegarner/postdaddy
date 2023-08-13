@@ -38,45 +38,45 @@ export function BulkImportHomeView() {
   }, []);
 
   return (
-    <Container maxW={"7xl"} my={8}>
-      <PostingWarnings newPost={true} />
-      <HStack justify={"space-between"}>
+    <Container maxW="7xl" my={8}>
+      <PostingWarnings newPost />
+      <HStack justify="space-between">
         <HeadingGroup
-          title={"Import Posts"}
-          description={"Upload posts with a spreadsheet."}
+          description="Upload posts with a spreadsheet."
+          title="Import Posts"
         />
         {!isDesktop && (
           <Button
+            colorScheme="blue"
+            leftIcon={<FaClipboardCheck />}
             onClick={() =>
               showDrawer({
                 title: "How to Use",
                 children: (
                   <Stack spacing={6}>
-                    <InstructionsList listStylePostition={"outside"} />
+                    <InstructionsList listStylePostition="outside" />
                     <TemplateDownloadButton colorScheme="blue" size="md" />
                   </Stack>
                 ),
                 action: (close) => close(),
               })
             }
-            colorScheme="blue"
             size="xs"
-            leftIcon={<FaClipboardCheck />}
           >
             Help + Template
           </Button>
         )}
       </HStack>
-      <Divider mt={5} mb={8} />
+      <Divider mb={8} mt={5} />
       <Stack spacing={8}>
         <Grid
           autoRows={{ base: "inherit", lg: "1fr" }}
+          gap="10"
           templateColumns={{ base: "1fr", lg: "4fr 2fr" }}
-          gap={"10"}
         >
           <GridItem>
-            <Stack height={"100%"} spacing={4}>
-              <Heading fontSize={isDesktop ? undefined : "xl"} size={"xs"}>
+            <Stack height="100%" spacing={4}>
+              <Heading fontSize={isDesktop ? undefined : "xl"} size="xs">
                 Upload Posts
               </Heading>
               <UploadPostsCard />
@@ -84,7 +84,7 @@ export function BulkImportHomeView() {
           </GridItem>
           <GridItem>
             <Stack height={{ base: "inherit", lg: "100%" }} spacing="4">
-              <Heading fontSize={isDesktop ? undefined : "xl"} size={"xs"}>
+              <Heading fontSize={isDesktop ? undefined : "xl"} size="xs">
                 Saved Imports
               </Heading>
               <ImportHistoryCard />
@@ -92,18 +92,18 @@ export function BulkImportHomeView() {
           </GridItem>
         </Grid>
         <Stack spacing="4">
-          <Heading fontSize={isDesktop ? undefined : "xl"} size={"xs"}>
+          <Heading fontSize={isDesktop ? undefined : "xl"} size="xs">
             Column Instructions
           </Heading>
           {isDesktop && (
             <Card>
-              <Heading fontSize={"xl"} size={"xs"} mt={4} mb={5}>
+              <Heading fontSize="xl" mb={5} mt={4} size="xs">
                 Required Columns
               </Heading>
               <Box mb={8} overflowX="auto">
                 <RequiredFieldsTable />
               </Box>
-              <Heading fontSize={"xl"} size={"xs"} mt={3} mb={5}>
+              <Heading fontSize="xl" mb={5} mt={3} size="xs">
                 Optional Columns
               </Heading>
               <Box overflowX="auto">
@@ -115,10 +115,10 @@ export function BulkImportHomeView() {
             <>
               <Card>
                 <Text
-                  fontSize={"lg"}
-                  fontWeight={"semibold"}
+                  fontFamily="heading"
+                  fontSize="lg"
+                  fontWeight="semibold"
                   mb={3}
-                  fontFamily={"heading"}
                 >
                   Required Columns
                 </Text>
@@ -126,10 +126,10 @@ export function BulkImportHomeView() {
               </Card>
               <Card>
                 <Text
-                  fontSize={"lg"}
-                  fontWeight={"semibold"}
+                  fontFamily="heading"
+                  fontSize="lg"
+                  fontWeight="semibold"
                   mb={3}
-                  fontFamily={"heading"}
                 >
                   Optional Columns
                 </Text>

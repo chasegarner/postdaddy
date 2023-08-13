@@ -18,7 +18,7 @@ interface Props {
 export function FormRedditAccountSelect(props: Props) {
   return (
     <FormControl>
-      <FormLabel userSelect={"none"} htmlFor="account">
+      <FormLabel htmlFor="account" userSelect="none">
         Reddit Account
       </FormLabel>
       <RedditAccountSelect
@@ -30,8 +30,6 @@ export function FormRedditAccountSelect(props: Props) {
             props.formik,
           );
         }}
-        value={props.formik.values.account}
-        showAddNewAccount={props.showAddNewAccount}
         selectProps={{
           placeholder: "Select Reddit account",
           backgroundColor: "bg-surface",
@@ -39,6 +37,8 @@ export function FormRedditAccountSelect(props: Props) {
             (props.formik.touched.account || props.highlightEmpty) &&
             props.formik.errors.account !== undefined,
         }}
+        showAddNewAccount={props.showAddNewAccount}
+        value={props.formik.values.account}
       />
     </FormControl>
   );

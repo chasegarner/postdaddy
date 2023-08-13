@@ -13,37 +13,37 @@ interface Props {
 export function AlternativeTableContent(props: Props) {
   return (
     <Flex
-      direction="column"
-      justify={"center"}
       align="center"
-      borderWidth="1px"
-      borderTop={0}
       borderLeft={0}
       borderRight={0}
+      borderTop={0}
+      borderWidth="1px"
+      direction="column"
+      justify="center"
+      minH="sm"
       py={4}
-      minH={"sm"}
     >
       <Stack
         direction="column"
-        spacing={{ base: "5", md: "6" }}
         justify="space-between"
+        spacing={{ base: "5", md: "6" }}
       >
-        <Stack align={"center"} spacing="1">
+        <Stack align="center" spacing="1">
           <Text fontSize="xl" fontWeight="medium">
             {props.errorTitle}
           </Text>
-          <Text fontSize="sm" color="muted">
+          <Text color="muted" fontSize="sm">
             {props.errorMessage}
           </Text>
         </Stack>
         <Button
           as={Link}
-          to={Paths.CreatePost}
-          colorScheme={"gray"}
+          colorScheme="gray"
           iconSpacing="1"
-          size={"xs"}
-          variant={"outline"}
           leftIcon={<RiAddFill fontSize="1.25em" />}
+          size="xs"
+          to={Paths.CreatePost}
+          variant="outline"
         >
           {props.errorButtonText}
         </Button>

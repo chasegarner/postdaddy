@@ -35,11 +35,11 @@ export function FileContentClassificationModal(props: Props) {
       visibleClassification,
     );
 
-    if (!success) {
-      showApiError(toast, "Failed to update file classification", response);
-    } else {
+    if (success) {
       updateFile(response.file);
       onClose();
+    } else {
+      showApiError(toast, "Failed to update file classification", response);
     }
 
     setLoading(false);
@@ -47,25 +47,25 @@ export function FileContentClassificationModal(props: Props) {
 
   return (
     <DialogBox
+      awaiting={loading}
+      isOpen={isOpen}
+      modalProps={{ initialFocusRef }}
+      okButtonAction={onUpdate}
+      okButtonTitle="Update Classification"
+      onClose={onClose}
+      onCloseComplete={onCloseComplete}
       title={`Update Classification for ${truncateStringWithEllipsis(
         file.filename,
         24,
       )}`}
-      isOpen={isOpen}
-      onClose={onClose}
-      onCloseComplete={onCloseComplete}
-      okButtonTitle="Update Classification"
-      okButtonAction={onUpdate}
-      awaiting={loading}
-      modalProps={{ initialFocusRef }}
     >
       <Stack>
         <FileContentClassificationSelect
-          value={visibleClassification}
+          isReadOnly={loading}
           onChange={(classification) =>
             setVisibleClassification(classification)
           }
-          isReadOnly={loading}
+          value={visibleClassification}
         />
       </Stack>
     </DialogBox>

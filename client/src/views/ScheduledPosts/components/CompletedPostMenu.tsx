@@ -31,13 +31,13 @@ export function CompletedPostMenu(props: Props) {
   return (
     <Menu>
       <MenuButton
-        as={IconButton}
-        icon={<FaEllipsisH />}
         aria-label={`More actions for post "${post.content.title}"`}
+        as={IconButton}
+        fontSize="1.25rem"
+        icon={<FaEllipsisH />}
         onClick={(e) => e.stopPropagation()}
-        variant={"ghost"}
-        size={"sm"}
-        fontSize={"1.25rem"}
+        size="sm"
+        variant="ghost"
       />
       <Portal>
         <MenuList>

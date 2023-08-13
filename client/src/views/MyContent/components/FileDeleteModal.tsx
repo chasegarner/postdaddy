@@ -80,20 +80,20 @@ export function FileDeleteModal(props: Props) {
     const postCount = dependencyCheckResult.unsafe.length;
     return (
       <DialogBox
-        title="Confirm Delete"
         isOpen={props.isOpen}
+        okButtonAction={props.onClose}
+        okButtonTitle="Close"
         onClose={props.onClose}
         onCloseComplete={props.onCloseComplete}
-        okButtonTitle="Close"
-        okButtonAction={props.onClose}
-        shouldRemoveCancel={true}
+        shouldRemoveCancel
+        title="Confirm Delete"
       >
         <Stack spacing={3}>
           <Text>
             Cannot delete file{" "}
             <Text
               as="span"
-              fontWeight={"semibold"}
+              fontWeight="semibold"
             >{`${props.file.filename}`}</Text>{" "}
             because it's used in {postCount} upcoming scheduled post
             {postCount === 1 ? "" : "s"}.
@@ -109,27 +109,27 @@ export function FileDeleteModal(props: Props) {
 
   return (
     <DialogBox
-      title="Confirm Delete"
+      awaiting={loading}
+      cancelButtonProps={{
+        isDisabled: dependencyCheckResult === undefined,
+      }}
+      cancelButtonTitle="Keep File"
       isOpen={props.isOpen}
-      onClose={props.onClose}
-      onCloseComplete={props.onCloseComplete}
-      okButtonTitle="Delete File"
+      modalProps={{ initialFocusRef }}
       okButtonAction={deleteFile}
       okButtonProps={{
         colorScheme: "red",
         isDisabled: dependencyCheckResult === undefined,
       }}
-      cancelButtonTitle="Keep File"
-      cancelButtonProps={{
-        isDisabled: dependencyCheckResult === undefined,
-      }}
-      awaiting={loading}
-      modalProps={{ initialFocusRef }}
+      okButtonTitle="Delete File"
+      onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
+      title="Confirm Delete"
     >
       <Stack>
         {dependencyCheckResult === undefined && (
           <Center>
-            <Spinner size={"md"} />
+            <Spinner size="md" />
           </Center>
         )}
         {dependencyCheckResult !== undefined && (
@@ -137,7 +137,7 @@ export function FileDeleteModal(props: Props) {
             Delete file{" "}
             <Text
               as="span"
-              fontWeight={"semibold"}
+              fontWeight="semibold"
             >{`${props.file.filename}`}</Text>
             ?
           </Text>

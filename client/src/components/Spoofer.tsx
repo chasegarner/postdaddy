@@ -56,38 +56,38 @@ export function Spoofer(props: Props) {
 
   return (
     <DialogBox
-      title="Spoof a user"
+      awaiting={isLoading}
+      cancelButtonProps={{ variant: "outline" }}
       isOpen={props.isOpen}
-      onClose={exitDialog}
-      okButtonTitle="Spoof User"
+      modalProps={{
+        initialFocusRef,
+      }}
       okButtonAction={spoofUser}
       okButtonProps={{
         isDisabled: formik.values.email.trim() === "",
       }}
-      cancelButtonProps={{ variant: "outline" }}
-      shouldRemoveClose={true}
-      awaiting={isLoading}
-      modalProps={{
-        initialFocusRef: initialFocusRef,
-      }}
+      okButtonTitle="Spoof User"
+      onClose={exitDialog}
+      shouldRemoveClose
+      title="Spoof a user"
     >
       <Stack spacing={4}>
         <FormControl>
-          <FormLabel userSelect={"none"}>Customer Email Address</FormLabel>
+          <FormLabel userSelect="none">Customer Email Address</FormLabel>
           <Input
-            isDisabled={isLoading}
-            ref={initialFocusRef}
-            autoComplete="off"
             autoCapitalize="off"
+            autoComplete="off"
             autoCorrect="off"
-            spellCheck="false"
+            isDisabled={isLoading}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 spoofUser();
               }
             }}
+            ref={initialFocusRef}
+            spellCheck="false"
             {...formik.getFieldProps("email")}
-          ></Input>
+          />
         </FormControl>
       </Stack>
     </DialogBox>

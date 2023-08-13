@@ -74,99 +74,99 @@ export function ContentPreviewSidebar(props: Props) {
   const iconButtonColor = useColorModeValue("gray.400", "gray.600");
 
   return (
-    <Stack position={"relative"} spacing="6" pb="16">
-      <Stack spacing={"4"}>
+    <Stack pb="16" position="relative" spacing="6">
+      <Stack spacing="4">
         {file.type === "image" && (
           <AspectRatio ratio={10 / 7}>
             <NsfwAwareImage
-              src={file.preview_url}
-              nsfw={file.classification !== "sfw"}
               boxProps={{ borderRadius: "lg" }}
               imageProps={{ borderRadius: "lg" }}
+              nsfw={file.classification !== "sfw"}
+              src={file.preview_url}
             />
           </AspectRatio>
         )}
         {(file.type === "video" || file.type === "animation") && (
           <NsfwAwareVideo
-            src={file.preview_url}
-            nsfw={file.classification !== "sfw"}
             boxProps={{ borderRadius: "lg" }}
+            nsfw={file.classification !== "sfw"}
+            src={file.preview_url}
           />
         )}
-        <HStack justify={"space-between"} align={"center"}>
+        <HStack align="center" justify="space-between">
           <Stack flex={1} spacing={0}>
-            <HStack align="center" justify={"space-between"}>
+            <HStack align="center" justify="space-between">
               <Text
                 as="h2"
-                fontSize={"lg"}
-                fontWeight={"medium"}
                 color={titleTextColor}
+                fontSize="lg"
+                fontWeight="medium"
               >
                 {file.filename.length > truncateAt
-                  ? `${file.filename.substring(0, truncateAt)}...`
+                  ? `${file.filename.slice(0, Math.max(0, truncateAt))}...`
                   : file.filename}
               </Text>
               <HStack spacing={0}>
                 {isDesktop && (
                   <Tooltip hasArrow label="Rename" placement="left">
                     <IconButton
-                      color={iconButtonColor}
                       aria-label={`Rename ${file.filename}`}
+                      color={iconButtonColor}
                       icon={<FaEdit />}
-                      variant={"ghost"}
                       onClick={() =>
                         pushModal(RenameFileModal, {
                           initialValue: file.filename,
-                          file: file,
+                          file,
                           onUpdate: updateFile,
                           setFileLoading: (value: boolean) => {},
                         })
                       }
                       size="sm"
+                      variant="ghost"
                     />
                   </Tooltip>
                 )}
                 <Tooltip hasArrow label="Copy filename" placement="left">
                   <IconButton
-                    color={iconButtonColor}
                     aria-label={`Copy filename for ${file.filename}`}
+                    color={iconButtonColor}
                     icon={<FaRegCopy />}
-                    variant={"ghost"}
                     onClick={() => navigator.clipboard.writeText(file.filename)}
                     size="sm"
+                    variant="ghost"
                   />
                 </Tooltip>
               </HStack>
             </HStack>
-            <Text fontSize="sm" fontWeight={"medium"} color={labelTextColor}>
+            <Text color={labelTextColor} fontSize="sm" fontWeight="medium">
               {formatBytes(file.size)}
             </Text>
           </Stack>
         </HStack>
       </Stack>
       {showGifWarning && (
-        <HStack spacing={"4"}>
-          <Icon color="muted" as={FaExclamationTriangle}></Icon>
-          <Text fontSize={"sm"} color={"muted"}>
+        <HStack spacing="4">
+          <Icon as={FaExclamationTriangle} color="muted" />
+          <Text color="muted" fontSize="sm">
             This GIF is larger than 100MB. It will be uploaded as a video.
           </Text>
         </HStack>
       )}
       {showAdultVideoTruncationWarning && (
-        <HStack spacing={"4"}>
-          <Icon color="muted" as={FaExclamationTriangle}></Icon>
-          <Text fontSize={"sm"} color={"muted"}>
+        <HStack spacing="4">
+          <Icon as={FaExclamationTriangle} color="muted" />
+          <Text color="muted" fontSize="sm">
             This video is longer than 1 minute. Only the first minute will be
             uploaded to RedGIFs.
           </Text>
         </HStack>
       )}
       <Stack>
-        <Text fontWeight={"medium"} color={titleTextColor}>
+        <Text color={titleTextColor} fontWeight="medium">
           File Info
         </Text>
         <Divider />
-        <Stack pt="1" spacing={"3"}>
+        <Stack pt="1" spacing="3">
           <InfoLabel
             label="Uploaded at"
             value={makeShortFormatDate(
@@ -205,60 +205,60 @@ export function ContentPreviewSidebar(props: Props) {
         </Stack>
       </Stack>
       <Stack spacing={3}>
-        <Text fontWeight={"medium"} color={titleTextColor}>
+        <Text color={titleTextColor} fontWeight="medium">
           Classification
         </Text>
         <FileContentClassificationInlineSelect
           file={file}
-          updateFile={updateFile}
           size={isDesktop ? "sm" : "md"}
+          updateFile={updateFile}
         />
       </Stack>
-      <Stack zIndex={"2"}>
-        <Text fontWeight={"medium"} color={titleTextColor}>
+      <Stack zIndex="2">
+        <Text color={titleTextColor} fontWeight="medium">
           Tags
         </Text>
         <FileTagSelectionMultiSelect
-          file={file}
           allTags={allTags ?? []}
+          file={file}
           onAddTag={onAddTag}
           onDeleteTag={onDeleteTag}
           size={isDesktop ? "sm" : "md"}
         />
       </Stack>
       <Stack>
-        <Text fontWeight={"medium"} color={titleTextColor}>
+        <Text color={titleTextColor} fontWeight="medium">
           Comment
         </Text>
-        <HStack mt="2" justify={"space-between"} align={"center"}>
+        <HStack align="center" justify="space-between" mt="2">
           <FileCommentEditable
             file={file}
-            updateFile={updateFile}
             size={isDesktop ? "sm" : "md"}
+            updateFile={updateFile}
           />
         </HStack>
       </Stack>
       <Stack spacing={3}>
         <Button
-          size="md"
           leftIcon={<FaFileDownload />}
           onClick={(e) => {
             e.stopPropagation();
             window.open(file.original_url);
           }}
+          size="md"
         >
           Download
         </Button>
         <Button
-          size="md"
-          leftIcon={<FaTrashAlt />}
           colorScheme="red"
+          leftIcon={<FaTrashAlt />}
           onClick={() => {
             pushModal(FileDeleteModal, {
-              file: file,
+              file,
               onDelete: () => onDeleteFile(file),
             });
           }}
+          size="md"
         >
           Delete
         </Button>
@@ -280,16 +280,16 @@ function InfoLabel(props: InfoLabelProps) {
 
   return (
     <HStack
-      pb="3"
-      borderBottom={"1px"}
+      align="center"
+      borderBottom="1px"
       color={dividerColor}
-      justify={"space-between"}
-      align={"center"}
+      justify="space-between"
+      pb="3"
     >
-      <Text fontSize={"sm"} fontWeight={"medium"} color="gray.500">
+      <Text color="gray.500" fontSize="sm" fontWeight="medium">
         {label}
       </Text>
-      <Text fontSize={"sm"} fontWeight={"medium"} color={titleTextColor}>
+      <Text color={titleTextColor} fontSize="sm" fontWeight="medium">
         {value}
       </Text>
     </HStack>
@@ -306,9 +306,9 @@ function formatDuration(durationInMs: number) {
   const minutes = Math.floor((durationInMs / (1000 * 60)) % 60);
   const hours = Math.floor((durationInMs / (1000 * 60 * 60)) % 24);
 
-  const hoursFormat = hours < 10 ? "0" + hours : hours;
-  const minutesFormat = minutes < 10 ? "0" + minutes : minutes;
-  const secondsFormat = seconds < 10 ? "0" + seconds : seconds;
+  const hoursFormat = hours < 10 ? `0${hours}` : hours;
+  const minutesFormat = minutes < 10 ? `0${minutes}` : minutes;
+  const secondsFormat = seconds < 10 ? `0${seconds}` : seconds;
 
   return `${hoursFormat}:${minutesFormat}:${secondsFormat}`;
 }

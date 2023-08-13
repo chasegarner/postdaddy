@@ -19,48 +19,48 @@ interface Props {
 export function AuthorizationErrorView(props: Props) {
   return (
     <FullScreenErrorLayout>
-      <Stack align={"center"} spacing={6}>
-        <Stack align={"center"} spacing={0}>
-          <Heading size={{ base: "lg", md: "xl" }} fontWeight={"bold"}>
+      <Stack align="center" spacing={6}>
+        <Stack align="center" spacing={0}>
+          <Heading fontWeight="bold" size={{ base: "lg", md: "xl" }}>
             Ouch.
           </Heading>
           <Text
             fontSize={{ base: "lg", md: "2xl" }}
             fontWeight="medium"
-            textAlign={"center"}
+            textAlign="center"
           >
             We're having trouble logging you in.
           </Text>
         </Stack>
-        <Stack align={"center"} spacing={1} px="5">
-          <Text fontSize={{ base: "sm", md: "md" }} textAlign={"center"}>
+        <Stack align="center" px="5" spacing={1}>
+          <Text fontSize={{ base: "sm", md: "md" }} textAlign="center">
             Try reloading the app or logging out and back in again.
           </Text>
-          <Text fontSize={{ base: "sm", md: "md" }} textAlign={"center"}>
+          <Text fontSize={{ base: "sm", md: "md" }} textAlign="center">
             If the problem persists, please try again later.
           </Text>
         </Stack>
       </Stack>
       <Stack
-        px="6"
-        width={"100%"}
-        justify={"center"}
         direction={useBreakpointValue(
           { base: "column", md: "row" },
           { ssr: false },
         )}
+        justify="center"
+        px="6"
+        width="100%"
       >
         <Button
           leftIcon={<FaRedo />}
-          size={{ base: "md", md: "lg" }}
           onClick={() => (window.location.href = "/")}
+          size={{ base: "md", md: "lg" }}
         >
           Reload PostDaddy
         </Button>
         <Button
           leftIcon={<FiLogOut />}
-          size={{ base: "md", md: "lg" }}
           onClick={() => logout()}
+          size={{ base: "md", md: "lg" }}
         >
           Logout
         </Button>

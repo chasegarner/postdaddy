@@ -36,13 +36,13 @@ export function PDEditable(props: Props) {
   if (editing) {
     return (
       <Textarea
-        size={size}
-        ref={inputRef}
-        value={value}
+        isDisabled={isDisabled}
         onBlur={handleBlur}
         onChange={handleChange}
-        isDisabled={isDisabled}
         placeholder={placeholder}
+        ref={inputRef}
+        size={size}
+        value={value}
         {...textareaProps}
       />
     );
@@ -52,12 +52,12 @@ export function PDEditable(props: Props) {
 
   return (
     <Box
-      color={usingPlaceholder ? placeholderColor : "inherit"}
-      fontSize={size}
-      flex={1}
       as="span"
-      cursor={"text"}
-      display={"inline-block"}
+      color={usingPlaceholder ? placeholderColor : "inherit"}
+      cursor="text"
+      display="inline-block"
+      flex={1}
+      fontSize={size}
       onClick={() => {
         if (isDisabled !== true) {
           startEditing();

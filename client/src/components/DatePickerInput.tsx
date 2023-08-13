@@ -56,13 +56,13 @@ export default function DatePickerInput(props: Props) {
   const boxShadow = useColorModeValue("sm", "sm-dark");
 
   React.useEffect(() => {
-    if (value !== undefined) {
-      const theDate = DateTime.fromJSDate(value);
-      setTextValue(theDate.toLocaleString(DateTime.DATE_FULL));
-    } else {
+    if (value === undefined) {
       if (!isEnteringManually) {
         setTextValue("");
       }
+    } else {
+      const theDate = DateTime.fromJSDate(value);
+      setTextValue(theDate.toLocaleString(DateTime.DATE_FULL));
     }
   }, [value]);
 
@@ -122,37 +122,37 @@ export default function DatePickerInput(props: Props) {
 
   return (
     <Box>
-      <Stack direction={"row"} ref={popperRef}>
+      <Stack direction="row" ref={popperRef}>
         <InputGroup size={inputProps.size}>
           <InputLeftElement>
             <IconButton
-              icon={<FaCalendarAlt />}
-              h="1.75rem"
-              variant="ghost"
               aria-label="Pick a date"
+              h="1.75rem"
+              icon={<FaCalendarAlt />}
               onClick={openPopper}
               size={inputProps.size}
+              variant="ghost"
             />
           </InputLeftElement>
           <Input
             {...inputProps}
-            ref={inputRef}
+            autoCapitalize="off"
+            autoComplete="off"
+            autoCorrect="off"
+            className="input-reset pa2 ma2 bg-white black ba"
             id={id}
-            placeholder={
-              DateTime.parseFormatForOpts(DateTime.DATE_SHORT) ?? undefined
-            }
-            value={textValue}
-            onClick={openPopper}
-            onChange={(e) => handleInputChange(e)}
-            onKeyDown={(e) => e.key === "Tab" && closePopper()}
             onBlur={(event) => {
               handleInputBlur(event);
             }}
-            className="input-reset pa2 ma2 bg-white black ba"
-            autoCapitalize="off"
-            autoCorrect="off"
-            autoComplete="off"
+            onChange={(e) => handleInputChange(e)}
+            onClick={openPopper}
+            onKeyDown={(e) => e.key === "Tab" && closePopper()}
+            placeholder={
+              DateTime.parseFormatForOpts(DateTime.DATE_SHORT) ?? undefined
+            }
+            ref={inputRef}
             spellCheck="false"
+            value={textValue}
           />
         </InputGroup>
       </Stack>
@@ -169,25 +169,25 @@ export default function DatePickerInput(props: Props) {
             }}
           >
             <Box
-              zIndex={"popover"}
-              tabIndex={-1}
               backgroundColor={backgroundColor}
+              className="dialog-sheet"
               style={{
                 ...popper.styles["popper"],
               }}
-              className="dialog-sheet"
+              tabIndex={-1}
+              zIndex="popover"
               {...popper.attributes["popper"]}
+              boxShadow={boxShadow}
               ref={setPopperElement}
               role="dialog"
-              boxShadow={boxShadow}
             >
               <DayPicker
-                numberOfMonths={numberOfMonths}
-                mode="single"
                 defaultMonth={value}
-                selected={value}
-                onSelect={handleDaySelect}
                 fromDate={fromDate}
+                mode="single"
+                numberOfMonths={numberOfMonths}
+                onSelect={handleDaySelect}
+                selected={value}
                 toDate={toDate}
               />
             </Box>

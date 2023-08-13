@@ -49,7 +49,7 @@ export function ContentGridItem(props: Props) {
     // content = <>RedGifs, skipping</>;
   } else if (props.transformedSrc.includes("youtu.be")) {
     const parts = props.transformedSrc.split("/");
-    const id = parts[parts.length - 1];
+    const id = parts.at(-1);
     content = (
       <YouTubeEmbedWrapper>
         <ResponsiveIFrame
@@ -60,7 +60,7 @@ export function ContentGridItem(props: Props) {
     );
   } else if (props.transformedSrc.includes("youtube.com/watch?")) {
     const parts = props.transformedSrc.split("v=");
-    const id = parts[parts.length - 1];
+    const id = parts.at(-1);
     content = (
       <YouTubeEmbedWrapper>
         <ResponsiveIFrame
@@ -72,23 +72,23 @@ export function ContentGridItem(props: Props) {
   } else if (isVideo(props.transformedSrc)) {
     content = (
       <HoverVideoPlayer
+        disablePictureInPicture
+        disableRemotePlayback
+        muted
         onError={() => setHasError(true)}
-        disableRemotePlayback={true}
-        disablePictureInPicture={true}
-        muted={true}
-        preload="metadata"
-        videoSrc={props.transformedSrc}
         pausedOverlay={
           <Flex
-            backgroundColor={"blackAlpha.600"}
-            width={"100%"}
-            height={"100%"}
             align="center"
-            justify={"center"}
+            backgroundColor="blackAlpha.600"
+            height="100%"
+            justify="center"
+            width="100%"
           >
-            <Icon boxSize={"12"} as={FaPlay} color="whiteAlpha.900" />
+            <Icon as={FaPlay} boxSize="12" color="whiteAlpha.900" />
           </Flex>
         }
+        preload="metadata"
+        videoSrc={props.transformedSrc}
       />
     );
   } else {
@@ -96,10 +96,10 @@ export function ContentGridItem(props: Props) {
   }
 
   return (
-    <Box position={"relative"}>
+    <Box position="relative">
       <Stack
-        backgroundColor={"bg-surface"}
-        borderRadius={"lg"}
+        backgroundColor="bg-surface"
+        borderRadius="lg"
         borderWidth="1px"
         p="5"
       >
@@ -107,11 +107,11 @@ export function ContentGridItem(props: Props) {
           <NsfwWrapper filterOn={props.censorNsfw}>{content}</NsfwWrapper>
         )}
         {!props.data.nsfw && content}
-        <Stack spacing={0} pt="1">
+        <Stack pt="1" spacing={0}>
           <Text fontWeight="semibold">{props.data.title}</Text>
-          <Text color={"gray.500"}>u/{props.data.author}</Text>
+          <Text color="gray.500">u/{props.data.author}</Text>
         </Stack>
-        <HStack align={"center"} justifyContent={"space-between"}>
+        <HStack align="center" justifyContent="space-between">
           <HStack spacing={3}>
             <HStack>
               <Icon as={FaThumbsUp} />
@@ -122,8 +122,8 @@ export function ContentGridItem(props: Props) {
               <Text>{props.data.comment_count.toLocaleString()}</Text>
             </HStack>
           </HStack>
-          <HStack align={"center"}>
-            {props.data.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
+          <HStack align="center">
+            {props.data.nsfw && <Badge colorScheme="red">NSFW</Badge>}
             <Link
               href={props.permalinkPrefix + props.data.permalink}
               isExternal
@@ -151,12 +151,16 @@ interface ResponsiveIFrameProps {
 function ResponsiveIFrame(props: ResponsiveIFrameProps) {
   return (
     <Box
-      position={"relative"}
-      paddingBottom={props.orientation === "landscape" ? "56.25%" : "176.14%"}
-      paddingTop={"25px"}
       height={0}
+      paddingBottom={props.orientation === "landscape" ? "56.25%" : "176.14%"}
+      paddingTop="25px"
+      position="relative"
     >
       <iframe
+        allow="autoplay"
+        frameBorder="0"
+        scrolling="no"
+        src={props.src}
         style={{
           position: "absolute",
           top: "0",
@@ -164,11 +168,7 @@ function ResponsiveIFrame(props: ResponsiveIFrameProps) {
           width: "100%",
           height: "100%",
         }}
-        src={props.src}
-        allow="autoplay"
-        frameBorder={"0"}
-        scrolling="no"
-      ></iframe>
+      />
     </Box>
   );
 }
@@ -190,24 +190,23 @@ function NsfwWrapper(props: NsfwWrapperProps) {
 
   if (show) {
     return props.children;
-  } else {
-    return (
-      <LinkBox
-        onClick={() => setShow(true)}
-        bgColor={backgroundColor}
-        py={20}
-        textAlign={"center"}
-      >
-        <Icon color={iconColor} boxSize={8} as={FaExclamationTriangle} />
-        <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
-          Adult Content
-        </Text>
-        <LinkOverlay>
-          <Text color="gray.500">Click to show.</Text>
-        </LinkOverlay>
-      </LinkBox>
-    );
   }
+  return (
+    <LinkBox
+      bgColor={backgroundColor}
+      onClick={() => setShow(true)}
+      py={20}
+      textAlign="center"
+    >
+      <Icon as={FaExclamationTriangle} boxSize={8} color={iconColor} />
+      <Text color={textColor} fontSize="2xl" fontWeight="semibold">
+        Adult Content
+      </Text>
+      <LinkOverlay>
+        <Text color="gray.500">Click to show.</Text>
+      </LinkOverlay>
+    </LinkBox>
+  );
 }
 
 interface YouTubeEmbedWrapperProps {
@@ -221,24 +220,23 @@ function YouTubeEmbedWrapper(props: YouTubeEmbedWrapperProps) {
 
   if (show) {
     return props.children;
-  } else {
-    return (
-      <LinkBox
-        onClick={() => setShow(true)}
-        bgColor={backgroundColor}
-        py={20}
-        textAlign={"center"}
-      >
-        <Icon color={"red"} boxSize={16} as={FaYoutube} />
-        <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
-          YouTube Content
-        </Text>
-        <LinkOverlay>
-          <Text color="gray.500">Click to play.</Text>
-        </LinkOverlay>
-      </LinkBox>
-    );
   }
+  return (
+    <LinkBox
+      bgColor={backgroundColor}
+      onClick={() => setShow(true)}
+      py={20}
+      textAlign="center"
+    >
+      <Icon as={FaYoutube} boxSize={16} color="red" />
+      <Text color={textColor} fontSize="2xl" fontWeight="semibold">
+        YouTube Content
+      </Text>
+      <LinkOverlay>
+        <Text color="gray.500">Click to play.</Text>
+      </LinkOverlay>
+    </LinkBox>
+  );
 }
 
 interface RedgifsEmbedWrapperProps {
@@ -252,24 +250,23 @@ function RedgifsEmbedWrapper(props: RedgifsEmbedWrapperProps) {
 
   if (show) {
     return props.children;
-  } else {
-    return (
-      <LinkBox
-        onClick={() => setShow(true)}
-        bgColor={backgroundColor}
-        py={"80"}
-        textAlign={"center"}
-      >
-        <Icon color={"red"} boxSize={8} as={TbLetterR} />
-        <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
-          Redgifs Video
-        </Text>
-        <LinkOverlay>
-          <Text color="gray.500">Click to play</Text>
-        </LinkOverlay>
-      </LinkBox>
-    );
   }
+  return (
+    <LinkBox
+      bgColor={backgroundColor}
+      onClick={() => setShow(true)}
+      py="80"
+      textAlign="center"
+    >
+      <Icon as={TbLetterR} boxSize={8} color="red" />
+      <Text color={textColor} fontSize="2xl" fontWeight="semibold">
+        Redgifs Video
+      </Text>
+      <LinkOverlay>
+        <Text color="gray.500">Click to play</Text>
+      </LinkOverlay>
+    </LinkBox>
+  );
 }
 
 function BrokenLinkBox() {
@@ -277,9 +274,9 @@ function BrokenLinkBox() {
   const textColor = useColorModeValue("white", "inherit");
 
   return (
-    <Box bgColor={backgroundColor} py={"20"} textAlign={"center"}>
-      <Icon color={textColor} boxSize={8} as={FaUnlink} />
-      <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
+    <Box bgColor={backgroundColor} py="20" textAlign="center">
+      <Icon as={FaUnlink} boxSize={8} color={textColor} />
+      <Text color={textColor} fontSize="2xl" fontWeight="semibold">
         Unavailable
       </Text>
       <Text color="gray.500">Content deleted by its owner.</Text>

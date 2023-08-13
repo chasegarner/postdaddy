@@ -11,13 +11,13 @@ export function TemplateDownloadButton(props: Props) {
   const { size, colorScheme } = props;
   return (
     <Button
-      size={size ?? "sm"}
-      colorScheme={colorScheme ?? "blue"}
-      leftIcon={<FiDownload />}
       as={Link}
+      colorScheme={colorScheme ?? "blue"}
+      download
       href="/postdaddy-bulk-upload-template.csv"
       isExternal
-      download
+      leftIcon={<FiDownload />}
+      size={size ?? "sm"}
     >
       Download Template
     </Button>

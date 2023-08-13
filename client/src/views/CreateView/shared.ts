@@ -26,9 +26,8 @@ export async function submitForm(
 ) {
   if (id === undefined) {
     return createPost(state, validationRules, timezone);
-  } else {
-    return editPost(state, validationRules, id, timezone);
   }
+  return editPost(state, validationRules, id, timezone);
 }
 
 async function createPost(
@@ -104,7 +103,7 @@ export function buildCreatePostRequestFromFormState(
     originalContent = state.originalContent;
   }
 
-  let deletionOptions: DeletionOptions | undefined = undefined;
+  let deletionOptions: DeletionOptions | undefined;
   if (state.postDeletionEnabled) {
     deletionOptions = {
       interval_in_hours: state.autodeletionIntervalInHours!,
@@ -129,7 +128,7 @@ export function buildCreatePostRequestFromFormState(
       file_id: fileId,
       subreddit: state.subreddit,
       nsfw: state.nsfw,
-      spoilers: spoilers,
+      spoilers,
       original_content: originalContent,
       send_replies_to_inbox: state.repliesToInbox,
       comments: state.addComment ? [{ body: state.comment! }] : null,

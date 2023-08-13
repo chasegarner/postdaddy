@@ -59,10 +59,10 @@ export function SwitchViewLabel() {
     const data = locationToButtonData[path];
     return (
       <NavItem
-        icon={data?.icon ?? <FaListUl />}
-        path={path}
         active={currentLocation.pathname === path}
+        icon={data?.icon ?? <FaListUl />}
         label={label}
+        path={path}
       >
         {data?.label ?? "(empty)"}
       </NavItem>
@@ -75,8 +75,8 @@ export function SwitchViewLabel() {
         <MenuButton
           as={Button}
           leftIcon={currentData?.icon ?? <FaListUl />}
+          overflow="visible"
           rightIcon={<ChevronDownIcon />}
-          overflow={"visible"}
         >
           {currentData?.label ?? "(empty)"}
           {currentLocation.pathname === Paths.FailedPosts &&
@@ -86,17 +86,17 @@ export function SwitchViewLabel() {
           {currentLocation.pathname !== Paths.FailedPosts &&
             failedPostCount > 0 && (
               <Box
-                bg={badgeColor}
                 as="span"
-                cursor={"pointer"}
-                userSelect={"none"}
-                right={"-4px"}
-                top={"-4px"}
-                position={"absolute"}
-                fontSize={"2xs"}
-                fontWeight={"extrabold"}
-                boxSize={"4"}
-                borderRadius={"full"}
+                bg={badgeColor}
+                borderRadius="full"
+                boxSize="4"
+                cursor="pointer"
+                fontSize="2xs"
+                fontWeight="extrabold"
+                position="absolute"
+                right="-4px"
+                top="-4px"
+                userSelect="none"
               />
             )}
         </MenuButton>
@@ -148,13 +148,13 @@ function FailedPostsBadge(props: { children: React.ReactNode }) {
   return (
     <Badge
       as="span"
-      variant={"solid"}
       bg={badgeColor}
-      ml="2"
-      size={"sm"}
       colorScheme="red"
+      display="inline"
+      ml="2"
       py="0"
-      display={"inline"}
+      size="sm"
+      variant="solid"
     >
       {children}
     </Badge>

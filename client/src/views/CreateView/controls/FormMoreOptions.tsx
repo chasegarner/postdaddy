@@ -11,46 +11,46 @@ export function FormMoreOptions(props: Props) {
   const isDesktop = useIsDesktop();
 
   return (
-    <Flex direction={"column"}>
-      <FormLabel userSelect={"none"}>More Options</FormLabel>
+    <Flex direction="column">
+      <FormLabel userSelect="none">More Options</FormLabel>
       <Stack
-        borderWidth="1px"
         backgroundColor="bg-surface"
-        padding={4}
-        spacing={"5"}
         borderRadius="lg"
+        borderWidth="1px"
         direction={isDesktop ? "row" : "column"}
+        padding={4}
+        spacing="5"
       >
         <OptionFormControl isDesktop={isDesktop}>
-          <FormLabel userSelect={"none"} htmlFor="send-replies-to-inbox" mb="0">
+          <FormLabel htmlFor="send-replies-to-inbox" mb="0" userSelect="none">
             Send Replies to Inbox
           </FormLabel>
           <Switch
             id="send-replies-to-inbox"
-            size={"md"}
             isChecked={props.formik.values.repliesToInbox}
+            size="md"
             {...props.formik.getFieldProps("repliesToInbox")}
           />
         </OptionFormControl>
         <OptionFormControl isDesktop={isDesktop}>
-          <FormLabel userSelect={"none"} htmlFor="add-a-comment" mb="0">
+          <FormLabel htmlFor="add-a-comment" mb="0" userSelect="none">
             Include a Comment
           </FormLabel>
           <Switch
             id="add-a-comment"
-            size={"md"}
             isChecked={props.formik.values.addComment}
+            size="md"
             {...props.formik.getFieldProps("addComment")}
           />
         </OptionFormControl>
         <OptionFormControl isDesktop={isDesktop}>
-          <FormLabel userSelect={"none"} htmlFor="enable-post-deletion" mb="0">
+          <FormLabel htmlFor="enable-post-deletion" mb="0" userSelect="none">
             Use Automatic Post Deletion
           </FormLabel>
           <Switch
             id="enable-post-deletion"
-            size={"md"}
             isChecked={props.formik.values.postDeletionEnabled}
+            size="md"
             {...props.formik.getFieldProps("postDeletionEnabled")}
           />
         </OptionFormControl>
@@ -68,8 +68,8 @@ function OptionFormControl({
 }) {
   return (
     <FormControl
-      display="flex"
       alignItems="center"
+      display="flex"
       justifyContent={isDesktop ? undefined : "space-between"}
     >
       {children}

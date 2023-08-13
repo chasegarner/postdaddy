@@ -17,37 +17,37 @@ export function BasicSubredditInfoCard(props: Props) {
   return (
     <Card>
       <Stack
+        align="center"
         direction={isDesktop ? "row" : "column"}
         spacing={6}
-        align={"center"}
       >
         <NsfwAwareImage
-          src={attributes.icon_url}
-          nsfw={attributes.nsfw}
-          imageProps={{
-            boxSize: "100px",
-            borderRadius: "full",
-          }}
           boxProps={{
             boxSize: "100px",
             flexShrink: 0,
           }}
+          imageProps={{
+            boxSize: "100px",
+            borderRadius: "full",
+          }}
+          nsfw={attributes.nsfw}
+          src={attributes.icon_url}
         />
         <Stack>
           <HStack>
-            <Text fontWeight={"semibold"} fontSize="lg">
+            <Text fontSize="lg" fontWeight="semibold">
               {attributes.title}
             </Text>
-            {attributes.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
+            {attributes.nsfw && <Badge colorScheme="red">NSFW</Badge>}
           </HStack>
-          <Text wordBreak={"break-word"}>{attributes.description}</Text>
+          <Text wordBreak="break-word">{attributes.description}</Text>
           <Stack spacing={0}>
             <HStack spacing={2}>
-              <Text fontWeight={"medium"}>Subscribers:</Text>
+              <Text fontWeight="medium">Subscribers:</Text>
               <Text>{attributes.subscriber_count.toLocaleString()}</Text>
             </HStack>
             <HStack spacing={2}>
-              <Text fontWeight={"medium"}>Created on:</Text>
+              <Text fontWeight="medium">Created on:</Text>
               <Text>{formatDate(attributes.created_date)}</Text>
             </HStack>
           </Stack>

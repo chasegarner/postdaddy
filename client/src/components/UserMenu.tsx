@@ -22,7 +22,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-export const UserMenu = (props: Props) => {
+export function UserMenu(props: Props) {
   const appContext = useApplicationContext();
   const isDesktop = useIsDesktop();
   const navigate = useNavigate();
@@ -31,14 +31,14 @@ export const UserMenu = (props: Props) => {
   return (
     <Menu
       placement={props.position === "navbar" ? "bottom-start" : "right-end"}
-      size={"sm"}
+      size="sm"
     >
       {props.children}
       <MenuList
-        shadow="lg"
-        py="4"
         color={useColorModeValue("gray.600", "gray.200")}
         px="3"
+        py="4"
+        shadow="lg"
       >
         {!isDesktop && (
           <MenuItem as={Link} to={Paths.Settings}>
@@ -79,4 +79,4 @@ export const UserMenu = (props: Props) => {
       </MenuList>
     </Menu>
   );
-};
+}

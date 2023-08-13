@@ -35,23 +35,23 @@ export function FormPostFlair(props: Props) {
 
   return (
     <FormControl
-      zIndex={1}
       isInvalid={props.formik.errors.flairId !== undefined}
+      zIndex={1}
     >
-      <FormLabel userSelect={"none"}>Flair</FormLabel>
+      <FormLabel userSelect="none">Flair</FormLabel>
       {props.linkFlair !== "error" && (
         <FlairSelect
           flair={props.linkFlair}
+          isInvalid={props.formik.errors.flairId !== undefined}
+          onSelect={(flair) => {
+            props.formik.setFieldValue("flairId", flair?.id);
+            props.onSelect?.(flair);
+          }}
           selectedFlair={
             props.linkFlair === undefined
               ? undefined
               : getSelectedFlair(props.linkFlair)
           }
-          onSelect={(flair) => {
-            props.formik.setFieldValue("flairId", flair?.id);
-            props.onSelect?.(flair);
-          }}
-          isInvalid={props.formik.errors.flairId !== undefined}
         />
       )}
       {props.linkFlair === "error" && (
@@ -62,8 +62,8 @@ export function FormPostFlair(props: Props) {
           <span>
             <FlairSelect
               flair={[]}
-              selectedFlair={undefined}
               onSelect={() => {}}
+              selectedFlair={undefined}
             />
           </span>
         </Tooltip>

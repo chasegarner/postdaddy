@@ -8,20 +8,20 @@ export function ApplicationErrorView() {
 
   return (
     <FullScreenErrorLayout>
-      <Stack align={"center"}>
-        <Stack align={"center"} spacing={0}>
-          <Heading size={{ base: "lg", md: "xl" }} fontWeight={"bold"}>
+      <Stack align="center">
+        <Stack align="center" spacing={0}>
+          <Heading fontWeight="bold" size={{ base: "lg", md: "xl" }}>
             Ouch.
           </Heading>
           <Text
             fontSize={{ base: "lg", md: "2xl" }}
             fontWeight="medium"
-            textAlign={"center"}
+            textAlign="center"
           >
             (That's a bug.)
           </Text>
         </Stack>
-        <Stack align={"center"} spacing={1}>
+        <Stack align="center" spacing={1}>
           <Text fontSize={{ base: "sm", md: "md" }}>
             Our team has been sent the details of the error.
           </Text>
@@ -29,14 +29,14 @@ export function ApplicationErrorView() {
         </Stack>
       </Stack>
       <Button
+        isLoading={reloading}
         leftIcon={<FaRedo />}
-        size={{ base: "md", md: "lg" }}
+        loadingText="Reloading PostDaddy..."
         onClick={() => {
           setReloading(true);
           window.location.href = "/";
         }}
-        isLoading={reloading}
-        loadingText={"Reloading PostDaddy..."}
+        size={{ base: "md", md: "lg" }}
       >
         Reload PostDaddy
       </Button>

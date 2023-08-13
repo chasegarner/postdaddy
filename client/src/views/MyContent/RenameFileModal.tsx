@@ -45,35 +45,35 @@ export function RenameFileModal(props: RenameFileModalProps) {
 
   return (
     <DialogBox
-      title="Rename File"
+      awaiting={loading}
       isOpen={props.isOpen}
-      onClose={props.onClose}
-      onCloseComplete={props.onCloseComplete}
-      okButtonTitle="Rename"
+      modalProps={{ size: "md", initialFocusRef }}
       okButtonAction={updateFilename}
       okButtonProps={{
         isDisabled: !validFilename,
       }}
-      awaiting={loading}
-      modalProps={{ size: "md", initialFocusRef }}
+      okButtonTitle="Rename"
+      onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
+      title="Rename File"
     >
       <Stack>
         <Input
           autoCapitalize="off"
-          autoCorrect="off"
           autoComplete="off"
-          spellCheck="false"
+          autoCorrect="off"
           isInvalid={!validFilename}
-          ref={initialFocusRef}
-          value={newFilename}
+          onChange={(e) => setNewFilename(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               updateFilename();
             }
           }}
-          onChange={(e) => setNewFilename(e.target.value)}
           readOnly={loading}
-        ></Input>
+          ref={initialFocusRef}
+          spellCheck="false"
+          value={newFilename}
+        />
         {containsForwardSlash && (
           <Text>Filename cannot contain "/" or "\" characters.</Text>
         )}

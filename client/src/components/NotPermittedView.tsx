@@ -6,27 +6,22 @@ import { Paths } from "../routes";
 
 export function NotPermittedView() {
   return (
-    <Stack
-      padding={10}
-      alignItems={"center"}
-      justify={"center"}
-      height={"75vh"}
-    >
-      <Heading size={"lg"}>Unauthorized</Heading>
-      <Text fontSize={"xl"} pb={4}>
+    <Stack alignItems="center" height="75vh" justify="center" padding={10}>
+      <Heading size="lg">Unauthorized</Heading>
+      <Text fontSize="xl" pb={4}>
         You are not permitted to view this page. Contact your team administrator
         if you think you need access.
       </Text>
       <Button
         as={Link}
-        to={Paths.ScheduledPosts}
-        colorScheme={"gray"}
+        colorScheme="gray"
         iconSpacing="1"
-        size={"md"}
-        variant={"outline"}
         leftIcon={<FiArrowLeft />}
+        size="md"
+        to={Paths.ScheduledPosts}
+        variant="outline"
       >
-        {"Return home"}
+        Return home
       </Button>
     </Stack>
   );

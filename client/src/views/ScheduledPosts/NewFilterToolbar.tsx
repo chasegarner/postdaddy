@@ -74,24 +74,31 @@ export function FilterToolbar(props: Props) {
   return (
     <HStack
       flex={1}
-      mx={isDesktop ? 0 : 4}
+      justify="space-between"
       mb={isDesktop ? 1 : 3}
       mt={6}
+      mx={isDesktop ? 0 : 4}
       spacing={6}
-      justify="space-between"
     >
       <Stack
+        alignContent="stretch"
         direction={isDesktop ? "row" : "column"}
-        spacing={3}
         flex={1}
-        wrap={"wrap"}
-        alignContent={"stretch"}
         rowGap={isDesktop ? "10px" : undefined}
+        spacing={3}
+        wrap="wrap"
       >
         {/* TODO: Past a certain number of accounts, this should become a search field */}
         <SingleSelectFilterButton
-          size={props.buttonSize}
-          unselectedLabel="Reddit account"
+          onSelect={(option) =>
+            props.updateSelectedAccounts(
+              option === undefined ? [] : [option.value],
+            )
+          }
+          options={props.accounts.map((account) => ({
+            label: account,
+            value: account,
+          }))}
           selectedOption={
             props.selectedAccounts.length === 0
               ? undefined
@@ -100,14 +107,8 @@ export function FilterToolbar(props: Props) {
                   value: props.selectedAccounts[0]!,
                 }
           }
-          options={props.accounts.map((account) => {
-            return { label: account, value: account };
-          })}
-          onSelect={(option) =>
-            props.updateSelectedAccounts(
-              option === undefined ? [] : [option.value],
-            )
-          }
+          size={props.buttonSize}
+          unselectedLabel="Reddit account"
         />
         <SubredditSearchableSingleSelectFilterButton
           label="Subreddit"
@@ -122,17 +123,10 @@ export function FilterToolbar(props: Props) {
               ? props.updateSelectedSubreddits([])
               : props.updateSelectedSubreddits([subreddit])
           }
-          size={"sm"}
+          size="sm"
         />
         <DateRangeFilterButton
-          selectedRange={
-            props.dateRange != undefined
-              ? {
-                  from: getSimpleDateFromString(props.dateRange.start),
-                  to: getSimpleDateFromString(props.dateRange.end),
-                }
-              : undefined
-          }
+          mode={props.dateMode}
           onRangeChanged={(range) =>
             props.setDateRange(
               range === undefined
@@ -140,19 +134,21 @@ export function FilterToolbar(props: Props) {
                 : makeIsoStringDateRange(range.from, range.to, timezone),
             )
           }
-          mode={props.dateMode}
-          size={"sm"}
+          selectedRange={
+            props.dateRange == undefined
+              ? undefined
+              : {
+                  from: getSimpleDateFromString(props.dateRange.start),
+                  to: getSimpleDateFromString(props.dateRange.end),
+                }
+          }
+          size="sm"
         />
         <ProxyActionFilterButton
-          unselectedLabel="File"
-          selectedOption={
-            props.fileId !== undefined
-              ? {
-                  label: selectedFilename ?? "(selected file)",
-                  value: props.fileId,
-                }
-              : undefined
-          }
+          onClear={() => {
+            props.updateFileId(undefined);
+            setSelectedFilename(undefined);
+          }}
           onClick={() =>
             pushModal(SelectOnlyChooseFileModal, {
               onSelect: (file, uuid) => {
@@ -161,17 +157,22 @@ export function FilterToolbar(props: Props) {
               },
             })
           }
-          onClear={() => {
-            props.updateFileId(undefined);
-            setSelectedFilename(undefined);
-          }}
+          selectedOption={
+            props.fileId === undefined
+              ? undefined
+              : {
+                  label: selectedFilename ?? "(selected file)",
+                  value: props.fileId,
+                }
+          }
           size={props.buttonSize}
+          unselectedLabel="File"
         />
         {props.filtersEnabled && (
           <Button
+            onClick={() => props.clearAllFilters()}
             size="sm"
             variant="ghost"
-            onClick={() => props.clearAllFilters()}
           >
             Clear all
           </Button>

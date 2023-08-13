@@ -31,7 +31,7 @@ export function BestTimesHeatmap(props: Props) {
         enabled: false,
       },
       events: {
-        click: function (event, chartContext, config) {
+        click(event, chartContext, config) {
           props.onSquareClick?.(config.seriesIndex, config.dataPointIndex);
         },
       },
@@ -51,10 +51,10 @@ export function BestTimesHeatmap(props: Props) {
 
   return (
     <ReactApexChart
+      height={350}
       options={options}
       series={props.series}
       type="heatmap"
-      height={350}
     />
   );
 }

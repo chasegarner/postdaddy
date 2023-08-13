@@ -137,20 +137,20 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     setSubredditLoading(false);
 
     if (rulesSuccess) {
-      if (!rulesResponse.available) {
-        setValidationRules(undefined);
-        setGuardrailsOff(
-          rulesResponse.code === "reddit_error" ||
-            rulesResponse.code === "other",
-        );
-        setSubredditError(rulesResponse.code);
-      } else {
+      if (rulesResponse.available) {
         setValidationRules(rulesResponse.rules);
         setGuardrailsOff(false);
         setSubredditError(undefined);
         if (formAutoRespondsToValidationRules) {
           updateFormWithNewRules(rulesResponse.rules, formikInstance);
         }
+      } else {
+        setValidationRules(undefined);
+        setGuardrailsOff(
+          rulesResponse.code === "reddit_error" ||
+            rulesResponse.code === "other",
+        );
+        setSubredditError(rulesResponse.code);
       }
     } else {
       setValidationRules(undefined);

@@ -68,7 +68,7 @@ export function EditSubscriptionCard(props: Props) {
   if (subscription.current === null) {
     return (
       <Card>
-        <Text fontSize="lg" fontWeight={"semibold"}>
+        <Text fontSize="lg" fontWeight="semibold">
           No Active Subscription
         </Text>
       </Card>
@@ -87,16 +87,9 @@ export function EditSubscriptionCard(props: Props) {
     use24HourTime,
   );
 
-  const subscriptionChangeButton = !subscriptionIsEnding ? (
+  const subscriptionChangeButton = subscriptionIsEnding ? (
     <Button
-      colorScheme={"blue"}
-      onClick={() => navigate(Paths.ChangeSubscription)}
-    >
-      Update Subscription
-    </Button>
-  ) : (
-    <Button
-      colorScheme={"green"}
+      colorScheme="green"
       onClick={() =>
         showModal({
           title: "Resume Subscription?",
@@ -135,17 +128,23 @@ export function EditSubscriptionCard(props: Props) {
     >
       Resume Subscription
     </Button>
+  ) : (
+    <Button
+      colorScheme="blue"
+      onClick={() => navigate(Paths.ChangeSubscription)}
+    >
+      Update Subscription
+    </Button>
   );
-
   return (
     <Card {...props}>
       <Stack>
-        <HStack justify={"space-between"} align="flex-start">
+        <HStack align="flex-start" justify="space-between">
           <Stack>
-            <Text fontSize="lg" fontWeight={"semibold"}>
+            <Text fontSize="lg" fontWeight="semibold">
               {getUserFacingPlanName(subscription.current.plan.value)} Plan
             </Text>
-            <Text fontWeight={"medium"}>
+            <Text fontWeight="medium">
               Pricing: {getPricingTierString(subscription.current.pricing_tier)}
             </Text>
           </Stack>
@@ -177,14 +176,14 @@ export function EditSubscriptionCard(props: Props) {
             </Text>
           )}
           {subscriptionIsEnding && (
-            <Text color={"red.500"} fontWeight={"medium"}>
+            <Text color="red.500" fontWeight="medium">
               Your subscription will not renew after the end date. You'll lose
               access to paid PostDaddy features at this time.
             </Text>
           )}
           {subscriptionIsEnding &&
             subscription.current.pricing_tier !== undefined && (
-              <Text color={"red.500"} fontWeight={"medium"}>
+              <Text color="red.500" fontWeight="medium">
                 If you resubscribe later, you'll lose your current pricing terms
                 ({getPricingTierString(subscription.current.pricing_tier)}).
               </Text>
@@ -204,7 +203,7 @@ export function EditSubscriptionCard(props: Props) {
               </Text>
             )}
           {!subscriptionIsEnding && nextPayment === "error" && (
-            <Text color={"red.500"}>
+            <Text color="red.500">
               Could not load next payment amount. Please try again later.
               Contact support if the error persists or if billing is urgent.
             </Text>

@@ -33,12 +33,10 @@ import { useIsDesktop } from "../../hooks/desktop";
 function generateTimezones() {
   // @ts-ignore
   const svo: any = Intl.supportedValuesOf;
-  return svo("timeZone").map((zone: string) => {
-    return {
-      label: zone,
-      value: zone,
-    };
-  });
+  return svo("timeZone").map((zone: string) => ({
+    label: zone,
+    value: zone,
+  }));
 }
 
 const timeSettings: Setting<TimeSettings>[] = [
@@ -140,19 +138,19 @@ const settingCards: SettingCard<AllSettings>[] = [
   },
 ];
 
-export const AccountPreferences = (props: StackProps) => {
+export function AccountPreferences(props: StackProps) {
   const cards = settingCards.map((card) => (
-    <Stack key={card.title} as="section" spacing="6" {...props}>
+    <Stack as="section" key={card.title} spacing="6" {...props}>
       <HeadingGroup
-        title={card.title}
-        size="xs"
         description={card.description}
+        size="xs"
+        title={card.title}
       />
       <PreferencesCard settings={card.settings} />
     </Stack>
   ));
   return <>{cards}</>;
-};
+}
 
 const defaultState: State<AllSettings, string | boolean> = {
   use_24_hour_time: {
@@ -205,34 +203,41 @@ function PreferencesCard(props: PreferencesCardProps) {
 
   return (
     <Card>
-      <Stack spacing="5" divider={<StackDivider />}>
+      <Stack divider={<StackDivider />} spacing="5">
         {props.settings.map((setting, id) => (
           <Stack
-            key={id}
-            justify="space-between"
             alignItems={isDesktop ? "center" : "flex-start"}
             direction={isDesktop ? "row" : "column"}
+            justify="space-between"
+            key={id}
             spacing={{ base: "4", md: "16" }}
           >
-            <Stack spacing="0.5" fontSize="sm">
+            <Stack fontSize="sm" spacing="0.5">
               <HStack spacing={2}>
                 <Text color="emphasized" fontWeight="medium">
                   {setting.displayName}
                 </Text>
                 {setting.beta === true && (
-                  <Badge colorScheme={"blue"}>Beta</Badge>
+                  <Badge colorScheme="blue">Beta</Badge>
                 )}
               </HStack>
               <Text color="muted">{setting.description}</Text>
             </Stack>
             {setting.type === "switch" && (
               <Stack
-                spacing={5}
+                align="center"
                 direction={isDesktop ? "row" : "row-reverse"}
-                align={"center"}
+                spacing={5}
               >
                 {state[setting.internalName].loading && <Spinner />}
                 <Switch
+                  defaultChecked={
+                    setting.stateAccessor?.(appContext, setting.internalName) ??
+                    (appContext.user.settings[
+                      setting.internalName
+                    ] as boolean) ??
+                    setting.defaultValue
+                  }
                   isDisabled={state[setting.internalName].loading}
                   onChange={async (event) => {
                     dispatch({
@@ -252,23 +257,16 @@ function PreferencesCard(props: PreferencesCardProps) {
                       setting: setting.internalName,
                     });
                   }}
-                  defaultChecked={
-                    setting.stateAccessor?.(appContext, setting.internalName) ??
-                    (appContext.user.settings[
-                      setting.internalName
-                    ] as boolean) ??
-                    setting.defaultValue
-                  }
-                  size={"lg"}
+                  size="lg"
                 />
               </Stack>
             )}
             {setting.type === "select" && (
               <Stack
-                width={isDesktop ? "40%" : "100%"}
-                spacing={5}
+                align="center"
                 direction={isDesktop ? "row" : "row-reverse"}
-                align={"center"}
+                spacing={5}
+                width={isDesktop ? "40%" : "100%"}
               >
                 {state[setting.internalName].loading && <Spinner />}
                 <Select

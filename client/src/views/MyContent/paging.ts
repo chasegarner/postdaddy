@@ -38,15 +38,15 @@ async function requestMaker(
   cursor: FileCursor,
 ): Promise<[true, GetAllContentResponse] | [false, ApiErrorType]> {
   const [success, response] =
-    cursor.cursor !== undefined
-      ? await getAllContentSubsequent(cursor.cursor)
-      : await getAllContent(
+    cursor.cursor === undefined
+      ? await getAllContent(
           cursor.sortBy,
           cursor.sortOrder,
           cursor.tagFilter,
           cursor.contentClassificationFilter,
           cursor.fileTypeFilter,
-        );
+        )
+      : await getAllContentSubsequent(cursor.cursor);
   if (success) {
     return [true, response];
   }

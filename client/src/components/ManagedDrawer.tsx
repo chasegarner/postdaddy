@@ -40,9 +40,9 @@ export function ManagedDrawer(props: Props) {
   return (
     <Drawer
       isOpen={disclosure.isOpen}
-      placement="bottom"
       onClose={disclosure.onClose}
       onCloseComplete={() => actionStackStore.removeItem(props.id)}
+      placement="bottom"
       {...props.drawerProps}
     >
       <DrawerOverlay />
@@ -57,17 +57,17 @@ export function ManagedDrawer(props: Props) {
           {props.cancelButtonText && (
             <Button
               isDisabled={loading}
-              variant="outline"
               onClick={disclosure.onClose}
+              variant="outline"
             >
               {props.cancelButtonText}
             </Button>
           )}
           {props.actionButtonText && (
             <Button
+              colorScheme="blue"
               isLoading={loading}
               onClick={() => props.action(disclosure.onClose, setLoading)}
-              colorScheme="blue"
               {...props.actionButtonProps}
             >
               {props.actionButtonText}
@@ -83,7 +83,7 @@ export const useManagedDrawer = () => {
   function showDrawer(options: DrawerOptions) {
     const thisKey = actionStackStore.getNextKey();
     const drawer = (
-      <ManagedDrawer {...options} key={thisKey} id={thisKey}>
+      <ManagedDrawer {...options} id={thisKey} key={thisKey}>
         {options.children}
       </ManagedDrawer>
     );

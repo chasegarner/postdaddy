@@ -96,17 +96,16 @@ export function OptimalTimesPicker(props: Props) {
     <Button
       colorScheme={props.bestTimeUsed ? "purple" : "gray"}
       isDisabled={state !== "loaded"}
-      leftIcon={<FaMagic />}
       isLoading={state === "loading" || state === "waiting"}
-      loadingText={"Best times"}
+      leftIcon={<FaMagic />}
+      loadingText="Best times"
       onClick={onToggle}
       {...props.buttonProps}
     >
       Best times
     </Button>
   );
-
-  useInterval(loadNewBestTimes, state === "waiting" ? 5_000 : null);
+  useInterval(loadNewBestTimes, state === "waiting" ? 5000 : null);
 
   if (
     state !== "loaded" ||
@@ -134,7 +133,7 @@ export function OptimalTimesPicker(props: Props) {
           "Select a subreddit and a date to select from best times";
     }
     return (
-      <Tooltip label={statusMessage} hasArrow>
+      <Tooltip hasArrow label={statusMessage}>
         <span>{bestTimesButton}</span>
       </Tooltip>
     );
@@ -150,11 +149,11 @@ export function OptimalTimesPicker(props: Props) {
   return (
     <Box {...props.boxProps}>
       <Popover
-        returnFocusOnClose={false}
+        closeOnBlur
         isOpen={isOpen}
         onClose={onClose}
-        closeOnBlur={true}
         placement="left"
+        returnFocusOnClose={false}
       >
         <PopoverTrigger>{bestTimesButton}</PopoverTrigger>
         <Portal>

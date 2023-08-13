@@ -20,17 +20,17 @@ export function FormLinkInput(props: Props) {
         props.formik.errors.link !== undefined
       }
     >
-      <FormLabel userSelect={"none"} htmlFor="link">
+      <FormLabel htmlFor="link" userSelect="none">
         Post Link
       </FormLabel>
       <InputGroup>
         <Input
           autoCapitalize="off"
-          autoCorrect="off"
           autoComplete="off"
-          spellCheck="false"
+          autoCorrect="off"
           id="link"
-          isRequired={true}
+          isRequired
+          spellCheck="false"
           {...props.formik.getFieldProps("link")}
         />
       </InputGroup>

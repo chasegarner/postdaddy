@@ -36,14 +36,16 @@ export function CommonFeaturesView() {
   );
 }
 
-const FeatureItem = (props: TextProps) => (
-  <HStack>
-    <Box
-      flexShrink={0}
-      as={HiCheckCircle}
-      fontSize="xl"
-      color={mode("blue.500", "blue.300")}
-    />
-    <Text fontWeight={"medium"} {...props} />
-  </HStack>
-);
+function FeatureItem(props: TextProps) {
+  return (
+    <HStack>
+      <Box
+        as={HiCheckCircle}
+        color={mode("blue.500", "blue.300")}
+        flexShrink={0}
+        fontSize="xl"
+      />
+      <Text fontWeight="medium" {...props} />
+    </HStack>
+  );
+}

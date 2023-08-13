@@ -5,7 +5,7 @@ interface ActionStackProviderProps {
   children: React.ReactNode;
 }
 
-export const ActionStackProvider = (props: ActionStackProviderProps) => {
+export function ActionStackProvider(props: ActionStackProviderProps) {
   const state = React.useSyncExternalStore(
     actionStackStore.subscribe,
     actionStackStore.getState,
@@ -21,4 +21,4 @@ export const ActionStackProvider = (props: ActionStackProviderProps) => {
       {currentDialog?.element}
     </>
   );
-};
+}

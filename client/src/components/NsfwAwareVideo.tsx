@@ -35,29 +35,29 @@ export function NsfwAwareVideo(props: Props) {
   }, [props.src, props.nsfw]);
 
   return (
-    <NsfwWrapper visible={show} show={() => setShow(true)}>
+    <NsfwWrapper show={() => setShow(true)} visible={show}>
       <HoverVideoPlayer
+        disablePictureInPicture
+        disableRemotePlayback
+        muted
         onError={() => setHasError(true)}
-        disableRemotePlayback={true}
-        disablePictureInPicture={true}
-        muted={true}
-        preload="metadata"
-        videoSrc={props.src}
-        style={{ width: "100%", paddingTop: "70%" }}
-        videoStyle={{ borderRadius: "var(--chakra-radii-lg)" }}
-        sizingMode="container"
         pausedOverlay={
           <Flex
-            backgroundColor={"blackAlpha.600"}
-            width={"100%"}
-            height={"100%"}
             align="center"
-            justify={"center"}
-            borderRadius={"var(--chakra-radii-lg)"}
+            backgroundColor="blackAlpha.600"
+            borderRadius="var(--chakra-radii-lg)"
+            height="100%"
+            justify="center"
+            width="100%"
           >
-            <Icon boxSize={"12"} as={FaPlay} color="whiteAlpha.900" />
+            <Icon as={FaPlay} boxSize="12" color="whiteAlpha.900" />
           </Flex>
         }
+        preload="metadata"
+        sizingMode="container"
+        style={{ width: "100%", paddingTop: "70%" }}
+        videoSrc={props.src}
+        videoStyle={{ borderRadius: "var(--chakra-radii-lg)" }}
       />
     </NsfwWrapper>
   );
@@ -77,28 +77,27 @@ function NsfwWrapper(props: NsfwWrapperProps) {
 
   if (visible) {
     return children;
-  } else {
-    return (
-      <AspectRatio ratio={10 / 7}>
-        <Stack flex={1}>
-          <LinkBox
-            onClick={() => show()}
-            bgColor={backgroundColor}
-            py={20}
-            textAlign={"center"}
-            borderRadius={"lg"}
-            width={"100%"}
-          >
-            <Icon color={iconColor} boxSize={8} as={FaExclamationTriangle} />
-            <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
-              NSFW Video
-            </Text>
-            <LinkOverlay>
-              <Text color="gray.500">Click to load.</Text>
-            </LinkOverlay>
-          </LinkBox>
-        </Stack>
-      </AspectRatio>
-    );
   }
+  return (
+    <AspectRatio ratio={10 / 7}>
+      <Stack flex={1}>
+        <LinkBox
+          bgColor={backgroundColor}
+          borderRadius="lg"
+          onClick={() => show()}
+          py={20}
+          textAlign="center"
+          width="100%"
+        >
+          <Icon as={FaExclamationTriangle} boxSize={8} color={iconColor} />
+          <Text color={textColor} fontSize="2xl" fontWeight="semibold">
+            NSFW Video
+          </Text>
+          <LinkOverlay>
+            <Text color="gray.500">Click to load.</Text>
+          </LinkOverlay>
+        </LinkBox>
+      </Stack>
+    </AspectRatio>
+  );
 }

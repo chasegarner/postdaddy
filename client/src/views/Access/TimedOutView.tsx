@@ -9,12 +9,12 @@ interface Props {
 export function TimedOutView(props: Props) {
   return (
     <Center height="32">
-      <Stack spacing={4} mt={8} align={"center"}>
-        <Icon boxSize={"10"} as={FaExclamationCircle} />
-        <Stack align={"center"} spacing={2}>
-          <Text fontWeight={"medium"}>
+      <Stack align="center" mt={8} spacing={4}>
+        <Icon as={FaExclamationCircle} boxSize="10" />
+        <Stack align="center" spacing={2}>
+          <Text fontWeight="medium">
             PostDaddy could not load data for{" "}
-            <Text as="span" fontWeight={"bold"}>
+            <Text as="span" fontWeight="bold">
               r/{props.subredditName}
             </Text>
             .

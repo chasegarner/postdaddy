@@ -13,22 +13,22 @@ export function IndexLoader(props: LoaderProps) {
   }, 3000);
   return (
     <Center height="32">
-      <Stack spacing={8} mt={8} align={"center"}>
-        <Spinner size={"xl"} />
+      <Stack align="center" mt={8} spacing={8}>
+        <Spinner size="xl" />
         {!props.firstTime && (
           <Text>
             Loading insights for{" "}
-            <Text as="span" fontWeight={"semibold"}>
+            <Text as="span" fontWeight="semibold">
               r/{props.subredditName}
             </Text>
             ...
           </Text>
         )}
         {props.firstTime && (
-          <Stack align={"center"} spacing={2}>
-            <Text textAlign={"center"} fontWeight={"medium"}>
+          <Stack align="center" spacing={2}>
+            <Text fontWeight="medium" textAlign="center">
               PostDaddy is analyzing{" "}
-              <Text as="span" fontWeight={"bold"}>
+              <Text as="span" fontWeight="bold">
                 r/{props.subredditName}
               </Text>{" "}
               for the first time.

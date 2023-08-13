@@ -277,7 +277,7 @@ export function hasPendingInvites(context: ApplicationContext) {
 }
 
 export function getInviteCount(context: ApplicationContext) {
-  return context.user.invites !== undefined ? context.user.invites.length : 0;
+  return context.user.invites === undefined ? 0 : context.user.invites.length;
 }
 
 export { UserInfoProvider, useUserInfo, useDatePreferences };

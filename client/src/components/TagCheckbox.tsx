@@ -16,15 +16,15 @@ interface Props {
 export function TagCheckbox(props: Props) {
   return (
     <Tag
-      size="lg"
       borderRadius="full"
-      cursor={"pointer"}
-      variant={props.isChecked ? "solid" : "outline"}
-      onClick={() => props.onClick?.(!props.isChecked)}
       colorScheme={props.isDisabled === true ? "gray" : props.colorScheme}
+      cursor="pointer"
+      onClick={() => props.onClick?.(!props.isChecked)}
+      size="lg"
+      variant={props.isChecked ? "solid" : "outline"}
     >
-      <TagLeftIcon boxSize="12px" as={props.isChecked ? CheckIcon : AddIcon} />
-      <TagLabel userSelect={"none"}>{props.label}</TagLabel>
+      <TagLeftIcon as={props.isChecked ? CheckIcon : AddIcon} boxSize="12px" />
+      <TagLabel userSelect="none">{props.label}</TagLabel>
     </Tag>
   );
 }

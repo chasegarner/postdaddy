@@ -85,8 +85,8 @@ function computeHourlySeries(localHeatmapData: number[]) {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
   ];
 
-  for (let i = 0; i < localHeatmapData.length; ++i) {
-    (data[i % data.length] as any) += localHeatmapData[i];
+  for (const [i, localHeatmapDatum] of localHeatmapData.entries()) {
+    (data[i % data.length] as any) += localHeatmapDatum;
   }
 
   return data;
@@ -175,9 +175,9 @@ export function getHourLabels(use24HourTime: boolean) {
 function tagData(data: number[], use24HourTime: boolean) {
   const hourLabels = getHourLabels(use24HourTime);
   const seriesData = [];
-  for (let i = 0; i < hourLabels.length; ++i) {
+  for (const [i, hourLabel] of hourLabels.entries()) {
     seriesData.push({
-      x: hourLabels[i] ?? "",
+      x: hourLabel ?? "",
       y: data[i] ?? 0,
     });
   }

@@ -7,19 +7,18 @@ import { DateTime } from "luxon";
 import { useDatePreferences } from "../../context/UserInfoContext";
 
 export function CalendarToolbar() {
-  let { locale, currentMonth, onCurrentMonthChange } = useMonthlyCalendar();
+  const { locale, currentMonth, onCurrentMonthChange } = useMonthlyCalendar();
   const { timezone } = useDatePreferences();
   if (!currentMonth) {
     return null;
   }
   return (
-    <HStack mb={2} justify={"space-between"}>
-      <Heading size={"xs"}>
+    <HStack justify="space-between" mb={2}>
+      <Heading size="xs">
         {getMonthFormat(DateTime.fromJSDate(currentMonth))}
       </Heading>
       <HStack>
         <Button
-          variant={"ghost"}
           onClick={() =>
             onCurrentMonthChange(
               DateTime.local()
@@ -28,24 +27,25 @@ export function CalendarToolbar() {
                 .toJSDate(),
             )
           }
+          variant="ghost"
         >
           Today
         </Button>
         <IconButton
-          variant={"ghost"}
           aria-label="Previous month"
           icon={<FiArrowLeft />}
           onClick={() =>
             onCurrentMonthChange(offsetDateByMonths(currentMonth, -1))
           }
+          variant="ghost"
         />
         <IconButton
-          variant={"ghost"}
           aria-label="Next month"
           icon={<FiArrowRight />}
           onClick={() =>
             onCurrentMonthChange(offsetDateByMonths(currentMonth, 1))
           }
+          variant="ghost"
         />
       </HStack>
     </HStack>

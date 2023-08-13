@@ -9,7 +9,7 @@ interface Props {
   selectedTeam?: Team;
 }
 
-export const AccountSwitcherButton = (props: Props) => {
+export function AccountSwitcherButton(props: Props) {
   const { user } = useApplicationContext();
   const buttonProps = useMenuButton();
   const hasEnteredName = user.name !== "";
@@ -18,33 +18,29 @@ export const AccountSwitcherButton = (props: Props) => {
     <Flex
       as="button"
       {...buttonProps}
-      w="full"
-      display="flex"
-      alignItems="center"
-      rounded="lg"
-      bg="gray.700"
-      px="3"
-      py="2"
-      fontSize="sm"
-      userSelect="none"
-      cursor="pointer"
-      outline="0"
-      transition="all 0.2s"
       _active={{ bg: "gray.600" }}
       _focus={{ shadow: "outline" }}
+      alignItems="center"
+      bg="gray.700"
+      cursor="pointer"
+      display="flex"
+      fontSize="sm"
+      outline="0"
+      px="3"
+      py="2"
+      rounded="lg"
+      transition="all 0.2s"
+      userSelect="none"
+      w="full"
     >
       <HStack flex="1" spacing="3">
-        <Avatar
-          src={user.profile_picture}
-          size={"sm"}
-          name={user.email}
-        ></Avatar>
+        <Avatar name={user.email} size="sm" src={user.profile_picture} />
         <Box textAlign="start">
           <Box fontWeight="semibold">
             {!props.selectedTeam && nameOfUser}
             {props.selectedTeam && props.selectedTeam.name}
           </Box>
-          <Box fontSize="xs" color="gray.400">
+          <Box color="gray.400" fontSize="xs">
             {!props.selectedTeam &&
               (props.hasTeams
                 ? "Personal Account"
@@ -55,9 +51,9 @@ export const AccountSwitcherButton = (props: Props) => {
           </Box>
         </Box>
       </HStack>
-      <Box fontSize="lg" color="gray.400">
+      <Box color="gray.400" fontSize="lg">
         <HiSelector />
       </Box>
     </Flex>
   );
-};
+}

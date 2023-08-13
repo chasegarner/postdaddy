@@ -28,21 +28,21 @@ export function DateRangePresetSelectionButtons(props: Props) {
   return (
     <HStack>
       <DateRangeButton
-        label="Last 7 days"
-        colorScheme={getColorScheme(dateRanges.lastSevenDayRange)}
         buttonSize={props.buttonSize}
+        colorScheme={getColorScheme(dateRanges.lastSevenDayRange)}
+        label="Last 7 days"
         onClick={() => props.onSelect(dateRanges.lastSevenDayRange)}
       />
       <DateRangeButton
-        label="Last 30 days"
-        colorScheme={getColorScheme(dateRanges.lastThirtyDayRange)}
         buttonSize={props.buttonSize}
+        colorScheme={getColorScheme(dateRanges.lastThirtyDayRange)}
+        label="Last 30 days"
         onClick={() => props.onSelect(dateRanges.lastThirtyDayRange)}
       />
       <DateRangeButton
-        label="Last 90 days"
-        colorScheme={getColorScheme(dateRanges.lastNinetyDayRange)}
         buttonSize={props.buttonSize}
+        colorScheme={getColorScheme(dateRanges.lastNinetyDayRange)}
+        label="Last 90 days"
         onClick={() => props.onSelect(dateRanges.lastNinetyDayRange)}
       />
     </HStack>
@@ -64,8 +64,8 @@ function DateRangeButton(props: DateRangeButtonProps) {
   return (
     <Button
       colorScheme={props.colorScheme}
-      size={props.buttonSize}
       onClick={props.onClick}
+      size={props.buttonSize}
     >
       {props.label}
     </Button>

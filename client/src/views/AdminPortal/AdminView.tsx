@@ -17,7 +17,7 @@ export function AdminView() {
   }, []);
 
   return (
-    <Container my={8} maxW={"7xl"}>
+    <Container maxW="7xl" my={8}>
       <Stack spacing={10}>
         <ServiceRedditAccountSettings />
       </Stack>

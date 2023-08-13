@@ -41,7 +41,7 @@ type Period = "am" | "pm";
 export function TimeSelect(props: TimeSelectProps) {
   const { hour, minute, twentyFourHour, onTimeChange, ...stackProps } = props;
   const [selectedPeriod, setSelectedPeriod] = React.useState<Period>(
-    hour !== undefined ? (hour > 11 ? "pm" : "am") : "am",
+    hour === undefined ? "am" : hour > 11 ? "pm" : "am",
   );
 
   React.useEffect(() => {
@@ -56,15 +56,15 @@ export function TimeSelect(props: TimeSelectProps) {
   }, [hour, minute]);
 
   return (
-    <Stack {...stackProps} direction={"row"}>
+    <Stack {...stackProps} direction="row">
       {twentyFourHour && (
         <Select
-          value={hour ?? ""}
-          placeholder="Hour"
-          backgroundColor={"bg-surface"}
+          backgroundColor="bg-surface"
           onChange={(newHour) =>
             onTimeChange(Number(newHour.target.value), minute)
           }
+          placeholder="Hour"
+          value={hour ?? ""}
         >
           <option>0</option>
           <option>1</option>
@@ -94,18 +94,18 @@ export function TimeSelect(props: TimeSelectProps) {
       )}
       {!twentyFourHour && (
         <Select
-          value={hour !== undefined ? convert24HourTo12(hour) : ""}
-          placeholder="Hour"
-          backgroundColor={"bg-surface"}
+          backgroundColor="bg-surface"
           onChange={(event) => {
             const newHour = event.target.value;
             onTimeChange(
               newHour === ""
                 ? undefined
-                : convert12HourTo24(parseInt(newHour), selectedPeriod),
+                : convert12HourTo24(Number.parseInt(newHour), selectedPeriod),
               minute,
             );
           }}
+          placeholder="Hour"
+          value={hour === undefined ? "" : convert24HourTo12(hour)}
         >
           <option>1</option>
           <option>2</option>
@@ -122,17 +122,17 @@ export function TimeSelect(props: TimeSelectProps) {
         </Select>
       )}
       <Select
-        value={getMinuteValue(minute)}
-        placeholder="Minute"
-        backgroundColor={"bg-surface"}
+        backgroundColor="bg-surface"
         onChange={(newMinute) =>
           onTimeChange(
             hour,
             newMinute.target.value === ""
               ? undefined
-              : parseInt(newMinute.target.value),
+              : Number.parseInt(newMinute.target.value),
           )
         }
+        placeholder="Minute"
+        value={getMinuteValue(minute)}
       >
         <option>00</option>
         <option>05</option>
@@ -149,15 +149,15 @@ export function TimeSelect(props: TimeSelectProps) {
       </Select>
       {!twentyFourHour && (
         <RadioButtonGroup
-          value={selectedPeriod}
-          id="type"
           defaultValue="link"
-          size={"md"}
+          id="type"
           onChange={(type) => {
             const newHour = recomputeAmPm(type, hour);
             setSelectedPeriod(type);
             return onTimeChange(newHour, minute);
           }}
+          size="md"
+          value={selectedPeriod}
         >
           <RadioButton value="am">AM</RadioButton>
           <RadioButton value="pm">PM</RadioButton>
@@ -194,9 +194,8 @@ function convert24HourTo12(tfTime: number) {
     return 12;
   } else if (tfTime >= 1 && tfTime <= 12) {
     return tfTime;
-  } else {
-    return tfTime - 12;
   }
+  return tfTime - 12;
 }
 
 function convert12HourTo24(
@@ -209,14 +208,11 @@ function convert12HourTo24(
   if (selectedPeriod === undefined || selectedPeriod === "am") {
     if (newTime === 12) {
       return 0;
-    } else {
-      return newTime;
     }
-  } else {
-    if (newTime === 12) {
-      return 12;
-    } else {
-      return newTime + 12;
-    }
+    return newTime;
   }
+  if (newTime === 12) {
+    return 12;
+  }
+  return newTime + 12;
 }

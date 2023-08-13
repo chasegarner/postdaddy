@@ -22,7 +22,7 @@ export const useActionModal = () => {
   function showModal(options: ModalOptions) {
     const thisKey = actionStackStore.getNextKey();
     const modal = (
-      <ManagedDialog {...options} key={thisKey} id={thisKey}>
+      <ManagedDialog {...options} id={thisKey} key={thisKey}>
         {options.children}
       </ManagedDialog>
     );
@@ -39,7 +39,7 @@ export const useActionModal = () => {
     const thisKey = actionStackStore.getNextKey();
     actionStackStore.push({
       element: (
-        <ManagedDialogShim key={thisKey} id={thisKey}>
+        <ManagedDialogShim id={thisKey} key={thisKey}>
           {(managed) => {
             const managedProps: ManagableDialogProps = {
               isOpen: managed.isOpen,
@@ -98,18 +98,18 @@ export function ManagedDialog(props: Props) {
 
   return (
     <DialogBox
-      title={props.title}
-      isOpen={disclosure.isOpen}
-      onClose={disclosure.onClose}
-      shouldRemoveClose={true}
-      okButtonAction={() => props.action(disclosure.onClose, setLoading)}
-      okButtonTitle={props.actionButtonText}
-      okButtonProps={props.actionButtonProps}
-      cancelButtonTitle={props.cancelButtonText}
-      cancelButtonProps={props.cancelButtonProps}
       awaiting={loading}
+      cancelButtonProps={props.cancelButtonProps}
+      cancelButtonTitle={props.cancelButtonText}
+      isOpen={disclosure.isOpen}
       modalProps={{ size: "2xl", ...props.modalProps }}
+      okButtonAction={() => props.action(disclosure.onClose, setLoading)}
+      okButtonProps={props.actionButtonProps}
+      okButtonTitle={props.actionButtonText}
+      onClose={disclosure.onClose}
       onCloseComplete={() => actionStackStore.removeItem(props.id)}
+      shouldRemoveClose
+      title={props.title}
     >
       {props.children}
     </DialogBox>

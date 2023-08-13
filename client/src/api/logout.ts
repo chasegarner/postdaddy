@@ -12,8 +12,8 @@ export async function logout() {
       undefined,
       false,
     );
-  } catch (e) {
-    console.error(e);
+  } catch (error) {
+    console.error(error);
   }
   leaveApp();
 }

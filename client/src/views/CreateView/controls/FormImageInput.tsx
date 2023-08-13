@@ -55,7 +55,7 @@ export function FormImageInput(props: Props) {
         props.formik.errors.fileId !== undefined
       }
     >
-      <FormLabel userSelect={"none"} htmlFor="link">
+      <FormLabel htmlFor="link" userSelect="none">
         Media Upload
       </FormLabel>
       {props.formik.values.fileId !== "" && selectedFile === undefined && (
@@ -66,8 +66,8 @@ export function FormImageInput(props: Props) {
         selectedFile !== "unknown" && (
           <HStack>
             <ContentPreview
-              initialContentType={typeToContentType[selectedFile.type]}
               content={selectedFile.url}
+              initialContentType={typeToContentType[selectedFile.type]}
               nsfw={selectedFile.classification !== "sfw"}
             />
             <Button

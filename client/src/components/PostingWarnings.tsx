@@ -20,15 +20,15 @@ export function PostingWarnings(props: Props) {
   }
 
   return (
-    <Stack spacing={6} mb={8}>
+    <Stack mb={8} spacing={6}>
       <Banner
-        title="No Reddit accounts connected"
-        status="warning"
-        description="You must connect a Reddit account to schedule posts."
         allowClose={false}
-        buttonTitle={"Connect account"}
         buttonOnClick={() => navigate(Paths.ConnectedAccounts)}
-        rounded={true}
+        buttonTitle="Connect account"
+        description="You must connect a Reddit account to schedule posts."
+        rounded
+        status="warning"
+        title="No Reddit accounts connected"
       />
     </Stack>
   );

@@ -7,13 +7,13 @@ interface Props {
 
 export function OtherErrorView(props: Props) {
   return (
-    <Stack align={"center"} justify="center" height={"25vh"}>
-      <Text fontWeight={"semibold"} fontSize={"3xl"}>
+    <Stack align="center" height="25vh" justify="center">
+      <Text fontSize="3xl" fontWeight="semibold">
         Error
       </Text>
-      <Text maxW="lg" align={"center"}>
+      <Text align="center" maxW="lg">
         Could not load{" "}
-        <Box display={"inline"} fontWeight={"medium"}>
+        <Box display="inline" fontWeight="medium">
           r/{props.subredditName}
         </Box>
         {". "}

@@ -34,30 +34,30 @@ export function Header(props: Props) {
       >
         <Skeleton isLoaded={isLoaded}>
           <ImageWithOverlay
-            spacing="4"
-            title="Content title"
-            src="https://i.pinimg.com/originals/aa/09/2a/aa092a8263d2a3ed8d8381442a41781c.jpg"
             alt="Lovely Image"
+            spacing="4"
+            src="https://i.pinimg.com/originals/aa/09/2a/aa092a8263d2a3ed8d8381442a41781c.jpg"
+            title="Content title"
           />
         </Skeleton>
         <Box>
           <Stack spacing="8">
             <Stack spacing="4">
-              <HStack justify={"space-between"}>
+              <HStack justify="space-between">
                 <Skeleton isLoaded={isLoaded}>
-                  <Heading size="md" fontWeight="medium">
+                  <Heading fontWeight="medium" size="md">
                     {props.content?.content_title ?? "Placeholder text..."}
                   </Heading>
                 </Skeleton>
                 {isLoaded && (
                   <ButtonGroup>
                     <IconButton
-                      icon={<FiEdit2 fontSize="1.25rem" />}
                       aria-label="edit"
+                      icon={<FiEdit2 fontSize="1.25rem" />}
                     />
                     <IconButton
-                      icon={<FiTrash2 fontSize="1.25rem" />}
                       aria-label="delete"
+                      icon={<FiTrash2 fontSize="1.25rem" />}
                     />
                   </ButtonGroup>
                 )}

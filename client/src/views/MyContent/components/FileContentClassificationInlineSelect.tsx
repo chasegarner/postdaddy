@@ -35,11 +35,11 @@ export function FileContentClassificationInlineSelect(props: Props) {
       newClassification,
     );
 
-    if (!success) {
+    if (success) {
+      updateFile(response.file);
+    } else {
       showApiError(toast, "Failed to update file classification", response);
       setVisibleClassification(file.classification);
-    } else {
-      updateFile(response.file);
     }
 
     setLoading(false);
@@ -47,13 +47,13 @@ export function FileContentClassificationInlineSelect(props: Props) {
 
   return (
     <FileContentClassificationSelect
-      value={visibleClassification}
-      size={size ?? "sm"}
-      borderRadius={"md"}
+      borderRadius="md"
       isReadOnly={loading}
       onChange={async (classification) => {
         await onUpdate(classification);
       }}
+      size={size ?? "sm"}
+      value={visibleClassification}
     />
   );
 }

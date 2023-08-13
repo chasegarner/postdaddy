@@ -7,10 +7,10 @@ interface Props {
 
 export function NoContentView(props: Props) {
   return (
-    <Stack align={"center"} justify="center" height={"25vh"}>
+    <Stack align="center" height="25vh" justify="center">
       <Heading size="sm">No Content</Heading>
-      <Text maxW="lg" align={"center"}>
-        <Text as={"span"} fontWeight={"medium"}>
+      <Text align="center" maxW="lg">
+        <Text as="span" fontWeight="medium">
           r/{props.subreddit}
         </Text>{" "}
         has no content in the selected timeframe, or it may be a text-only

@@ -55,16 +55,16 @@ export function SearchableRadioPopover(props: Props) {
 
   return (
     <Popover
-      placement="bottom-start"
-      onOpen={onOpen}
-      onClose={onClose}
+      initialFocusRef={inputRef}
       isOpen={isOpen}
       matchWidth={matchWidth ?? true}
-      initialFocusRef={inputRef}
+      onClose={onClose}
+      onOpen={onOpen}
+      placement="bottom-start"
     >
       <PopoverTrigger>{children}</PopoverTrigger>
       <Portal>
-        <PopoverContent width={"inherit"}>
+        <PopoverContent width="inherit">
           <PopoverHeader>
             <InputGroup>
               <InputLeftElement pointerEvents="none">
@@ -72,53 +72,51 @@ export function SearchableRadioPopover(props: Props) {
               </InputLeftElement>
               <Input
                 autoCapitalize="off"
-                autoCorrect="off"
                 autoComplete="off"
-                spellCheck="false"
-                ref={inputRef}
-                value={query}
+                autoCorrect="off"
                 onChange={(e) => setQuery(e.target.value)}
+                ref={inputRef}
+                spellCheck="false"
+                value={query}
               />
             </InputGroup>
           </PopoverHeader>
           <PopoverBody mb={2}>
-            {
-              <RadioGroup>
-                <Stack>
-                  {options === undefined && <Spinner />}
-                  {options !== undefined && options.length < 1 && (
-                    <Text
-                      cursor={"default"}
-                      userSelect={"none"}
-                      color={"gray.500"}
-                      fontSize={"sm"}
-                      px={2}
-                      pt={2}
-                    >
-                      No results
-                    </Text>
-                  )}
-                  {options !== undefined &&
-                    options !== "error" &&
-                    options !== undefined &&
-                    options.length > 0 &&
-                    options.map((option) => (
-                      <RadioPopoverButton
-                        key={option.value}
-                        option={option}
-                        checked={selectedOption === option.value}
-                        onSelect={(value) => {
-                          onOptionChange(value);
-                          if (closeOnSelect) {
-                            onClose();
-                          }
-                        }}
-                        size={size}
-                      />
-                    ))}
-                </Stack>
-              </RadioGroup>
-            }
+            <RadioGroup>
+              <Stack>
+                {options === undefined && <Spinner />}
+                {options !== undefined && options.length === 0 && (
+                  <Text
+                    color="gray.500"
+                    cursor="default"
+                    fontSize="sm"
+                    pt={2}
+                    px={2}
+                    userSelect="none"
+                  >
+                    No results
+                  </Text>
+                )}
+                {options !== undefined &&
+                  options !== "error" &&
+                  options !== undefined &&
+                  options.length > 0 &&
+                  options.map((option) => (
+                    <RadioPopoverButton
+                      checked={selectedOption === option.value}
+                      key={option.value}
+                      onSelect={(value) => {
+                        onOptionChange(value);
+                        if (closeOnSelect) {
+                          onClose();
+                        }
+                      }}
+                      option={option}
+                      size={size}
+                    />
+                  ))}
+              </Stack>
+            </RadioGroup>
           </PopoverBody>
         </PopoverContent>
       </Portal>

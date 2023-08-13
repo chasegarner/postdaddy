@@ -47,9 +47,9 @@ export function FileActionsMenu(props: Props) {
   return (
     <Menu placement="bottom-end">
       <MenuButton
+        aria-label={`See more for ${props.file.filename}`}
         as={IconButton}
         icon={<FaEllipsisH />}
-        aria-label={`See more for ${props.file.filename}`}
         onClick={(e) => e.stopPropagation()}
         variant={isDesktop ? "solid" : "ghost"}
       />
@@ -58,7 +58,7 @@ export function FileActionsMenu(props: Props) {
           <MenuItem
             onClick={(e) => {
               e.stopPropagation();
-              navigate(Paths.CreatePost + `?content=${file.id}`);
+              navigate(`${Paths.CreatePost}?content=${file.id}`);
             }}
           >
             Create post
@@ -67,7 +67,7 @@ export function FileActionsMenu(props: Props) {
           <MenuItem
             onClick={(e) => {
               e.stopPropagation();
-              navigate(Paths.ScheduledPosts + `?file=${file.id}`);
+              navigate(`${Paths.ScheduledPosts}?file=${file.id}`);
             }}
           >
             View scheduled posts
@@ -91,10 +91,10 @@ export function FileActionsMenu(props: Props) {
             onClick={(e) => {
               e.stopPropagation();
               pushModal(EditFileTagsModal, {
-                file: file,
-                allTags: allTags,
-                onAddTag: onAddTag,
-                onDeleteTag: onDeleteTag,
+                file,
+                allTags,
+                onAddTag,
+                onDeleteTag,
               });
             }}
           >

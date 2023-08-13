@@ -22,18 +22,18 @@ export function FormTextBodyInput(props: Props) {
         props.formik.errors.text !== undefined
       }
     >
-      <FormLabel userSelect={"none"} htmlFor="text">
+      <FormLabel htmlFor="text" userSelect="none">
         Post Content
       </FormLabel>
       <Textarea
+        backgroundColor="bg-surface"
         id="text"
-        backgroundColor={"bg-surface"}
         isDisabled={
           props.reactive &&
           props.validationRules?.text_body_mode === "title_only"
         }
         {...props.formik.getFieldProps("text")}
-      ></Textarea>
+      />
       <FormErrorMessage>{props.formik.errors.text as string}</FormErrorMessage>
     </FormControl>
   );

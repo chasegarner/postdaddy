@@ -23,35 +23,35 @@ export function ProxyActionFilterButton(props: Props) {
     return (
       <HStack spacing={0}>
         <Button
-          onClick={onClick}
-          flex={1}
-          colorScheme="blue"
-          size={size}
           borderRightRadius={0}
+          colorScheme="blue"
+          flex={1}
+          onClick={onClick}
+          size={size}
         >
           {selectedOption.label}
         </Button>
         <IconButton
           aria-label="Clear selection"
-          colorScheme="blue"
-          size={size}
-          borderLeft={"1px"}
-          borderColor={"whiteAlpha.200"}
+          borderColor="whiteAlpha.200"
+          borderLeft="1px"
           borderLeftRadius={0}
+          colorScheme="blue"
           icon={<FiX />}
           onClick={() => onClear(selectedOption.value)}
+          size={size}
         />
       </HStack>
     );
   }
   return (
     <Button
-      backgroundColor={"transparent"}
-      onClick={onClick}
-      borderColor={"chakra-border-color"}
+      backgroundColor="transparent"
+      borderColor="chakra-border-color"
       borderWidth="1px"
-      size={size}
+      onClick={onClick}
       rightIcon={<ChevronDownIcon />}
+      size={size}
     >
       {unselectedLabel}
     </Button>

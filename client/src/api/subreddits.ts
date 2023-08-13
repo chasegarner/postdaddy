@@ -202,7 +202,7 @@ export async function getSubredditMedia(
     getApiEndpoint("reddit/data/subreddit/inspiration"),
     {
       name: subredditName,
-      period: period,
+      period,
       size: pageSize.toString(),
       page: pageNumber.toString(),
     },

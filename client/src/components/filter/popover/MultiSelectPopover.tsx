@@ -36,25 +36,25 @@ export function MultiSelectPopover(props: Props) {
     onOptionsChange,
     matchWidth,
   } = props;
-  const filterOn = selectedOptions.length !== 0;
+  const filterOn = selectedOptions.length > 0;
 
   return (
-    <Popover placement="bottom" matchWidth={matchWidth ?? true}>
+    <Popover matchWidth={matchWidth ?? true} placement="bottom">
       <PopoverTrigger>{children}</PopoverTrigger>
       <Portal>
-        <PopoverContent width={"inherit"}>
+        <PopoverContent width="inherit">
           <PopoverHeader>
-            <HStack px={2} my={2} align={"center"} justify="space-between">
-              <Text fontSize={"sm"} fontWeight={"semibold"}>
+            <HStack align="center" justify="space-between" my={2} px={2}>
+              <Text fontSize="sm" fontWeight="semibold">
                 {title}
               </Text>
               {filterOn && (
                 <Button
-                  fontWeight={"semibold"}
-                  size={"sm"}
-                  colorScheme={"blue"}
-                  variant="link"
+                  colorScheme="blue"
+                  fontWeight="semibold"
                   onClick={() => onOptionsChange([])}
+                  size="sm"
+                  variant="link"
                 >
                   Clear
                 </Button>
@@ -65,9 +65,9 @@ export function MultiSelectPopover(props: Props) {
             <Stack>
               {options.map((option) => (
                 <CheckboxButton
-                  key={option.value}
-                  option={option}
                   checked={selectedOptions.includes(option.value)}
+                  key={option.value}
+                  onOnlySelect={(value) => onOptionsChange([value])}
                   onSelect={(value, selected) => {
                     if (selected) {
                       onOptionsChange(
@@ -79,7 +79,7 @@ export function MultiSelectPopover(props: Props) {
                       onOptionsChange([...selectedOptions, value]);
                     }
                   }}
-                  onOnlySelect={(value) => onOptionsChange([value])}
+                  option={option}
                 />
               ))}
             </Stack>
@@ -104,31 +104,31 @@ function CheckboxButton(props: CheckboxButtonProps) {
 
   return (
     <HStack
-      px={2}
       _hover={{
         backgroundColor: "blackAlpha.100",
         borderRadius: "lg",
       }}
-      align={"center"}
-      onMouseOver={() => setIsActive(true)}
+      align="center"
       onMouseOut={() => setIsActive(false)}
-      width={"100%"}
+      onMouseOver={() => setIsActive(true)}
+      px={2}
+      width="100%"
     >
       <Checkbox
-        onChange={(e) => onSelect(option.value, checked)}
-        py={1}
         flex={1}
         isChecked={checked}
+        onChange={(e) => onSelect(option.value, checked)}
+        py={1}
       >
         {option.displayName}
       </Checkbox>
       {isActive && (
         <Button
-          fontWeight={"semibold"}
-          size={"sm"}
-          colorScheme={"blue"}
-          variant="link"
+          colorScheme="blue"
+          fontWeight="semibold"
           onClick={() => onOnlySelect(option.value)}
+          size="sm"
+          variant="link"
         >
           only
         </Button>

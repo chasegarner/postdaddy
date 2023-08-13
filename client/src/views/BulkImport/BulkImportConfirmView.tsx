@@ -101,10 +101,10 @@ function _BulkImportConfirmView(props: Props) {
 
   return (
     <InnerView
-      pendingPostsManager={pendingPostObj}
       normalizedTimezone={normalizedTimezone}
-      use24HourTime={use24HourTime}
+      pendingPostsManager={pendingPostObj}
       returnHome={() => returnHome()}
+      use24HourTime={use24HourTime}
     />
   );
 }
@@ -207,10 +207,10 @@ function InnerView(props: InnerProps) {
           importId,
           normalizedTimezone,
         );
-        if (!success) {
-          showApiError(toast, "Failed to schedule posts.", response);
-        } else {
+        if (success) {
           returnHome();
+        } else {
+          showApiError(toast, "Failed to schedule posts.", response);
         }
         close();
       },
@@ -265,32 +265,32 @@ function InnerView(props: InnerProps) {
 
   return (
     <ProcessLayout
+      backButtonAction={returnHome}
+      backButtonText="Finish later"
       title={truncateStringWithEllipsis(
         pendingPostsManager.session.sourceFilename,
         isDesktop ? 30 : 20,
       )}
-      backButtonText="Finish later"
-      backButtonAction={returnHome}
     >
       <Stack
-        minH={"0"}
         flex="1 1 auto"
-        justify={"space-between"}
+        justify="space-between"
+        minH="0"
         spacing={isDesktop ? "20" : "6"}
       >
         <Container flex={0} mt={isDesktop ? 8 : 0}>
-          <Stack align={"center"}>
+          <Stack align="center">
             <Heading size="xs">
               Uploaded {pendingPostsManager.posts.pending.count} post
-              {pendingPostsManager.posts.pending.count !== 1 ? "s" : ""}
+              {pendingPostsManager.posts.pending.count === 1 ? "" : "s"}
               {invalidCount > 0 ? `, ${validCount} valid` : ""}
             </Heading>
-            <Text textAlign={"center"}>
+            <Text textAlign="center">
               You can import all valid posts or make{" "}
               {invalidCount > 0 ? "corrections" : "changes"} below.
             </Text>
-            <HStack pt={4} justify={"space-between"}>
-              <Stack direction={"row-reverse"}>
+            <HStack justify="space-between" pt={4}>
+              <Stack direction="row-reverse">
                 <Tooltip
                   isDisabled={!hasPostsWithBestTimesLoading}
                   label="Can't submit until best times for all posts are loaded."
@@ -298,16 +298,16 @@ function InnerView(props: InnerProps) {
                   <span>
                     <Button
                       colorScheme={allValid ? "blue" : "yellow"}
-                      leftIcon={<FaFileImport />}
                       isDisabled={
                         !hasValidPosts || hasPostsWithBestTimesLoading
                       }
-                      size={isDesktop ? "md" : "sm"}
+                      leftIcon={<FaFileImport />}
                       onClick={async () =>
                         await showConfirmImportDialog(
                           pendingPostsManager.session.id,
                         )
                       }
+                      size={isDesktop ? "md" : "sm"}
                     >
                       {allValid
                         ? "Import Posts"
@@ -318,12 +318,12 @@ function InnerView(props: InnerProps) {
                 <Button
                   colorScheme="red"
                   leftIcon={<FiTrash2 />}
-                  size={isDesktop ? "md" : "sm"}
                   onClick={async () =>
                     await showCancelImportDialog(
                       pendingPostsManager.session.sourceFilename,
                     )
                   }
+                  size={isDesktop ? "md" : "sm"}
                 >
                   Cancel Import
                 </Button>
@@ -331,13 +331,13 @@ function InnerView(props: InnerProps) {
             </HStack>
           </Stack>
         </Container>
-        <Stack spacing={0} minH={"0"} flex={1}>
+        <Stack flex={1} minH="0" spacing={0}>
           <HStack
-            mx={6}
-            justify={isDesktop ? "flex-end" : "space-between"}
             flex={0}
+            justify={isDesktop ? "flex-end" : "space-between"}
+            mx={6}
           >
-            <Text userSelect={"none"} mr={4} fontSize={"sm"} color={"gray.500"}>
+            <Text color="gray.500" fontSize="sm" mr={4} userSelect="none">
               {isDesktop ? "Showing rows" : "Rows"}{" "}
               {pendingPostsManager.paging.firstRow}-
               {pendingPostsManager.paging.lastRow} of{" "}
@@ -346,28 +346,28 @@ function InnerView(props: InnerProps) {
             <PaginationButtonGroup
               firstPageAction={() => pendingPostsManager.paging.goToFirstPage()}
               firstPageEnabled={pendingPostsManager.paging.hasPreviousPage}
+              lastPageAction={() => pendingPostsManager.paging.goToLastPage()}
+              lastPageEnabled={pendingPostsManager.paging.hasNextPage}
+              nextPageAction={() => pendingPostsManager.paging.goToNextPage()}
+              nextPageEnabled={pendingPostsManager.paging.hasNextPage}
               previousPageAction={() =>
                 pendingPostsManager.paging.goToPreviousPage()
               }
               previousPageEnabled={pendingPostsManager.paging.hasPreviousPage}
-              nextPageAction={() => pendingPostsManager.paging.goToNextPage()}
-              nextPageEnabled={pendingPostsManager.paging.hasNextPage}
-              lastPageAction={() => pendingPostsManager.paging.goToLastPage()}
-              lastPageEnabled={pendingPostsManager.paging.hasNextPage}
             />
           </HStack>
-          <Flex flex={1} overflowX="auto" overflowY={"auto"}>
+          <Flex flex={1} overflowX="auto" overflowY="auto">
             <RPTable
               columns={columns}
-              rows={pendingPostsManager.posts.currentPage.data}
               keyGetter={(row) => row.data.id}
               leftFloatColumn={buildImportTableFloatingLeftColumn()}
               rightFloatColumn={buildImportTableFloatingRightColumn(
                 onEditClick,
                 onDeleteClick,
               )}
-              stickyHeaders={true}
-            ></RPTable>
+              rows={pendingPostsManager.posts.currentPage.data}
+              stickyHeaders
+            />
           </Flex>
         </Stack>
       </Stack>

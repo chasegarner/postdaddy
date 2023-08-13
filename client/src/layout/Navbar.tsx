@@ -27,7 +27,7 @@ interface Props {
   isDesktop: boolean;
 }
 
-export const Navbar = (props: Props) => {
+export function Navbar(props: Props) {
   const applicationContext = useApplicationContext();
   const { isOpen, onToggle, onClose } = useDisclosure();
   const { pushModal } = useActionModal();
@@ -39,50 +39,45 @@ export const Navbar = (props: Props) => {
 
   return (
     <Flex
-      zIndex={1250}
-      position={"sticky"}
+      bg={backgroundColor}
+      boxShadow={useColorModeValue("sm", "sm-dark")}
+      height="64px"
+      position="sticky"
+      px={{ base: "4", md: "8" }}
       top={0}
       width="full"
-      px={{ base: "4", md: "8" }}
-      bg={backgroundColor}
-      height={"64px"}
-      boxShadow={useColorModeValue("sm", "sm-dark")}
+      zIndex={1250}
     >
       <Grid
-        alignItems={"center"}
-        alignContent={"center"}
+        alignContent="center"
+        alignItems="center"
         flex={1}
-        templateColumns={"1fr auto 1fr"}
+        templateColumns="1fr auto 1fr"
       >
         <GridItem>
           <ToggleButton
-            isOpen={isOpen}
-            showBadge={showBadge}
             aria-label="Open Menu"
+            isOpen={isOpen}
             onClick={onToggle}
+            showBadge={showBadge}
           />
         </GridItem>
         <GridItem>
-          <Heading
-            userSelect={"none"}
-            cursor={"default"}
-            size="xs"
-            color={"white"}
-          >
+          <Heading color="white" cursor="default" size="xs" userSelect="none">
             PostDaddy
           </Heading>
         </GridItem>
-        <GridItem justifySelf={"right"}>
+        <GridItem justifySelf="right">
           <HStack spacing={3}>
             <IconButton
               _hover={{ backgroundColor: highlightColor }}
-              borderRadius={"full"}
-              fontSize={"1.1rem"}
-              color="white"
-              variant={"ghost"}
               aria-label="Change color mode"
+              borderRadius="full"
+              color="white"
+              fontSize="1.1rem"
               icon={colorMode.colorMode === "light" ? <FaMoon /> : <FaSun />}
               onClick={() => pushModal(SwitchColorModeModal, {})}
+              variant="ghost"
             />
             <UserMenu
               openSpooferWindow={props.openSpooferWindow}
@@ -94,10 +89,10 @@ export const Navbar = (props: Props) => {
         </GridItem>
       </Grid>
       <Drawer
-        isOpen={isOpen}
-        placement="left"
-        onClose={onClose}
         isFullHeight
+        isOpen={isOpen}
+        onClose={onClose}
+        placement="left"
         preserveScrollBarGap
         // Only disabled for showcase
         trapFocus={false}
@@ -105,12 +100,12 @@ export const Navbar = (props: Props) => {
         <DrawerOverlay />
         <DrawerContent>
           <Sidebar
-            openSpooferWindow={props.openSpooferWindow}
             clickAction={() => onClose()}
             isDesktop={props.isDesktop}
+            openSpooferWindow={props.openSpooferWindow}
           />
         </DrawerContent>
       </Drawer>
     </Flex>
   );
-};
+}

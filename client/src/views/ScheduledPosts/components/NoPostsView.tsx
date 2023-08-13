@@ -17,35 +17,35 @@ interface Props {
 export function NoPostsView(props: Props) {
   const isDesktop = useIsDesktop();
   return (
-    <Stack spacing={6} justify="space-between" align={"center"} py={12}>
-      <Stack align={"center"} spacing="1">
+    <Stack align="center" justify="space-between" py={12} spacing={6}>
+      <Stack align="center" spacing="1">
         <Heading
           fontSize={isDesktop ? "26" : undefined}
           size={isDesktop ? "sm" : "xs"}
-          textAlign={"center"}
+          textAlign="center"
         >
           {props.title}
         </Heading>
-        <Text fontSize={isDesktop ? "lg" : "md"} textAlign={"center"}>
+        <Text fontSize={isDesktop ? "lg" : "md"} textAlign="center">
           {props.message}
         </Text>
       </Stack>
       <HStack>
         <Button
           as={Link}
-          to={Paths.CreatePost}
-          size={"sm"}
-          colorScheme={"gray"}
-          variant={"outline"}
+          colorScheme="gray"
           leftIcon={<BsPencilSquare />}
+          size="sm"
+          to={Paths.CreatePost}
+          variant="outline"
         >
           {props.buttonText}
         </Button>
         {props.secondaryButtonText && (
           <Button
-            size={"sm"}
-            variant={"outline"}
             onClick={props.secondaryButtonAction}
+            size="sm"
+            variant="outline"
           >
             {props.secondaryButtonText}
           </Button>

@@ -30,23 +30,23 @@ export function EditFileTagsModal(props: EditFileTagsModalProps) {
 
   return (
     <Modal
+      initialFocusRef={initialFocusRef}
       isOpen={props.isOpen}
       onClose={props.onClose}
       onCloseComplete={props.onCloseComplete}
-      size={"xl"}
-      initialFocusRef={initialFocusRef}
+      size="xl"
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader userSelect={"none"}>
+        <ModalHeader userSelect="none">
           Tags for {truncateStringWithEllipsis(file.filename, 30)}
         </ModalHeader>
         <ModalCloseButton />
         <ModalBody>
           <Stack>
             <FileTagSelectionMultiSelect
-              file={file}
               allTags={allTags ?? []}
+              file={file}
               onAddTag={onAddTag}
               onDeleteTag={onDeleteTag}
             />

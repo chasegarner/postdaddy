@@ -33,43 +33,41 @@ export function CreateContentButton(props: Props) {
 
   const button = (
     <IconButton
+      _hover={hoverProps}
       aria-label="Create content"
       as={Link}
-      to={Paths.CreatePost}
-      rounded="full"
-      size={"xl"}
-      icon={<BsPencilSquare />}
-      color="white"
       bg={useColorModeValue("bg-accent", "blue.900")}
-      variant="outline"
-      transition="background .1s ease-out"
+      color="white"
       fontSize={24}
-      _hover={hoverProps}
+      icon={<BsPencilSquare />}
+      rounded="full"
+      size="xl"
+      to={Paths.CreatePost}
+      transition="background .1s ease-out"
+      variant="outline"
       {...activeProps}
     >
       Create a Post
     </IconButton>
   );
-
   const links = (
     <>
       <SidebarLink
-        onClick={() => props.onClick?.()}
-        location={Paths.CreatePost}
         icon={BsPencilSquare}
+        location={Paths.CreatePost}
+        onClick={() => props.onClick?.()}
       >
         Create Post
       </SidebarLink>
       <SidebarLink
-        onClick={() => props.onClick?.()}
-        location={Paths.ImportPosts}
         icon={FaFileCsv}
+        location={Paths.ImportPosts}
+        onClick={() => props.onClick?.()}
       >
         Import Posts
       </SidebarLink>
     </>
   );
-
   if (!props.isDesktop) {
     return (
       <SidebarGroup id="create" label="Create Posts">
@@ -79,7 +77,7 @@ export function CreateContentButton(props: Props) {
   }
 
   return (
-    <Popover trigger="hover" placement="right" gutter={16}>
+    <Popover gutter={16} placement="right" trigger="hover">
       <PopoverTrigger>{button}</PopoverTrigger>
       <Portal>
         <PopoverContent>

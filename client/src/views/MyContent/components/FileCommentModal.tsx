@@ -39,25 +39,25 @@ export function FileCommentModal(props: Props) {
 
   return (
     <DialogBox
+      awaiting={submitting}
+      isOpen={isOpen}
+      modalProps={{ initialFocusRef: inputRef }}
+      okButtonAction={onSubmit}
+      okButtonTitle="Update Comment"
+      onClose={onClose}
+      onCloseComplete={onCloseComplete}
       title={`Edit comment for ${truncateStringWithEllipsis(
         file.filename,
         25,
       )}`}
-      isOpen={isOpen}
-      onClose={onClose}
-      onCloseComplete={onCloseComplete}
-      okButtonTitle="Update Comment"
-      okButtonAction={onSubmit}
-      awaiting={submitting}
-      modalProps={{ initialFocusRef: inputRef }}
     >
       <Stack spacing={3}>
         <Textarea
-          ref={inputRef}
           isDisabled={submitting}
-          placeholder="(none)"
-          value={value}
           onChange={(e) => setValue(e.target.value)}
+          placeholder="(none)"
+          ref={inputRef}
+          value={value}
         />
       </Stack>
     </DialogBox>

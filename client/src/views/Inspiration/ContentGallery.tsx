@@ -62,11 +62,11 @@ export function ContentGallery(props: Props) {
             }
             return (
               <ContentGridItem
-                key={index}
-                data={src}
-                transformedSrc={imgSrc}
-                permalinkPrefix={prefix}
                 censorNsfw={censorNsfw}
+                data={src}
+                key={index}
+                permalinkPrefix={prefix}
+                transformedSrc={imgSrc}
               />
             );
           })
@@ -85,7 +85,7 @@ async function transformEmbedLink(link: string) {
   }
   if (link.includes("gfycat.com")) {
     const parts = link.split("/");
-    const idField = parts[parts.length - 1];
+    const idField = parts.at(-1);
     const idParts = idField?.split("-");
     if (!idParts) {
       return link;
@@ -98,12 +98,10 @@ async function transformEmbedLink(link: string) {
       const url: string | undefined = response.body?.gfyItem?.mobileUrl;
       if (url === undefined) {
         return link;
-      } else {
-        return url;
       }
-    } else {
-      return link;
+      return url;
     }
+    return link;
   }
   if (link.includes("redgifs.com")) {
     return link.replace("/watch/", "/ifr/");

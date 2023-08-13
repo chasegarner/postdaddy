@@ -44,10 +44,10 @@ export function generateFeaturesList(
   }
   return [
     features.monthly_posts === null
-      ? `Schedule unlimited posts`
+      ? "Schedule unlimited posts"
       : `Schedule up to ${features.monthly_posts.toLocaleString()} posts`,
     features.reddit_accounts === null
-      ? `Connect unlimited Reddit accounts`
+      ? "Connect unlimited Reddit accounts"
       : `Connect up to ${features.reddit_accounts.toLocaleString()} Reddit accounts`,
     "Generate unique URLs for all content posts",
     features.support === "none"

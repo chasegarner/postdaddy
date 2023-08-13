@@ -12,19 +12,19 @@ interface Props {
   label: string;
   value: string;
 }
-export const SimpleStat = (props: Props) => {
+export function SimpleStat(props: Props) {
   const { label, value, ...boxProps } = props;
   return (
     <Box
-      px={{ base: "4", md: "6" }}
-      py={{ base: "5", md: "6" }}
       bg="bg-surface"
       borderRadius="lg"
       boxShadow={useColorModeValue("sm", "sm-dark")}
+      px={{ base: "4", md: "6" }}
+      py={{ base: "5", md: "6" }}
       {...boxProps}
     >
       <Stack>
-        <Text fontSize="sm" color="muted">
+        <Text color="muted" fontSize="sm">
           {label}
         </Text>
         <Heading
@@ -35,4 +35,4 @@ export const SimpleStat = (props: Props) => {
       </Stack>
     </Box>
   );
-};
+}

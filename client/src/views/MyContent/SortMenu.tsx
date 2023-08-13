@@ -52,13 +52,13 @@ export function SortMenu(props: Props) {
       <MenuList>
         <MenuOptionGroup
           defaultValue={props.sortByValue}
-          title="Sort By"
-          type="radio"
           onChange={(value) =>
             typeof value === "string"
               ? props.onChangeSortBy(value as ContentSortBy)
               : {}
           }
+          title="Sort By"
+          type="radio"
         >
           <MenuItemOption value="name">Name</MenuItemOption>
           <MenuItemOption value="upload_date">Upload Date</MenuItemOption>
@@ -66,13 +66,13 @@ export function SortMenu(props: Props) {
         </MenuOptionGroup>
         <MenuOptionGroup
           defaultValue={props.sortOrderValue}
-          title="Order"
-          type="radio"
           onChange={(value) =>
             typeof value === "string"
               ? props.onChangeSortOrder(value as ContentSortOrder)
               : {}
           }
+          title="Order"
+          type="radio"
         >
           <MenuItemOption value="ascending">Ascending</MenuItemOption>
           <MenuItemOption value="descending">Descending</MenuItemOption>

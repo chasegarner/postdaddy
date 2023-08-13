@@ -55,7 +55,7 @@ const completedTestRows: CompletedInfo[] = [
   },
 ];
 
-export const ScheduledContentTable = () => {
+export function ScheduledContentTable() {
   const isMobile = useBreakpointValue(
     { base: true, md: false },
     { ssr: false },
@@ -63,35 +63,35 @@ export const ScheduledContentTable = () => {
   return (
     <Box
       bg="bg-surface"
-      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
       borderRadius={useBreakpointValue(
         { base: "none", md: "lg" },
         { ssr: false },
       )}
+      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
     >
-      <Skeleton isLoaded={true}>
+      <Skeleton isLoaded>
         <Stack spacing="5">
           <Box overflowX="auto">
             <RPTable
-              rows={testRows}
               columns={columns}
               keyGetter={(row) => row.id}
               loadingRowCount={3}
-            ></RPTable>
+              rows={testRows}
+            />
           </Box>
-          <Box px={{ base: "4", md: "6" }} pb="5">
-            <HStack spacing="3" justify="space-between">
+          <Box pb="5" px={{ base: "4", md: "6" }}>
+            <HStack justify="space-between" spacing="3">
               <ButtonGroup
-                spacing="3"
                 justifyContent="space-between"
-                width={{ base: "full", md: "auto" }}
+                spacing="3"
                 variant="secondary"
+                width={{ base: "full", md: "auto" }}
               >
                 <Button
+                  colorScheme="blue"
                   leftIcon={<BsPlusLg />}
-                  variant={"solid"}
-                  colorScheme={"blue"}
-                  size={"sm"}
+                  size="sm"
+                  variant="solid"
                 >
                   Schedule a Post
                 </Button>
@@ -102,7 +102,7 @@ export const ScheduledContentTable = () => {
       </Skeleton>
     </Box>
   );
-};
+}
 
 const columns: Column<ScheduleInfo>[] = [
   {
@@ -119,9 +119,7 @@ const columns: Column<ScheduleInfo>[] = [
   },
   {
     header: "Date",
-    transformer: (account) => {
-      return account.date.toISO();
-    },
+    transformer: (account) => account.date.toISO(),
   },
   {
     header: "Scheduled By",
@@ -129,21 +127,19 @@ const columns: Column<ScheduleInfo>[] = [
   },
   {
     header: "",
-    transformer: (account) => {
-      return (
-        <HStack spacing="1">
-          <IconButton
-            icon={<FiTrash2 fontSize="1.25rem" />}
-            variant="ghost"
-            aria-label="Delete account"
-          />
-        </HStack>
-      );
-    },
+    transformer: (account) => (
+      <HStack spacing="1">
+        <IconButton
+          aria-label="Delete account"
+          icon={<FiTrash2 fontSize="1.25rem" />}
+          variant="ghost"
+        />
+      </HStack>
+    ),
   },
 ];
 
-export const CompletedContentTable = () => {
+export function CompletedContentTable() {
   const isMobile = useBreakpointValue(
     { base: true, md: false },
     { ssr: false },
@@ -151,27 +147,27 @@ export const CompletedContentTable = () => {
   return (
     <Box
       bg="bg-surface"
-      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
       borderRadius={useBreakpointValue(
         { base: "none", md: "lg" },
         { ssr: false },
       )}
+      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
     >
-      <Skeleton isLoaded={true}>
+      <Skeleton isLoaded>
         <Stack spacing="5">
           <Box overflowX="auto">
             <RPTable
-              rows={completedTestRows}
               columns={completedColumns}
               keyGetter={(row) => row.id}
               loadingRowCount={3}
-            ></RPTable>
+              rows={completedTestRows}
+            />
           </Box>
         </Stack>
       </Skeleton>
     </Box>
   );
-};
+}
 
 const completedColumns: Column<CompletedInfo>[] = [
   {
@@ -198,16 +194,14 @@ const completedColumns: Column<CompletedInfo>[] = [
   },
   {
     header: "",
-    transformer: (account) => {
-      return (
-        <HStack spacing="1">
-          <IconButton
-            icon={<FiExternalLink fontSize="1.25rem" />}
-            variant="ghost"
-            aria-label="Visit post"
-          />
-        </HStack>
-      );
-    },
+    transformer: (account) => (
+      <HStack spacing="1">
+        <IconButton
+          aria-label="Visit post"
+          icon={<FiExternalLink fontSize="1.25rem" />}
+          variant="ghost"
+        />
+      </HStack>
+    ),
   },
 ];

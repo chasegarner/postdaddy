@@ -4,7 +4,7 @@ import { getAuthEndpoint } from "./api/base";
 import { logout } from "./api/logout";
 import { addSpoofHeadersToRequest } from "./team";
 
-const STANDARD_REQUEST_TIMEOUT_IN_MS = 20000;
+const STANDARD_REQUEST_TIMEOUT_IN_MS = 20_000;
 
 export interface NoDataError {
   status: "no-response";
@@ -81,7 +81,7 @@ export async function runPostRequest(
         includeSpoofHeaders,
       );
       if (progressCallback) {
-        request.on("progress", function (e) {
+        request.on("progress", (e) => {
           progressCallback(e.percent, e.loaded, e.total);
         });
       }
@@ -164,14 +164,12 @@ async function refreshTokens() {
       undefined,
       false,
     );
-  } catch (e) {
+  } catch {
     return false;
   }
-  if (result) {
-    if (result.statusCode == 200) {
-      storeCredentialsIfLocalhost(result);
-      return true;
-    }
+  if (result && result.statusCode == 200) {
+    storeCredentialsIfLocalhost(result);
+    return true;
   }
   return false;
 }
@@ -193,9 +191,9 @@ export async function runRequest(
     return await requestMaker().timeout({
       response: timeout,
     });
-  } catch (e: any) {
-    if ("response" in e && "status" in e) {
-      const error = e as request.ResponseError;
+  } catch (error_: any) {
+    if ("response" in error_ && "status" in error_) {
+      const error = error_ as request.ResponseError;
       if (
         error.status === 403 &&
         error.response &&
@@ -207,14 +205,14 @@ export async function runRequest(
             return await requestMaker().timeout({
               response: STANDARD_REQUEST_TIMEOUT_IN_MS,
             });
-          } catch (e: any) {
-            if ("response" in e && "status" in e) {
-              const error = e as request.ResponseError;
+          } catch (error__: any) {
+            if ("response" in error__ && "status" in error__) {
+              const error = error__ as request.ResponseError;
               return error.response!;
             }
             const error: NoDataError = {
               status: "no-response",
-              timeout: "timeout" in e,
+              timeout: "timeout" in error__,
             };
             return error;
           }
@@ -226,7 +224,7 @@ export async function runRequest(
     }
     const error: NoDataError = {
       status: "no-response",
-      timeout: "timeout" in e,
+      timeout: "timeout" in error_,
     };
     return error;
   }
@@ -239,14 +237,14 @@ export async function runSimpleRequest(
     return await requestMaker().timeout({
       response: STANDARD_REQUEST_TIMEOUT_IN_MS,
     });
-  } catch (e: any) {
-    if ("response" in e && "status" in e) {
-      const error = e as request.ResponseError;
+  } catch (error_: any) {
+    if ("response" in error_ && "status" in error_) {
+      const error = error_ as request.ResponseError;
       return error.response!;
     }
     const error: NoDataError = {
       status: "no-response",
-      timeout: "timeout" in e,
+      timeout: "timeout" in error_,
     };
     return error;
   }
@@ -268,24 +266,25 @@ export function formatCurrency(
   if (Math.floor(value) === value) {
     return new Intl.NumberFormat(undefined, {
       style: "currency",
-      currency: currency,
+      currency,
       maximumFractionDigits: fractionDigits,
       minimumFractionDigits: fractionDigits,
     }).format(value);
-  } else {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency: currency,
-    }).format(value);
   }
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency,
+  }).format(value);
 }
 
 export function formatBytes(a: number, b = 2) {
-  if (!+a) return "0 bytes";
+  if (!Number(a)) {
+    return "0 bytes";
+  }
   // Change 1000 to 1024 for [X]iB format
-  const c = 0 > b ? 0 : b,
+  const c = b < 0 ? 0 : b,
     d = Math.floor(Math.log(a) / Math.log(1000));
-  return `${parseFloat((a / Math.pow(1000, d)).toFixed(c))} ${
+  return `${Number.parseFloat((a / 1000 ** d).toFixed(c))} ${
     ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"][d]
   }`;
 }
@@ -310,12 +309,12 @@ export function makeGrammaticalList(
 
   for (const index in items) {
     if (Number.parseInt(index) == items.length - 1) {
-      result += `${conjunction} ${quoteItems ? `"` : ""}${items[index]}${
-        quoteItems ? `"` : ""
+      result += `${conjunction} ${quoteItems ? '"' : ""}${items[index]}${
+        quoteItems ? '"' : ""
       }`;
     } else {
-      result += `${quoteItems ? `"` : ""}${items[index]}${
-        quoteItems ? `"` : ""
+      result += `${quoteItems ? '"' : ""}${items[index]}${
+        quoteItems ? '"' : ""
       }${items.length > 2 ? "," : ""} `;
     }
   }
@@ -330,9 +329,10 @@ export function truncateStringWithEllipsis(
   if (toShorten.length < targetLength) {
     return toShorten;
   }
-  return (
-    toShorten.slice(0, targetLength - Math.min(3, toShorten.length)) + "..."
-  );
+  return `${toShorten.slice(
+    0,
+    targetLength - Math.min(3, toShorten.length),
+  )}...`;
 }
 
 export function capitalize(value: string) {

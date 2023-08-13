@@ -12,27 +12,27 @@ export function NoFilesView(props: Props) {
   const { onUploadClick } = props;
   return (
     <Stack
-      py="10"
-      px="6"
+      align="center"
       flex={1}
       height="100%"
       justify="center"
-      align="center"
+      px="6"
+      py="10"
     >
       <Stack spacing={1}>
-        <Heading size={isDesktop ? "sm" : "xs"} textAlign={"center"}>
+        <Heading size={isDesktop ? "sm" : "xs"} textAlign="center">
           No Files
         </Heading>
-        <Text fontSize={isDesktop ? "lg" : "md"} textAlign={"center"}>
+        <Text fontSize={isDesktop ? "lg" : "md"} textAlign="center">
           Upload files to use them in posts.
         </Text>
       </Stack>
       <HStack pt="2">
         <Button
-          size={isDesktop ? "md" : "sm"}
+          colorScheme="blue"
           leftIcon={<FiUpload />}
           onClick={onUploadClick}
-          colorScheme="blue"
+          size={isDesktop ? "md" : "sm"}
         >
           Upload Files
         </Button>

@@ -15,12 +15,11 @@ export interface LoadingSelectProps<T> {
   selectProps?: SelectProps;
 }
 
-export const LoadingSelect = <T,>(props: LoadingSelectProps<T>) => {
+export function LoadingSelect<T>(props: LoadingSelectProps<T>) {
   return (
     <Skeleton isLoaded={props.values !== undefined}>
       <Select
         {...props.selectProps}
-        value={props.value}
         onChange={(event) => {
           const value: string = event.target.value;
           if (props.additionalValues) {
@@ -33,23 +32,22 @@ export const LoadingSelect = <T,>(props: LoadingSelectProps<T>) => {
           }
           return props.onChangeCallback(value);
         }}
+        value={props.value}
       >
         <>
           {props.values !== undefined &&
-            props.values.map((choice: T) => {
-              return props.renderer(choice);
-            })}
+            props.values.map((choice: T) => props.renderer(choice))}
           {props.additionalValues !== undefined && (
-            <option value="" disabled={true}>
+            <option disabled value="">
               ─────────────────────────
             </option>
           )}
           {props.additionalValues !== undefined &&
-            props.additionalValues.map((item: ActionItem) => {
-              return <option key={item.value}>{item.value}</option>;
-            })}
+            props.additionalValues.map((item: ActionItem) => (
+              <option key={item.value}>{item.value}</option>
+            ))}
         </>
       </Select>
     </Skeleton>
   );
-};
+}

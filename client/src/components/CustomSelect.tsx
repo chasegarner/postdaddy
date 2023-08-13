@@ -107,10 +107,10 @@ export function CustomSelect<T>(props: Props<T>) {
       <Box
         aria-disabled={props.isDisabled}
         aria-invalid={props.isInvalid}
-        position={"relative"}
-        borderColor={"chakra-border-color"}
-        width={"100%"}
+        borderColor="chakra-border-color"
         height="fit-content"
+        position="relative"
+        width="100%"
         {...getToggleButtonProps({
           disabled: props.isDisabled,
           onClick: () => {
@@ -121,8 +121,8 @@ export function CustomSelect<T>(props: Props<T>) {
         })}
       >
         <Box
-          ref={selectRef}
           aria-invalid={props.isInvalid}
+          ref={selectRef}
           {...selectionBoxContentProps}
           {...additionalSelectionBoxProps}
         >
@@ -135,36 +135,36 @@ export function CustomSelect<T>(props: Props<T>) {
       <Box flexGrow={1}>
         <List
           {...getMenuProps()}
-          mt={2}
-          position="absolute"
+          backgroundColor="bg-surface"
           borderRadius="lg"
-          backgroundColor={"bg-surface"}
-          width="100%"
           boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-          maxH={"48"}
+          maxH="48"
+          mt={2}
           overflowY="scroll"
+          position="absolute"
+          width="100%"
         >
           {isOpen &&
             allItems.map((item, index) => (
               <ListItem
-                width={"inherit"}
-                py={2}
                 px={3}
+                py={2}
+                width="inherit"
                 {...getItemProps({
                   key: props.keyGetter(item),
                   index,
                   item,
                 })}
-                cursor="pointer"
-                backgroundColor={
-                  index === highlightedIndex ? "blue.200" : "bg-surface"
-                }
                 _first={{
                   borderTopRadius: "lg",
                 }}
                 _last={{
                   borderBottomRadius: "lg",
                 }}
+                backgroundColor={
+                  index === highlightedIndex ? "blue.200" : "bg-surface"
+                }
+                cursor="pointer"
               >
                 {props.itemBuilder(item, item === props.value)}
               </ListItem>

@@ -36,9 +36,7 @@ interface Config {
 }
 
 fetch("/config.json")
-  .then((response) => {
-    return response.json();
-  })
+  .then((response) => response.json())
   .then((data: Config) => {
     window.MAIN_ENDPOINT_BASE = data["main_endpoint"];
     window.AUTH_ENDPOINT_BASE = data["auth_endpoint"];
@@ -86,4 +84,4 @@ function createRum(
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))
 // or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
-//reportWebVitals();
+// reportWebVitals();

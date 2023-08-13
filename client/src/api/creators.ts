@@ -30,7 +30,7 @@ interface ContentTypeInfo<T> {
 
 export interface GetCreatorInsightsSuccessResponse {
   status: "ready";
-  //comments: ContentTypeInfo<CommentInfo>;
+  // comments: ContentTypeInfo<CommentInfo>;
   comments: ContentTypeInfo<TopTitleDataWithAuthor>;
   posts: ContentTypeInfo<TopTitleDataWithAuthor>;
 }

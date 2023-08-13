@@ -67,9 +67,9 @@ export function ServiceRedditAccountSettings() {
   return (
     <Stack as="section" spacing="6">
       <HeadingGroup
-        title="Indexing Accounts"
         description="Assign accounts for indexing Reddit."
-        size={"xs"}
+        size="xs"
+        title="Indexing Accounts"
       />
       <Card>
         {serviceRedditAccounts === undefined && <Spinner />}
@@ -80,43 +80,43 @@ export function ServiceRedditAccountSettings() {
           serviceRedditAccounts !== undefined && (
             <Stack spacing={6}>
               <Stack
-                spacing={4}
                 direction={isDesktop ? "row" : "column"}
-                justify={"space-between"}
+                justify="space-between"
+                spacing={4}
               >
-                <Stack spacing={"0.5"}>
+                <Stack spacing="0.5">
                   <Text color="emphasized" fontWeight="medium">
                     Main Account
                   </Text>
-                  <Text fontSize={"sm"} color="muted">
+                  <Text color="muted" fontSize="sm">
                     Account used to perform all Reddit indexing and NSFW
                     subreddit autocomplete.
                   </Text>
                 </Stack>
                 <ConnectStack
+                  deleteAccount={deleteAccount}
                   value={serviceRedditAccounts.indexing}
                   valueName="indexing"
-                  deleteAccount={deleteAccount}
                 />
               </Stack>
               <Divider />
               <Stack
-                spacing={"4"}
                 direction={isDesktop ? "row" : "column"}
-                justify={"space-between"}
+                justify="space-between"
+                spacing="4"
               >
-                <Stack spacing={"0.5"}>
+                <Stack spacing="0.5">
                   <Text color="emphasized" fontWeight="medium">
                     SFW Account
                   </Text>
-                  <Text fontSize={"sm"} color="muted">
+                  <Text color="muted" fontSize="sm">
                     Account used to perform SFW subreddit autocomplete.
                   </Text>
                 </Stack>
                 <ConnectStack
+                  deleteAccount={deleteAccount}
                   value={serviceRedditAccounts.indexing_sfw}
                   valueName="indexing_sfw"
-                  deleteAccount={deleteAccount}
                 />
                 D
               </Stack>
@@ -140,7 +140,7 @@ function ConnectStack(props: ConnectStackProps) {
   const [loading, setLoading] = React.useState(false);
 
   return (
-    <HStack justify={"space-between"} spacing={6}>
+    <HStack justify="space-between" spacing={6}>
       {props.value === null && (
         <Button
           isLoading={loading}
@@ -151,16 +151,16 @@ function ConnectStack(props: ConnectStackProps) {
       )}
       {props.value !== null && (
         <>
-          <Text fontWeight={"semibold"}>{props.value}</Text>
+          <Text fontWeight="semibold">{props.value}</Text>
           <Button
-            size={isDesktop ? "md" : "sm"}
-            isLoading={loading}
             colorScheme="red"
+            isLoading={loading}
             onClick={async () => {
               setLoading(true);
               await props.deleteAccount(props.valueName);
               setLoading(false);
             }}
+            size={isDesktop ? "md" : "sm"}
           >
             Delete
           </Button>

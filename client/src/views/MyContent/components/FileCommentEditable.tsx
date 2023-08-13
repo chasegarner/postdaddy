@@ -66,21 +66,21 @@ export function FileCommentEditable(props: Props) {
 
   return (
     <Stack
-      flex={1}
-      direction={editable.editing ? "column" : "row"}
       align={editable.editing ? "flex-start" : "center"}
+      direction={editable.editing ? "column" : "row"}
+      flex={1}
     >
       <PDEditable
         editable={editable}
-        size={size ?? "sm"}
         placeholder="(none)"
         placeholderColor="gray.500"
+        size={size ?? "sm"}
         textareaProps={{ maxLength: 255 }}
       />
       {editable.editing && (
         <ButtonGroup size={size ?? "sm"}>
           <Button onClick={editable.resetEditor}>Cancel</Button>
-          <Button onClick={editable.acceptChanges} colorScheme="blue">
+          <Button colorScheme="blue" onClick={editable.acceptChanges}>
             Save
           </Button>
         </ButtonGroup>
@@ -88,11 +88,11 @@ export function FileCommentEditable(props: Props) {
       {!editable.editing && !editable.isDisabled && (
         <IconButton
           aria-label={`Add a comment to ${file.filename}`}
+          color="gray.400"
           icon={<FaRegEdit />}
-          variant={"ghost"}
-          color={"gray.400"}
           onClick={editable.startEditing}
           size={size ?? "sm"}
+          variant="ghost"
         />
       )}
       {!editable.editing && editable.isDisabled && <Spinner size="sm" />}

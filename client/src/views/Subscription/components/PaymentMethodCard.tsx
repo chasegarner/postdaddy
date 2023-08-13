@@ -62,11 +62,11 @@ export function PaymentMethodCard(props: Props) {
 
   return (
     <Card {...props}>
-      <Stack height={"100%"} spacing={4}>
-        <Text fontSize="lg" fontWeight={"semibold"}>
+      <Stack height="100%" spacing={4}>
+        <Text fontSize="lg" fontWeight="semibold">
           Payment Method
         </Text>
-        {paymentMethod === undefined && <Skeleton height={"8"} />}
+        {paymentMethod === undefined && <Skeleton height="8" />}
         {paymentMethod === "error" && (
           <Text>Failed to load card information. Please try again later.</Text>
         )}
@@ -74,9 +74,9 @@ export function PaymentMethodCard(props: Props) {
           <PaymentMethod paymentMethod={paymentMethod} />
         )}
         <Button
-          loadingText="Redirecting to Stripe..."
           isDisabled={paymentMethodLoading}
           isLoading={paymentChangeLoading}
+          loadingText="Redirecting to Stripe..."
           onClick={async () => {
             if (!stripeContext.state.stripe) {
               generateNotification(
@@ -120,9 +120,9 @@ function PaymentMethod({ paymentMethod }: { paymentMethod: PaymentCard }) {
   return (
     <HStack spacing={3}>
       <Icon as={creditCardIconMap[paymentMethod.brand]} boxSize={12} />
-      <Stack spacing={"0"}>
-        <Text fontWeight={"medium"}>**** **** **** {paymentMethod.last_4}</Text>
-        <Text fontSize={"sm"} color={"gray.500"}>
+      <Stack spacing="0">
+        <Text fontWeight="medium">**** **** **** {paymentMethod.last_4}</Text>
+        <Text color="gray.500" fontSize="sm">
           Expires {String(paymentMethod.exp_month).padStart(2, "0")}/
           {paymentMethod.exp_year}
         </Text>

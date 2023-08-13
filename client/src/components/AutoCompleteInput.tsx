@@ -58,110 +58,106 @@ export function AutoCompleteInput<T>(props: Props<T>) {
         closeMenu,
         highlightedIndex,
         clearSelection,
-      }) => {
-        return (
-          <Box {...props.boxProps} {...getRootProps()} flex={1}>
-            <InputGroup size={props.size ?? "md"}>
-              {props.leftAddonText !== undefined && (
-                <InputLeftAddon>{props.leftAddonText}</InputLeftAddon>
-              )}
-              <Box
-                position={"relative"}
-                width="100%"
-                display={"flex"}
-                flexDirection="column"
-              >
-                <Input
-                  flexGrow={1}
-                  {...getInputProps({ onFocus: openMenu })}
-                  value={props.value}
-                  onChange={(e) => props.onChange?.(e.target.value)}
-                  onBlur={(e) => {
-                    props.onBlur?.(e.target.value);
+      }) => (
+        <Box {...props.boxProps} {...getRootProps()} flex={1}>
+          <InputGroup size={props.size ?? "md"}>
+            {props.leftAddonText !== undefined && (
+              <InputLeftAddon>{props.leftAddonText}</InputLeftAddon>
+            )}
+            <Box
+              display="flex"
+              flexDirection="column"
+              position="relative"
+              width="100%"
+            >
+              <Input
+                flexGrow={1}
+                {...getInputProps({ onFocus: openMenu })}
+                as="input"
+                isReadOnly={props.isReadOnly}
+                onBlur={(e) => {
+                  props.onBlur?.(e.target.value);
+                  closeMenu();
+                }}
+                onChange={(e) => props.onChange?.(e.target.value)}
+                onKeyDown={(e) => {
+                  if (props.isReadOnly) {
+                    return;
+                  }
+                  if (e.key === "Enter") {
                     closeMenu();
-                  }}
-                  as="input"
-                  size={props.size ?? "md"}
-                  onKeyDown={(e) => {
-                    if (props.isReadOnly) {
-                      return;
-                    }
-                    if (e.key === "Enter") {
-                      closeMenu();
-                    } else if (e.key.length === 1) {
-                      clearSelection();
-                      openMenu();
-                    }
-                    props.onKeyDown?.(e);
-                    getInputProps().onKeyDown?.(e);
-                  }}
-                  isReadOnly={props.isReadOnly}
-                  {...props.inputProps}
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  autoComplete="off"
-                  spellCheck="false"
-                />
-                {isOpen && props.items !== undefined && (
-                  <Box flexGrow={1}>
-                    <List
-                      mt={2}
-                      position="absolute"
-                      borderRadius="lg"
-                      backgroundColor={"bg-surface"}
-                      width="100%"
-                      boxShadow={{ base: "none", md: shadow }}
-                      {...getMenuProps()}
-                    >
-                      {props.items.map((item, index) => (
-                        <ListItem
-                          width={"inherit"}
-                          py={2}
-                          px={3}
-                          {...getItemProps({
-                            key: props.keyGetter(item),
-                            index,
-                            item,
-                          })}
-                          cursor="pointer"
-                          backgroundColor={
-                            index === highlightedIndex
-                              ? "blue.200"
-                              : "bg-surface"
-                          }
-                          _first={{
-                            borderTopRadius: "lg",
-                          }}
-                          _last={{
-                            borderBottomRadius: "lg",
-                          }}
-                        >
-                          {props.itemBuilder(item)}
-                        </ListItem>
-                      ))}
-                    </List>
+                  } else if (e.key.length === 1) {
+                    clearSelection();
+                    openMenu();
+                  }
+                  props.onKeyDown?.(e);
+                  getInputProps().onKeyDown?.(e);
+                }}
+                size={props.size ?? "md"}
+                value={props.value}
+                {...props.inputProps}
+                autoCapitalize="off"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck="false"
+              />
+              {isOpen && props.items !== undefined && (
+                <Box flexGrow={1}>
+                  <List
+                    backgroundColor="bg-surface"
+                    borderRadius="lg"
+                    boxShadow={{ base: "none", md: shadow }}
+                    mt={2}
+                    position="absolute"
+                    width="100%"
+                    {...getMenuProps()}
+                  >
+                    {props.items.map((item, index) => (
+                      <ListItem
+                        px={3}
+                        py={2}
+                        width="inherit"
+                        {...getItemProps({
+                          key: props.keyGetter(item),
+                          index,
+                          item,
+                        })}
+                        _first={{
+                          borderTopRadius: "lg",
+                        }}
+                        _last={{
+                          borderBottomRadius: "lg",
+                        }}
+                        backgroundColor={
+                          index === highlightedIndex ? "blue.200" : "bg-surface"
+                        }
+                        cursor="pointer"
+                      >
+                        {props.itemBuilder(item)}
+                      </ListItem>
+                    ))}
+                  </List>
+                </Box>
+              )}
+              {isOpen && props.items === undefined && (
+                <Box flexGrow={1}>
+                  <Box
+                    backgroundColor="bg-surface"
+                    borderRadius="lg"
+                    mt={2}
+                    position="absolute"
+                    px={3}
+                    py={2}
+                    width="100%"
+                  >
+                    {props.loadingView}
                   </Box>
-                )}
-                {isOpen && props.items === undefined && (
-                  <Box flexGrow={1}>
-                    <Box
-                      py={2}
-                      px={3}
-                      mt={2}
-                      position="absolute"
-                      borderRadius="lg"
-                      backgroundColor={"bg-surface"}
-                      width="100%"
-                    >
-                      {props.loadingView}
-                    </Box>
-                  </Box>
-                )}
-              </Box>
-            </InputGroup>
-          </Box>
-        );
-      }}
+                </Box>
+              )}
+            </Box>
+          </InputGroup>
+        </Box>
+      )}
     </Downshift>
   );
 }
