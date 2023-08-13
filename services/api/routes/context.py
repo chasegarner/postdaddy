@@ -121,7 +121,7 @@ def update_account_settings(context: RequestContext, principal: Principal):
     for name, value in new_settings.items():  # type: ignore
         if not isinstance(name, str):
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
-        if not isinstance(value, (int, str, bool)) and value is not None:
+        if not isinstance(value, (int | str | bool)) and value is not None:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
     new_settings = cast(dict[str, str | int | bool], new_settings)
     controller.update_base_settings(principal, new_settings)

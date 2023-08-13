@@ -50,7 +50,7 @@ def test_decrypt_cursor_success(cursor_manager: CursorManager):
 
 
 @pytest.mark.parametrize(
-    "wrong_key, wrong_secret, expected_exception",
+    ("wrong_key", "wrong_secret", "expected_exception"),
     [
         (
             b"7vo10_T-I1B3K6Me72XsPosLDyTIAFPHs2u68aVRJ04=",

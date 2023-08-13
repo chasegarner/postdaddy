@@ -68,7 +68,7 @@ def handler(event: CognitoPreSignUpEvent, _context: Any):
     try:
         return _handler(event)
     except KnownError as e:
-        raise Exception(e.reason)
+        raise Exception(e.reason)  # noqa: TRY002
     except:
         logger.exception("Error in pre-signup handler")
         raise

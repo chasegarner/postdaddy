@@ -1,9 +1,11 @@
 import collections
-from collections.abc import Generator
 from itertools import islice
 import re
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
 import unicodedata
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 _STOP_WORDS = frozenset(
     [

@@ -171,7 +171,9 @@ class HighLevelCognitoClient:
         return Tokens(token_data["access_token"], token_data["refresh_token"])
 
     def refresh_token(self, tokens: Tokens):
-        decoded_token: dict[str, str] = jwt.decode(tokens.auth, options={"verify_signature": False})
+        decoded_token: dict[str, str] = jwt.decode(
+            tokens.auth, options={"verify_signature": False}
+        )
         response = self._client.admin_initiate_auth(
             AuthFlow="REFRESH_TOKEN_AUTH",
             ClientId=self._client_id,

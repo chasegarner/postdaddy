@@ -195,9 +195,8 @@ class SubredditMetadataHandler:
             return True
 
         last_updated = data_row["last_updated"]
-        if last_updated is not None and (
-            last_updated_dt := get_datetime_from_iso_string(last_updated)
-        ):
+        if last_updated is not None:
+            last_updated_dt = get_datetime_from_iso_string(last_updated)
             if now() < (last_updated_dt + self._get_indexing_period()):
                 return False
 

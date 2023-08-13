@@ -85,6 +85,7 @@ module.exports = {
     "react/jsx-props-no-spreading": "off", // Strongly reconsider later
     "react/jsx-uses-react": "off",
     "react/no-multi-comp": "off",
+    "react/no-unused-prop-types": "off", // Too many false positives
     "react/prefer-read-only-props": "off", // Reconsider later
     "react/react-in-jsx-scope": "off",
     "react/require-default-props": "off",

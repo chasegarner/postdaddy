@@ -152,15 +152,16 @@ class ImgurClient(Uploader[None, str]):
                 headers=headers,
                 timeout=5.0,
             )
-            response_data = cast(ImgurDeleteResponse, response.json())
-            if response_data["success"] is True:
-                return True
-            logger.error(
-                "Failed to delete media from Imgur; response is %s", response_data
-            )
-            return False
         except httpx.TimeoutException:
             return False
+        response_data = cast(ImgurDeleteResponse, response.json())
+        try:
+            if response_data["success"] is True:
+                return True
+        except:
+            logger.error("Imgur response is not in the expected format")
+        logger.error("Failed to delete media from Imgur; response is %s", response_data)
+        return False
 
     async def was_media_deleted_async(self, authorization: None, link: str):
         response = await self._client.get(

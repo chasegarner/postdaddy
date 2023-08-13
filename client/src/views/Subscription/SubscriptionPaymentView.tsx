@@ -49,19 +49,19 @@ export function HighLevelSubscriptionPaymentView() {
     loadPaymentInfo();
   }, []);
 
-  const period = queryParams.get("period") as any;
-  const plan = queryParams.get("plan") as any;
-
-  if (!period || !plan) {
-    return null;
-  }
-
   React.useEffect(() => {
     const currentSubscription = appContext.subscription.current;
     if (currentSubscription !== null) {
       returnToSubscriptionSelect();
     }
   }, []);
+
+  const period = queryParams.get("period") as any;
+  const plan = queryParams.get("plan") as any;
+
+  if (!period || !plan) {
+    return null;
+  }
 
   async function loadPaymentInfo() {
     const [success, response] = await initiatePayment(plan, period);

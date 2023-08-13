@@ -728,7 +728,7 @@ class DynamoAdapter:
 
         if min_values:
             condition_expression_parts: list[str] = []
-            for i, (field, min_value) in enumerate(min_values.items()):
+            for i, (_field, min_value) in enumerate(min_values.items()):
                 field_placeholder = f"#field{i}"
                 min_value_placeholder = f":min_value{i}"
 

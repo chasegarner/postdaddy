@@ -243,13 +243,12 @@ class RedditConnectionsAccessor:
         existing_settings = self._get_account_settings_record(
             entity_id, display_username
         )
-        if relink_only:
-            if not existing_settings:
-                if access_token_payload["refresh_token"]:
-                    self._reddit_client.revoke_refresh_token(
-                        access_token_payload["refresh_token"]
-                    )
-                raise CreateRedditConnectionError("quota")
+        if relink_only and not existing_settings:
+            if access_token_payload["refresh_token"]:
+                self._reddit_client.revoke_refresh_token(
+                    access_token_payload["refresh_token"]
+                )
+            raise CreateRedditConnectionError("quota")
 
         # This will revoke the existing access token, if one exists
         self.delete_connection(entity_id, display_username)

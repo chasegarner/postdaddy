@@ -39,7 +39,7 @@ def _get(username: str, content_type: str, category: str, timeframe: str):
             # elif _is_other_error(part):
             #     raise error.SubredditError
             # else:
-            raise
+            raise RuntimeError
         after = current_id
 
 
@@ -75,12 +75,12 @@ def _get_request(
             headers={"User-Agent": MAIN_APP_USER_AGENT},
             timeout=20,
         )
-        if response.status_code >= 500:
-            raise StopIndexing
-        return response
     except httpx.TimeoutException:
         logger.error("Request timed out while retrieving Redditor data")
         raise StopIndexing
+    if response.status_code >= 500:
+        raise StopIndexing
+    return response
 
 
 class AccountStatus(Enum):

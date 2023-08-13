@@ -46,7 +46,7 @@ def is_quarantined_subreddit(data: dict[str, Any]):
 
 def is_private_subreddit(data: dict[str, Any]):
     try:
-        return (data["reason"] == "private" or data["reason"] == "gold_only") and data[
+        return (data["reason"] in {"private", "gold_only"}) and data[
             "error"
         ] == HTTPStatus.FORBIDDEN
     except:

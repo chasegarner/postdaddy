@@ -1,6 +1,8 @@
 import logging
 from typing import cast
 
+from aws_lambda_powertools import Tracer
+
 from shared.emails import EmailSender
 from shared.notification_types import RedgifsConnectionNotificationMessage
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
@@ -17,6 +19,9 @@ logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
 _DOMAIN_NAME = require("DOMAIN_NAME")
+
+
+tracer = Tracer(service="NotificationService")
 
 
 def _resolve_route(message: Message):

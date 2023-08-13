@@ -282,9 +282,8 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
             else self._principal_builder(context)
         )
 
-        if handler_function.authorizer:
-            if not handler_function.authorizer(principal):
-                return super()._run_route(context, event=event)
+        if handler_function.authorizer and not handler_function.authorizer(principal):
+            return super()._run_route(context, event=event)
 
         if self._handle_exceptions:
             response = handle_known_exceptions(

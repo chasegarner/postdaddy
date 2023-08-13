@@ -295,9 +295,8 @@ def _exact_match_flair(
         if flair["t"] == "t":
             if flair["v"] == search or flair["id"] == search:
                 return {"id": flair["id"], "flair": flair}
-        else:
-            if flair["f"] == search or flair["id"] == search:
-                return {"id": flair["id"], "flair": flair}
+        elif flair["f"] == search or flair["id"] == search:
+            return {"id": flair["id"], "flair": flair}
 
 
 def _best_match_flair(

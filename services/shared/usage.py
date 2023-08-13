@@ -317,14 +317,11 @@ def _determine_usage_period_as_offset(entity_start_date: datetime, post_date: da
     )
 
     # Adjust for cases when the post is on the same day as the subscription_start but before the subscription time
+    # Also adjust for cases when the post is in the same month as the subscription_start but before the subscription day
     if (
         post_date.day == entity_start_date.day
         and post_date.time() < entity_start_date.time()
-    ):
-        month_diff -= 1
-
-    # Also adjust for cases when the post is in the same month as the subscription_start but before the subscription day
-    elif post_date.day < entity_start_date.day:
+    ) or post_date.day < entity_start_date.day:
         month_diff -= 1
 
     return month_diff

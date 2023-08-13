@@ -172,22 +172,19 @@ def _run_event(context: RunnerContext, event: RawEvent, handler: EventHandler):
         metrics.set_property("MethodName", handler.__name__)
         metrics.put_metric("Count", 1)
 
+        start_time = get_iso_time_string()
+
         try:
-            start_time = get_iso_time_string()
-            try:
-                with Timer() as timer:
-                    success = handler(context, event["principal_id"], event["payload"])
-            except:
-                raise
-            else:
-                metrics.put_metric(
-                    "Runtime", timer.elapsed_time_in_milliseconds, "Milliseconds"
-                )
+            with Timer() as timer:
+                success = handler(context, event["principal_id"], event["payload"])
         except Exception as e:
             metrics.put_metric("UnhandledFailure", 1)
             metrics.set_property("ExceptionType", e.__class__.__name__)
             raise
         else:
+            metrics.put_metric(
+                "Runtime", timer.elapsed_time_in_milliseconds, "Milliseconds"
+            )
             end_time = get_iso_time_string()
             if success:
                 metrics.put_metric("Success", 1)

@@ -1092,7 +1092,10 @@ class _UploadcareFileGetter:
 
     def get_transformed_url(self, file_record: RawFileRecord):
         file_id = self._get_file_id(file_record)
-        if file_record["type"] == "image" or file_record["type"] == "animation":
+        if (
+            file_record["type"] == "image"  # noqa: PLR1714
+            or file_record["type"] == "animation"
+        ):
             return self._uc_getter.get_transformed_url(
                 file_id, file_record["image"]["transforms"]
             )
@@ -1104,7 +1107,10 @@ class _UploadcareFileGetter:
 
     def get_preview_url(self, file_record: RawFileRecord):
         file_id = self._get_file_id(file_record)
-        if file_record["type"] == "image" or file_record["type"] == "animation":
+        if (
+            file_record["type"] == "image"  # noqa: PLR1714
+            or file_record["type"] == "animation"
+        ):
             return self._uc_getter.get_preview_url(
                 file_id, file_record["image"]["transforms"], file_record["type"]
             )
