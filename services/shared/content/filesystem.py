@@ -603,7 +603,7 @@ class ContentFilesystem:
             del deps_row[_SORT_KEY_NAME]
 
             count = 0
-            for _dependency_type, raw_post_id_set in deps_row.items():
+            for raw_post_id_set in deps_row.values():
                 post_id_set = cast(set[str], raw_post_id_set)
                 count += len(post_id_set)
 

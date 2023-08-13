@@ -1,4 +1,5 @@
 # pyright: reportPrivateUsage=false
+# ruff: noqa: SLF001
 
 import base64
 import json

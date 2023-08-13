@@ -244,7 +244,7 @@ class Session(TypedDict):
     id: str
     object: Literal["checkout.session"]
     setup_intent: str | None
-    ...
+    # ...
 
 
 class Customer(TypedDict):
@@ -278,12 +278,12 @@ class SetupIntent(TypedDict):
     customer: str
     metadata: dict[str, Any]
     payment_method: str
-    ...
+    # ...
 
 
 class _Wallet(TypedDict):
     type: str
-    ...
+    # ...
 
 
 class _Card(TypedDict):

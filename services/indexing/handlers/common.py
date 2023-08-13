@@ -48,7 +48,7 @@ def raw_reddit_date_getter(listing: dict[str, Any]):
     return _get_datetime_from_epoch(listing["created_utc"])
 
 
-def _get_datetime_from_epoch(epoch: int | float):
+def _get_datetime_from_epoch(epoch: float):
     return datetime.utcfromtimestamp(int(epoch))
 
 

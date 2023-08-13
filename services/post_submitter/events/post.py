@@ -371,7 +371,7 @@ async def _prepare_post_for_praw(
                 service_name = "redgifs"
                 account_to_use = reddit_account_settings["redgifs_account"]
                 if account_to_use is None:
-                    raise _RedgifsAccountNotLinkedError()
+                    raise _RedgifsAccountNotLinkedError
                 access_token = (
                     context.redgifs_connections_accessor.get_access_token_for_account(
                         principal, account_to_use

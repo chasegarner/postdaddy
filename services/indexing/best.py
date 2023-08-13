@@ -38,16 +38,14 @@ def get_ten_best_weekly_times(
 
     top_ten_slots = _get_indices_of_top_n_values(weekly_posts_per_hour_heatmap, 10)
 
-    best_times: list[_BestTimeWithDay] = []
-
-    for slot in top_ten_slots:
-        best_times.append(
-            {
-                "day": slot // 24,
-                "minute": best_five_minute_interval_per_hour[slot] * 5,
-                "hour": slot % 24,
-            }
-        )
+    best_times: list[_BestTimeWithDay] = [
+        {
+            "day": slot // 24,
+            "minute": best_five_minute_interval_per_hour[slot] * 5,
+            "hour": slot % 24,
+        }
+        for slot in top_ten_slots
+    ]
 
     return best_times
 
@@ -58,15 +56,13 @@ def get_ten_best_time_offsets(
 ):
     top_ten_slots = _get_indices_of_top_n_values(weekly_posts_per_hour_heatmap, 10)
 
-    best_times: list[_BestTimeSlot] = []
-
-    for slot in top_ten_slots:
-        best_times.append(
-            {
-                "slot": slot,
-                "minute": best_five_minute_interval_per_hour[slot] * 5,
-            }
-        )
+    best_times: list[_BestTimeSlot] = [
+        {
+            "slot": slot,
+            "minute": best_five_minute_interval_per_hour[slot] * 5,
+        }
+        for slot in top_ten_slots
+    ]
 
     return best_times
 

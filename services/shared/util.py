@@ -30,11 +30,11 @@ def get_iso_time_string(date: datetime | None = None):
     return date.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def get_iso_time_string_from_epoch(epoch: int | float | decimal.Decimal):
+def get_iso_time_string_from_epoch(epoch: float | decimal.Decimal):
     return get_iso_time_string(get_datetime_from_epoch(epoch))
 
 
-def get_datetime_from_epoch(epoch: int | float | decimal.Decimal):
+def get_datetime_from_epoch(epoch: float | decimal.Decimal):
     return datetime.fromtimestamp(int(epoch))
 
 

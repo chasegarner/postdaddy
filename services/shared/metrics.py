@@ -1,7 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager, contextmanager
 from time import perf_counter_ns
-from typing import Any
+from types import TracebackType
 
 from aws_embedded_metrics.logger.metrics_logger_factory import create_metrics_logger
 
@@ -35,7 +35,12 @@ class Timer:
         self.elapsed_time_in_milliseconds = 0
         return self
 
-    def __exit__(self, _type: Any, _value: Any, _traceback: Any):
+    def __exit__(
+        self,
+        _type: type[BaseException] | None,
+        _value: BaseException | None,
+        _traceback: TracebackType | None,
+    ):
         self.end_time = perf_counter_ns()
         self.elapsed_time_in_milliseconds = (
             self.end_time - self._start_time

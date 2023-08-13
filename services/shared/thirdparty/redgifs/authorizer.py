@@ -186,7 +186,7 @@ class RedgifsAuthorizer:
         if grant_type == "refresh_token" and token_response is None:
             # I just assume that if "get_tokens" fails on a subsequent request, it must be because of authorization.
             # (ie: doesn't account for server errors from RG)
-            raise _AuthorizationRevokedError()
+            raise _AuthorizationRevokedError
         elif token_response is None:
             raise AuthorizationError("internal")
 
