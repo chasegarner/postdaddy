@@ -57,37 +57,36 @@ select = [
     "YTT"
 ]
 ignore = [
-    "A003",
-    "ARG002",
-    "BLE001",
-    "B904",
-    "C90",
-    "COM812",
-    "D",
-    "DTZ003",
-    "DTZ004",
-    "DTZ005",
-    "DTZ006",
-    "E501",
-    "E722",
-    "EM",
-    "ERA001",
-    "FBT",
-    "N815",
-    "N818",
-    "PGH003",
-    "PLR0911",
-    "PLR0912",
-    "PLR0913",
-    "PLR0915",
-    "PLR2004",
-    "RET",
-    "SIM108",
-    "TCH001",
-    "TCH002",
-    "TRY003",
-    "TRY200",
-    "TRY400"
+    "A003",      # Don't allow class attributes to shadow Python builtins; enable later
+    "ARG002",    # Unused method arguments; enable later
+    "BLE001",    # Disallow blind exception handling; enable later
+    "B904",      # Always raise from the previous exception or none; disabled, low priority
+    "C90",       # McCabe complexity rules; enable later
+    "COM812",    # Trailing commas; permanently disabled, doesn't work with black
+    "D",         # Docstrings; disabled, extremely low priority
+    "DTZ003",    # Don't allow datetime.utcnow(); enable later
+    "DTZ004",    # Don't allow datetime.datetime.utcfromtimestamp(); enable later
+    "DTZ005",    # Don't allow datetime.now() without a tz argument; enable later
+    "DTZ006",    # Don't allow datetime..fromtimestamp() without a tz argument; enable later
+    "E501",      # Line too long; permanently disabled, doesn't work with black
+    "E722",      # Disallow bare "except"; enable later
+    "EM",        # Don't use string literals or templates for error messages; enable later
+    "ERA001",    # Disallow commented out code; enable later
+    "FBT",       # Disallow confusing boolean (boolean traps); enable later
+    "N818",      # Exceptions should end with an "Error" suffix; consider enabling
+    "PGH003",    # Use specific rule codes when using type ignores; enable later
+    "PLR0911",   # Too many return statements; consider enabling
+    "PLR0912",   # Too many branches; consider enabling
+    "PLR0913",   # Too many function arguments; consider enabling
+    "PLR0915",   # Too many statements in function/method; consider enabling
+    "PLR2004",   # Magic numbers in comparison; consider enabling
+    "RET",       # Addresses "return" issues; enable later
+    "SIM108",    # Prefer ternary over simple if-else; consider enabling
+    "TCH001",    # Move application imports into type checking blocks; consider enabling
+    "TCH002",    # Move 3rd party imports into type checking blocks; consider enabling
+    "TRY003",    # Disallow long exception messages outside of the class itself; enable later
+    "TRY200",    # Always use "raise from"; enable later
+    "TRY400",    # Prefer "logging.exception" to "logging.error"; enable later
 ]
 
 # Exclude a variety of commonly ignored directories.

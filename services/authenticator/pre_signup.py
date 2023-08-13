@@ -1,7 +1,7 @@
 import base64
 import logging
 import os
-from typing import Any, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 
 from authenticator.client import HighLevelCognitoClient
 from authenticator.model import LinkageRequest
@@ -12,13 +12,10 @@ from shared.user import UserManager
 from shared.util import require
 
 
-class _CognitoPreSignUpRequestBase(TypedDict, total=False):
-    validationData: dict[str, str]
-    clientMetadata: dict[str, str]
-
-
-class _CognitoPreSignUpRequest(_CognitoPreSignUpRequestBase):
+class _CognitoPreSignUpRequest(TypedDict):
     userAttributes: dict[str, str]
+    validationData: NotRequired[dict[str, str]]
+    clientMetadata: NotRequired[dict[str, str]]
 
 
 class _CognitoPreSignUpResponse(TypedDict, total=False):

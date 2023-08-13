@@ -1,18 +1,15 @@
 from decimal import Decimal
 from enum import Enum
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from shared.analytics import DeletionCause
 from shared.content.filesystem import ContentType
 from shared.reddit.flair import UserVisibleLinkFlair
 
 
-class _BaseComment(TypedDict, total=False):
-    account: str
-
-
-class _Comment(_BaseComment):
+class _Comment(TypedDict):
     body: str
+    account: NotRequired[str]
 
 
 class _CreatePostRequestPayload(TypedDict):
@@ -34,16 +31,13 @@ class DeletionOptions(TypedDict):
     karma_threshold: int | None
 
 
-class _CreatePostRequestOptional(TypedDict, total=False):
-    ignore_warnings: bool
-    guardrails: bool
-
-
-class CreatePostRequest(_CreatePostRequestOptional):
+class CreatePostRequest(TypedDict):
     account: str
     scheduled_date: str
     content: _CreatePostRequestPayload
     deletion_options: DeletionOptions | None
+    ignore_warnings: NotRequired[bool]
+    guardrails: NotRequired[bool]
 
 
 class MediaFileInfo(TypedDict):
@@ -60,26 +54,20 @@ class DisplayMediaFileInfo(TypedDict):
     mime_type: str
 
 
-class _ComputedPostRequestInfoBase(TypedDict, total=False):
-    flair: UserVisibleLinkFlair
-    media_file_info: MediaFileInfo
-    computed_time: Literal[True]
-    loading_time: Literal[True]
-
-
-class ComputedPostRequestInfo(_ComputedPostRequestInfoBase):
+class ComputedPostRequestInfo(TypedDict):
     subreddit_display_name: str
+    flair: NotRequired[UserVisibleLinkFlair]
+    media_file_info: NotRequired[MediaFileInfo]
+    computed_time: NotRequired[Literal[True]]
+    loading_time: NotRequired[Literal[True]]
 
 
-class _UserVisibleComputedPostRequestInfoBase(TypedDict, total=False):
-    flair: UserVisibleLinkFlair
-    media_file_info: DisplayMediaFileInfo
-    computed_time: Literal[True]
-    loading_time: Literal[True]
-
-
-class UserVisibleComputedPostRequestInfo(_UserVisibleComputedPostRequestInfoBase):
+class UserVisibleComputedPostRequestInfo(TypedDict):
     subreddit_display_name: str
+    flair: NotRequired[UserVisibleLinkFlair]
+    media_file_info: NotRequired[DisplayMediaFileInfo]
+    computed_time: NotRequired[Literal[True]]
+    loading_time: NotRequired[Literal[True]]
 
 
 class CsvCreatePostRequest(CreatePostRequest):
@@ -191,14 +179,11 @@ class _DynamoPostParameters(TypedDict):
 ThirdPartyUploadProvider = Literal["imgur", "redgifs", "imgvault"]
 
 
-class _PostContentUploadInfoBase(TypedDict, total=False):
-    username: str
-    deleted: Literal[True]
-
-
-class PostContentUploadInfo(_PostContentUploadInfoBase):
+class PostContentUploadInfo(TypedDict):
     url: str
     provider: ThirdPartyUploadProvider
+    username: NotRequired[str]
+    deleted: NotRequired[Literal[True]]
 
 
 class _DynamoPostBase(TypedDict):

@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal, TypedDict, cast
+from typing import Literal, NotRequired, TypedDict, cast
 
 from shared.alerts import send_alert
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -35,14 +35,11 @@ class _EntityResourceTrackingStartDate(TypedDict):
     date: str
 
 
-class _TimeRestrictedResourceRowBase(TypedDict, total=False):
-    completed_post_count: int | Decimal
-
-
-class _TimeRestrictedResourceRow(_TimeRestrictedResourceRowBase):
+class _TimeRestrictedResourceRow(TypedDict):
     id: str  # entity_id
     usage_type: str  # period_{offset_from_entity_start_date}
     scheduled_post_count: int | Decimal
+    completed_post_count: NotRequired[int | Decimal]
 
 
 class UsageManager:

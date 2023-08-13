@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from api.router import get_controller, router
 from shared.post_model import ThirdPartyUploadProvider
@@ -8,14 +8,11 @@ from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, s
 from shared.tc import trycast
 
 
-class _DeleteUploadedContentRequestBase(TypedDict, total=False):
-    username: str
-
-
-class _DeleteUploadedContentRequest(_DeleteUploadedContentRequestBase):
+class _DeleteUploadedContentRequest(TypedDict):
     service: ThirdPartyUploadProvider
     url: str
     post: str
+    username: NotRequired[str]
 
 
 @router.authorized_route("/upload/data", method=HttpMethod.GET)

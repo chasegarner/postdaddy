@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 import logging
 from time import time
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, NotRequired, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
@@ -61,17 +61,14 @@ class _RedgifsTokensRecord(_RedgifsAuthorization, SocialAccountTokenRotationReco
     pass
 
 
-class _RedgifsSettingsRecordBase(TypedDict, total=False):
-    connected_reddit_accounts: set[str]
-
-
-class _RedgifsSettingsRecord(_RedgifsSettingsRecordBase):
+class _RedgifsSettingsRecord(TypedDict):
     id: str
     sk: str
     sexuality: str | None
     default_tags: list[str]
     private: bool
     default_keep_audio: bool
+    connected_reddit_accounts: NotRequired[set[str]]
 
 
 class RawRedgifsUserInfoRecord(TypedDict):

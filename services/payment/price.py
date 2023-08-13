@@ -2,7 +2,7 @@ from datetime import datetime
 import itertools
 import json
 import logging
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from cachetools import TTLCache, cached
 from cachetools.keys import hashkey
@@ -32,12 +32,9 @@ class _IntermediateSaleInfo(TypedDict):
     sale_price_ids: PriceLookupKeys
 
 
-class _IntermediatePriceInfoBase(TypedDict, total=False):
-    sale_info: _IntermediateSaleInfo
-
-
-class IntermediatePriceInfo(_IntermediatePriceInfoBase):
+class IntermediatePriceInfo(TypedDict):
     regular_price_keys: PriceLookupKeys
+    sale_info: NotRequired[_IntermediateSaleInfo]
 
 
 def _custom_key(

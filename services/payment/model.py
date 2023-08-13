@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from shared.config import SubscriptionTypeLiteral
 
@@ -24,9 +24,6 @@ class Sale(TypedDict):
     prices: Prices
 
 
-class _UserFacingPricesBase(TypedDict, total=False):
-    sale: Sale
-
-
-class UserFacingPrices(_UserFacingPricesBase):
+class UserFacingPrices(TypedDict):
     prices: Prices
+    sale: NotRequired[Sale]

@@ -1,4 +1,4 @@
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, NotRequired, TypedDict, cast
 
 from dateutil.relativedelta import relativedelta
 
@@ -36,10 +36,6 @@ class UserVisibleCardInfo(TypedDict):
     exp_year: int
 
 
-class _SubscriptionTermsBase(TypedDict, total=False):
-    pricing_tier: str
-
-
 class _TermsBase(TypedDict, total=False):
     downgrade: bool
 
@@ -52,9 +48,10 @@ class _PeriodTerms(_TermsBase):
     value: SubscriptionPeriod
 
 
-class SubscriptionTerms(_SubscriptionTermsBase):
+class SubscriptionTerms(TypedDict):
     plan: _PlanTerms
     period: _PeriodTerms
+    pricing_tier: NotRequired[str]
 
 
 class _PendingUpdateCancellation(TypedDict):

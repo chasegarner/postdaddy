@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from api.router import get_controller, router
 from shared.error import ResourceNotFoundError
@@ -108,12 +108,9 @@ def set_subreddit_as_unfavorited(context: RequestContext, principal: Principal):
     return success({"unfavorited": normalized_subreddit_name})
 
 
-class _GetSubredditAutocompletionsRequestBase(TypedDict, total=False):
-    status: str
-
-
-class _GetSubredditAutocompletionsRequest(_GetSubredditAutocompletionsRequestBase):
+class _GetSubredditAutocompletionsRequest(TypedDict):
     query: str
+    status: NotRequired[str]
 
 
 @router.authorized_route("/reddit/subreddits/autocomplete", method=HttpMethod.GET)

@@ -2,15 +2,12 @@
 
 from collections.abc import Callable
 from functools import wraps
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 
-class _DateRangeBase(TypedDict, total=False):
-    end: str
-
-
-class DateRange(_DateRangeBase):
+class DateRange(TypedDict):
     start: str
+    end: NotRequired[str]
 
 
 class _HttpSegment(TypedDict):

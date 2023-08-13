@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 
 from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 
@@ -21,13 +21,10 @@ class _DeleteTeamRequest(TypedDict):
     team_id: str
 
 
-class _UpdateTeamRequestBase(TypedDict, total=False):
-    name: str
-    description: str
-
-
-class _UpdateTeamRequest(_UpdateTeamRequestBase):
+class _UpdateTeamRequest(TypedDict):
     team_id: str
+    name: NotRequired[str]
+    description: NotRequired[str]
 
 
 class _InviteUsersRequest(_DeleteTeamRequest):

@@ -2,7 +2,7 @@ import contextlib
 import logging
 import mimetypes
 import pathlib
-from typing import Any, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 
 import asyncpraw
 from asyncpraw import exceptions, models as praw_models
@@ -25,15 +25,12 @@ from shared.reddit.authorization import RedditAccountSettings
 from shared.util import get_iso_time_string_from_epoch
 
 
-class _PrawSubmitArgumentsBaseOptional(TypedDict, total=False):
-    flair_id: str
-
-
-class PrawSubmitArgumentsBase(_PrawSubmitArgumentsBaseOptional):
+class PrawSubmitArgumentsBase(TypedDict):
     title: str
     send_replies: bool
     nsfw: bool
     spoiler: bool
+    flair_id: NotRequired[str]
 
 
 class PrawSubmitTextContentArguments(PrawSubmitArgumentsBase):

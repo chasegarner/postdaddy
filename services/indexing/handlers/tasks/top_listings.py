@@ -1,7 +1,7 @@
 import abc
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 
 from indexing.handlers.operations.top_listings import (
     InfoGetter,
@@ -23,14 +23,11 @@ class TopListingsIndexRow(TypedDict):
     media_row_count: int | Decimal
 
 
-class _TopListingsDataRowBase(TypedDict, total=False):
-    sk2: str
-
-
-class TopListingsDataRow(_TopListingsDataRowBase):
+class TopListingsDataRow(TypedDict):
     id: str
     sort_key: str
     data: TitleInfo
+    sk2: NotRequired[str]
 
 
 @dataclass

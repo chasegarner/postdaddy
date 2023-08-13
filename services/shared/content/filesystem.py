@@ -3,7 +3,7 @@ from decimal import Decimal
 import functools
 import logging
 import time
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, NotRequired, TypedDict, cast
 
 from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
 from shared.dynamo import (
@@ -65,11 +65,7 @@ class _ContentRowKeys(TypedDict):
     last_modified: str
 
 
-class _BaseRawFileRecordOptional(_ContentRowKeys, total=False):
-    tags: set[str]
-
-
-class _BaseRawFileRecord(_BaseRawFileRecordOptional):
+class _BaseRawFileRecord(_ContentRowKeys):
     v: Literal["v1"]
     filename: str
     mime: str
@@ -80,6 +76,7 @@ class _BaseRawFileRecord(_BaseRawFileRecordOptional):
     uploaded_by: str
     source: ContentSource
     comment: str
+    tags: NotRequired[set[str]]
 
 
 class _AnimationImageRawFileRecord(_BaseRawFileRecord):

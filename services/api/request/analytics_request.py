@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 
 from marshmallow import Schema, ValidationError as MValidationError, fields
 
@@ -8,15 +8,12 @@ from shared.error import ValidationError
 from shared.routing import RequestContext
 
 
-class _GetAllAnalyticsRequestBase(TypedDict, total=False):
-    localzone: str
-    accounts: list[str]
-    subreddits: list[str]
-
-
-class _GetAllAnalyticsRequest(_GetAllAnalyticsRequestBase):
+class _GetAllAnalyticsRequest(TypedDict):
     start_date: datetime
     end_date: datetime
+    localzone: NotRequired[str]
+    accounts: NotRequired[list[str]]
+    subreddits: NotRequired[list[str]]
 
 
 class _GetAllAnalyticsSchema(Schema):

@@ -1,15 +1,9 @@
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from shared.reddit.authorization import RedditAccountInfo
 from shared.settings import UserSettings
 from shared.subscription import SubscriptionTerms
 from shared.thirdparty.redgifs.authorizer import UserFacingRedgifAccountInfo
-
-
-class _UserBase(TypedDict, total=False):
-    admin: bool
-    spoofer: bool
-    spoofed: bool
 
 
 class _MonthlyPostStats(TypedDict):
@@ -26,12 +20,9 @@ class _RedgifsAppContext(TypedDict):
     accounts: list[UserFacingRedgifAccountInfo]
 
 
-class _AppContextBase(TypedDict, total=False):
-    redgifs: _RedgifsAppContext
-
-
-class _AppContext(_AppContextBase):
+class _AppContext(TypedDict):
     reddit: _RedditAppContext
+    redgifs: NotRequired[_RedgifsAppContext]
 
 
 class _ChatInfo(TypedDict):
@@ -39,13 +30,16 @@ class _ChatInfo(TypedDict):
     signature: str
 
 
-class _User(_UserBase):
+class _User(TypedDict):
     email: str
     email_verified: bool
     name: str
     profile_picture: str
     chat: _ChatInfo
     settings: UserSettings
+    admin: NotRequired[bool]
+    spoofer: NotRequired[bool]
+    spoofed: NotRequired[bool]
 
 
 class _RedditSubscriptionLimits(TypedDict):
@@ -80,11 +74,8 @@ class _Subscription(TypedDict):
     limits: _SubscriptionLimits
 
 
-class _ApplicationContextResponseBase(TypedDict, total=False):
-    flags: list[str]
-
-
-class ApplicationContextResponse(_ApplicationContextResponseBase):
+class ApplicationContextResponse(TypedDict):
     user: _User
     context: _AppContext
     subscription: _Subscription
+    flags: NotRequired[list[str]]

@@ -1,7 +1,7 @@
 import hashlib
 from http import HTTPStatus
 import logging
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from api.request import create_standalone_post, import_csv, normalize_csv
 from api.router import get_app_config, get_controller, get_enc_key, router
@@ -44,13 +44,10 @@ def get_imported_posts(context: RequestContext, principal: Principal):
     )
 
 
-class _GetBestTimesRequestBase(TypedDict, total=False):
-    localzone: str
-
-
-class _GetBestTimesRequest(_GetBestTimesRequestBase):
+class _GetBestTimesRequest(TypedDict):
     session: str
     entries: list[int]
+    localzone: NotRequired[str]
 
 
 @router.authorized_route("/reddit/posts/import/select", method=HttpMethod.POST)

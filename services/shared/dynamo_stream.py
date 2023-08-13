@@ -1,24 +1,21 @@
 import abc
 from collections.abc import Mapping
 import logging
-from typing import Any, Literal, TypedDict, TypeVar
+from typing import Any, Literal, NotRequired, TypedDict, TypeVar
 
 from boto3.dynamodb.types import TypeDeserializer
 
 logger = logging.getLogger(__name__)
 
 
-class DynamoData(TypedDict, total=False):
-    Keys: dict[str, Any]
-    NewImage: dict[str, Any]
-    OldImage: dict[str, Any]
-
-
-class DynamoRecordInfo(DynamoData):
+class DynamoRecordInfo(TypedDict):
     ApproximateCreationDateTime: int
     SequenceNumber: str
     SizeBytes: int
     StreamViewType: Literal["KEYS_ONLY", "NEW_IMAGE", "OLD_IMAGE", "NEW_AND_OLD_IMAGES"]
+    Keys: NotRequired[dict[str, Any]]
+    NewImage: NotRequired[dict[str, Any]]
+    OldImage: NotRequired[dict[str, Any]]
 
 
 class StreamRecord(TypedDict):

@@ -1,6 +1,6 @@
 import logging
 import os
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from authenticator.client import HighLevelCognitoClient
 from shared.dynamo import DynamoAdapter
@@ -8,16 +8,13 @@ from shared.user import UserManager
 from shared.util import require
 
 
-class _CognitoPreSignUpRequestBase(TypedDict, total=False):
-    clientMetadata: dict[str, str]
-
-
-class _CognitoPreSignUpRequest(_CognitoPreSignUpRequestBase):
+class _CognitoPreSignUpRequest(TypedDict):
     userAttributes: dict[str, str]
     newDeviceUsed: bool
+    clientMetadata: NotRequired[dict[str, str]]
 
 
-class _CognitoPreSignUpResponse(TypedDict, total=False):
+class _CognitoPreSignUpResponse(TypedDict):
     pass
 
 

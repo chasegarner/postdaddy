@@ -1,4 +1,4 @@
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 
 class UcKeys(TypedDict):
@@ -66,13 +66,10 @@ class _UcWebhookPayloadVideoV07(TypedDict):
     video: list[_UcWebhookPayloadVideoInnerV07]
 
 
-class _UcWebhookPayloadContentInfoV07Optional(TypedDict, total=False):
-    image: _UcWebhookPayloadImageV07
-    video: _UcWebhookPayloadVideoV07
-
-
-class _UcWebhookPayloadContentInfoV07(_UcWebhookPayloadContentInfoV07Optional):
+class _UcWebhookPayloadContentInfoV07(TypedDict):
     mime: _UcWebhookPayloadMimeV07
+    image: NotRequired[_UcWebhookPayloadImageV07]
+    video: NotRequired[_UcWebhookPayloadVideoV07]
 
 
 class _UcWebhookPayloadVirusScanDataV07(TypedDict):

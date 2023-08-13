@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from api.router import get_app_config, get_controller, router
 from shared.content.filesystem import ContentClassification, ContentType
@@ -110,15 +110,12 @@ def update_content_classification(context: RequestContext, principal: Principal)
 #     pass
 
 
-class _GetAllContentRequestBase(TypedDict, total=False):
-    tag: str
-    classification: ContentClassification
-    type: ContentType
-
-
-class _GetAllContentRequest(_GetAllContentRequestBase):
+class _GetAllContentRequest(TypedDict):
     by: Literal["name", "upload_date", "last_posted"]
     order: Literal["ascending", "descending"]
+    tag: NotRequired[str]
+    classification: NotRequired[ContentClassification]
+    type: NotRequired[ContentType]
 
 
 @router.authorized_route("/content/all", method=HttpMethod.GET)

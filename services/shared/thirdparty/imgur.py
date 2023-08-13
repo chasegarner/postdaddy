@@ -1,7 +1,7 @@
 from http import HTTPStatus
 import logging
 from pathlib import Path
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, NotRequired, TypedDict, cast
 
 import httpx
 
@@ -18,14 +18,7 @@ class _Processing(TypedDict):
     status: Literal["pending"]
 
 
-# These fields appear when uploading video
-class _OptionalUploadResponseDate(TypedDict, total=False):
-    mp4: str
-    hls: Literal[""]
-    processing: _Processing
-
-
-class _UploadResponseData(_OptionalUploadResponseDate):
+class _UploadResponseData(TypedDict):
     id: str
     title: str | None
     description: str | None
@@ -54,6 +47,9 @@ class _UploadResponseData(_OptionalUploadResponseDate):
     deletehash: str
     name: str
     link: str
+    mp4: NotRequired[str]
+    hls: NotRequired[Literal[""]]
+    processing: NotRequired[_Processing]
 
 
 class ImgurSuccessUploadResponse(TypedDict):

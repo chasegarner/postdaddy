@@ -1,7 +1,7 @@
 """Provides up-to-date account filters for post and post analytics views."""
 
 from decimal import Decimal
-from typing import Literal, TypedDict, cast
+from typing import Literal, NotRequired, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import (
@@ -22,18 +22,15 @@ _SUBREDDIT_SORT_KEY_PREFIX = "sr_"
 KnownCategoryTypes = Literal["user", "subreddit"]
 
 
-class _FilterCountRowBase(TypedDict, total=False):
-    scheduled: int | Decimal
-    completed: int | Decimal
-    draft: int | Decimal
-    attention: int | Decimal
-
-
-class _FilterCountRow(_FilterCountRowBase):
+class _FilterCountRow(TypedDict):
     id: str
     sk: str
     last_touched: str
     cs_name: str
+    scheduled: NotRequired[int | Decimal]
+    completed: NotRequired[int | Decimal]
+    draft: NotRequired[int | Decimal]
+    attention: NotRequired[int | Decimal]
 
 
 class CategoryFilterTracker:

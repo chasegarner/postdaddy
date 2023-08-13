@@ -21,8 +21,9 @@ class WeekIntervalHeatmap(Generic[SourceDataType]):
         self._date_getter = date_getter
 
         if not initial_data:
-            for _ in range(7 * (self._MINUTES_IN_A_DAY // interval_in_minutes)):
-                self._heatmap_data.append(0)
+            self._heatmap_data = [
+                0 for _ in range(7 * (self._MINUTES_IN_A_DAY // interval_in_minutes))
+            ]
 
     @property
     def data(self):

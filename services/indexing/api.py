@@ -1,7 +1,7 @@
 import functools
 from http import HTTPStatus
 import logging
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from aws_lambda_powertools import Tracer
 
@@ -158,14 +158,11 @@ def get_subreddit_attributes(context: RequestContext, _principal: Principal):
     return _subreddit_rules_handler.get_attributes_with_status(request["name"])
 
 
-class _InspirationPageBase(TypedDict, total=False):
-    size: str
-    page: str
-    period: ContentPeriod | str
-
-
-class InspirationPage(_InspirationPageBase):
+class InspirationPage(TypedDict):
     name: str
+    size: NotRequired[str]
+    page: NotRequired[str]
+    period: NotRequired[ContentPeriod | str]
 
 
 @router.authorized_route("/reddit/data/subreddit/inspiration", method=HttpMethod.GET)
@@ -233,12 +230,9 @@ def get_subreddit_times(context: RequestContext, principal: Principal):
     )
 
 
-class _SubredditAutocompleteRequestBase(TypedDict, total=False):
-    nsfw: str
-
-
-class SubredditAutocompleteRequest(_SubredditAutocompleteRequestBase):
+class SubredditAutocompleteRequest(TypedDict):
     name: str
+    nsfw: NotRequired[str]
 
 
 @router.route("/public/reddit/data/subreddit/autocomplete", method=HttpMethod.GET)

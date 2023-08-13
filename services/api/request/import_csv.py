@@ -1,7 +1,7 @@
 from collections.abc import Callable, Mapping
 import csv
 import logging
-from typing import Any, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 
 from dateutil import parser as du_parser
 from marshmallow import (
@@ -29,12 +29,9 @@ class GetCsvImportResultsRequest(TypedDict, total=False):
     localzone: str
 
 
-class _AcceptCsvImportResultsRequestBase(TypedDict, total=False):
-    localzone: str
-
-
-class AcceptCsvImportResultsRequest(_AcceptCsvImportResultsRequestBase):
+class AcceptCsvImportResultsRequest(TypedDict):
     import_id: str
+    localzone: NotRequired[str]
 
 
 class AuthorizeUploadRequest(TypedDict):
@@ -46,18 +43,7 @@ class DeleteImportSessionRequest(TypedDict):
     import_id: str
 
 
-class _OptionalCsvEntryFields(TypedDict, total=False):
-    delete_after: int
-    delete_if_below: int
-    flair: str
-    comment: str
-    send_replies: bool
-    nsfw: bool
-    spoiler: bool
-    oc: bool
-
-
-class CsvEntry(_OptionalCsvEntryFields):
+class CsvEntry(TypedDict):
     title: str
     subreddit: str
     account: str
@@ -65,6 +51,14 @@ class CsvEntry(_OptionalCsvEntryFields):
     link: str
     file: str
     scheduled_date: str
+    delete_after: NotRequired[int]
+    delete_if_below: NotRequired[int]
+    flair: NotRequired[str]
+    comment: NotRequired[str]
+    send_replies: NotRequired[bool]
+    nsfw: NotRequired[bool]
+    spoiler: NotRequired[bool]
+    oc: NotRequired[bool]
 
 
 class _DeleteRestorePendingPostRequest(TypedDict):
