@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone, tzinfo
+from datetime import UTC, datetime, timedelta, tzinfo
 import decimal
 from hashlib import md5
 import os
@@ -14,7 +14,7 @@ import shortuuid
 
 def now(zone_aware: bool = True):
     if zone_aware:
-        return datetime.utcnow().replace(tzinfo=timezone.utc)
+        return datetime.utcnow().replace(tzinfo=UTC)
     return datetime.utcnow()
 
 
@@ -26,7 +26,7 @@ def get_iso_time_string(date: datetime | None = None):
     if date is None:
         date = now()
     else:
-        date = date.astimezone(timezone.utc)
+        date = date.astimezone(UTC)
     return date.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
