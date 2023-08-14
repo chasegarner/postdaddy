@@ -40,6 +40,7 @@ export const SidebarButton = forwardRef<SidebarButtonProps, "div">(
         size="xl"
         transition="background .1s ease-out"
         variant="ghost-on-accent"
+        // Commenting this fixes aria tabable
         {...buttonProps}
         {...activeProps}
       >

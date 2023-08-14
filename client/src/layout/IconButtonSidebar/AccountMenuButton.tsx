@@ -60,7 +60,7 @@ export function ControlledTooltip({ children, ...props }: TooltipProps) {
   const { isOpen, onOpen, onClose } = useDisclosure();
 
   return (
-    <div onMouseEnter={onOpen} onMouseLeave={onClose}>
+    <div aria-hidden="true" onMouseEnter={onOpen} onMouseLeave={onClose}>
       <Tooltip isOpen={isOpen} onClose={onClose} {...props}>
         {children}
       </Tooltip>

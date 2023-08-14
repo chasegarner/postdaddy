@@ -91,6 +91,7 @@ export function FilesTableView(props: Props) {
           id: "select",
           cell: ({ row }) => (
             <div
+              aria-hidden="true"
               onClick={(e) => {
                 // This is here since onClick isn't registered by Chakra UI's checkbox
                 e.stopPropagation();

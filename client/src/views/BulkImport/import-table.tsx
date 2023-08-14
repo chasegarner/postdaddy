@@ -139,22 +139,22 @@ export function buildImportTableColumns(
     });
   }
 
-  if (true) {
-    columns.push({
-      header: "OC",
-      errors: (stub) => stub.data.errors?.oc,
-      transformer: (stub) => (
-        <BooleanDisplay value={stub.data.content.original_content} />
-      ),
-      errorTransformer: (stub, errors) => (
-        <InvalidFieldDisplay
-          content={`${stub.data.content.original_content}`}
-          errors={errors}
-        />
-      ),
-      align: "center",
-    });
-  }
+  // if (show.oc) {
+  columns.push({
+    header: "OC",
+    errors: (stub) => stub.data.errors?.oc,
+    transformer: (stub) => (
+      <BooleanDisplay value={stub.data.content.original_content} />
+    ),
+    errorTransformer: (stub, errors) => (
+      <InvalidFieldDisplay
+        content={`${stub.data.content.original_content}`}
+        errors={errors}
+      />
+    ),
+    align: "center",
+  });
+  // }
 
   if (show.flair) {
     columns.push({

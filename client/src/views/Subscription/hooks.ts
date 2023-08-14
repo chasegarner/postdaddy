@@ -12,18 +12,20 @@ export function useStripePayment(clientSecret: string) {
   >();
 
   useEffect(() => {
+    if (!clientSecret) {
+      return;
+    }
+    loadPaymentIntent();
+  }, [stripe]);
+
+  async function loadPaymentIntent() {
     if (!stripe) {
       return;
     }
 
-    if (!clientSecret) {
-      return;
-    }
-
-    stripe.retrievePaymentIntent(clientSecret).then(({ paymentIntent }) => {
-      setPaymentIntent(paymentIntent);
-    });
-  }, [stripe]);
+    const paymentIntent = await stripe.retrievePaymentIntent(clientSecret);
+    setPaymentIntent(paymentIntent.paymentIntent);
+  }
 
   const submitPayment = async (customerName: string) => {
     if (!stripe || !elements) {
