@@ -710,6 +710,7 @@ class DynamoAdapter:
         attribute_values = {}
         update_expression_parts: list[str] = []
         expression_attribute_names: dict[str, str] = {}
+        condition_expression_parts: list[str] = []
 
         for i, (field, delta) in enumerate(values_to_update.items()):
             new_fields, field_placeholder = _build_expression_attribute_name(field)
@@ -726,22 +727,26 @@ class DynamoAdapter:
                 initial_values.get(field, 0) if initial_values else 0
             )
 
-        if min_values:
-            condition_expression_parts: list[str] = []
-            for i, (_field, min_value) in enumerate(min_values.items()):
-                field_placeholder = f"#field{i}"
+            # ChatGPT wrote this part to correct the former implementation fyi
+            if min_values and field in min_values:
+                sum_value_placeholder = f":sum{i}"
+                sum_value = delta + (
+                    initial_values.get(field, 0) if initial_values else 0
+                )
+                attribute_values[sum_value_placeholder] = sum_value
+
                 min_value_placeholder = f":min_value{i}"
+                attribute_values[min_value_placeholder] = min_values[field]
 
                 condition_expression_parts.append(
-                    f"{field_placeholder} + :delta{i} >= {min_value_placeholder}"
+                    f"{sum_value_placeholder} >= {min_value_placeholder}"
                 )
-                attribute_values[min_value_placeholder] = min_value
 
-            kwargs: dict[str, Any] = {
-                "ConditionExpression": " AND ".join(condition_expression_parts)
-            }
-        else:
-            kwargs = {}
+        kwargs: dict[str, Any] = (
+            {"ConditionExpression": " AND ".join(condition_expression_parts)}
+            if condition_expression_parts
+            else {}
+        )
 
         return self._table.update_item(
             Key=_build_keys(partition_key, sort_key),

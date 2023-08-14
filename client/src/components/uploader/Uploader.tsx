@@ -19,13 +19,13 @@ import {
   SignedUploadParameters,
 } from "../../api/content";
 import * as LR from "@uploadcare/blocks";
-import st from "./Uploader.module.css";
 import { Paths } from "../../routes";
 import { useNavigate } from "react-router-dom";
 import { FaArrowUp } from "react-icons/fa";
 import { sleep } from "../../utils";
 import { FiX } from "react-icons/fi";
 import { useIsDesktop } from "../../hooks/desktop";
+import fileUploaderRegularCssSrc from "@uploadcare/blocks/web/lr-file-uploader-inline.min.css?url";
 
 interface BaseEvent {
   bubbles: boolean;
@@ -96,6 +96,15 @@ interface LrDataOutputEvent extends BaseEvent {
   type: "LR_DATA_OUTPUT";
 }
 
+LR.FileUploaderInline.shadowStyles = /* CSS */ `
+  :host .add-more-btn {
+    display: none
+  }
+  :host .cancel-btn {
+    display: none
+  }
+`;
+
 LR.registerBlocks(LR);
 
 interface Props {
@@ -137,17 +146,17 @@ export function Uploader(props: Props) {
 
   React.useEffect(() => {
     const onUploadStart = (e: any) => {
-      props.onUploadStart?.();
-      setUploaderState({ status: "uploading", progress: 0 });
+      // props.onUploadStart?.();
+      // setUploaderState({ status: "uploading", progress: 0 });
     };
 
     const handleUploadProgress = (e: any) => {
-      const event: LrUploadProgressEvent = e;
-      if (event.detail.data === 0) {
-        return;
-      }
-      props.onUploadProgress?.(event.detail.data);
-      setUploaderState({ status: "uploading", progress: event.detail.data });
+      // const event: LrUploadProgressEvent = e;
+      // if (event.detail.data === 0) {
+      //   return;
+      // }
+      // props.onUploadProgress?.(event.detail.data);
+      // setUploaderState({ status: "uploading", progress: event.detail.data });
     };
 
     const handleUploadFinish = async (e: any) => {
@@ -229,7 +238,6 @@ export function Uploader(props: Props) {
     generateParameters();
   }, []);
 
-  const classNames = ["lr-wgt-common", st.uploaderCfg].join(" ");
   const hasParams = params !== undefined && params !== "exceeded";
 
   const colorMode = useColorModeValue(0, 1);
@@ -279,24 +287,32 @@ export function Uploader(props: Props) {
               spacing="6"
             >
               <Box display="flex" flexDir="row" minHeight="30vh">
+                <lr-config
+                  accept="image/jpeg, image/gif, image/png, image/webp, image/heic, image/heif, image/avif, image/bmp, image/tiff, video/mp4, video/quicktime"
+                  confirmUpload={true}
+                  ctx-name="my-content"
+                  pubkey="6db2dd88de17c5a59049"
+                  maxLocalFileSizeBytes={1000000000}
+                  multipleMax={10}
+                  sourceList="local, camera, url, facebook, gdrive, gphotos, dropbox, instagram, onedrive, box"
+                  secureSignature={params.signature}
+                  secureExpire={`${params.expire}`}
+                  store={true}
+                  useCloudImageEditor={false}
+                  useLocalImageEditor={false}
+                ></lr-config>
+                <lr-upload-ctx-provider
+                  ctx-name="my-content"
+                  ref={uploaderRef}
+                />
                 <lr-file-uploader-inline
-                  class={classNames}
-                  css-src="https://unpkg.com/@uploadcare/blocks@0.25.4/web/file-uploader-inline.min.css"
+                  css-src={fileUploaderRegularCssSrc}
                   ctx-name="my-content"
                   style={{
-                    "--cfg-multiple": `${props.allowMultiple ? 1 : 0}`,
-                    "--cfg-confirm-upload": `${props.allowMultiple ? 1 : 0}`,
-                    "--cfg-secure-signature": `"${params.signature}"`,
-                    "--cfg-secure-expire": `${params.expire}`,
+                    display: "block",
                     "--darkmode": `${colorMode}`,
-                    flex: 1,
                   }}
-                >
-                  <lr-upload-ctx-provider
-                    ctx-name="my-content"
-                    ref={uploaderRef}
-                  />
-                </lr-file-uploader-inline>
+                ></lr-file-uploader-inline>
               </Box>
               <Stack
                 align={isDesktop ? "center" : "flex-start"}
