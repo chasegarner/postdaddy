@@ -25,6 +25,8 @@ interface Props {
   fileTypeFilter: ContentFile["type"] | undefined;
   onLoadFilesError: (error: ApiErrorType) => boolean;
   onLoadTagsError: (error: ApiErrorType) => void;
+  onAddTagError?: (error: ApiErrorType) => void;
+  onDeleteTagError?: (error: ApiErrorType) => void;
 }
 
 export function useFiles(props: Props) {
@@ -36,6 +38,8 @@ export function useFiles(props: Props) {
     fileTypeFilter,
     onLoadTagsError,
     onLoadFilesError,
+    onAddTagError,
+    onDeleteTagError,
   } = props;
 
   const { files, paginator, hasNext, isLoading } =
@@ -86,9 +90,10 @@ export function useFiles(props: Props) {
         }
       } else {
         updateFile({ ...latestFile });
+        onAddTagError?.(response);
       }
     },
-    [fileTags, paginator, updateFile],
+    [fileTags, paginator, updateFile, onAddTagError],
   );
 
   const deleteFileTag = React.useCallback(
@@ -112,9 +117,10 @@ export function useFiles(props: Props) {
         });
       } else {
         updateFile({ ...latestFile });
+        onDeleteTagError?.(response);
       }
     },
-    [fileTags, paginator, updateFile],
+    [fileTags, paginator, updateFile, onDeleteTagError],
   );
 
   React.useEffect(() => {

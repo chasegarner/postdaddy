@@ -65,6 +65,20 @@ export function MyContentView() {
     [toast],
   );
 
+  const onAddTagError = React.useCallback(
+    (error: ApiErrorType) => {
+      showApiError(toast, "Failed to add tag", error);
+    },
+    [toast],
+  );
+
+  const onDeleteTagError = React.useCallback(
+    (error: ApiErrorType) => {
+      showApiError(toast, "Failed to delete tag", error);
+    },
+    [toast],
+  );
+
   const {
     sortOrder,
     setSortOrder,
@@ -88,6 +102,8 @@ export function MyContentView() {
     fileTypeFilter,
     onLoadFilesError,
     onLoadTagsError,
+    onAddTagError,
+    onDeleteTagError,
   });
 
   const {
