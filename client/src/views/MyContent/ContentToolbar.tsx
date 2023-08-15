@@ -143,6 +143,8 @@ interface FilterToolbarProps {
 function FilterToolbar(props: FilterToolbarProps) {
   const isDesktop = useIsDesktop();
 
+  const [tagQuery, setTagQuery] = React.useState("");
+
   return (
     <HStack flex={1} justify="space-between" mb={6} mx={6} spacing={6}>
       <Stack direction={isDesktop ? "row" : "column"} flex={1} spacing={3}>
@@ -160,11 +162,13 @@ function FilterToolbar(props: FilterToolbarProps) {
               .map((tag) => ({ label: tag, value: tag }));
           }}
           onSelect={(option) => props.onChangeTagFilter(option?.value)}
+          query={tagQuery}
           selectedOption={
             props.tagFilter === undefined
               ? undefined
               : { label: props.tagFilter, value: props.tagFilter }
           }
+          setQuery={setTagQuery}
           size={isDesktop ? "md" : "sm"}
           unselectedLabel="Tag"
         />
@@ -207,6 +211,8 @@ function FilterToolbar(props: FilterToolbarProps) {
 }
 
 export function SmallSortFilter(props: Props) {
+  const [tagQuery, setTagQuery] = React.useState("");
+
   return (
     <HStack align="top" flex={1} justify="space-between" mb={6} spacing={6}>
       <Stack direction="row" flex={1} rowGap="10px" spacing={3} wrap="wrap">
@@ -224,11 +230,13 @@ export function SmallSortFilter(props: Props) {
               .map((tag) => ({ label: tag, value: tag }));
           }}
           onSelect={(option) => props.onChangeTagFilter(option?.value)}
+          query={tagQuery}
           selectedOption={
             props.tagFilter === undefined
               ? undefined
               : { label: props.tagFilter, value: props.tagFilter }
           }
+          setQuery={setTagQuery}
           size="sm"
           unselectedLabel="Tag"
         />

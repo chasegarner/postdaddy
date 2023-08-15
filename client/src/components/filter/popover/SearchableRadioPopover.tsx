@@ -25,6 +25,8 @@ export interface RadioOption {
 }
 
 interface Props {
+  query: string;
+  setQuery: (query: string) => void;
   getOptions: (query: string) => RadioOption[] | "error" | undefined;
   selectedOption: string | undefined;
   children: React.ReactNode;
@@ -36,6 +38,8 @@ interface Props {
 
 export function SearchableRadioPopover(props: Props) {
   const {
+    query,
+    setQuery,
     children,
     getOptions,
     selectedOption,
@@ -46,8 +50,6 @@ export function SearchableRadioPopover(props: Props) {
   } = props;
 
   const { onOpen, onClose, isOpen } = useDisclosure();
-
-  const [query, setQuery] = React.useState("");
 
   const inputRef = React.useRef<HTMLInputElement>(null);
 
@@ -109,6 +111,7 @@ export function SearchableRadioPopover(props: Props) {
                         onOptionChange(value);
                         if (closeOnSelect) {
                           onClose();
+                          setQuery("");
                         }
                       }}
                       option={option}

@@ -10,6 +10,8 @@ interface SelectionOption {
 }
 
 interface Props {
+  query: string;
+  setQuery: (query: string) => void;
   unselectedLabel: string;
   selectedOption: SelectionOption | undefined;
   getOptions: (query: string) => SelectionOption[] | undefined | "error";
@@ -18,7 +20,15 @@ interface Props {
 }
 
 export function SearchableSingleSelectFilterButton(props: Props) {
-  const { unselectedLabel, selectedOption, getOptions, onSelect, size } = props;
+  const {
+    unselectedLabel,
+    selectedOption,
+    getOptions,
+    onSelect,
+    size,
+    query,
+    setQuery,
+  } = props;
 
   if (selectedOption !== undefined) {
     return (
@@ -30,7 +40,9 @@ export function SearchableSingleSelectFilterButton(props: Props) {
           onOptionChange={(option) => {
             onSelect(option);
           }}
+          query={query}
           selectedOption={selectedOption?.value}
+          setQuery={setQuery}
           size={size}
         >
           <Button borderRightRadius={0} colorScheme="blue" flex={1} size={size}>
@@ -58,7 +70,9 @@ export function SearchableSingleSelectFilterButton(props: Props) {
       onOptionChange={(option) => {
         onSelect(option);
       }}
+      query={query}
       selectedOption={undefined}
+      setQuery={setQuery}
       size={size}
     >
       <Button

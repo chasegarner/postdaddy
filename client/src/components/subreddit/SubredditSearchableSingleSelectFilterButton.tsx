@@ -24,7 +24,7 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
 
   const [query, setQuery] = React.useState("");
 
-  // TODO: Invalidate on post creation
+  // TODO (PD-155): Invalidate on post creation
   const {
     data: autocompleteSubredditFilters,
     isLoading,
@@ -48,8 +48,6 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
   );
 
   const getOptions = (query: string) => {
-    setQuery(query.toLowerCase().trim());
-
     if (isLoading) {
       return undefined;
     }
@@ -71,6 +69,7 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
     <SearchableSingleSelectFilterButton
       getOptions={getOptions}
       onSelect={(option) => setSelectedSubreddit(option?.value)}
+      query={query}
       selectedOption={
         selectedSubreddit === undefined
           ? undefined
@@ -79,6 +78,7 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
               value: selectedSubreddit,
             }
       }
+      setQuery={setQuery}
       size={size ?? "md"}
       unselectedLabel={label}
     />
