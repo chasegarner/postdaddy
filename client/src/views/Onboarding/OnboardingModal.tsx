@@ -35,7 +35,7 @@ export function OnboardingModal() {
     const [success, response] = await connectRedditAccount();
 
     if (success) {
-      window.location = response.redirect_uri as unknown as Location;
+      window.location.href = response.redirect_uri;
     } else {
       showApiError(toast, "Could not connect Reddit account.", response);
       setLoading(false);

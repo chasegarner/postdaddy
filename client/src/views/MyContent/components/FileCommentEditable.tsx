@@ -10,7 +10,7 @@ import {
   TextareaProps,
   useToast,
 } from "@chakra-ui/react";
-import { PDEditable } from "../../../components/PDEditable";
+import { PdEditable } from "../../../components/Editable";
 import { showApiError } from "../../../context/NotificationContext";
 import { FaRegEdit } from "react-icons/fa";
 
@@ -70,7 +70,7 @@ export function FileCommentEditable(props: Props) {
       direction={editable.editing ? "column" : "row"}
       flex={1}
     >
-      <PDEditable
+      <PdEditable
         editable={editable}
         placeholder="(none)"
         placeholderColor="gray.500"

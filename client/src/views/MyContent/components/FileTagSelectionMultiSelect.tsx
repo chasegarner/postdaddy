@@ -88,7 +88,7 @@ export function FileTagSelectionMultiSelect(props: Props) {
     if (isInputNew) {
       actionListItems.push({
         type: "action",
-        action: async () => {
+        action: () => {
           setSelectedItems([...selectedItems, inputValue.toLowerCase()]);
           onAddTag?.(file, inputValue.toLowerCase());
         },

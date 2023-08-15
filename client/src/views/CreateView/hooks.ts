@@ -178,7 +178,6 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   }
 
   React.useEffect(() => {
-    initialValues;
     onContextChange(initialValues.account, initialValues.subreddit, formik);
   }, []);
 

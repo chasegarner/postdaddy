@@ -14,7 +14,7 @@ interface Props {
   previewProps?: Omit<BoxProps, "onClick">;
 }
 
-export function PDEditable(props: Props) {
+export function PdEditable(props: Props) {
   const {
     editable,
     size,

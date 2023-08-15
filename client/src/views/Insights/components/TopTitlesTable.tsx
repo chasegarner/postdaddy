@@ -10,7 +10,7 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FiExternalLink } from "react-icons/fi";
-import RPTable, { Column } from "../../../components/RPTable";
+import RpTable, { Column } from "../../../components/BaseTable";
 import { TopTitleDataWithAuthor } from "../../../model/insights";
 import { FaRegCopy } from "react-icons/fa";
 import { useIsDesktop } from "../../../hooks/desktop";
@@ -108,7 +108,7 @@ export function TopTitlesTable(props: Props) {
         },
       ];
   return (
-    <RPTable
+    <RpTable
       columns={columns}
       keyGetter={(row) => row.permalink}
       rows={data}

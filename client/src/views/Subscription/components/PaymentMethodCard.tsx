@@ -31,6 +31,7 @@ import {
 } from "../../../context/NotificationContext";
 import { useStripeContext } from "../../../context/StripeContext";
 import { PaymentCard } from "../../../model/subscriptions";
+import { useActionModal } from "../../../components/ActionDialog";
 
 interface Props extends BoxProps {}
 
@@ -43,6 +44,7 @@ export function PaymentMethodCard(props: Props) {
 
   const stripeContext = useStripeContext();
   const toast = useToast();
+  const { showAlert } = useActionModal();
 
   async function loadCardInfo() {
     setPaymentMethodLoading(true);
@@ -103,7 +105,11 @@ export function PaymentMethodCard(props: Props) {
               });
 
             if (error) {
-              alert(error.message);
+              showAlert(
+                "Error",
+                error.message ??
+                  "Failed to connect to Stripe. Please try again later.",
+              );
             }
             setPaymentChangeLoading(false);
           }}

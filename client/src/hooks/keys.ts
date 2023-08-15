@@ -36,7 +36,7 @@ export const useKeyPress = (
     // target is either the provided node or the document
     const targetNode = node ?? document;
     // attach the event listener
-    targetNode && targetNode.addEventListener("keydown", handleKeyPress);
+    targetNode.addEventListener("keydown", handleKeyPress);
 
     // remove the event listener
     return () =>

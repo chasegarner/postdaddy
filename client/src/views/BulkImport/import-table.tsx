@@ -10,7 +10,7 @@ import {
   Tooltip,
 } from "@chakra-ui/react";
 import { FaCheck, FaMinus, FaTrashRestore } from "react-icons/fa";
-import { Column, FloatingColumn } from "../../components/RPTable";
+import { Column, FloatingColumn } from "../../components/BaseTable";
 import { ValidatedPostStub } from "../../model/posts";
 import { buildFlair } from "../CreateView/components/FlairSelect";
 import { PostPreview } from "../ScheduledPosts/PostPreview";

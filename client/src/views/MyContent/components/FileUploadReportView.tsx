@@ -35,10 +35,10 @@ export function FileUploadReportView(props: Props) {
       )}
       {codes !== undefined &&
         codes !== "error" &&
-        codes.items.map((item) => {
+        codes.items.map((item, index) => {
           if (item === null) {
-            // eslint-disable-next-line react/jsx-key
-            return <Text>Upload not processed/found</Text>;
+            // eslint-disable-next-line react/no-array-index-key -- Nothing else to use as a key
+            return <Text key={index}>Upload not processed/found</Text>;
           }
           if ("code" in item) {
             return (

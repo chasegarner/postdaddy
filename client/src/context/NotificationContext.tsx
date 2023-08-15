@@ -6,7 +6,7 @@ import {
   FiCheckCircle,
   FiInfo,
 } from "react-icons/fi";
-import { ApiErrorType } from "../api/base";
+import { ApiErrorType, getApiErrorMessage } from "../api/base";
 import { Notification } from "../components/Notification";
 
 export enum NotificationType {
@@ -52,16 +52,7 @@ export function showApiError(
   error: ApiErrorType,
   autoclose: boolean = true,
 ) {
-  let description: string;
-  if (typeof error === "string") {
-    description = error;
-  } else if (Array.isArray(error)) {
-    description = error.join("\n");
-  } else if ("type" in error) {
-    description = "An unexpected error occurred.";
-  } else {
-    description = error.error;
-  }
+  const description = getApiErrorMessage(error);
   return generateNotification(
     {
       title,

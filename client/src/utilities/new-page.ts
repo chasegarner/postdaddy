@@ -1,4 +1,4 @@
-/* eslint immutable/no-this: 0 */
+/* eslint immutable/no-this: 0 -- Written as a class; must use "this" */
 
 import React, { useMemo } from "react";
 
@@ -214,7 +214,7 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
     this.stateSetter(undefined);
     this.hasNextSetter(false);
     this.paginator.reset(initialCursor);
-    this.paginator.loadData();
+    await this.paginator.loadData();
   }
 
   loadNext = () => {

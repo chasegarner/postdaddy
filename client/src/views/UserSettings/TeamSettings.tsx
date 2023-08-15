@@ -26,7 +26,7 @@ import {
 import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiCheck, FiX } from "react-icons/fi";
-import RPTable, { Column } from "../../components/RPTable";
+import RpTable, { Column } from "../../components/BaseTable";
 import {
   generateNotification,
   NotificationType,
@@ -246,7 +246,7 @@ function TeamsTable() {
         <Skeleton isLoaded={appContext.context.reddit.accounts !== undefined}>
           <Stack spacing="5">
             <Box overflowX="auto">
-              <RPTable
+              <RpTable
                 columns={columns}
                 keyGetter={(row) => row.id}
                 loadingRowCount={3}
@@ -492,7 +492,7 @@ function InvitesTable() {
         <Skeleton isLoaded={appContext.context.reddit.accounts !== undefined}>
           <Stack spacing="5">
             <Box overflowX="auto">
-              <RPTable
+              <RpTable
                 columns={buildColumns2()}
                 keyGetter={(row) => row.id}
                 loadingRowCount={3}

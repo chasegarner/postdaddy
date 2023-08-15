@@ -2,7 +2,7 @@ import { Badge, HStack, IconButton, Link, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FiExternalLink } from "react-icons/fi";
 import { HighestScoringCreatorData } from "../../../api/subreddits";
-import RPTable, { Column } from "../../../components/RPTable";
+import RpTable, { Column } from "../../../components/BaseTable";
 import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
@@ -77,7 +77,7 @@ export function TopScoringCreators(props: Props) {
         },
       ];
   return (
-    <RPTable
+    <RpTable
       columns={columns}
       keyGetter={(row) => row.author}
       rows={props.rows}

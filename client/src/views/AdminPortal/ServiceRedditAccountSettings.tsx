@@ -179,7 +179,7 @@ async function addRedditAccount(
   const [success, response] = await connectServiceRedditAccount(type);
 
   if (success) {
-    window.location = response.redirect_uri as unknown as Location;
+    window.location.href = response.redirect_uri;
   } else {
     setLoading(false);
     showApiError(toast, "Could not connect Reddit account.", response);

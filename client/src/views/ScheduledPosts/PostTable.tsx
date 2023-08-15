@@ -1,5 +1,5 @@
 import React from "react";
-import { RPTable, Column } from "../../components/RPTable";
+import { RpTable, Column } from "../../components/BaseTable";
 
 interface Props {
   posts?: any[] | "error";
@@ -9,7 +9,7 @@ interface Props {
 
 export function PostTable(props: Props) {
   return (
-    <RPTable
+    <RpTable
       columns={props.columns}
       keyGetter={(row) => row.id}
       loadingRowCount={7}

@@ -10,7 +10,7 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaMinus, FaRegQuestionCircle } from "react-icons/fa";
-import RPTable, { Column } from "../../components/RPTable";
+import RpTable, { Column } from "../../components/BaseTable";
 import { useManagedDrawer } from "../../components/ManagedDrawer";
 
 interface InstructionRow {
@@ -259,7 +259,7 @@ const optionalFieldColumns: Column<InstructionRow>[] = [
 
 export function RequiredFieldsTable() {
   return (
-    <RPTable
+    <RpTable
       columns={requiredFieldColumns}
       keyGetter={(row) => row.columnName}
       rows={requiredRows}
@@ -269,7 +269,7 @@ export function RequiredFieldsTable() {
 
 export function OptionalFieldsTable() {
   return (
-    <RPTable
+    <RpTable
       columns={optionalFieldColumns}
       keyGetter={(row) => row.columnName}
       rows={optionalRows}

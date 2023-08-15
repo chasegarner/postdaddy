@@ -35,6 +35,7 @@ import {
   getUserFacingPlanName,
 } from "./components/common";
 import { useIsDesktop } from "../../hooks/desktop";
+import { useActionModal } from "../../components/ActionDialog";
 
 export function HighLevelSubscriptionPaymentView() {
   const [queryParams] = useSearchParams();
@@ -189,6 +190,8 @@ export function PaymentInfoColumn(props: Props2) {
   const [cardholderName, setCardholderName] = React.useState("");
   const [touched, setTouched] = React.useState(false);
 
+  const { showAlert } = useActionModal();
+
   const { stripeLoaded, paymentIntent, submitPayment, paymentLoading } =
     useStripePayment(props.clientSecret);
 
@@ -217,10 +220,14 @@ export function PaymentInfoColumn(props: Props2) {
             setTouched(true);
             const name = cardholderName.trim();
             if (name === "") {
-              alert("Cardholder name is required.");
+              showAlert("Error", "Cardholder name is required.");
             } else {
               const error = await submitPayment(name);
-              alert(error);
+              showAlert(
+                "Error",
+                error ??
+                  "An error occurred submitting the payment. Please try again later.",
+              );
             }
           }}
         >

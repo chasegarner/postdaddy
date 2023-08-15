@@ -54,3 +54,15 @@ export function makeApiResponse<T, E = ApiErrorType>(
 
   return [wasSuccessful, response.body, response.status];
 }
+
+export function getApiErrorMessage(error: ApiErrorType) {
+  let description: string;
+  if (typeof error === "string") {
+    return error;
+  } else if (Array.isArray(error)) {
+    return error.join("\n");
+  } else if ("type" in error) {
+    return "An unexpected error occurred.";
+  }
+  return (description = error.error);
+}

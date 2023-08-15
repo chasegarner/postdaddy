@@ -28,7 +28,7 @@ export function buildOptions(): ActionOption[] {
         "Deletes your account, all content, all scheduled posts, and all data associated with your account.",
       actionLabel: "Delete account",
       buttonColorScheme: "red",
-      onClick: () => alert("Clicked"),
+      onClick: () => {},
       implemented: false,
       notImplementedTooltip:
         "Automated deletion not yet available. Please use chat or email support@postdaddy.com to request account deletion.",

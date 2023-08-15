@@ -25,9 +25,9 @@ export async function submitForm(
   timezone: string | undefined,
 ) {
   if (id === undefined) {
-    return createPost(state, validationRules, timezone);
+    return await createPost(state, validationRules, timezone);
   }
-  return editPost(state, validationRules, id, timezone);
+  return await editPost(state, validationRules, id, timezone);
 }
 
 async function createPost(

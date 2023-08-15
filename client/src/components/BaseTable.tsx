@@ -33,7 +33,7 @@ interface Props<RowType, ErrorType = void> {
   stickyHeaders?: boolean;
 }
 
-export function RPTable<RowType, ErrorType = void>(
+export function RpTable<RowType, ErrorType = void>(
   props: Props<RowType, ErrorType>,
 ) {
   const errorBackgroundColor: BackgroundProps["bgColor"] = useColorModeValue(
@@ -192,8 +192,7 @@ function renderRows<RowType, ErrorType = void>(
     return (
       <Tr
         bgColor={isValid ? "inherit" : errorBackgroundColor}
-        // eslint-disable-next-line react/no-array-index-key
-        key={`row-${index}-${keyGetter(row)}`}
+        key={`row-${keyGetter(row)}`}
       >
         {leftFloat && (
           <Td bgColor="inherit" left={0} position="sticky">
@@ -216,7 +215,7 @@ function renderSkeletonRows<RowType, ErrorType = void>(
   columns: Column<RowType, ErrorType>[],
 ) {
   return Array.from({ length: rowCount }).map((_, index) => (
-    // eslint-disable-next-line react/no-array-index-key
+    // eslint-disable-next-line react/no-array-index-key -- Nothing else to use as a key
     <Tr key={`skeleton-row-${index}`}>
       {columns.map((column) => (
         <Td key={column.header} whiteSpace="nowrap">
@@ -249,4 +248,4 @@ export interface FloatingColumn<RowType> {
   builder: (row: RowType) => string | JSX.Element | null;
 }
 
-export default RPTable;
+export default RpTable;

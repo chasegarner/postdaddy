@@ -34,7 +34,7 @@ import { BsPlusLg } from "react-icons/bs";
 import { FiMenu, FiPlus } from "react-icons/fi";
 import { Card } from "../../components/Card";
 import DialogBox from "../../components/DialogBox";
-import RPTable, { Column } from "../../components/RPTable";
+import RpTable, { Column } from "../../components/BaseTable";
 import {
   generateNotification,
   NotificationType,
@@ -419,7 +419,7 @@ function TeamMembers(props: TeamMembersProps) {
         >
           <Stack spacing="5">
             <Box overflowX="auto">
-              <RPTable
+              <RpTable
                 columns={buildColumns()}
                 keyGetter={(row) => row.id}
                 loadingRowCount={3}
@@ -615,7 +615,7 @@ const dangerZoneOptions: ActionOption[] = [
       "Deletes your team with all content, all scheduled posts, and any other data associated with your team.",
     actionLabel: "Delete account",
     buttonColorScheme: "red",
-    onClick: () => alert("Clicked"),
+    onClick: () => {},
     implemented: false,
   },
 ];

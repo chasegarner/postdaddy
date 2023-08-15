@@ -2,7 +2,7 @@ import { Badge, HStack, IconButton, Link, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FiExternalLink } from "react-icons/fi";
 import { MostConsistentCreatorData } from "../../../api/subreddits";
-import RPTable, { Column } from "../../../components/RPTable";
+import RpTable, { Column } from "../../../components/BaseTable";
 import { useIsDesktop } from "../../../hooks/desktop";
 
 interface ConsistentContentCreatorsProps {
@@ -78,7 +78,7 @@ export function MostConsistentCreators(props: ConsistentContentCreatorsProps) {
         },
       ];
   return (
-    <RPTable
+    <RpTable
       columns={columns}
       keyGetter={(row) => row.author}
       rows={props.rows}

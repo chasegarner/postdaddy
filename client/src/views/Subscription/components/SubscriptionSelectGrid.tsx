@@ -80,8 +80,8 @@ export function SubscriptionSelectGrid(props: Props) {
               monthly={monthly}
               name={getUserFacingPlanName(subscriptionType)}
               plan={subscriptionType}
-              price={prices?.prices[cadence][subscriptionType]!}
-              salePrice={prices?.sale?.prices[cadence][subscriptionType]!}
+              price={prices?.prices[cadence][subscriptionType]}
+              salePrice={prices?.sale?.prices[cadence][subscriptionType]}
               selectAction={() => selectAction(subscriptionType, monthly)}
             />
           ))}

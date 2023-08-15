@@ -2,6 +2,7 @@ import { ButtonProps, ModalProps, useDisclosure } from "@chakra-ui/react";
 import React from "react";
 import { actionStackStore } from "../utilities/ActionStack/action-stack.store";
 import { DialogBox } from "./DialogBox";
+import { ApiErrorType, getApiErrorMessage } from "../api/base";
 
 interface ModalOptions {
   title: string;
@@ -18,50 +19,63 @@ interface Props extends ModalOptions {
   id: number;
 }
 
-export const useActionModal = () => {
-  function showModal(options: ModalOptions) {
-    const thisKey = actionStackStore.getNextKey();
-    const modal = (
-      <ManagedDialog {...options} id={thisKey} key={thisKey}>
-        {options.children}
-      </ManagedDialog>
-    );
-    actionStackStore.push({
-      element: modal,
-      id: thisKey,
-    });
-  }
+export const useActionModal = () => ({
+  showModal,
+  pushModal,
+  showAlert,
+  showError,
+});
 
-  function pushModal<OwnProps>(
-    modal: (props: ManagableDialogProps & OwnProps) => JSX.Element,
-    ownProps: OwnProps,
-  ) {
-    const thisKey = actionStackStore.getNextKey();
-    actionStackStore.push({
-      element: (
-        <ManagedDialogShim id={thisKey} key={thisKey}>
-          {(managed) => {
-            const managedProps: ManagableDialogProps = {
-              isOpen: managed.isOpen,
-              onClose: managed.onClose,
-              onCloseComplete: managed.onCloseComplete,
-            };
-            return modal({
-              ...managedProps,
-              ...ownProps,
-            });
-          }}
-        </ManagedDialogShim>
-      ),
-      id: thisKey,
-    });
-  }
+function showModal(options: ModalOptions) {
+  const thisKey = actionStackStore.getNextKey();
+  const modal = (
+    <ManagedDialog {...options} id={thisKey} key={thisKey}>
+      {options.children}
+    </ManagedDialog>
+  );
+  actionStackStore.push({
+    element: modal,
+    id: thisKey,
+  });
+}
 
-  return {
-    showModal,
-    pushModal,
-  };
-};
+function showAlert(title: string, message: string) {
+  return showModal({
+    title,
+    children: message,
+    action: () => {},
+    actionButtonText: "OK",
+  });
+}
+
+function showError(title: string, error: ApiErrorType) {
+  return showAlert(title, getApiErrorMessage(error));
+}
+
+function pushModal<OwnProps>(
+  modal: (props: ManagableDialogProps & OwnProps) => JSX.Element,
+  ownProps: OwnProps,
+) {
+  const thisKey = actionStackStore.getNextKey();
+  actionStackStore.push({
+    element: (
+      <ManagedDialogShim id={thisKey} key={thisKey}>
+        {(managed) => {
+          const managedProps: ManagableDialogProps = {
+            isOpen: managed.isOpen,
+            onClose: managed.onClose,
+            onCloseComplete: managed.onCloseComplete,
+          };
+          return modal({
+            ...managedProps,
+            ...ownProps,
+          });
+        }}
+      </ManagedDialogShim>
+    ),
+    id: thisKey,
+  });
+}
 
 export interface ManagableDialogProps {
   isOpen: boolean;

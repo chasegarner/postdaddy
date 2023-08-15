@@ -291,7 +291,7 @@ export function Uploader(props: Props) {
                   accept="image/jpeg, image/gif, image/png, image/webp, image/heic, image/heif, image/avif, image/bmp, image/tiff, video/mp4, video/quicktime"
                   confirmUpload
                   ctx-name="my-content"
-                  maxLocalFileSizeBytes={1000000000}
+                  maxLocalFileSizeBytes={1_000_000_000}
                   multipleMax={10}
                   pubkey="6db2dd88de17c5a59049"
                   secureExpire={`${params.expire}`}

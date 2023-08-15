@@ -8,6 +8,7 @@ import {
   ServerError,
   uploadAndImportPosts,
 } from "../api/bulk";
+import { useActionModal } from "./ActionDialog";
 
 interface CsvDropzoneProps {
   onUploadComplete: (sessionId: string, truncated: boolean) => void;
@@ -50,6 +51,8 @@ export function CsvDropzone(props: CsvDropzoneProps) {
     undefined,
   );
 
+  const { showAlert } = useActionModal();
+
   return (
     <Dropzone
       acceptedMimeTypes={{ "text/csv": [".csv"] }}
@@ -69,7 +72,7 @@ export function CsvDropzone(props: CsvDropzoneProps) {
         </Stack>
       }
       maxSizeInMegabytes={1}
-      onClear={async () => {
+      onClear={() => {
         props.onDeleteClick();
       }}
       onFileDrop={async (file, clearData) => {
@@ -116,15 +119,16 @@ export function CsvDropzone(props: CsvDropzoneProps) {
       }}
       onFileRejected={(file, code) => {
         if (code === ErrorCode.FileTooLarge) {
-          alert(`File "${file.name}" is too large to upload.`);
+          showAlert("Error", `File "${file.name}" is too large to upload.`);
         } else if (code === ErrorCode.FileInvalidType) {
-          alert(
+          showAlert(
+            "Error",
             `File "${file.name}" cannot be uploaded. Only CSV files can be uploaded.`,
           );
         } else if (code === ErrorCode.TooManyFiles) {
-          alert("Only one file may be uploaded at at time.");
+          showAlert("Error", "Only one file may be uploaded at at time.");
         } else if (code === ErrorCode.FileTooSmall) {
-          alert(`File "${file.name}" is too small to upload.`);
+          showAlert("Error", `File "${file.name}" is too small to upload.`);
         }
       }}
       {...props.dropzoneProps}

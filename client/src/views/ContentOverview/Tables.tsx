@@ -13,7 +13,7 @@ import { DateTime } from "luxon";
 import React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiExternalLink, FiTrash2 } from "react-icons/fi";
-import RPTable, { Column } from "../../components/RPTable";
+import RpTable, { Column } from "../../components/BaseTable";
 
 interface ScheduleInfo {
   title: string;
@@ -72,7 +72,7 @@ export function ScheduledContentTable() {
       <Skeleton isLoaded>
         <Stack spacing="5">
           <Box overflowX="auto">
-            <RPTable
+            <RpTable
               columns={columns}
               keyGetter={(row) => row.id}
               loadingRowCount={3}
@@ -156,7 +156,7 @@ export function CompletedContentTable() {
       <Skeleton isLoaded>
         <Stack spacing="5">
           <Box overflowX="auto">
-            <RPTable
+            <RpTable
               columns={completedColumns}
               keyGetter={(row) => row.id}
               loadingRowCount={3}

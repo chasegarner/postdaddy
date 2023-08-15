@@ -2,7 +2,7 @@ import { Stack } from "@chakra-ui/react";
 import React from "react";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import DialogBox from "../../components/DialogBox";
-import RPTable, { Column } from "../../components/RPTable";
+import RpTable, { Column } from "../../components/BaseTable";
 
 interface OwnManageTagsModalProps {
   tags: string[] | undefined;
@@ -35,7 +35,7 @@ export function ManageTagsModal(props: ManageTagsModalProps) {
       title="Edit Tags"
     >
       <Stack>
-        <RPTable columns={columns} keyGetter={(tag) => tag} rows={props.tags} />
+        <RpTable columns={columns} keyGetter={(tag) => tag} rows={props.tags} />
       </Stack>
     </DialogBox>
   );

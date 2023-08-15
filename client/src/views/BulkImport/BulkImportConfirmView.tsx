@@ -14,7 +14,7 @@ import { FaFileImport } from "react-icons/fa";
 import { FiTrash2 } from "react-icons/fi";
 import { confirmPendingPosts } from "../../api/bulk";
 import { useActionModal } from "../../components/ActionDialog";
-import { RPTable } from "../../components/RPTable";
+import { RpTable } from "../../components/BaseTable";
 import { showApiError } from "../../context/NotificationContext";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { ValidatedPostStub } from "../../model/posts";
@@ -58,7 +58,7 @@ export function BulkImportConfirmView() {
     return null;
   }
 
-  // eslint-disable-next-line react/jsx-pascal-case
+  // eslint-disable-next-line react/jsx-pascal-case -- Prefixed with an underscore as a wrapper class
   return <_BulkImportConfirmView importId={importId} returnHome={returnHome} />;
 }
 
@@ -175,7 +175,7 @@ function InnerView(props: InnerProps) {
   const invalidCount = pendingPostsManager.posts.stats.invalid;
   const postsModifiedCount = pendingPostsManager.posts.stats.modified;
 
-  async function showConfirmImportDialog(importId: string) {
+  function showConfirmImportDialog(importId: string) {
     return showModal({
       title: `Import ${validCount} post${validCount === 1 ? "" : "s"}?`,
       children: (
@@ -358,7 +358,7 @@ function InnerView(props: InnerProps) {
             />
           </HStack>
           <Flex flex={1} overflowX="auto" overflowY="auto">
-            <RPTable
+            <RpTable
               columns={columns}
               keyGetter={(row) => row.data.id}
               leftFloatColumn={buildImportTableFloatingLeftColumn()}

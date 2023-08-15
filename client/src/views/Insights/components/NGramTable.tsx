@@ -1,5 +1,5 @@
 import React from "react";
-import RPTable, { Column } from "../../../components/RPTable";
+import RpTable, { Column } from "../../../components/BaseTable";
 import { PhraseData } from "../../../api/subreddits";
 import { Stack, Text } from "@chakra-ui/react";
 import { useIsDesktop } from "../../../hooks/desktop";
@@ -49,7 +49,7 @@ export function NGramTable(props: Props) {
   // const data = padArray(props.data, 10, emptyData)
 
   return (
-    <RPTable
+    <RpTable
       columns={columns}
       keyGetter={(row) => row.phrase}
       rows={props.data}

@@ -139,7 +139,7 @@ export type ChangeSubscriptionResponse =
   | DowngradeChangeSubscriptionResponse
   | RestoreChangeSubscriptionResponse;
 
-export async function previewChangeSubscription(
+export function previewChangeSubscription(
   plan: string,
   period: PaymentPeriod,
 ): AsyncApiResponse<PreviewChangeSubscriptionResponse> {
@@ -150,7 +150,7 @@ export async function previewChangeSubscription(
   ) as AsyncApiResponse<PreviewChangeSubscriptionResponse>;
 }
 
-export async function changeSubscription(
+export function changeSubscription(
   plan: string,
   period: PaymentPeriod,
 ): AsyncApiResponse<ChangeSubscriptionResponse> {

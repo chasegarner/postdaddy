@@ -74,7 +74,7 @@ export function SubredditInsightsView() {
   }
 
   return (
-    // eslint-disable-next-line react/jsx-pascal-case
+    // eslint-disable-next-line react/jsx-pascal-case -- Prefixed with an underscore as a wrapper class
     <_SubredditInsightsView
       setSubredditName={(newSubredditName) => {
         searchParams.set("name", newSubredditName);

@@ -23,7 +23,7 @@ import {
 import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiRefreshCcw, FiSettings, FiTrash2 } from "react-icons/fi";
-import { RPTable, Column } from "../../components/RPTable";
+import { RpTable, Column } from "../../components/BaseTable";
 import { showApiError } from "../../context/NotificationContext";
 import {
   hasUserMaxxedRedditConnections,
@@ -265,7 +265,7 @@ export function RedditAccountsTable(props: Props) {
       <Skeleton isLoaded={props.accounts !== undefined}>
         <Stack spacing="5">
           <Box overflowX="auto">
-            <RPTable
+            <RpTable
               columns={buildColumns()}
               keyGetter={(row) => row.username}
               loadingRowCount={3}
@@ -321,7 +321,7 @@ async function addRedditAccount(
   const [success, response] = await connectRedditAccount();
 
   if (success) {
-    window.location = response.redirect_uri as unknown as Location;
+    window.location.href = response.redirect_uri;
   } else {
     setLoading(false);
     showApiError(toast, "Could not connect Reddit account.", response);
@@ -451,7 +451,7 @@ export function RedgifsAccountsTable(props: RedgifsProps) {
       <Skeleton isLoaded={props.accounts !== undefined}>
         <Stack spacing="5">
           <Box overflowX="auto">
-            <RPTable
+            <RpTable
               columns={buildColumns()}
               keyGetter={(row) => row.username}
               loadingRowCount={3}
@@ -507,7 +507,7 @@ async function addRedgifsAccount(
   const [success, response] = await connectRedgifsAccount();
 
   if (success) {
-    window.location = response.redirect_uri as unknown as Location;
+    window.location.href = response.redirect_uri;
   } else {
     setLoading(false);
     showApiError(toast, "Could not connect Redgifs account.", response);

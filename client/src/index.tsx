@@ -78,6 +78,7 @@ function createRum(
       config,
     );
   } catch (error) {
+    // eslint-disable-next-line no-console -- Allow RUM to forward this message
     console.error(error);
   }
 }

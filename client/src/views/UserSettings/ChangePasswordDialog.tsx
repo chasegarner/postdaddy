@@ -8,6 +8,7 @@ import {
 import { Formik, FormikProps } from "formik";
 import * as Yup from "yup";
 import { updatePassword } from "../../api/user";
+import { useActionModal } from "../../components/ActionDialog";
 
 interface Props {
   isOpen: boolean;
@@ -17,6 +18,7 @@ interface Props {
 export function ChangePasswordDialog(props: Props) {
   const toast = useToast();
   const [awaiting, setAwaiting] = React.useState(false);
+  const { showError } = useActionModal();
 
   return (
     <Formik
@@ -47,7 +49,7 @@ export function ChangePasswordDialog(props: Props) {
               props.onClose();
               formik.resetForm();
             } else {
-              alert(response);
+              showError("error", response);
             }
             setAwaiting(false);
           }}

@@ -1,3 +1,4 @@
+/* eslint-disable-next-line no-undef -- Can't find "module", but this isn't production code */
 module.exports = {
   root: true,
   parser: "@typescript-eslint/parser",
@@ -42,6 +43,8 @@ module.exports = {
     camelcase: "off",
     "capitalized-comments": "off",
     "comma-dangle": "off",
+    "complexity": "off", // Handled by sonarjs/cognitive-complexity
+    "consistent-return": "warn",
     "dot-location": "off",
     "dot-notation": "off",
     "eslint-comments/no-unused-disable": "error",
@@ -51,12 +54,15 @@ module.exports = {
     "function-call-argument-newline": "off",
     "function-paren-newline": "off",
     "id-length": "off",
-    "immutable/no-let": "error",
-    "immutable/no-mutation": "error",
+    "immutable/no-let": "off",
+    "immutable/no-mutation": "off",
     "immutable/no-this": "error",
     "implicit-arrow-linebreak": "off",
     indent: "off",
+    "init-declarations": "off",
     "line-comment-position": "off",
+    "max-classes-per-file": "off",
+    "max-depth": "warn",
     "max-len": "off",
     "max-lines": "off",
     "max-lines-per-function": "off", // Reconsider later
@@ -68,13 +74,16 @@ module.exports = {
     "no-confusing-arrow": "off",
     "no-constructor-bind/no-constructor-bind": "error",
     "no-constructor-bind/no-constructor-state": "error",
+    "no-empty-function": "warn",
     "no-extra-parens": "off",
     "no-inline-comments": "off",
+    "no-mixed-operators": "off", // Doesn't work with Prettier
     "no-plusplus": ["error", { "allowForLoopAfterthoughts": true }],
     "no-shadow": "off", // False positive found
     "no-ternary": "off",
     "no-undefined": "off",
     "no-underscore-dangle": "off",
+    "no-unused-expressions": ["error", { "allowTernary": true }],
     "no-warning-comments": "off",
     "object-curly-spacing": "off",
     "object-property-newline": "off",
@@ -116,11 +125,14 @@ module.exports = {
     "react/jsx-props-no-spreading": "off", // Strongly reconsider later
     "react/jsx-uses-react": "off",
     "react/no-multi-comp": "off",
+    "react/no-unstable-nested-components": "warn",
     "react/no-unused-prop-types": "off", // Too many false positives
     "react/prefer-read-only-props": "off", // Reconsider later
     "react/prop-types": "off",
     "react/react-in-jsx-scope": "off",
     "react/require-default-props": "off",
+    "semi": "off",
+    "sonarjs/cognitive-complexity": "warn",
     "sonarjs/no-small-switch": "off",
     "sort-imports": "off", // Strongly reconsider later
     "sort-keys": "off", // Strongly reconsider later

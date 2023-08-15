@@ -1,6 +1,6 @@
-/* eslint immutable/no-this: 0 */
-/* eslint no-invalid-this: 0 */
-/* eslint unicorn/no-thenable: 0 */
+/* eslint immutable/no-this: 0 -- Yup uses a class; must use "this"*/
+/* eslint no-invalid-this: 0 -- False positive with "this" in Yup */
+/* eslint unicorn/no-thenable: 0 -- False positives since Yup uses "then" as a method name */
 
 import * as Yup from "yup";
 import {

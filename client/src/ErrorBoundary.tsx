@@ -1,4 +1,4 @@
-/* eslint immutable/no-this: 0 */
+/* eslint immutable/no-this: 0 -- Written as a class; must use "this" */
 
 import React from "react";
 
