@@ -30,6 +30,8 @@ import { FormTitleInput } from "./controls/FormTitleInput";
 import { useBasePostEditor } from "./hooks";
 import { buildCreatePostRequestFromFormState } from "./shared";
 import { FormImageInput } from "./controls/FormImageInput";
+import { useQueryClient } from "@tanstack/react-query";
+import { Query } from "../../query";
 
 export interface UpdatePostDialogContentsProps<
   T extends CreateStandalonePostSchema,
@@ -55,6 +57,8 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
     props.initialFlair,
   );
 
+  const queryClient = useQueryClient();
+
   async function updatePost(
     state: CreateStandalonePostState,
     validationRules: RedditPostValidationRules,
@@ -77,6 +81,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
     const [success, response] = await props.updateRow(payload, props.index);
 
     if (success) {
+      queryClient.invalidateQueries([Query.QueueSubredditFilters]);
       props.onClose();
     } else {
       showApiError(toast, "Failed to update pending post.", response);

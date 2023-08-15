@@ -38,6 +38,8 @@ import { useBeforeUnload } from "../../hooks/unload";
 import { PostingWarnings } from "../../components/PostingWarnings";
 import { useActionModal } from "../../components/ActionDialog";
 import { useIsDesktop } from "../../hooks/desktop";
+import { useQueryClient } from "@tanstack/react-query";
+import { Query } from "../../query";
 
 type ActionType = "create" | "edit";
 
@@ -68,6 +70,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const [submitting, setSubmitting] = React.useState(false);
 
   const { showModal } = useActionModal();
+  const queryClient = useQueryClient();
 
   const managed = useBasePostEditor(props.initialValues, true);
 
@@ -113,6 +116,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       managed.validationRules,
     );
     if (success) {
+      queryClient.invalidateQueries([Query.QueueSubredditFilters]);
       navigate(getLastView(), { replace: true });
     }
     setSubmitting(false);

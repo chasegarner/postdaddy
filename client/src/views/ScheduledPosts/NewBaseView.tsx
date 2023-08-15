@@ -44,6 +44,8 @@ import {
   useContextDispatch,
 } from "../../context/UserInfoContext";
 import { sleep } from "../../utils";
+import { useQueryClient } from "@tanstack/react-query";
+import { Query } from "../../query";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -220,6 +222,7 @@ export function _BaseView(props: InnerProps) {
   };
 
   const toast = useToast();
+  const queryClient = useQueryClient();
 
   function onError(error: ApiErrorType) {
     showApiError(toast, "Failed to load posts", error);
@@ -329,6 +332,7 @@ export function _BaseView(props: InnerProps) {
           paginator.deleteItem(row);
           // Reload post context
           await sleep(1000);
+          queryClient.invalidateQueries([Query.QueueSubredditFilters]);
           reloadRedditPostContext(contextDispatch);
         } else {
           showApiError(toast, "Failed to delete post.", response);

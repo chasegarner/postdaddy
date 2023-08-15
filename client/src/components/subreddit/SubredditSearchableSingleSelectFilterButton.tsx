@@ -4,6 +4,7 @@ import { autocompleteSubreddits } from "../../api/subreddits";
 import { LifecycleStatus } from "../../model/posts";
 import { useQuery } from "@tanstack/react-query";
 import { ButtonProps } from "@chakra-ui/react";
+import { Query } from "../../query";
 
 interface Props {
   label: string;
@@ -30,7 +31,7 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
     isLoading,
     error,
   } = useQuery(
-    ["autocompletePostSubreddits", query, lifecycleStatus],
+    [Query.QueueSubredditFilters, query, lifecycleStatus],
     async () => {
       const [success, response] = await autocompleteSubreddits(
         query,
