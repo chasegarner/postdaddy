@@ -78,6 +78,11 @@ def _handle_index_event(
         token = token_getter.get_latest_token("indexing")
         if not token:
             raise StopIndexing
+        logger.info(
+            "Performing a subreddit-wide index of r/%s for period %s",
+            index_event["name"],
+            index_event["period"],
+        )
         SubredditIndexer(
             index_event["name"],
             index_event["period"],
@@ -86,10 +91,17 @@ def _handle_index_event(
             token,
         ).run(is_first_index=first_index)
     elif event_type == COMMENTS_QUEUE_EVENT_TYPE:
+        logger.info(
+            "Performing a user/Redditor comments index for user u/%s",
+            index_event["name"],
+        )
         RedditorCommentIndexer(index_event["name"], _index_table_adapter).run(
             is_first_index=first_index
         )
     elif event_type == POSTS_QUEUE_EVENT_TYPE:
+        logger.info(
+            "Performing a user/Redditor post index for user u/%s", index_event["name"]
+        )
         RedditorPostIndexer(index_event["name"], _index_table_adapter).run(
             is_first_index=first_index
         )
@@ -99,6 +111,11 @@ def _handle_index_event(
         )
         if not token:
             raise StopIndexing
+        logger.info(
+            "Performing a(n) %s subreddit autocomplete index for query %s",
+            "nsfw" if index_event["nsfw"] else "non-nsfw",
+            index_event["name"],
+        )
         SubredditAutocompleteIndexer(
             index_event["name"],
             index_event["nsfw"],
@@ -110,6 +127,9 @@ def _handle_index_event(
         token = token_getter.get_latest_token("indexing")
         if not token:
             raise StopIndexing
+        logger.info(
+            "Performing a subreddit metadata index of r/%s", index_event["name"]
+        )
         SubredditMetadataIndexer(
             index_event["name"], _index_table_adapter, reddit_client, token
         ).run(is_first_index=first_index)

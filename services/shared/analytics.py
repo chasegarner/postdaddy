@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 import logging
 from typing import Literal, TypedDict, cast
 
@@ -37,7 +37,7 @@ class PostDetails(PostStats):
     reddit_content_id: str
 
 
-class DeletionCause(str, Enum):
+class DeletionCause(StrEnum):
     DELETED_BY_AUTODELETE = "autodelete"
     DELETED_IN_APP = "app"
     DELETED_ON_REDDIT = "deleted"

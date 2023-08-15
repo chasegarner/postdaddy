@@ -1,4 +1,4 @@
-from enum import Enum
+from enum import StrEnum
 from typing import NotRequired, TypedDict, cast
 
 from marshmallow import Schema, ValidationError as MValidationError, fields, validate
@@ -7,7 +7,7 @@ from shared.error import ValidationError
 from shared.routing import RequestContext
 
 
-class Choice(str, Enum):
+class Choice(StrEnum):
     ACCEPT = "accept"
     DENY = "deny"
 

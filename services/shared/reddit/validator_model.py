@@ -1,8 +1,8 @@
-from enum import Enum
+from enum import StrEnum
 from typing import Literal, TypedDict
 
 
-class SubredditErrorCode(str, Enum):
+class SubredditErrorCode(StrEnum):
     BANNED = "banned"
     PRIVATE = "private"
     QUARANTINED = "quarantined"

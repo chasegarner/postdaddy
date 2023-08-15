@@ -1,12 +1,12 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Any, Generic, TypeVar
 
 from typing_extensions import TypedDict
 
 
-class ScheduledEventStatus(str, Enum):
+class ScheduledEventStatus(StrEnum):
     SCHEDULED = "scheduled"
     SUCCEEDED = "succeeded"
     FAILED = "failed"
@@ -14,7 +14,7 @@ class ScheduledEventStatus(str, Enum):
     SKIPPED = "skipped"
 
 
-class EventType(str, Enum):
+class EventType(StrEnum):
     # One-time Events
     DELETE_SCHEDULED_POSTS = "delete-scheduled-posts"
     DELETE_ACCOUNT = "delete-account"
@@ -46,7 +46,7 @@ class EventType(str, Enum):
     UPDATE_ENTITY_START_DATE = "update-entity-start-date"
 
 
-# class SystemEventType(str, Enum):
+# class SystemEventType(StrEnum):
 #     INDEX_SUBREDDIT = "index-subreddit"
 
 

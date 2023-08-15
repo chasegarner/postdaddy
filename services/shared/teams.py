@@ -3,7 +3,7 @@
 from collections.abc import Callable, Generator
 import contextlib
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 import functools
 import logging
 from typing import Any, Concatenate, Literal, ParamSpec, TypeVar, cast
@@ -32,7 +32,7 @@ METADATA_ROW_KEY = "METADATA"
 MEMBERSHIP_CONTROL_ROW_KEY = "MEMBERSHIP"
 
 
-class UserTeamRole(str, Enum):
+class UserTeamRole(StrEnum):
     OWNER = "owner"
     ADMINISTRATOR = "administrator"
     MEMBER = "member"
@@ -51,7 +51,7 @@ class ContextMetadata:
     description: str
 
 
-class Permission(str, Enum):
+class Permission(StrEnum):
     ADMIN = "admin"
     SCHEDULE_POSTS = "schedule_posts"
     EDIT_POSTS = "edit_posts"

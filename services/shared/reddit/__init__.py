@@ -1,4 +1,4 @@
-from enum import Enum
+from enum import StrEnum
 import re
 
 _author = "FredrickBear"
@@ -8,7 +8,7 @@ MAIN_APP_USER_AGENT = f"web:postdaddy:v{_version} (by /u/{_author})"
 SUBREDDIT_NAME_REGEX = re.compile(r"\A(?!_)[A-Za-z0-9_]{3,21}\Z")
 
 
-class ContentPeriod(str, Enum):
+class ContentPeriod(StrEnum):
     YEAR = "year"
     MONTH = "month"
     ALL_TIME = "all_time"

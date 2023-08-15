@@ -246,7 +246,7 @@ class UploadStatusRow(TypedDict):
     original_filename: str
 
 
-# class FileSortBy(str, Enum):
+# class FileSortBy(StrEnum):
 #     NAME = "name"
 #     UPLOAD_DATE = "upload_date"
 #     LAST_POSTED = "last_posted"

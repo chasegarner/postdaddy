@@ -1,6 +1,6 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Any, TypedDict, cast
 
 from marshmallow import Schema, ValidationError as MValidationError, fields, validate
@@ -85,7 +85,7 @@ class Tokens:
             raise ValueError
 
 
-class ErrorCodes(str, Enum):
+class ErrorCodes(StrEnum):
     INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     PASSWORD_TOO_SIMPLE = "PASSWORD_TOO_SIMPLE"  # noqa: S105
     BAD_OR_MISSING_CREDENTIALS = "BAD_OR_MISSING_CREDENTIALS"

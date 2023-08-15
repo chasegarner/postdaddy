@@ -1,5 +1,5 @@
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 from typing import Literal, NotRequired, TypedDict
 
 from shared.analytics import DeletionCause
@@ -98,7 +98,7 @@ class UpdatePendingImportRequest(TypedDict):
 PostType = Literal["standalone", "content"]
 
 
-class LifecycleStatus(str, Enum):
+class LifecycleStatus(StrEnum):
     SCHEDULED = "scheduled"
     COMPLETED = "completed"
     ATTENTION = "attention"
@@ -106,7 +106,7 @@ class LifecycleStatus(str, Enum):
     DRAFT = "draft"
 
 
-class PostStatus(str, Enum):
+class PostStatus(StrEnum):
     SCHEDULED = "scheduled"
     RESCHEDULED = "rescheduled"
     PENDING = "pending"

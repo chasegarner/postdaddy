@@ -1,5 +1,5 @@
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 from typing import Literal, TypedDict, cast
 
 from indexing.handlers.subreddits.handler import SubredditMetadataHandler
@@ -14,7 +14,7 @@ from shared.principal import Principal
 from shared.util import get_iso_time_string
 
 
-class VerifiedStatus(str, Enum):
+class VerifiedStatus(StrEnum):
     UNKNOWN = "unknown"
     VERIFIED = "verified"
     UNVERIFIED = "unverified"

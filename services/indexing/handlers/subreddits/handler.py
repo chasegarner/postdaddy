@@ -505,6 +505,10 @@ class SubredditPostsHandler:
                 return {"status": "failed", "reason": SubredditErrorCode.USER}
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
+            logger.info(
+                "Subreddit-level indexing was requested for r/%s because the aggregate status row was not found",
+                subreddit_name,
+            )
             self._request_indexing(subreddit_name, period, first_index=True)
             return {"status": "pending"}
 
@@ -525,15 +529,32 @@ class SubredditPostsHandler:
 
         if indexing_allowed_by_time:
             if aggregate_status_row["last_updated"] is None:
+                logger.info(
+                    "Subreddit-level indexing was requested for r/%s because no last_updated date was present",
+                    subreddit_name,
+                )
                 self._request_indexing(subreddit_name, period)
             elif aggregate_status_row["private"]:
                 # Re-index private subreddits more quickly (for things like protests)
+                logger.info(
+                    "Subreddit-level indexing was requested for r/%s because was formerly private",
+                    subreddit_name,
+                )
                 self._request_indexing(subreddit_name, period)
             else:
                 last_updated = get_datetime_from_iso_string(
                     aggregate_status_row["last_updated"]
                 )
-                if now() > (last_updated + self._get_indexing_periods()[period]):
+                stale_data_interval = self._get_indexing_periods()[period]
+                current_date = now()
+                if current_date > (last_updated + stale_data_interval):
+                    logger.info(
+                        "Subreddit-level indexing was requested for r/%s because the data is stale (current_date: %s > last_updated: %s + stale_data_interval: %s)",
+                        subreddit_name,
+                        current_date,
+                        last_updated,
+                        stale_data_interval,
+                    )
                     self._request_indexing(subreddit_name, period)
 
         if aggregate_status_row["private"]:
@@ -657,6 +678,8 @@ class SubredditPostsHandler:
                 "name": subreddit_name,
                 "period": period,
                 "first_index": first_index,
+                # TODO: Include the requestor in indexing requests for greater auditability, ability to rate-limit users
+                "requestor": "",
             }
         )
 

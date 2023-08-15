@@ -3,7 +3,7 @@ from collections.abc import Callable, Mapping
 import contextlib
 from dataclasses import dataclass
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 from http import HTTPStatus
 import json
 import logging
@@ -26,7 +26,7 @@ from shared.types import LambdaApiGatewayEvent
 SECONDS_IN_A_MONTH = 2_628_288
 
 
-class AuthSpot(str, Enum):
+class AuthSpot(StrEnum):
     HEADER = "header"
     COOKIE = "cookie"
 
@@ -36,7 +36,7 @@ class AuthenticationSource:
     name: str
 
 
-class HttpMethod(str, Enum):
+class HttpMethod(StrEnum):
     GET = "GET"
     PUT = "PUT"
     POST = "POST"
