@@ -25,6 +25,7 @@ class _PasswordResetRecord(TypedDict):
 class _RateLimitingRecord(TypedDict):
     auth_id: str  # email address
     time_last_sent: str
+    ttl: int
 
 
 class PasswordUpdater:
@@ -65,6 +66,7 @@ class PasswordUpdater:
         metadata: _RateLimitingRecord = {
             "auth_id": f"mailreset_{email_address}",
             "time_last_sent": get_iso_time_string(),
+            "ttl": int((now() + timedelta(hours=1)).timestamp()),
         }
         self._metadata_table_adapter.write(metadata)
 
