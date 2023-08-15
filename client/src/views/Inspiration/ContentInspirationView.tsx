@@ -65,6 +65,7 @@ export function ContentInspirationView() {
   }
 
   return (
+    // eslint-disable-next-line react/jsx-pascal-case
     <_ContentInspirationView
       period={pd as Period}
       setPeriod={(period) => {

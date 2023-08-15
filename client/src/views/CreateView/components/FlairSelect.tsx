@@ -70,11 +70,11 @@ export function buildFlair(flair: LinkFlair) {
   return (
     <Flex align="center" height="100%">
       <HStack spacing={0} {...baseStyles}>
-        {flair.v.map((token, index) =>
+        {flair.v.map((token) =>
           token.startsWith("https://") ? (
-            <Image alt="flair-emoji" boxSize="18px" key={index} src={token} />
+            <Image alt="flair-emoji" boxSize="18px" key={token} src={token} />
           ) : (
-            <Text key={index} lineHeight="normal">
+            <Text key={token} lineHeight="normal">
               {token.replace(" ", "\u00A0")}
             </Text>
           ),

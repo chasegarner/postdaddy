@@ -571,7 +571,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
         </FormControl>
         <Flex direction="row" wrap="wrap">
           {emails.map((currentEmail) => (
-            <Tag m={1}>
+            <Tag key={currentEmail} m={1}>
               <TagLabel whiteSpace="nowrap">{currentEmail}</TagLabel>
               <TagCloseButton
                 onClick={() =>

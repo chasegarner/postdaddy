@@ -99,6 +99,8 @@ module.exports = {
     "quote-props": "off",
     "quotes": "off",
     "react/destructuring-assignment": "off", // Reconsider later
+    "react/forbid-component-props": "warn",
+    "react/hook-use-state": "off",
     "react/jsx-closing-tag-location": "off",
     "react/jsx-curly-newline": "off",
     "react/jsx-filename-extension": "off",
@@ -116,6 +118,7 @@ module.exports = {
     "react/no-multi-comp": "off",
     "react/no-unused-prop-types": "off", // Too many false positives
     "react/prefer-read-only-props": "off", // Reconsider later
+    "react/prop-types": "off",
     "react/react-in-jsx-scope": "off",
     "react/require-default-props": "off",
     "sonarjs/no-small-switch": "off",

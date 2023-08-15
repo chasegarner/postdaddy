@@ -58,6 +58,7 @@ export function BulkImportConfirmView() {
     return null;
   }
 
+  // eslint-disable-next-line react/jsx-pascal-case
   return <_BulkImportConfirmView importId={importId} returnHome={returnHome} />;
 }
 
@@ -228,8 +229,8 @@ function InnerView(props: InnerProps) {
               {postsModifiedCount}{" "}
               {postsModifiedCount === 1 ? "post has" : "posts have"} been
               modified since the original file <b>{importFilename}</b> was
-              uploaded. Any changes you've made to pending posts in the editor
-              will be lost.
+              uploaded. Any changes you&apos;ve made to pending posts in the
+              editor will be lost.
             </Text>
             {/* <Text>
               Alternatively, you can save any changes you've made and return to

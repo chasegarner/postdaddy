@@ -48,7 +48,7 @@ const requiredRows: InstructionRow[] = [
           many subreddits have different rules for text content length.
         </DocText>
         <DocText>
-          If included, don't include content in the <Code>link</Code> or{" "}
+          If included, don&apos;t include content in the <Code>link</Code> or{" "}
           <Code>file</Code> fields.
         </DocText>
       </>
@@ -64,7 +64,7 @@ const requiredRows: InstructionRow[] = [
           <Code>https://</Code> added to them by default.
         </DocText>
         <DocText>
-          If included, don't include content in the <Code>text</Code> or{" "}
+          If included, don&apos;t include content in the <Code>text</Code> or{" "}
           <Code>file</Code> fields.
         </DocText>
       </>
@@ -74,9 +74,9 @@ const requiredRows: InstructionRow[] = [
     columnName: "file",
     description: (
       <>
-        <DocText>Name of a file in "My Content".</DocText>
+        <DocText>Name of a file in &quot;My Content&quot;.</DocText>
         <DocText>
-          If included, don't include content in the <Code>text</Code> or{" "}
+          If included, don&apos;t include content in the <Code>text</Code> or{" "}
           <Code>link</Code> fields.
         </DocText>
       </>

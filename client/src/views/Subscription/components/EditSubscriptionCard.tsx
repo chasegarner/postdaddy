@@ -174,15 +174,16 @@ export function EditSubscriptionCard(props: Props) {
           )}
           {subscriptionIsEnding && (
             <Text color="red.500" fontWeight="medium">
-              Your subscription will not renew after the end date. You'll lose
-              access to paid PostDaddy features at this time.
+              Your subscription will not renew after the end date. You&apos;ll
+              lose access to paid PostDaddy features at this time.
             </Text>
           )}
           {subscriptionIsEnding &&
             subscription.current.pricing_tier !== undefined && (
               <Text color="red.500" fontWeight="medium">
-                If you resubscribe later, you'll lose your current pricing terms
-                ({getPricingTierString(subscription.current.pricing_tier)}).
+                If you resubscribe later, you&apos;ll lose your current pricing
+                terms ({getPricingTierString(subscription.current.pricing_tier)}
+                ).
               </Text>
             )}
           {!subscriptionIsEnding &&

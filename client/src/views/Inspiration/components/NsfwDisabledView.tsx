@@ -6,8 +6,8 @@ export function NsfwDisabledView() {
     <Stack align="center" height="25vh" justify="center">
       <Heading size="sm">NSFW content is disabled.</Heading>
       <Text textAlign="center">
-        To enable it, go to settings and toggle the "Display NSFW content in
-        Inspiration view" setting.
+        To enable it, go to settings and toggle the &quot;Display NSFW content
+        in Inspiration view&quot; setting.
       </Text>
     </Stack>
   );

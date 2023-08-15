@@ -264,7 +264,7 @@ export function FileTagSelectionMultiSelect(props: Props) {
           <Tag
             borderRadius="full"
             colorScheme="blue"
-            key={`selected-item-${index}`}
+            key={selectedItemForRender}
             marginBottom="2"
             marginRight="1"
             size={controlSize}

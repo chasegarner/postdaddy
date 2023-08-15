@@ -181,7 +181,7 @@ export function ConfirmSubscriptionChangeModal(
                   subscriptionPreview.proration.currency,
                 )}
                 {", "}
-                and you'll be upgraded immediately.
+                and you&apos;ll be upgraded immediately.
               </Text>
             </Stack>
           )}

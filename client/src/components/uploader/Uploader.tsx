@@ -289,18 +289,18 @@ export function Uploader(props: Props) {
               <Box display="flex" flexDir="row" minHeight="30vh">
                 <lr-config
                   accept="image/jpeg, image/gif, image/png, image/webp, image/heic, image/heif, image/avif, image/bmp, image/tiff, video/mp4, video/quicktime"
-                  confirmUpload={true}
+                  confirmUpload
                   ctx-name="my-content"
-                  pubkey="6db2dd88de17c5a59049"
                   maxLocalFileSizeBytes={1000000000}
                   multipleMax={10}
-                  sourceList="local, camera, url, facebook, gdrive, gphotos, dropbox, instagram, onedrive, box"
-                  secureSignature={params.signature}
+                  pubkey="6db2dd88de17c5a59049"
                   secureExpire={`${params.expire}`}
-                  store={true}
+                  secureSignature={params.signature}
+                  sourceList="local, camera, url, facebook, gdrive, gphotos, dropbox, instagram, onedrive, box"
+                  store
                   useCloudImageEditor={false}
                   useLocalImageEditor={false}
-                ></lr-config>
+                />
                 <lr-upload-ctx-provider
                   ctx-name="my-content"
                   ref={uploaderRef}
@@ -312,7 +312,7 @@ export function Uploader(props: Props) {
                     display: "block",
                     "--darkmode": `${colorMode}`,
                   }}
-                ></lr-file-uploader-inline>
+                />
               </Box>
               <Stack
                 align={isDesktop ? "center" : "flex-start"}

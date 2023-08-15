@@ -37,6 +37,7 @@ export function FileUploadReportView(props: Props) {
         codes !== "error" &&
         codes.items.map((item) => {
           if (item === null) {
+            // eslint-disable-next-line react/jsx-key
             return <Text>Upload not processed/found</Text>;
           }
           if ("code" in item) {
@@ -46,7 +47,7 @@ export function FileUploadReportView(props: Props) {
               </Text>
             );
           }
-          return <Text>{item.filename}</Text>;
+          return <Text key={item.id}>{item.filename}</Text>;
         })}
     </Stack>
   );

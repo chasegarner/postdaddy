@@ -75,7 +75,9 @@ export function RenameFileModal(props: RenameFileModalProps) {
           value={newFilename}
         />
         {containsForwardSlash && (
-          <Text>Filename cannot contain "/" or "\" characters.</Text>
+          <Text>
+            Filename cannot contain &quot;/&quot; or &quot;\&quot; characters.
+          </Text>
         )}
         {greaterThan255 && (
           <Text>Filename cannot be greater than 255 characters.</Text>

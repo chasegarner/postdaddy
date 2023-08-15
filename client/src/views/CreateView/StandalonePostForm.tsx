@@ -129,8 +129,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             This may occur if Reddit is down.
           </Text>
           <Text>
-            If your post doesn't meet the requirements for r/{subreddit} at the
-            scheduled date, it will fail to post.
+            If your post doesn&apos;t meet the requirements for r/{subreddit} at
+            the scheduled date, it will fail to post.
           </Text>
           <Text>
             To automatically validate the post before its post date, edit the

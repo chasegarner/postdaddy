@@ -33,7 +33,7 @@ export function ActionOptionStack(props: Props) {
           alignItems={isDesktop ? "center" : "stretch"}
           direction={isDesktop ? "row" : "column"}
           justify="space-between"
-          key={id}
+          key={option.name}
           spacing={{ base: "4", md: "16" }}
         >
           <Stack fontSize="sm" spacing="0.5">

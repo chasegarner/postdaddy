@@ -146,6 +146,7 @@ export function BaseView(props: Props) {
   }
 
   return (
+    // eslint-disable-next-line react/jsx-pascal-case
     <_BaseView
       fileId={fileId}
       selectedAccounts={selectedAccounts}
@@ -305,7 +306,7 @@ export function _BaseView(props: InnerProps) {
         <Text>
           The post titled{" "}
           <Text as="span" fontWeight="semibold">
-            "{row.content.title}"
+            &quot;{row.content.title}&quot;
           </Text>{" "}
           will be deleted from the queue. This action cannot be undone.
         </Text>

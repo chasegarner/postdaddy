@@ -88,6 +88,7 @@ export function CalendarMainView(props: Props) {
                   {data.map((item) => (
                     <PostPreview
                       contents={item.row.content.body}
+                      key={item.row.id}
                       nsfw={item.row.content.nsfw}
                       showPreview
                       title={item.row.content.title}

@@ -192,6 +192,7 @@ function renderRows<RowType, ErrorType = void>(
     return (
       <Tr
         bgColor={isValid ? "inherit" : errorBackgroundColor}
+        // eslint-disable-next-line react/no-array-index-key
         key={`row-${index}-${keyGetter(row)}`}
       >
         {leftFloat && (
@@ -215,9 +216,10 @@ function renderSkeletonRows<RowType, ErrorType = void>(
   columns: Column<RowType, ErrorType>[],
 ) {
   return Array.from({ length: rowCount }).map((_, index) => (
+    // eslint-disable-next-line react/no-array-index-key
     <Tr key={`skeleton-row-${index}`}>
-      {columns.map((column, index) => (
-        <Td key={`skeleton-data-${index}`} whiteSpace="nowrap">
+      {columns.map((column) => (
+        <Td key={column.header} whiteSpace="nowrap">
           <Skeleton>Loading...</Skeleton>
         </Td>
       ))}
@@ -226,7 +228,7 @@ function renderSkeletonRows<RowType, ErrorType = void>(
 }
 
 export interface Column<RowType, ErrorType = void> {
-  header: string | JSX.Element;
+  header: string;
   align?: TableCellProps["textAlign"];
   accessor?: string;
   transformer?: (row: RowType, index: number) => string | JSX.Element | null;

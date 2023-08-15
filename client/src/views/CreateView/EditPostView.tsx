@@ -69,9 +69,9 @@ export function EditPostView() {
           padding={10}
         >
           <Icon as={FiAlertTriangle} boxSize="16" color="gray.600" />
-          <Heading size="md">404'd.</Heading>
+          <Heading size="md">404&apos;d.</Heading>
           <Text pb={2} textAlign="center">
-            The post you've requested does not exist.
+            The post you&apos;ve requested does not exist.
           </Text>
           <Button
             as={Link}

@@ -64,7 +64,7 @@ export function ContentGallery(props: Props) {
               <ContentGridItem
                 censorNsfw={censorNsfw}
                 data={src}
-                key={index}
+                key={src.src}
                 permalinkPrefix={prefix}
                 transformedSrc={imgSrc}
               />

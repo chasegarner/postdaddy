@@ -95,7 +95,7 @@ export function FileDeleteModal(props: Props) {
               as="span"
               fontWeight="semibold"
             >{`${props.file.filename}`}</Text>{" "}
-            because it's used in {postCount} upcoming scheduled post
+            because it&apos;s used in {postCount} upcoming scheduled post
             {postCount === 1 ? "" : "s"}.
           </Text>
           <Text>

@@ -12,9 +12,9 @@ export function NotFoundView() {
 
   return (
     <Stack alignItems="center" height="85vh" justify="center" padding={10}>
-      <Heading size="lg">404'd.</Heading>
+      <Heading size="lg">404&apos;d.</Heading>
       <Text fontSize="xl" pb={4} textAlign="center">
-        The page you've requested does not exist.
+        The page you&apos;ve requested does not exist.
       </Text>
       <Button
         as={Link}

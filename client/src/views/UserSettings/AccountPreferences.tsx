@@ -202,12 +202,12 @@ function PreferencesCard(props: PreferencesCardProps) {
   return (
     <Card>
       <Stack divider={<StackDivider />} spacing="5">
-        {props.settings.map((setting, id) => (
+        {props.settings.map((setting) => (
           <Stack
             alignItems={isDesktop ? "center" : "flex-start"}
             direction={isDesktop ? "row" : "column"}
             justify="space-between"
-            key={id}
+            key={setting.internalName}
             spacing={{ base: "4", md: "16" }}
           >
             <Stack fontSize="sm" spacing="0.5">

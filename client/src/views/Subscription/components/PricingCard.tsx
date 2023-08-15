@@ -161,8 +161,8 @@ export function PricingCard(props: PricingCardProps) {
           </Flex>
 
           <List mt="8" spacing={4} stylePosition="outside">
-            {features.map((feature, idx) => (
-              <PricingDetail key={idx}>{feature}</PricingDetail>
+            {features.map((feature) => (
+              <PricingDetail key={feature}>{feature}</PricingDetail>
             ))}
           </List>
         </Box>

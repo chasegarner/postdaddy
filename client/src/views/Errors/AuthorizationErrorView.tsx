@@ -29,7 +29,7 @@ export function AuthorizationErrorView(props: Props) {
             fontWeight="medium"
             textAlign="center"
           >
-            We're having trouble logging you in.
+            We&apos;re having trouble logging you in.
           </Text>
         </Stack>
         <Stack align="center" px="5" spacing={1}>

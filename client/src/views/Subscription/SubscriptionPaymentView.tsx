@@ -205,7 +205,7 @@ export function PaymentInfoColumn(props: Props2) {
       <Box as="section">
         {props.percentOff && props.percentOff > 0 && (
           <PromotionBanner icon={FiThumbsUp} mb="6" title="Good timing!">
-            You're saving{" "}
+            You&apos;re saving{" "}
             {props.percentOff.toLocaleString(undefined, { style: "percent" })}{" "}
             off the normal price of PostDaddy!
           </PromotionBanner>

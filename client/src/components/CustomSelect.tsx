@@ -146,11 +146,11 @@ export function CustomSelect<T>(props: Props<T>) {
           {isOpen &&
             allItems.map((item, index) => (
               <ListItem
+                key={props.keyGetter(item)}
                 px={3}
                 py={2}
                 width="inherit"
                 {...getItemProps({
-                  key: props.keyGetter(item),
                   index,
                   item,
                 })}

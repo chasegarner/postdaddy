@@ -74,6 +74,7 @@ export function SubredditInsightsView() {
   }
 
   return (
+    // eslint-disable-next-line react/jsx-pascal-case
     <_SubredditInsightsView
       setSubredditName={(newSubredditName) => {
         searchParams.set("name", newSubredditName);
@@ -284,7 +285,9 @@ function InsightsView(props: InsightsViewProps) {
           }}
         >
           {series.bestTimesSeries?.slice(0, 5).map((bestTime, index) => (
-            <GridItem key={index}>
+            <GridItem
+              key={`${bestTime.day}-${bestTime.hour}-${bestTime.minute}`}
+            >
               <BestDateCard
                 bestTime={bestTime}
                 onClick={() =>

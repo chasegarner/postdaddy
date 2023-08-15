@@ -18,14 +18,14 @@ export function ApplicationErrorView() {
             fontWeight="medium"
             textAlign="center"
           >
-            (That's a bug.)
+            (That&apos;s a bug.)
           </Text>
         </Stack>
         <Stack align="center" spacing={1}>
           <Text fontSize={{ base: "sm", md: "md" }}>
             Our team has been sent the details of the error.
           </Text>
-          <Text fontSize={{ base: "sm", md: "md" }}>We're on it!</Text>
+          <Text fontSize={{ base: "sm", md: "md" }}>We&apos;re on it!</Text>
         </Stack>
       </Stack>
       <Button
