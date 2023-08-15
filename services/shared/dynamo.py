@@ -720,7 +720,7 @@ class DynamoAdapter:
             initial_value_placeholder = f":initial_value{i}"
 
             update_expression_parts.append(
-                f"SET {field_placeholder} = if_not_exists({field_placeholder}, {initial_value_placeholder}) + {delta_placeholder}"
+                f"{field_placeholder} = if_not_exists({field_placeholder}, {initial_value_placeholder}) + {delta_placeholder}"
             )
             attribute_values[delta_placeholder] = delta
             attribute_values[initial_value_placeholder] = (
@@ -748,9 +748,11 @@ class DynamoAdapter:
             else {}
         )
 
+        update_expression = ", ".join(update_expression_parts)
+
         return self._table.update_item(
             Key=_build_keys(partition_key, sort_key),
-            UpdateExpression=", ".join(update_expression_parts),
+            UpdateExpression=f"SET {update_expression}",
             ExpressionAttributeNames=expression_attribute_names,
             ExpressionAttributeValues=attribute_values,
             ReturnValues="NONE",
