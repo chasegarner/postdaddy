@@ -1,6 +1,6 @@
 import { Tooltip } from "@chakra-ui/react";
 import * as React from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { SidebarButton, SidebarButtonProps } from "./SidebarButton";
 
 interface LinkSidebarButtonProps extends Omit<SidebarButtonProps, "active"> {
@@ -10,14 +10,15 @@ interface LinkSidebarButtonProps extends Omit<SidebarButtonProps, "active"> {
 }
 
 export function LinkSidebarButton(props: LinkSidebarButtonProps) {
-  const { hoverText, location, matchLocation, ...buttonProps } = props;
+  const { hoverText, location, matchLocation, onClick, ...sidebarButtonProps } =
+    props;
 
   const currentLocation = useLocation();
+  const navigate = useNavigate();
 
   const active =
     location !== undefined &&
     currentLocation.pathname.startsWith(matchLocation ?? location);
-  const activeLink = location && !buttonProps.isDisabled;
 
   return (
     <Tooltip
@@ -28,15 +29,16 @@ export function LinkSidebarButton(props: LinkSidebarButtonProps) {
       px="8"
     >
       <span>
-        {activeLink && (
-          <SidebarButton
-            active={active}
-            as={Link}
-            to={location}
-            {...buttonProps}
-          />
-        )}
-        {!activeLink && <SidebarButton active={active} {...buttonProps} />}
+        <SidebarButton
+          active={active}
+          onClick={() => {
+            if (location !== undefined) {
+              navigate(location);
+            }
+            onClick?.();
+          }}
+          {...sidebarButtonProps}
+        />
       </span>
     </Tooltip>
   );

@@ -4,9 +4,7 @@ import {
   Avatar,
   Flex,
   Tooltip,
-  TooltipProps,
   useColorModeValue,
-  useDisclosure,
   useMenuButton,
 } from "@chakra-ui/react";
 
@@ -27,43 +25,34 @@ export function AccountMenuButton(props: Props) {
   };
 
   return (
-    <ControlledTooltip
-      fontSize="18"
+    <Tooltip
+      fontSize="16"
       gutter={16}
       label="Account + Usage"
       placement="right"
-      px="10"
+      px="8"
     >
       <span>
         <Flex
           align="center"
-          as="button"
           flex={1}
           justify="center"
           {...buttonProps}
-          _active={hoverStyle}
+          _focusVisible={{
+            boxShadow: "outline",
+          }}
           _hover={hoverStyle}
           boxSize="60px"
           cursor="pointer"
+          role="button"
           rounded="full"
+          tabIndex={0}
           transition="background .1s ease-out"
           userSelect="none"
         >
           <Avatar boxSize="42px" name={user.email} src={user.profile_picture} />
         </Flex>
       </span>
-    </ControlledTooltip>
-  );
-}
-
-export function ControlledTooltip({ children, ...props }: TooltipProps) {
-  const { isOpen, onOpen, onClose } = useDisclosure();
-
-  return (
-    <div aria-hidden="true" onMouseEnter={onOpen} onMouseLeave={onClose}>
-      <Tooltip isOpen={isOpen} onClose={onClose} {...props}>
-        {children}
-      </Tooltip>
-    </div>
+    </Tooltip>
   );
 }

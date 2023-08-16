@@ -7,17 +7,18 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 
-export interface SidebarButtonProps extends Omit<IconButtonProps, "icon"> {
+export interface SidebarButtonProps {
   icon: IconButtonProps["icon"];
   active?: boolean;
   accentColor?: [string, string];
   badge?: string;
+  isDisabled?: boolean;
+  onClick?: () => void;
 }
 
 export const SidebarButton = forwardRef<SidebarButtonProps, "div">(
   (props, ref) => {
-    const { children, icon, badge, accentColor, active, ...buttonProps } =
-      props;
+    const { icon, badge, accentColor, active, isDisabled, onClick } = props;
 
     const accentColors = accentColor ?? ["blue.700", "gray.600"];
     const badgeColor = useColorModeValue("red.500", "red.600");
@@ -33,6 +34,8 @@ export const SidebarButton = forwardRef<SidebarButtonProps, "div">(
         _hover={hoverStyle}
         cursor="pointer"
         fontSize={24}
+        isDisabled={isDisabled}
+        onClick={onClick}
         px={0}
         py={0}
         ref={ref}
@@ -40,8 +43,6 @@ export const SidebarButton = forwardRef<SidebarButtonProps, "div">(
         size="xl"
         transition="background .1s ease-out"
         variant="ghost-on-accent"
-        // Commenting this fixes aria tabable
-        {...buttonProps}
         {...activeProps}
       >
         {badge !== undefined && (

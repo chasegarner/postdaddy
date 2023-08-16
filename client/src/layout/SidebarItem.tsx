@@ -1,9 +1,9 @@
-import { As, ButtonProps, IconButtonProps } from "@chakra-ui/react";
+import { As, IconButtonProps } from "@chakra-ui/react";
 import React from "react";
 import { SidebarLink } from "../components/SidebarLink";
 import { LinkSidebarButton } from "./IconButtonSidebar/LinkSidebarButton";
 
-interface Props extends ButtonProps {
+interface Props {
   label: string;
   icon: IconButtonProps["icon"];
   asIcon: As;
@@ -12,6 +12,7 @@ interface Props extends ButtonProps {
   location?: string;
   matchLocation?: string;
   isDesktop: boolean;
+  onClick: () => void;
 }
 
 export function SidebarItem(props: Props) {
@@ -24,7 +25,7 @@ export function SidebarItem(props: Props) {
     location,
     matchLocation,
     isDesktop,
-    ...buttonProps
+    onClick,
   } = props;
 
   if (isDesktop) {
@@ -37,7 +38,7 @@ export function SidebarItem(props: Props) {
         icon={icon}
         location={location}
         matchLocation={matchLocation}
-        {...buttonProps}
+        onClick={onClick}
       />
     );
   }
@@ -47,7 +48,7 @@ export function SidebarItem(props: Props) {
       icon={asIcon}
       location={location}
       matchLocation={matchLocation}
-      {...buttonProps}
+      onClick={onClick}
     >
       {label}
     </SidebarLink>

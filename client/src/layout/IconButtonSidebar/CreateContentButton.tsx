@@ -9,7 +9,7 @@ import {
   Stack,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
 import { SidebarLink } from "../../components/SidebarLink";
 import { FaFileCsv } from "react-icons/fa";
@@ -30,18 +30,19 @@ export function CreateContentButton(props: Props) {
     ? hoverProps
     : {};
 
+  const navigate = useNavigate();
+
   const button = (
     <IconButton
       _hover={hoverProps}
       aria-label="Create content"
-      as={Link}
       bg={useColorModeValue("bg-accent", "blue.900")}
       color="white"
       fontSize={24}
       icon={<BsPencilSquare />}
+      onClick={() => navigate(Paths.CreatePost)}
       rounded="full"
       size="xl"
-      to={Paths.CreatePost}
       transition="background .1s ease-out"
       variant="outline"
       {...activeProps}
