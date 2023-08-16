@@ -1,7 +1,8 @@
-import { Spinner, Stack, Text } from "@chakra-ui/react";
+import { Center, Spinner, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { getUploadStatus, GetUploadStatusResponse } from "../../../api/content";
 import { LrUploadedFile } from "../../../components/uploader/Uploader";
+import { sleep } from "../../../utils";
 
 interface Props {
   files: LrUploadedFile[];
@@ -18,6 +19,8 @@ export function FileUploadReportView(props: Props) {
   }, []);
 
   async function getStatusForUploads() {
+    await sleep(5000);
+
     const [success, response] = await getUploadStatus(props.uuids);
 
     if (success) {
@@ -28,8 +31,12 @@ export function FileUploadReportView(props: Props) {
   }
 
   return (
-    <Stack>
-      {codes === undefined && <Spinner />}
+    <Stack minHeight="30vh">
+      {codes === undefined && (
+        <Center minHeight="30vh">
+          <Spinner size="xl" />
+        </Center>
+      )}
       {codes === "error" && (
         <Text>There was an error fetching the status of your uploads.</Text>
       )}

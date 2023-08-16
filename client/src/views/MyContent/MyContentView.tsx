@@ -17,7 +17,7 @@ import { ApiErrorType } from "../../api/base";
 import { useActionModal } from "../../components/ActionDialog";
 import { FilesTableView } from "../../components/content/FilesTableView";
 import { showApiError } from "../../context/NotificationContext";
-import { setPageTitle } from "../../utils";
+import { setPageTitle, sleep } from "../../utils";
 import { AppContextFileStatusBar } from "./components/FileStatusBar";
 import { FileUploadModal } from "./components/FileUploadModal";
 import { ContentToolbar } from "./ContentToolbar";
@@ -143,7 +143,8 @@ export function MyContentView() {
 
   function onUploadClick() {
     pushModal(FileUploadModal, {
-      onUploadComplete: () => {
+      onUploadComplete: async () => {
+        await sleep(5000);
         reloadFileView();
       },
     });

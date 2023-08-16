@@ -6,7 +6,6 @@ import {
   Center,
   Heading,
   HStack,
-  Progress,
   Select,
   Spinner,
   Stack,
@@ -96,15 +95,6 @@ interface LrDataOutputEvent extends BaseEvent {
   type: "LR_DATA_OUTPUT";
 }
 
-LR.FileUploaderInline.shadowStyles = /* CSS */ `
-  :host .add-more-btn {
-    display: none
-  }
-  :host .cancel-btn {
-    display: none
-  }
-`;
-
 LR.registerBlocks(LR);
 
 interface Props {
@@ -146,23 +136,21 @@ export function Uploader(props: Props) {
 
   React.useEffect(() => {
     const onUploadStart = (e: any) => {
-      // props.onUploadStart?.();
-      // setUploaderState({ status: "uploading", progress: 0 });
+      props.onUploadStart?.();
+      setUploaderState({ status: "uploading", progress: 0 });
     };
 
     const handleUploadProgress = (e: any) => {
-      // const event: LrUploadProgressEvent = e;
-      // if (event.detail.data === 0) {
-      //   return;
-      // }
-      // props.onUploadProgress?.(event.detail.data);
-      // setUploaderState({ status: "uploading", progress: event.detail.data });
+      const event: LrUploadProgressEvent = e;
+      if (event.detail.data === 0) {
+        return;
+      }
+      props.onUploadProgress?.(event.detail.data);
     };
 
     const handleUploadFinish = async (e: any) => {
       const event: LrDataOutputEvent = e;
       const uuids = event.detail.data.map((file) => `uc_${file.uuid}`);
-      await sleep(5000);
       props.onUploadComplete?.(event.detail.data, uuids);
       setUploaderState({
         status: "completed",
@@ -171,34 +159,14 @@ export function Uploader(props: Props) {
       });
     };
 
-    // const uploadFail = (e: any) => {
-    //   console.log("Upload has failed");
-    //   console.log(e);
-    // };
-
-    // const validationError = (e: any) => {
-    //   console.log("Validation error");
-    //   console.log(e);
-    // };
-
-    // const handleDataOutput = async (e: any) => {
-    //   console.log("Data output");
-    // };
-
     window.addEventListener("LR_UPLOAD_START", onUploadStart);
     window.addEventListener("LR_UPLOAD_PROGRESS", handleUploadProgress);
     window.addEventListener("LR_UPLOAD_FINISH", handleUploadFinish);
-    // window.addEventListener("LR_UPLOAD_ERROR", uploadFail);
-    // window.addEventListener("LR_VALIDATION_ERROR", validationError);
-    // window.addEventListener("LR_DATA_OUTPUT", handleDataOutput);
 
     return () => {
       window.removeEventListener("LR_UPLOAD_START", onUploadStart);
       window.removeEventListener("LR_UPLOAD_PROGRESS", handleUploadProgress);
       window.removeEventListener("LR_UPLOAD_FINISH", handleUploadFinish);
-      // window.removeEventListener("LR_UPLOAD_ERROR", uploadFail);
-      // window.removeEventListener("LR_VALIDATION_ERROR", validationError);
-      // window.removeEventListener("LR_DATA_OUTPUT", handleDataOutput);
     };
   }, []);
 
@@ -209,18 +177,32 @@ export function Uploader(props: Props) {
   const [classification, setClassification] =
     React.useState<ContentClassification>("sfw");
 
-  const uploaderRef = React.useCallback(
-    (ref: any) => {
-      if (params === "exceeded") {
-        return;
-      }
-      ref?.setUploadMetadata({
+  const uploaderRef =
+    React.useRef<JSX.IntrinsicElements["lr-upload-ctx-provider"]>(null);
+  const uploaderUiRef =
+    React.useRef<JSX.IntrinsicElements["lr-file-uploader-inline"]>(null);
+
+  React.useEffect(() => {
+    if (params !== "exceeded" && uploaderRef.current) {
+      // @ts-expect-error
+      uploaderRef.current.setUploadMetadata({
         token: params?.token,
         classification,
       });
-    },
-    [params, classification],
-  );
+    }
+  }, [params, classification]);
+
+  React.useEffect(() => {
+    if (uploaderState.status === "uploading") {
+      hideUploaderButtons();
+    } else {
+      showUploaderButtons();
+    }
+
+    if (uploaderState.status === "completed") {
+      clearFileList();
+    }
+  }, [uploaderState, uploaderUiRef]);
 
   async function generateParameters() {
     const [success, response] = await getContentUploadUrlParameters();
@@ -237,6 +219,53 @@ export function Uploader(props: Props) {
   React.useEffect(() => {
     generateParameters();
   }, []);
+
+  const clearFileList = React.useCallback(() => {
+    if (uploaderUiRef) {
+      const shadowRoot = uploaderUiRef.current?.shadowRoot;
+      if (shadowRoot) {
+        const uploadList = shadowRoot.querySelector("lr-upload-list");
+        // @ts-expect-error
+        uploadList?.["init$"]?.onCancel();
+      }
+    }
+  }, [uploaderUiRef]);
+
+  const showUploaderButtons = React.useCallback(() => {
+    if (uploaderUiRef) {
+      const shadowRoot = uploaderUiRef.current?.shadowRoot;
+      if (shadowRoot) {
+        const uploadToolbar = shadowRoot.querySelector(
+          "lr-upload-list .toolbar",
+        );
+        if (uploadToolbar) {
+          uploadToolbar
+            .querySelector(".add-more-btn")
+            ?.removeAttribute("hidden");
+          uploadToolbar.querySelector(".cancel-btn")?.removeAttribute("hidden");
+        }
+      }
+    }
+  }, [uploaderUiRef]);
+
+  const hideUploaderButtons = React.useCallback(() => {
+    if (uploaderUiRef) {
+      const shadowRoot = uploaderUiRef.current?.shadowRoot;
+      if (shadowRoot) {
+        const uploadToolbar = shadowRoot.querySelector(
+          "lr-upload-list .toolbar",
+        );
+        if (uploadToolbar) {
+          uploadToolbar
+            .querySelector(".add-more-btn")
+            ?.setAttribute("hidden", "");
+          uploadToolbar
+            .querySelector(".cancel-btn")
+            ?.setAttribute("hidden", "");
+        }
+      }
+    }
+  }, [uploaderUiRef]);
 
   const hasParams = params !== undefined && params !== "exceeded";
 
@@ -276,71 +305,64 @@ export function Uploader(props: Props) {
         <>
           {uploaderState.status === "completed" &&
             props.completedView(uploaderState.files, uploaderState.uuids)}
-          {uploaderState.status === "uploading" && (
-            <Stack minHeight="30vh">
-              <Progress hasStripe isAnimated value={uploaderState.progress} />
-            </Stack>
-          )}
-          {uploaderState.status === "initial" && (
+          <Stack
+            display={uploaderState.status === "completed" ? "none" : undefined}
+            direction={isDesktop ? "column" : "column-reverse"}
+            spacing="6"
+          >
+            <Box display="flex" flexDir="row" minHeight="30vh">
+              <lr-config
+                accept="image/jpeg, image/gif, image/png, image/webp, image/heic, image/heif, image/avif, image/bmp, image/tiff, video/mp4, video/quicktime"
+                confirmUpload
+                ctx-name="my-content"
+                maxLocalFileSizeBytes={1_000_000_000}
+                multipleMax={10}
+                pubkey="6db2dd88de17c5a59049"
+                secureExpire={`${params.expire}`}
+                secureSignature={params.signature}
+                sourceList="local, camera, url, facebook, gdrive, gphotos, dropbox, instagram, onedrive, box"
+                store
+                useCloudImageEditor={false}
+                useLocalImageEditor={false}
+              />
+              <lr-upload-ctx-provider ctx-name="my-content" ref={uploaderRef} />
+              <lr-file-uploader-inline
+                css-src={fileUploaderRegularCssSrc}
+                ctx-name="my-content"
+                ref={uploaderUiRef}
+                style={{
+                  display: "block",
+                  "--darkmode": `${colorMode}`,
+                }}
+              />
+            </Box>
             <Stack
-              direction={isDesktop ? "column" : "column-reverse"}
-              spacing="6"
+              align={isDesktop ? "center" : "flex-start"}
+              direction={isDesktop ? "row" : "column"}
+              spacing={isDesktop ? "6" : "3"}
             >
-              <Box display="flex" flexDir="row" minHeight="30vh">
-                <lr-config
-                  accept="image/jpeg, image/gif, image/png, image/webp, image/heic, image/heif, image/avif, image/bmp, image/tiff, video/mp4, video/quicktime"
-                  confirmUpload
-                  ctx-name="my-content"
-                  maxLocalFileSizeBytes={1_000_000_000}
-                  multipleMax={10}
-                  pubkey="6db2dd88de17c5a59049"
-                  secureExpire={`${params.expire}`}
-                  secureSignature={params.signature}
-                  sourceList="local, camera, url, facebook, gdrive, gphotos, dropbox, instagram, onedrive, box"
-                  store
-                  useCloudImageEditor={false}
-                  useLocalImageEditor={false}
-                />
-                <lr-upload-ctx-provider
-                  ctx-name="my-content"
-                  ref={uploaderRef}
-                />
-                <lr-file-uploader-inline
-                  css-src={fileUploaderRegularCssSrc}
-                  ctx-name="my-content"
-                  style={{
-                    display: "block",
-                    "--darkmode": `${colorMode}`,
-                  }}
-                />
-              </Box>
-              <Stack
-                align={isDesktop ? "center" : "flex-start"}
-                direction={isDesktop ? "row" : "column"}
-                spacing={isDesktop ? "6" : "3"}
+              <Text flex={1} fontWeight="medium" whiteSpace="nowrap">
+                Media Classification:
+              </Text>
+              <Select
+                isDisabled={uploaderState.status !== "initial"}
+                onChange={(e) =>
+                  setClassification(e.target.value as ContentClassification)
+                }
+                value={classification}
               >
-                <Text flex={1} fontWeight="medium" whiteSpace="nowrap">
-                  Media Classification:
-                </Text>
-                <Select
-                  onChange={(e) =>
-                    setClassification(e.target.value as ContentClassification)
-                  }
-                  value={classification}
-                >
-                  <option value={"sfw" satisfies ContentClassification}>
-                    Non-Sensitive (SFW)
-                  </option>
-                  <option value={"nsfw" satisfies ContentClassification}>
-                    Non-Adult NSFW
-                  </option>
-                  <option value={"adult" satisfies ContentClassification}>
-                    Adult NSFW
-                  </option>
-                </Select>
-              </Stack>
+                <option value={"sfw" satisfies ContentClassification}>
+                  Non-Sensitive (SFW)
+                </option>
+                <option value={"nsfw" satisfies ContentClassification}>
+                  Non-Adult NSFW
+                </option>
+                <option value={"adult" satisfies ContentClassification}>
+                  Adult NSFW
+                </option>
+              </Select>
             </Stack>
-          )}
+          </Stack>
         </>
       )}
     </>
