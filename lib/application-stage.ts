@@ -439,16 +439,20 @@ export class ApplicationStage extends Stage {
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
     });
 
-    new PaymentServiceStack(this, "PaymentService", {
-      stage: props.stage,
-      webDomainName,
-      subscriptionsTable: sharedResourceStack.subscriptionsTable,
-      userPoolId,
-      userPoolArn,
-      stripeSecret: sharedResourceStack.stripeSecret,
-      mainApi: baseApiStack.api,
-      hooksApi: hooksApiStack.api,
-    });
+    const paymentServiceStack = new PaymentServiceStack(
+      this,
+      "PaymentService",
+      {
+        stage: props.stage,
+        webDomainName,
+        subscriptionsTable: sharedResourceStack.subscriptionsTable,
+        userPoolId,
+        userPoolArn,
+        stripeSecret: sharedResourceStack.stripeSecret,
+        mainApi: baseApiStack.api,
+        hooksApi: hooksApiStack.api,
+      }
+    );
 
     new AlertListenerStack(this, "AlertListenerService", {
       stage: props.stage,
@@ -458,6 +462,8 @@ export class ApplicationStage extends Stage {
       logGroups: [
         apiServiceStack.logGroup,
         authenticationServiceStack.logGroup,
+        paymentServiceStack.apiServiceLogGroup,
+        paymentServiceStack.listenerServiceLogGroup,
         usageTrackerServiceStack.logGroup,
         userPoolStack.socialLinkageLambdaLogGroup,
       ],

@@ -11,7 +11,7 @@ import {
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
-import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -29,6 +29,8 @@ interface PaymentServiceStackProps extends StackProps {
 }
 
 export class PaymentServiceStack extends Stack {
+  apiServiceLogGroup: ILogGroup;
+  listenerServiceLogGroup: ILogGroup;
   constructor(scope: Construct, id: string, props: PaymentServiceStackProps) {
     super(scope, id, props);
 
@@ -68,12 +70,16 @@ export class PaymentServiceStack extends Stack {
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
     });
-    new LogGroup(this, "PaymentServiceLambdaLogGroup", {
-      logGroupName: `/aws/lambda/${lambda.functionName}`,
-      retention: RetentionDays.THREE_MONTHS,
-      removalPolicy:
-        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
-    });
+    this.apiServiceLogGroup = new LogGroup(
+      this,
+      "PaymentServiceLambdaLogGroup",
+      {
+        logGroupName: `/aws/lambda/${lambda.functionName}`,
+        retention: RetentionDays.THREE_MONTHS,
+        removalPolicy:
+          props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      }
+    );
 
     const latest = lambda.addAlias("Live");
 
@@ -208,12 +214,16 @@ export class PaymentServiceStack extends Stack {
         tracing: Tracing.ACTIVE,
       }
     );
-    new LogGroup(this, "StripeEventHandlerLambdaLogGroup", {
-      logGroupName: `/aws/lambda/${stripeEventHandlerLambda.functionName}`,
-      retention: RetentionDays.INFINITE,
-      removalPolicy:
-        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
-    });
+    this.listenerServiceLogGroup = new LogGroup(
+      this,
+      "StripeEventHandlerLambdaLogGroup",
+      {
+        logGroupName: `/aws/lambda/${stripeEventHandlerLambda.functionName}`,
+        retention: RetentionDays.INFINITE,
+        removalPolicy:
+          props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      }
+    );
 
     stripeEventHandlerLambda.role?.attachInlinePolicy(
       new Policy(this, "StripeEventHandlerLambdaInlinePolicy", {

@@ -1,5 +1,6 @@
 import logging
 
+from shared.alerts import send_notification
 from shared.stripe import StripeManager
 from shared.stripe_types import Subscription
 from shared.subscription import SubscriptionManager
@@ -12,6 +13,7 @@ def provision_subscription(
 ):
     subscription_metadata = subscription["metadata"]
     user_id = subscription_metadata["user_id"]
+    email_address = subscription_metadata.get("email_address", "email unavailable")
 
     logger.info("Provisioning subscription for user %s", user_id)
 
@@ -25,6 +27,12 @@ def provision_subscription(
         start_date=subscription["current_period_start"],
         period_end_date=subscription["current_period_end"],
         pricing_tier=price_metadata.get("pricing_tier"),
+    )
+
+    period = "annual" if price_metadata["period"] == "annual" else "monthly"
+
+    send_notification(
+        f"New {period} {price_metadata['plan']} subscription created for {user_id} ({email_address})"
     )
 
 

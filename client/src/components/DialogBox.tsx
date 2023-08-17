@@ -17,6 +17,7 @@ import { useIsDesktop } from "../hooks/desktop";
 
 interface Props {
   title: string;
+  isCentered?: boolean;
   isOpen: boolean;
   onClose: () => void;
   okButtonTitle?: string;
@@ -44,6 +45,7 @@ export function DialogBox(props: Props) {
       closeOnOverlayClick={
         props.shouldRemoveClose !== true && props.awaiting !== true
       }
+      isCentered={props.isCentered}
       isOpen={props.isOpen}
       onClose={props.onClose}
       onCloseComplete={props.onCloseComplete}

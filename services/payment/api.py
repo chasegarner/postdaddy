@@ -10,6 +10,7 @@ from aws_lambda_powertools import Tracer
 import boto3
 from mypy_boto3_sqs import SQSClient
 
+from shared.alerts import send_notification
 from shared.common_routing import make_user_principal_builder
 from shared.config import (
     RootConfig,
@@ -166,7 +167,7 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     subscription_info = _stripe_manager.create_subscription(
         customer_id,
         normal_price["id"] if not sale_price else sale_price["id"],
-        metadata={"user_id": principal.user_id},
+        metadata={"user_id": principal.user_id, "email_address": principal.user.email},
     )
 
     data: dict[str, Any] = {
@@ -191,7 +192,7 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
 
 
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
-def cancel_subscription(_context: RequestContext, principal: Principal):
+def cancel_subscription(_context: RequestContext, principal: AuthenticatedPrincipal):
     subscription_id = _subscription_manager.get_stripe_subscription_id(
         principal.user_id
     )
@@ -209,11 +210,17 @@ def cancel_subscription(_context: RequestContext, principal: Principal):
 
     _subscription_manager.cancel_subscription(subscription_id)
 
+    send_notification(
+        f"User {principal.user.email} ({principal.entity_id}) canceled their subscription"
+    )
+
     return success()
 
 
 @router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
-def undo_cancel_subscription(_context: RequestContext, principal: Principal):
+def undo_cancel_subscription(
+    _context: RequestContext, principal: AuthenticatedPrincipal
+):
     subscription_id = _subscription_manager.get_stripe_subscription_id(
         principal.user_id
     )
@@ -226,7 +233,7 @@ def undo_cancel_subscription(_context: RequestContext, principal: Principal):
     return success()
 
 
-def _restore_subscription(subscription_id: str, principal: Principal):
+def _restore_subscription(subscription_id: str, principal: AuthenticatedPrincipal):
     try:
         _stripe_manager.undo_subscription_cancellation(subscription_id)
     except:
@@ -236,6 +243,10 @@ def _restore_subscription(subscription_id: str, principal: Principal):
         )
 
     _subscription_manager.restore_subscription(subscription_id)
+
+    send_notification(
+        f"User {principal.user.email} ({principal.entity_id}) restored their subscription"
+    )
 
 
 @router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
@@ -289,7 +300,7 @@ class _UpdateSubscriptionRequest(TypedDict):
 
 
 @router.authorized_route("/subscription/update", method=HttpMethod.PUT)
-def update_subscription(context: RequestContext, principal: Principal):
+def update_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
     request = trycast(_UpdateSubscriptionRequest, context.body)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
@@ -376,6 +387,9 @@ def update_subscription(context: RequestContext, principal: Principal):
                 new_pricing_tier=existing_subscription.pricing_tier,
             )
             _stripe_manager.cancel_subscription_at_period_end(subscription_id)
+            send_notification(
+                f"User {principal.user.email} ({principal.entity_id}) has downgraded their subscription"
+            )
             return success(
                 {
                     "updated": True,
@@ -403,6 +417,9 @@ def update_subscription(context: RequestContext, principal: Principal):
             subscription_id, price_id
         )
         if not payment_intent_client_secret:
+            send_notification(
+                f"User {principal.user.email} ({principal.entity_id}) has upgraded their subscription"
+            )
             return success(
                 {
                     "updated": True,
@@ -410,6 +427,9 @@ def update_subscription(context: RequestContext, principal: Principal):
                     "type": "upgrade",
                 }
             )
+        send_notification(
+            f"User {principal.user.email} ({principal.entity_id}) is attempting to upgrade their subscription (may be completed in the browser)"
+        )
         return respond(
             HTTPStatus.PAYMENT_REQUIRED,
             {

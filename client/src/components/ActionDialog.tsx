@@ -12,7 +12,9 @@ interface ModalOptions {
   actionButtonProps?: Partial<ButtonProps>;
   cancelButtonText?: string;
   cancelButtonProps?: Partial<ButtonProps>;
+  isCentered?: boolean;
   modalProps?: Partial<ModalProps>;
+  shouldRemoveCancel?: boolean;
 }
 
 interface Props extends ModalOptions {
@@ -43,8 +45,10 @@ function showAlert(title: string, message: string) {
   return showModal({
     title,
     children: message,
-    action: () => {},
+    action: (onClose) => onClose(),
     actionButtonText: "OK",
+    isCentered: true,
+    shouldRemoveCancel: true,
   });
 }
 
@@ -115,6 +119,7 @@ export function ManagedDialog(props: Props) {
       awaiting={loading}
       cancelButtonProps={props.cancelButtonProps}
       cancelButtonTitle={props.cancelButtonText}
+      isCentered={props.isCentered}
       isOpen={disclosure.isOpen}
       modalProps={{ size: "2xl", ...props.modalProps }}
       okButtonAction={() => props.action(disclosure.onClose, setLoading)}
@@ -122,6 +127,7 @@ export function ManagedDialog(props: Props) {
       okButtonTitle={props.actionButtonText}
       onClose={disclosure.onClose}
       onCloseComplete={() => actionStackStore.removeItem(props.id)}
+      shouldRemoveCancel={props.shouldRemoveCancel}
       shouldRemoveClose
       title={props.title}
     >
