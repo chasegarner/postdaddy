@@ -685,14 +685,12 @@ class DynamoAdapter:
         sort_key: DynamoKey | None,
         value_to_update: str,
         delta_by: int,
-        min_value: int | None = None,
         initial_value: int = 0,
     ):
         return self.update_ints_by_delta(
             partition_key,
             sort_key,
             values_to_update={value_to_update: delta_by},
-            min_values={value_to_update: min_value} if min_value is not None else None,
             initial_values={value_to_update: initial_value},
         )
 
@@ -701,7 +699,6 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         values_to_update: dict[str, int],
-        min_values: dict[str, int] | None = None,
         initial_values: dict[str, int] | None = None,
     ):
         if not values_to_update:
@@ -710,7 +707,6 @@ class DynamoAdapter:
         attribute_values = {}
         update_expression_parts: list[str] = []
         expression_attribute_names: dict[str, str] = {}
-        condition_expression_parts: list[str] = []
 
         for i, (field, delta) in enumerate(values_to_update.items()):
             new_fields, field_placeholder = _build_expression_attribute_name(field)
@@ -727,27 +723,6 @@ class DynamoAdapter:
                 initial_values.get(field, 0) if initial_values else 0
             )
 
-            # ChatGPT wrote this part to correct the former implementation fyi
-            if min_values and field in min_values:
-                sum_value_placeholder = f":sum{i}"
-                sum_value = delta + (
-                    initial_values.get(field, 0) if initial_values else 0
-                )
-                attribute_values[sum_value_placeholder] = sum_value
-
-                min_value_placeholder = f":min_value{i}"
-                attribute_values[min_value_placeholder] = min_values[field]
-
-                condition_expression_parts.append(
-                    f"{sum_value_placeholder} >= {min_value_placeholder}"
-                )
-
-        kwargs: dict[str, Any] = (
-            {"ConditionExpression": " AND ".join(condition_expression_parts)}
-            if condition_expression_parts
-            else {}
-        )
-
         update_expression = ", ".join(update_expression_parts)
 
         return self._table.update_item(
@@ -756,7 +731,6 @@ class DynamoAdapter:
             ExpressionAttributeNames=expression_attribute_names,
             ExpressionAttributeValues=attribute_values,
             ReturnValues="NONE",
-            **kwargs,
         )
 
     def increment(
@@ -782,13 +756,10 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         value_to_decrement: str,
-        min_value: int | None = None,
     ):
         # TODO: min_value prevents bugs but it also hides them
         # TODO: min_value doesn't work
-        return self.update_int_by_delta(
-            partition_key, sort_key, value_to_decrement, -1, min_value
-        )
+        return self.update_int_by_delta(partition_key, sort_key, value_to_decrement, -1)
 
     def decrement_many(
         self,

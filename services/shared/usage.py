@@ -22,6 +22,7 @@ _IMPORT_SESSION_COLUMN_NAME = "open_sessions"
 _IMPORT_SESSION_SORT_KEY_VALUE = "import_post_session"
 _ACTIVE_CONNECTIONS_COLUMN_NAME = "active_connections"
 _START_DATE_SORT_KEY_VALUE = "start_date"
+_AGGREGATABLE_ACCOUNT_TYPES = frozenset(["reddit"])
 
 
 class _FileQuotaInfo(TypedDict):
@@ -175,11 +176,16 @@ class UsageManager:
             global_sort_key,
             _ACTIVE_CONNECTIONS_COLUMN_NAME,
         )
-        self._data_handle.increment(
+
+        values_to_increment = [service_name]
+        if service_name in _AGGREGATABLE_ACCOUNT_TYPES:
+            values_to_increment.append("all")
+        self._data_handle.increment_many(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": service_name},
-            _SOCIAL_ACCOUNTS_COLUMN_NAME,
+            {"name": _SORT_KEY_NAME, "value": "accounts"},
+            values_to_increment,
         )
+
         global_usage_row = self._data_handle.read(username_key, global_sort_key)
         if global_usage_row:
             connection_count = cast(
@@ -191,6 +197,14 @@ class UsageManager:
                 )
 
     def delete_social_account(self, entity_id: str, service_name: str, username: str):
+        values_to_decrement = [service_name]
+        if service_name in _AGGREGATABLE_ACCOUNT_TYPES:
+            values_to_decrement.append("all")
+        self._data_handle.decrement_many(
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": "accounts"},
+            values_to_decrement,
+        )
         self._data_handle.decrement(
             {
                 "name": _PARTITION_KEY_NAME,
@@ -199,21 +213,15 @@ class UsageManager:
             {"name": _SORT_KEY_NAME, "value": "global"},
             _ACTIVE_CONNECTIONS_COLUMN_NAME,
         )
-        self._data_handle.decrement(
-            {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": service_name},
-            _SOCIAL_ACCOUNTS_COLUMN_NAME,
-            0,
-        )
 
     def get_social_account_count(self, entity_id: str, service_name: str):
         row = self._data_handle.read(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": service_name},
+            {"name": _SORT_KEY_NAME, "value": "accounts"},
         )
         if not row:
             return 0
-        return cast(int, row[_SOCIAL_ACCOUNTS_COLUMN_NAME])
+        return cast(int, row.get(service_name, 0))
 
     def add_team_member(self, principal_id: str):
         _assert_team(principal_id)
@@ -229,7 +237,6 @@ class UsageManager:
             {"name": _PARTITION_KEY_NAME, "value": principal_id},
             {"name": _SORT_KEY_NAME, "value": _TEAM_SORT_KEY_VALUE},
             _TEAM_MEMBER_COUNT_COLUMN_NAME,
-            0,
         )
 
     def get_team_member_count(self, principal_id: str):
@@ -256,20 +263,30 @@ class UsageManager:
         }
 
     def add_file(self, principal_id: str, size: int):
-        partition_key: DynamoKey = {"name": _PARTITION_KEY_NAME, "value": principal_id}
-        sort_key: DynamoKey = {"name": _SORT_KEY_NAME, "value": _FILES_SORT_KEY_VALUE}
-        self._data_handle.update_int_by_delta(
-            partition_key, sort_key, _FILES_SIZE_COLUMN_NAME, size
+        entity_id, _context_id = principal_id.split("_", maxsplit=1)
+        self._increment_file_counters(principal_id, size)
+        self._increment_file_counters(entity_id, size)
+
+    def _increment_file_counters(self, id_: str, file_size: int):
+        self._update_file_counters(id_, 1, file_size)
+
+    def _update_file_counters(self, id_: str, file_count: int, total_file_size: int):
+        self._data_handle.update_ints_by_delta(
+            {"name": _PARTITION_KEY_NAME, "value": id_},
+            {"name": _SORT_KEY_NAME, "value": _FILES_SORT_KEY_VALUE},
+            {
+                _FILES_SIZE_COLUMN_NAME: total_file_size,
+                _FILES_COUNT_COLUMN_NAME: file_count,
+            },
         )
-        self._data_handle.increment(partition_key, sort_key, _FILES_COUNT_COLUMN_NAME)
 
     def delete_file(self, principal_id: str, size: int):
-        partition_key: DynamoKey = {"name": _PARTITION_KEY_NAME, "value": principal_id}
-        sort_key: DynamoKey = {"name": _SORT_KEY_NAME, "value": _FILES_SORT_KEY_VALUE}
-        self._data_handle.update_int_by_delta(
-            partition_key, sort_key, _FILES_SIZE_COLUMN_NAME, -size
-        )
-        self._data_handle.decrement(partition_key, sort_key, _FILES_COUNT_COLUMN_NAME)
+        entity_id, _context_id = principal_id.split("_", maxsplit=1)
+        self._decrement_file_counters(principal_id, size)
+        self._decrement_file_counters(entity_id, size)
+
+    def _decrement_file_counters(self, id_: str, file_size: int):
+        self._update_file_counters(id_, -1, -file_size)
 
     def add_import_session(self, principal_id: str):
         partition_key: DynamoKey = {"name": _PARTITION_KEY_NAME, "value": principal_id}

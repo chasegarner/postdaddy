@@ -1013,9 +1013,11 @@ class Controller(metaclass=abc.ABCMeta):
         except InvalidTagValueError as e:
             raise InvalidInputError(f'Tag "{e.tag_value}" is not valid')
         except TagLimitExceededError as e:
-            raise InvalidInputError(f"Cannot have more than {e.limit} tags per account")
+            raise InvalidInputError(
+                f"Cannot assign more than {e.limit} tags per account"
+            )
         except TooManyTagsError as e:
-            raise InvalidInputError(f"Cannot have more than {e.limit} tags per file")
+            raise InvalidInputError(f"Cannot assign more than {e.limit} tags per file")
 
     def delete_tag_from_file(
         self,
