@@ -5,3 +5,4 @@ pytest
 pytest-asyncio
 ruff
 tox
+types-boto3
