@@ -6,8 +6,10 @@ import {
   useInterval,
 } from "@chakra-ui/react";
 import React from "react";
-import { getSubredditAutoCompletions, SubredditItem } from "../api/subreddits";
+import { getSubredditAutoCompletions } from "../api/subreddits";
 import { AutoCompleteInput } from "./AutoCompleteInput";
+import { useQuery } from "@tanstack/react-query";
+import { Query } from "../query";
 
 interface Props {
   value: string;
@@ -21,42 +23,34 @@ interface Props {
 }
 
 export function SubredditAutoCompleteInput(props: Props) {
-  const [suggestions, setSuggestions] = React.useState<
-    SubredditItem[] | undefined
-  >([]);
-  const [waiting, setWaiting] = React.useState(false);
-  const [delay, setDelay] = React.useState<number | null>(200);
+  const {
+    data: suggestions,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery(
+    [Query.SubredditAutocomplete, props.value.trim().toLowerCase()],
+    async () => {
+      console.log(`Running for query: ${props.value}`);
+      const [success, response] = await getSubredditAutoCompletions(
+        props.value,
+        props.showNsfw,
+      );
 
-  async function loadNewSuggestions(query: string) {
-    const [success, response] = await getSubredditAutoCompletions(
-      query,
-      props.showNsfw,
-    );
-    if (success) {
-      if (response.status === "ready") {
-        setSuggestions(response.autocomplete);
-      } else if (response.status === "pending") {
-        // TODO: Stop after 10-20 calls in a row that return pending
-        setSuggestions(undefined);
-      } else if (response.status === "unavailable") {
-        setSuggestions([]);
+      if (success) {
+        if (response.status === "ready") {
+          return response.autocomplete;
+        } else if (response.status === "pending") {
+          return undefined;
+        }
       }
-    }
-  }
 
-  React.useEffect(() => {
-    if (waiting === false) {
-      if (props.value === undefined || props.value.trim() !== "") {
-        loadNewSuggestions(props.value);
-      }
-      setDelay(null);
-    }
-    setWaiting(false);
-  }, [waiting]);
-
-  useInterval(() => {
-    setWaiting(true);
-  }, delay);
+      return [];
+    },
+    {
+      staleTime: 86_400_000, // One day
+    },
+  );
 
   return (
     <AutoCompleteInput
@@ -66,19 +60,13 @@ export function SubredditAutoCompleteInput(props: Props) {
       items={suggestions}
       keyGetter={(item) => item.name.toLowerCase()}
       leftAddonText="r/"
-      loadingView={
-        <ReloadWaitingComponent
-          callback={loadNewSuggestions}
-          query={props.value}
-        />
-      }
+      loadingView={<ReloadWaitingComponent callback={refetch} />}
       onBlur={(value) => {
         if (props.submitOnBlur) {
           props.onSubmit(value);
         }
       }}
       onChange={(e) => {
-        setDelay(500);
         props.onChange?.(e);
       }}
       onKeyDown={(e) => {
@@ -97,8 +85,7 @@ export function SubredditAutoCompleteInput(props: Props) {
 }
 
 interface ReloadWaitingProps {
-  callback: (query: string) => Promise<void>;
-  query: string;
+  callback: () => Promise<any>;
 }
 
 function ReloadWaitingComponent(props: ReloadWaitingProps) {
@@ -108,7 +95,7 @@ function ReloadWaitingComponent(props: ReloadWaitingProps) {
 
   const interval = useInterval(async () => {
     setAttempt(attempt + 1);
-    return await props.callback(props.query);
+    return await props.callback();
   }, retryDelay);
   return <Spinner />;
 }
