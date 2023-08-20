@@ -39,6 +39,7 @@ import { Crisp } from "crisp-sdk-web";
 import { ConfirmSubscriptionView } from "./views/Subscription/ConfirmSubscriptionView";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AdminView } from "./views/AdminPortal/AdminView";
+import { correctedZIndexPopover } from "./styles/popover";
 
 export const router = createBrowserRouter([
   {
@@ -206,6 +207,7 @@ const theTheme = extendTheme(
           },
         }),
       },
+      Popover: correctedZIndexPopover,
     },
     fonts: {
       heading: '"Georama Variable", -apple-system, system-ui, sans-serif',

@@ -148,7 +148,7 @@ export function Uploader(props: Props) {
       props.onUploadProgress?.(event.detail.data);
     };
 
-    const handleUploadFinish = async (e: any) => {
+    const handleUploadFinish = (e: any) => {
       const event: LrDataOutputEvent = e;
       const uuids = event.detail.data.map((file) => `uc_${file.uuid}`);
       props.onUploadComplete?.(event.detail.data, uuids);
@@ -306,8 +306,8 @@ export function Uploader(props: Props) {
           {uploaderState.status === "completed" &&
             props.completedView(uploaderState.files, uploaderState.uuids)}
           <Stack
-            display={uploaderState.status === "completed" ? "none" : undefined}
             direction={isDesktop ? "column" : "column-reverse"}
+            display={uploaderState.status === "completed" ? "none" : undefined}
             spacing="6"
           >
             <Box display="flex" flexDir="row" minHeight="30vh">

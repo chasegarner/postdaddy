@@ -23,15 +23,20 @@ interface Props {
 }
 
 export function SubredditAutoCompleteInput(props: Props) {
+  const query = props.value.trim().toLowerCase();
+
   const {
     data: suggestions,
     isLoading,
     error,
     refetch,
   } = useQuery(
-    [Query.SubredditAutocomplete, props.value.trim().toLowerCase()],
+    [Query.SubredditAutocomplete, query],
     async () => {
-      console.log(`Running for query: ${props.value}`);
+      if (query === "") {
+        return [];
+      }
+
       const [success, response] = await getSubredditAutoCompletions(
         props.value,
         props.showNsfw,
@@ -91,7 +96,7 @@ interface ReloadWaitingProps {
 function ReloadWaitingComponent(props: ReloadWaitingProps) {
   const [attempt, setAttempt] = React.useState(0);
 
-  const retryDelay = attempt >= 10 ? null : 200 + attempt * 100;
+  const retryDelay = attempt >= 10 ? null : 200 + attempt * 500;
 
   const interval = useInterval(async () => {
     setAttempt(attempt + 1);
