@@ -1,19 +1,15 @@
 from decimal import Decimal
 from typing import Any, Literal, TypedDict
 
-from shared import post_model as shared_model
-
 
 class NewPostPayload(TypedDict):
     event_type: Literal["post"]
     entity_id: str
+    sort_key: str
     context_id: str
     user_id: str
-    sort_key: str
     id: str
     account: str
-    content: shared_model.DynamoPostContent
-    deletion_options: shared_model.RawDeletionOptions | None
 
 
 class UpdateStatsPayload(TypedDict):

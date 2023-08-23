@@ -19,7 +19,12 @@ from post_submitter.context import SubmissionContext
 from post_submitter.model import NewPostPayload, NonRetryableError
 from post_submitter.prawwrap import run_praw_async_reddit_request
 from shared.analytics import PostDetails
-from shared.post_model import PostCaveats, PostContentUploadInfo
+from shared.post_model import (
+    DynamoStandalonePost,
+    LifecycleStatus,
+    PostCaveats,
+    PostContentUploadInfo,
+)
 from shared.principal import ProxyPrincipal, SimplePrincipal
 from shared.reddit.authorization import RedditAccountSettings
 from shared.util import get_iso_time_string_from_epoch
@@ -93,46 +98,57 @@ async def post_to_reddit(
     reddit_account_settings: RedditAccountSettings,
     is_user_paid: bool,
 ):
+    principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
+    post = context.scheduler.get_raw_post(principal, body["sort_key"])
+
+    if not post:
+        raise RuntimeError(
+            f"Post with keys ({body['entity_id']}, {body['sort_key']}) does not exist"
+        )
+
+    if post["status"] != LifecycleStatus.SCHEDULED:
+        logger.error(
+            f"Post with keys ({post['entity_id']}, {post['sort_key']}) is not in the scheduled state"
+        )
+        return
+
+    logger.info("Preparing to submit a %s post", post["content"]["body"]["type"])
+
     async with run_praw_async_reddit_request("Reddit.subreddit"):
         subreddit: praw_models.Subreddit = cast(
-            Any, await client.subreddit(body["content"]["subreddit"])
+            Any, await client.subreddit(post["content"]["subreddit"])
         )
     async with run_praw_async_reddit_request("Subreddit.load"):
         await subreddit.load()
 
     caveats: list[PostCaveats] = []
 
-    principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
-
     try:
         submission_arguments, upload_info = await _prepare_post_for_praw(
-            body, subreddit, context, reddit_account_settings, caveats, is_user_paid
+            post, subreddit, context, reddit_account_settings, caveats, is_user_paid
         )
     except _MediaNotFoundError:
         context.scheduler.mark_post_as_failed(
-            principal,
-            body["sort_key"],
+            post,
             "Media content was removed from PostDaddy before the post was submitted",
         )
         return
     except _ThirdPartyMediaUploadFailedError as e:
         context.scheduler.mark_post_as_failed(
-            principal, body["sort_key"], f"Failed to upload media to {e.service_name}"
+            post, f"Failed to upload media to {e.service_name}"
         )
         return
     except _RedgifsAccountNotLinkedError:
         context.scheduler.mark_post_as_failed(
-            principal,
-            body["sort_key"],
-            f"Reddit account {body['account']} could not post adult NSFW content; was missing associated RedGIFs account at the time of posting",
+            post,
+            f"Reddit account {post['account']} could not post adult NSFW content; was missing associated RedGIFs account at the time of posting",
         )
         return
     except:
         logger.exception("Failed to prepare args to PRAW; probably a media file issue")
         # TODO: Trigger alarm
         context.scheduler.mark_post_as_failed(
-            principal,
-            body["sort_key"],
+            post,
             "Failed to prepare the post; application error",
         )
         return
@@ -151,10 +167,10 @@ async def post_to_reddit(
     except pc_exceptions.ServerError:
         logger.error(
             "Got a 500 back from Reddit, rescheduling to run in 5 minutes; id: %s",
-            body["id"],
+            post["id"],
         )
         context.scheduler.reschedule_post(
-            principal, body["sort_key"], retry_interval_in_seconds=300
+            principal, post["sort_key"], retry_interval_in_seconds=300
         )
         return
     except exceptions.RedditAPIException as e:
@@ -164,11 +180,11 @@ async def post_to_reddit(
         if error_type in _RETRYABLE_REDDIT_ERRORS:
             # TODO: This should respect retry/rate limiting settings.
             context.scheduler.reschedule_post(
-                principal, body["sort_key"], retry_interval_in_seconds=900
+                principal, post["sort_key"], retry_interval_in_seconds=900
             )
             return
         else:
-            context.scheduler.mark_post_as_failed(principal, body["sort_key"], str(e))
+            context.scheduler.mark_post_as_failed(post, str(e))
             if error_type in _NONRETRYABLE_REDDIT_ERRORS:
                 raise NonRetryableError(str(e), send_to_dlq=False)
             else:
@@ -180,19 +196,18 @@ async def post_to_reddit(
             logger.error(
                 "Got a %s back from Reddit, rescheduling to run in 5 minutes; id: %s",
                 response.status_code,
-                body["id"],
+                post["id"],
             )
             context.scheduler.reschedule_post(
-                principal, body["sort_key"], retry_interval_in_seconds=300
+                principal, post["sort_key"], retry_interval_in_seconds=300
             )
             return
         logger.exception(
             "PRAW got an exception, this is probably because of a token problem"
         )
         context.scheduler.mark_post_as_failed(
-            principal,
-            body["sort_key"],
-            f"Bad token; please relink Reddit account \"{body['account']}\" and reschedule the post",
+            post,
+            f"Bad token; please relink Reddit account \"{post['account']}\" and reschedule the post",
         )
         return
     except (
@@ -202,23 +217,21 @@ async def post_to_reddit(
         ValueError,
     ) as e:
         # These are most likely application-level failures (ie: my problem)
-        logger.exception("An application level error occurred; %s", body["id"])
+        logger.exception("An application level error occurred; %s", post["id"])
         with contextlib.suppress(Exception):
             logger.error("Response is %s", e.response.text)  # type: ignore
-        logger.error("SQS formatted post: %s", body)
+        logger.error("Formatted post: %s", post)
         logger.error("PRAW formatted post: %s", submission_arguments)
         context.scheduler.mark_post_as_failed(
-            principal,
-            body["sort_key"],
-            f"Failed to submit post ({body['id']})",
+            post,
+            f"Failed to submit post ({post['id']})",
         )
         raise NonRetryableError(str(e), send_to_dlq=True)
     except Exception as e:
-        logger.error("Caught a completely unexpected exception; body %s", body["id"])
+        logger.error("Caught a completely unexpected exception; body %s", post["id"])
         context.scheduler.mark_post_as_failed(
-            principal,
-            body["sort_key"],
-            f"Failed to submit post ({body['id']})",
+            post,
+            f"Failed to submit post ({post['id']})",
         )
         raise NonRetryableError(str(e), send_to_dlq=True)
 
@@ -228,7 +241,7 @@ async def post_to_reddit(
     post_date = get_iso_time_string_from_epoch(submission.created_utc)
 
     try:
-        if body["content"]["original_content"]:
+        if post["content"]["original_content"]:
             sub_moderation: SubmissionModeration = submission.mod
             async with run_praw_async_reddit_request(
                 "SubmissionModeration.set_original_content"
@@ -238,16 +251,16 @@ async def post_to_reddit(
         # TODO: Check log files for this...
         logger.exception(
             "Setting original content flag failed for entity %s, post %s (Reddit submission %s)",
-            body["entity_id"],
-            body["id"],
+            post["entity_id"],
+            post["id"],
             submission.id,
         )
         caveats.append("oc_failed")
 
-    if comments := body["content"]["comments"]:
+    if comments := post["content"]["comments"]:
         for comment in comments:
             account = comment.get("account")
-            if account and account.lower() != body["account"].lower():
+            if account and account.lower() != post["account"].lower():
                 logger.error("Posting comments as another account is not supported yet")
                 continue
             try:
@@ -257,20 +270,13 @@ async def post_to_reddit(
                 logger.exception("Posting a comment failed")
                 caveats.append("comment_failed")
 
-    context.scheduler.mark_post_as_succeeded(
-        principal,
-        body["sort_key"],
+    post = context.scheduler.mark_post_as_succeeded(
+        post,
         post_date,
         submission.permalink,
         caveats,
         upload_info,
     )
-
-    # TODO: Having to reload the entire post here just to get the new keys is wasteful
-    post = context.scheduler.get_raw_post(principal, body["sort_key"])
-
-    if not post:
-        raise RuntimeError("No way we can get here if the previous call succeeds")
 
     try:
         details = PostDetails(
@@ -284,8 +290,8 @@ async def post_to_reddit(
         )
     except Exception:
         logger.exception(
-            "Failed to get the first stats for a post, using a fallback; event info: %s",
-            body,
+            "Failed to get the first stats for a post, using a fallback; post info: %s",
+            post,
         )
         details = PostDetails(
             score=0,
@@ -299,26 +305,26 @@ async def post_to_reddit(
 
     analytics_sort_key = context.analytics.write_analytics_row_for_post(
         principal,
-        body["id"],
+        post["id"],
         post["calendar_key"],
         post["composite_key"],
         details,
     )
 
-    if body["deletion_options"]:
+    if post["deletion_options"]:
         context.scheduler.schedule_post_deletion(
-            body["entity_id"],
+            post["entity_id"],
             analytics_sort_key,
-            body["account"],
+            post["account"],
             submission.id,
             post_date,
-            body["deletion_options"]["interval_in_hours"],
-            body["deletion_options"]["karma_threshold"],
+            post["deletion_options"]["interval_in_hours"],
+            post["deletion_options"]["karma_threshold"],
         )
 
 
 async def _prepare_post_for_praw(
-    dynamo_formatted_post: NewPostPayload,
+    dynamo_formatted_post: DynamoStandalonePost,
     subreddit: praw_models.Subreddit,
     context: SubmissionContext,
     reddit_account_settings: RedditAccountSettings,
@@ -505,7 +511,7 @@ class _ThirdPartyMediaUploadFailedError(Exception):
 
 def cancel_post(body: NewPostPayload, context: SubmissionContext):
     principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
-    context.scheduler.mark_post_as_failed(
+    context.scheduler.mark_post_id_as_failed(
         principal,
         body["sort_key"],
         f"Could not connect to Reddit as user {body['account']}",

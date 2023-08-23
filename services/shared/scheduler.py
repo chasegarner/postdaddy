@@ -112,12 +112,7 @@ class PostScheduler:
         del updated_content["created_by"]
 
         # We can skip recomputing composite_key here since it's been recomputed in its base form
-        self._update_post_internal(existing_post, updated_content)
-
-        updated_content = cast(DynamoStandalonePost, updated_content)
-
-        merged_post: DynamoStandalonePost = {**existing_post, **updated_content}
-
+        merged_post = self._update_post_internal(existing_post, updated_content)
         return _make_user_visible_post(merged_post)
 
     def _update_post_internal(
@@ -129,6 +124,11 @@ class PostScheduler:
             values_to_update,
             strict_update=True,
         )
+
+        updated_content = cast(DynamoStandalonePost, values_to_update)
+        merged_post: DynamoStandalonePost = {**post, **updated_content}
+
+        return merged_post
 
     def get_post(self, principal: SimplePrincipal, user_visible_post_id: str):
         sort_key = _decode_post_id(user_visible_post_id)
@@ -188,7 +188,7 @@ class PostScheduler:
             **additional_values,
         }
 
-        self._update_post_internal(post, values_to_update)
+        return self._update_post_internal(post, values_to_update)
 
     def get_posts(
         self,
@@ -540,16 +540,14 @@ class PostScheduler:
 
     def mark_post_as_succeeded(
         self,
-        principal: SimplePrincipal,
-        sort_key: str,
+        post: DynamoStandalonePost,
         posted_date: str,
         url: str,
         caveats: list[PostCaveats],
         upload: PostContentUploadInfo | None,
     ):
-        return self._get_and_update_post_status(
-            principal,
-            sort_key,
+        return self._update_post_status(
+            post,
             LifecycleStatus.COMPLETED,
             PostStatus.COMPLETED,
             {
@@ -560,7 +558,15 @@ class PostScheduler:
             },
         )
 
-    def mark_post_as_failed(
+    def mark_post_as_failed(self, post: DynamoStandalonePost, reason: str):
+        return self._update_post_status(
+            post,
+            LifecycleStatus.ATTENTION,
+            PostStatus.FAILED,
+            {"failure_reason": reason},
+        )
+
+    def mark_post_id_as_failed(
         self, principal: SimplePrincipal, sort_key: str, reason: str
     ):
         return self._get_and_update_post_status(
@@ -585,7 +591,9 @@ class PostScheduler:
         if upload_data is None:
             return None
 
-        self._update_post_internal(post, {"upload": {**upload_data, "deleted": True}})
+        return self._update_post_internal(
+            post, {"upload": {**upload_data, "deleted": True}}
+        )
 
     def reschedule_post(
         self, principal: SimplePrincipal, sort_key: str, retry_interval_in_seconds: int
