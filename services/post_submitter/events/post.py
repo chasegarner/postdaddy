@@ -143,7 +143,7 @@ async def post_to_reddit(
     except _RedgifsAccountNotLinkedError:
         context.scheduler.mark_post_as_failed(
             post,
-            f"Reddit account {post['account']} could not post adult NSFW content; was missing associated RedGIFs account at the time of posting",
+            f"Reddit account {post['content']['account']} could not post adult NSFW content; was missing associated RedGIFs account at the time of posting",
         )
         return
     except Exception as e:
@@ -212,7 +212,7 @@ async def post_to_reddit(
         )
         context.scheduler.mark_post_as_failed(
             post,
-            f"Bad token; please relink Reddit account \"{post['account']}\" and reschedule the post",
+            f"Bad token; please relink Reddit account \"{post['content']['account']}\" and reschedule the post",
         )
         return
     except (
@@ -277,7 +277,7 @@ async def post_to_reddit(
     if comments := post["content"]["comments"]:
         for comment in comments:
             account = comment.get("account")
-            if account and account.lower() != post["account"].lower():
+            if account and account.lower() != post["content"]["account"].lower():
                 logger.error("Posting comments as another account is not supported yet")
                 continue
             try:
@@ -305,7 +305,7 @@ async def post_to_reddit(
         details = PostDetails(
             score=0,
             comment_count=len(comments),
-            account=post["account"],
+            account=post["content"]["account"],
             title=post["content"]["title"],
             subreddit_name=post["content"]["subreddit"],
             posted_date=post_date,
@@ -324,7 +324,7 @@ async def post_to_reddit(
         context.scheduler.schedule_post_deletion(
             post["entity_id"],
             analytics_sort_key,
-            post["account"],
+            post["content"]["account"],
             submission.id,
             post_date,
             post["deletion_options"]["interval_in_hours"],

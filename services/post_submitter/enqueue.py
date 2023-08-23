@@ -171,5 +171,5 @@ def _encode_v0_message(
         "user_id": dynamo_formatted_post["created_by"],
         "id": dynamo_formatted_post["id"],
         "sort_key": dynamo_formatted_post["sort_key"],
-        "account": dynamo_formatted_post["account"],
+        "account": dynamo_formatted_post["content"]["account"],
     }

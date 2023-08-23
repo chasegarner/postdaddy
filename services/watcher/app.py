@@ -60,7 +60,7 @@ class PostHandler(TableEventHandler):
                 "new_info": {
                     "scheduled_date": new_item["scheduled_date"],
                     "subreddit": new_item["content"]["subreddit"],
-                    "account": new_item["account"],
+                    "account": new_item["content"]["account"],
                     "post_id": new_item["id"],
                     "file_id": _get_file_id(new_item),
                     "lifecycle": new_item["lifecycle"],
@@ -79,7 +79,7 @@ class PostHandler(TableEventHandler):
                 "new_info": {
                     "scheduled_date": new_item["scheduled_date"],
                     "subreddit": new_item["content"]["subreddit"],
-                    "account": new_item["account"],
+                    "account": new_item["content"]["account"],
                     "post_id": new_item["id"],
                     "file_id": _get_file_id(new_item),
                     "lifecycle": new_item["lifecycle"],
@@ -87,7 +87,7 @@ class PostHandler(TableEventHandler):
                 "old_info": {
                     "scheduled_date": old_item["scheduled_date"],
                     "subreddit": old_item["content"]["subreddit"],
-                    "account": old_item["account"],
+                    "account": old_item["content"]["account"],
                     "post_id": old_item["id"],
                     "file_id": _get_file_id(old_item),
                     "lifecycle": old_item["lifecycle"],
@@ -105,7 +105,7 @@ class PostHandler(TableEventHandler):
                 "old_info": {
                     "scheduled_date": old_item["scheduled_date"],
                     "subreddit": old_item["content"]["subreddit"],
-                    "account": old_item["account"],
+                    "account": old_item["content"]["account"],
                     "post_id": old_item["id"],
                     "file_id": _get_file_id(old_item),
                     "lifecycle": old_item["lifecycle"],

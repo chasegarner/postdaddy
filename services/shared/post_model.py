@@ -159,6 +159,8 @@ class RawDeletionOptions(TypedDict):
 
 
 class DynamoPostContent(_PerSubredditPostOptions, _DefaultablePerSubredditPostOptions):
+    account: str
+    normalized_account: str
     body: RawPostContent
     comments: list[_Comment]
 
@@ -173,7 +175,6 @@ class UserVisiblePostContent(
 class _DynamoPostParameters(TypedDict):
     deletion_options: RawDeletionOptions | None
     scheduled_date: str
-    account: str
 
 
 ThirdPartyUploadProvider = Literal["imgur", "redgifs", "imgvault"]
@@ -206,7 +207,6 @@ class _DynamoPostBase(TypedDict):
     url: str | None
     failure_reason: str | None
     caveats: list[str]
-    normalized_account: str
     upload: PostContentUploadInfo | None
 
 

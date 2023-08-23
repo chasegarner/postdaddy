@@ -213,7 +213,7 @@ class PostScheduler:
                 dynamo_expression.OrExpression(
                     [
                         dynamo_expression.EqExpression(
-                            "normalized_account", account.lower()
+                            "content.normalized_account", account.lower()
                         )
                         for account in accounts
                     ]
@@ -698,8 +698,6 @@ def _create_post_from_request(
         "last_updated_by": principal.user_id,
         "date_created": current_date,
         "posted_date": None,
-        "account": request["account"],
-        "normalized_account": request["account"].lower(),
         "id": post_id,
         "type": post_type,
         "service": "reddit",
@@ -707,6 +705,8 @@ def _create_post_from_request(
         "failure_reason": None,
         "deletion_options": None,
         "content": {
+            "account": request["account"],
+            "normalized_account": request["account"].lower(),
             "spoilers": inner_content["spoilers"],
             "original_content": inner_content["original_content"],
             "nsfw": inner_content["nsfw"],
@@ -742,7 +742,7 @@ def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
             "status": cast(Any, post["status"]),
             "lifecycle": LifecycleStatus.SCHEDULED,
             "deletion_options": post["deletion_options"],
-            "account": post["account"],
+            "account": post["content"]["account"],
         }
     elif post["lifecycle"] == LifecycleStatus.ATTENTION:
         return {
@@ -754,7 +754,7 @@ def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
             "status": cast(Any, post["status"]),
             "lifecycle": LifecycleStatus.ATTENTION,
             "deletion_options": post["deletion_options"],
-            "account": post["account"],
+            "account": post["content"]["account"],
             "date_attempted": post["fire_date"],
             "failure_reason": cast(str, post["failure_reason"]),
         }
@@ -778,7 +778,7 @@ def _make_user_visible_completed_post(
         "status": cast(Any, post["status"]),
         "lifecycle": LifecycleStatus.COMPLETED,
         "deletion_options": post["deletion_options"],
-        "account": post["account"],
+        "account": post["content"]["account"],
         "link": cast(str, post["url"]),
         "caveats": post["caveats"],
         "score": analytics["score"] if analytics else 0,
