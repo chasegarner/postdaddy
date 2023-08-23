@@ -36,7 +36,7 @@ from .context import SubmissionContext
 from .events.delete import delete_if_necessary
 from .events.post import cancel_post, post_to_reddit
 from .events.stats import update_post_stats, update_post_stats_no_op
-from .model import NonRetryableError, SubmissionServiceMessageTypes
+from .model import RetryableError, SubmissionServiceMessageTypes
 
 STAGE = require("STAGE")
 
@@ -102,11 +102,6 @@ _imgvault_account_accessor = ImgvaultConnectionsAccessor(
     social_accounts_table_adapter=_social_accounts_adapter,
 )
 
-
-# TODO: If an event fails with an unhandled exception, it should be delated and noted as such.
-# There should be no circumstance where events are allow to fall behind. (DLQ should never redrive
-# either). They should be pushed back 30 mins on failure? Maybe exp backoff times? (eg: 30, 1hr, 2hr, etc)
-
 # TODO: There is no AWS Lambda timeout handling here to keep events in a clean state. If the event hits the timeout,
 # any events still running will be in an inconsistent state, and all messages processed will hit the DLQ. (I can
 # copy this timeout handler code from Shreddit.)
@@ -144,12 +139,11 @@ async def _process_record(record: SqsMessage, context: SubmissionContext):
     try:
         event_body: SubmissionServiceMessageTypes = json.loads(record["body"])
         await _run_event(event_body, context)
-    except NonRetryableError as e:
-        logger.exception("Failed to handle a post event")
-        if (
-            e.send_to_dlq
-        ):  # TODO: If this is the case, the DLQ should never be used for redrive. Events should be delayed instead.
-            return record["messageId"]
+    except RetryableError:
+        logger.exception(
+            "Failed to handle a post event, will retry after visibility timeout"
+        )
+        return record["messageId"]
     except Exception:
         # TODO: Push an event back by X amount of time, update fire time, and denote as delayed in the UI
         logger.exception("Completely unhandled exception during a post event")

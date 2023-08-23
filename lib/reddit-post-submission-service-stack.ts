@@ -13,7 +13,7 @@ import {
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
-import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
@@ -38,6 +38,7 @@ interface Props extends StackProps {
 
 export class RedditPostSubmissionServiceStack extends Stack {
   queue: Queue;
+  logGroup: ILogGroup;
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
@@ -45,10 +46,9 @@ export class RedditPostSubmissionServiceStack extends Stack {
     this.queue = new Queue(this, "RedditScheduledPostQueue", {
       deadLetterQueue: {
         queue: scheduledPostDlq,
-        maxReceiveCount: 1,
+        maxReceiveCount: 3,
       },
-      // I don't think this has any effect since maxReceiveCount is 1
-      visibilityTimeout: Duration.minutes(60),
+      visibilityTimeout: Duration.minutes(5),
     });
 
     const profilingGroup = new ProfilingGroup(
@@ -86,14 +86,13 @@ export class RedditPostSubmissionServiceStack extends Stack {
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "RedditPostSubmitter",
       },
-      // This timeout is ridiculous, but tries to account for the worst case scenario
-      // (ie: 10 200MB videos to download/upload in one go). When I have usage data to go off of,
-      // I can create smarter alarms and timeouts. I can get away with a timeout this ridiculous
-      // because there are no retries enabled in the submission queue.
-      timeout: Duration.minutes(10),
+      // This timeout tries to account for the worst case scenario (ie: 3 200MB videos to
+      // download/upload in one go). When I have usage data to go off of, I can create
+      // smarter alarms and timeouts.
+      timeout: Duration.minutes(3),
       tracing: Tracing.ACTIVE,
     });
-    new LogGroup(this, "RedditPostSubmissionLambdaLogGroup", {
+    this.logGroup = new LogGroup(this, "RedditPostSubmissionLambdaLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,
       retention: RetentionDays.THREE_MONTHS,
       removalPolicy:
@@ -131,7 +130,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
 
     const sqsEventSource = new SqsEventSource(this.queue, {
       reportBatchItemFailures: true,
-      batchSize: 10,
+      batchSize: 3,
     });
     lambda.addEventSource(sqsEventSource);
 

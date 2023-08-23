@@ -464,6 +464,7 @@ export class ApplicationStage extends Stage {
         authenticationServiceStack.logGroup,
         paymentServiceStack.apiServiceLogGroup,
         paymentServiceStack.listenerServiceLogGroup,
+        redditPostSubmissionServiceStack.logGroup,
         usageTrackerServiceStack.logGroup,
         userPoolStack.socialLinkageLambdaLogGroup,
       ],

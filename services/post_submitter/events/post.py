@@ -2,6 +2,7 @@ import contextlib
 import logging
 import mimetypes
 import pathlib
+import traceback
 from typing import Any, NotRequired, TypedDict, cast
 
 import asyncpraw
@@ -16,8 +17,9 @@ import httpx
 import requests
 
 from post_submitter.context import SubmissionContext
-from post_submitter.model import NewPostPayload, NonRetryableError
+from post_submitter.model import NewPostPayload, RetryableError
 from post_submitter.prawwrap import run_praw_async_reddit_request
+from shared.alerts import send_alarm, send_alert
 from shared.analytics import PostDetails
 from shared.post_model import (
     DynamoStandalonePost,
@@ -144,9 +146,9 @@ async def post_to_reddit(
             f"Reddit account {post['account']} could not post adult NSFW content; was missing associated RedGIFs account at the time of posting",
         )
         return
-    except:
+    except Exception as e:
         logger.exception("Failed to prepare args to PRAW; probably a media file issue")
-        # TODO: Trigger alarm
+        send_post_failed_alarm(post, e)
         context.scheduler.mark_post_as_failed(
             post,
             "Failed to prepare the post; application error",
@@ -184,12 +186,15 @@ async def post_to_reddit(
             )
             return
         else:
-            context.scheduler.mark_post_as_failed(post, str(e))
+            logger.exception("Hit a non-retryable or unknown Reddit error")
             if error_type in _NONRETRYABLE_REDDIT_ERRORS:
-                raise NonRetryableError(str(e), send_to_dlq=False)
+                send_post_failed_alarm(post, e, alarm=False)
+                context.scheduler.mark_post_as_failed(post, str(e))
+                return
             else:
                 # Unknown error type
-                raise NonRetryableError(str(e), send_to_dlq=True)
+                send_post_failed_alarm(post, e, alarm=False, will_retry=True)
+                raise RetryableError(str(e))
     except pc_exceptions.ResponseException as e:
         response: requests.Response = e.response
         if response.status_code >= 500:
@@ -218,6 +223,7 @@ async def post_to_reddit(
     ) as e:
         # These are most likely application-level failures (ie: my problem)
         logger.exception("An application level error occurred; %s", post["id"])
+        send_post_failed_alarm(post, e)
         with contextlib.suppress(Exception):
             logger.error("Response is %s", e.response.text)  # type: ignore
         logger.error("Formatted post: %s", post)
@@ -226,14 +232,17 @@ async def post_to_reddit(
             post,
             f"Failed to submit post ({post['id']})",
         )
-        raise NonRetryableError(str(e), send_to_dlq=True)
+        return
     except Exception as e:
-        logger.error("Caught a completely unexpected exception; body %s", post["id"])
+        logger.exception(
+            "Caught a completely unexpected exception; body %s", post["id"]
+        )
+        send_post_failed_alarm(post, e)
         context.scheduler.mark_post_as_failed(
             post,
             f"Failed to submit post ({post['id']})",
         )
-        raise NonRetryableError(str(e), send_to_dlq=True)
+        return
 
     submission = cast(praw_models.Submission, submission)
     async with run_praw_async_reddit_request("Submission.load"):
@@ -257,6 +266,14 @@ async def post_to_reddit(
         )
         caveats.append("oc_failed")
 
+    post = context.scheduler.mark_post_as_succeeded(
+        post,
+        post_date,
+        submission.permalink,
+        caveats,
+        upload_info,
+    )
+
     if comments := post["content"]["comments"]:
         for comment in comments:
             account = comment.get("account")
@@ -269,14 +286,6 @@ async def post_to_reddit(
             except Exception:
                 logger.exception("Posting a comment failed")
                 caveats.append("comment_failed")
-
-    post = context.scheduler.mark_post_as_succeeded(
-        post,
-        post_date,
-        submission.permalink,
-        caveats,
-        upload_info,
-    )
 
     try:
         details = PostDetails(
@@ -515,4 +524,16 @@ def cancel_post(body: NewPostPayload, context: SubmissionContext):
         principal,
         body["sort_key"],
         f"Could not connect to Reddit as user {body['account']}",
+    )
+
+
+def send_post_failed_alarm(
+    post: DynamoStandalonePost,
+    exception: Exception,
+    alarm: bool = True,
+    will_retry: bool = False,
+):
+    alert_func = send_alarm if alarm else send_alert
+    alert_func(
+        f"Failed to submit post with keys ({post['entity_id']}, {post['sort_key']}); will_retry: {will_retry}; exception {traceback.format_exception(None, exception, exception.__traceback__)}"
     )
