@@ -94,7 +94,7 @@ export class EventRunnerServiceStack extends Stack {
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "EventRunner",
       },
-      timeout: Duration.minutes(5),
+      timeout: Duration.seconds(30),
       tracing: Tracing.ACTIVE,
     });
     new LogGroup(this, "EventRunnerServiceLogGroup", {
@@ -192,7 +192,7 @@ export class EventRunnerServiceStack extends Stack {
 
     const sqsEventSource = new SqsEventSource(props.eventsQueue, {
       reportBatchItemFailures: true,
-      batchSize: 5,
+      batchSize: 3,
     });
     lambda.addEventSource(sqsEventSource);
 

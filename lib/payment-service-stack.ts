@@ -44,6 +44,7 @@ export class PaymentServiceStack extends Stack {
         queue: stripeEventDlq,
         maxReceiveCount: 3,
       },
+      visibilityTimeout: Duration.minutes(1),
       fifo: true,
     });
 
@@ -254,6 +255,7 @@ export class PaymentServiceStack extends Stack {
 
     const sqsEventSource = new SqsEventSource(stripeEventsQueue, {
       reportBatchItemFailures: true,
+      batchSize: 2,
     });
     stripeEventHandlerLambda.addEventSource(sqsEventSource);
 

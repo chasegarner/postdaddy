@@ -86,7 +86,7 @@ export class UcHookServiceStack extends Stack {
     const ucHookDlq = new Queue(this, "UcHookDlq");
     const ucHookQueue = new Queue(this, "UcHookQueue", {
       // The visibility timeout doesn't need to be six times the lambda timeout since the add file operation is idempotent.
-      visibilityTimeout: Duration.seconds(30),
+      visibilityTimeout: Duration.seconds(40),
       deadLetterQueue: {
         queue: ucHookDlq,
         maxReceiveCount: 3,

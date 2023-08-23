@@ -45,7 +45,7 @@ export class SharedResourceStack extends Stack {
   eventsDlq: Queue;
   redditIndexingQueue: Queue;
   redditIndexingDlq: Queue;
-  emailQueue: Queue;
+  // emailQueue: Queue;
 
   redditApplicationSecret: ISecret;
   stripeSecret: ISecret;
@@ -392,12 +392,7 @@ export class SharedResourceStack extends Stack {
 
     this.eventsDlq = new Queue(this, "EventsDLQ");
     this.eventsQueue = new Queue(this, "EventsQueue", {
-      // Should be six times the timeout of the processing lambda according to AWS documentation
-      // I've only set it to 3 so there are no super long backups with event processing
-      // I may have to revisit this later if things are having trouble staying in-sync
-      // May have to have 2 separate queues. One for quick events and one for long-running
-      // events.
-      visibilityTimeout: Duration.minutes(5 * 3),
+      visibilityTimeout: Duration.minutes(1),
       deadLetterQueue: {
         queue: this.eventsDlq,
         maxReceiveCount: 3,
@@ -406,7 +401,7 @@ export class SharedResourceStack extends Stack {
 
     this.redditIndexingDlq = new Queue(this, "RedditIndexingDLQ");
     this.redditIndexingQueue = new Queue(this, "RedditIndexingQueue", {
-      visibilityTimeout: Duration.seconds(120),
+      visibilityTimeout: Duration.seconds(180),
       deadLetterQueue: {
         queue: this.redditIndexingDlq,
         maxReceiveCount: 3,
@@ -478,13 +473,13 @@ export class SharedResourceStack extends Stack {
       sortKey: { name: "last_touched", type: AttributeType.STRING },
     });
 
-    const emailDlq = new Queue(this, "NotificationEmailDLQ");
-    this.emailQueue = new Queue(this, "NotificationEmailQueue", {
-      visibilityTimeout: Duration.minutes(1 * 6),
-      deadLetterQueue: {
-        queue: emailDlq,
-        maxReceiveCount: 1, // Don't attempt to resend emails
-      },
-    });
+    // const emailDlq = new Queue(this, "NotificationEmailDLQ");
+    // this.emailQueue = new Queue(this, "NotificationEmailQueue", {
+    //   visibilityTimeout: Duration.minutes(1 * 6),
+    //   deadLetterQueue: {
+    //     queue: emailDlq,
+    //     maxReceiveCount: 1, // Don't attempt to resend emails
+    //   },
+    // });
   }
 }

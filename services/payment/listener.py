@@ -1,9 +1,11 @@
 import json
 import logging
+import traceback
 from typing import Any
 
 from aws_lambda_powertools import Tracer
 
+from shared.alerts import send_alarm
 from shared.config import PricingModel, RootConfig, get_main_configuration
 from shared.dynamo import DynamoAdapter
 from shared.secret import get_typed_secret
@@ -56,8 +58,12 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
                 _pricing_manager,
                 _app_config["pricing"],
             )
-        except Exception:
+        except Exception as e:
             logger.exception("Failed to process subscription/payment event")
+            logger.error(body)
+            send_alarm(
+                f"Failed to process Stripe payment event; exception {traceback.format_exception(None, e, e.__traceback__)}"
+            )
             failures.append(record["messageId"])
             # TODO: Add alarm on DLQ size
 
