@@ -198,8 +198,6 @@ class SubredditAutocompleteHandler:
             not nsfw and self._has_sfw_indexing_account
         )
         if not data_row:
-            # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
-            # A queue with a de-dup ID would fix that easily
             if has_account and self._allow_new_indexing:
                 self._request_indexing(query, nsfw, first_index=True)
                 return {"status": "pending"}
@@ -247,7 +245,8 @@ class SubredditAutocompleteHandler:
                 "name": query,
                 "nsfw": nsfw,
                 "first_index": first_index,
-            }
+            },
+            deduplication_id=f"{SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE}_{query}",
         )
 
 

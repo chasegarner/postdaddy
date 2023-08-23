@@ -176,8 +176,6 @@ class SubredditMetadataHandler:
             return False
 
         if not data_row:
-            # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
-            # A queue with a de-dup ID would fix that easily
             return self._allow_new_indexing
 
         if last_attempt := data_row["last_attempt"]:
@@ -215,7 +213,8 @@ class SubredditMetadataHandler:
                 "type": SUBREDDIT_METADATA_QUEUE_EVENT_TYPE,
                 "name": query,
                 "first_index": first_index,
-            }
+            },
+            deduplication_id=f"{SUBREDDIT_METADATA_QUEUE_EVENT_TYPE}_{query}",
         )
 
     def _request_batch_indexing(self, requests: list[str], first_index: bool = False):
@@ -503,8 +502,6 @@ class SubredditPostsHandler:
                 return {"status": "failed", "reason": SubredditErrorCode.REDDIT_ERROR}
             if subreddit_name.startswith("u_"):
                 return {"status": "failed", "reason": SubredditErrorCode.USER}
-            # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
-            # A queue with a de-dup ID would fix that easily
             logger.info(
                 "Subreddit-level indexing was requested for r/%s because the aggregate status row was not found",
                 subreddit_name,
@@ -680,7 +677,8 @@ class SubredditPostsHandler:
                 "first_index": first_index,
                 # TODO: Include the requestor in indexing requests for greater auditability, ability to rate-limit users
                 "requestor": "",
-            }
+            },
+            deduplication_id=f"{SUBREDDIT_QUEUE_EVENT_TYPE}_{subreddit_name}",
         )
 
 
