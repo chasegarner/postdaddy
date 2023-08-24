@@ -53,10 +53,6 @@ export interface RedgifsAccount {
 
 export type ViewMode = "list" | "calendar";
 
-export interface Switches {
-  has_seen_alpha_banner: boolean;
-}
-
 export interface Settings {
   // use_24_hour_time: boolean;
   // timezone: string | null;
@@ -77,6 +73,5 @@ export interface ContentSettings {
 }
 
 export type AllSettings = Settings & TimeSettings & ContentSettings;
-export type AllSwitches = Switches & AllSettings;
 
 export type ThirdPartyUploadProvider = "imgur" | "redgifs" | "imgvault";

@@ -20,7 +20,7 @@ import {
   useApplicationContext,
   useContextDispatch,
 } from "../context/UserInfoContext";
-import { AllSwitches } from "../model/app-context";
+import { AllSettings } from "../model/app-context";
 import { ManagableDialogProps } from "./ActionDialog";
 import { RadioCard, RadioCardGroup } from "./RadioCardGroup";
 
@@ -57,7 +57,7 @@ export function SwitchColorModeModal(props: Props) {
 
   const initialMode = settings.color_mode;
 
-  async function updateColorMode(colorMode: AllSwitches["color_mode"]) {
+  async function updateColorMode(colorMode: AllSettings["color_mode"]) {
     props.onClose();
 
     if (colorMode === settings.color_mode) {

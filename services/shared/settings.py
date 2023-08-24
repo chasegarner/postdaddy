@@ -20,7 +20,6 @@ FIRST_DAYS = get_args(FirstDay)
 class UserSettings(TypedDict):
     use_24_hour_time: bool
     default_view: ViewType
-    has_seen_alpha_banner: bool
     timezone: str | None
     link_to_old_reddit: bool
     color_mode: ColorMode
@@ -45,7 +44,6 @@ def _is_timezone(x: Any):
 DEFAULT_SETTINGS: UserSettings = {
     "use_24_hour_time": False,
     "default_view": "list",
-    "has_seen_alpha_banner": False,
     "timezone": None,
     "link_to_old_reddit": False,
     "color_mode": "system",
@@ -57,7 +55,6 @@ DEFAULT_SETTINGS: UserSettings = {
 VALIDATORS = {
     "use_24_hour_time": _is_bool,
     "default_view": functools.partial(_in, VIEW_TYPES),
-    "has_seen_alpha_banner": _is_bool,
     "timezone": _is_timezone,
     "link_to_old_reddit": _is_bool,
     "color_mode": functools.partial(_in, COLOR_MODES),

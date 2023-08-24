@@ -89,6 +89,7 @@ export function VerifyEmailBanner(props: Props) {
       justifyContent="space-between"
       py={4}
       status="warning"
+      flexShrink={0}
     >
       <Stack
         align={{ base: "stretch", md: "center" }}

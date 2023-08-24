@@ -17,7 +17,7 @@ import { formatBytes } from "../utils";
 import { Card } from "./Card";
 import { useIsDesktop } from "../hooks/desktop";
 
-export function LimitsCard() {
+export function UsageCard() {
   const appContext = useApplicationContext();
   const isDesktop = useIsDesktop();
   const scheduledPostCount = appContext.context.reddit.post_stats.scheduled;

@@ -1,5 +1,5 @@
 import {
-  AllSwitches,
+  AllSettings,
   Invite,
   RedditAccount,
   RedgifsAccount,
@@ -28,7 +28,7 @@ interface UserInformation {
     token: string;
     signature: string;
   };
-  settings: AllSwitches;
+  settings: AllSettings;
   teams?: Team[];
   invites?: Invite[];
   admin?: boolean;

@@ -1,6 +1,6 @@
 import { Stack, StackProps } from "@chakra-ui/react";
 import * as React from "react";
-import { LimitsCard } from "../../components/UsageCard";
+import { UsageCard } from "../../components/UsageCard";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { ManageSubscriptionsView } from "../Subscription/ManageSubscriptionsView";
 import { PickSubscriptionView } from "../Subscription/PickSubscriptionView";
@@ -28,7 +28,7 @@ export function SubscriptionSettings(props: StackProps) {
           size="xs"
           title="Limits"
         />
-        <LimitsCard />
+        <UsageCard />
       </Stack>
     </Stack>
   );
