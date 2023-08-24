@@ -132,7 +132,7 @@ export function ChangePasswordDialog(props: Props) {
               </GridItem>
             </Grid>
             <Text color="red.400" fontSize="xs" mt="2">
-              {!formik.isValid && showError(formik)}
+              {!formik.isValid && getFormikError(formik)}
             </Text>
           </form>
         </DialogBox>
@@ -158,7 +158,7 @@ export const PasswordChangeSchema = Yup.object().shape({
     ),
 });
 
-function showError(formik: FormikProps<ChangePasswordState>) {
+function getFormikError(formik: FormikProps<ChangePasswordState>) {
   if (formik.touched.oldPassword && formik.errors.oldPassword) {
     return formik.errors.oldPassword;
   } else if (formik.touched.newPassword && formik.errors.newPassword) {

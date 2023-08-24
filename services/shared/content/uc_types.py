@@ -105,9 +105,15 @@ class _UcWebhookPayloadDataV07(TypedDict):
     variations: None
 
 
+class _UcWebhookInitiatorDetailV07(TypedDict):
+    addon_name: str | None
+    request_id: str | None
+    source_file_uuid: NotRequired[str]
+
+
 class _UcWebhookInitiatorV07(TypedDict):
-    type: str
-    detail: str | None
+    type: Literal["addon", "api", "system"]
+    detail: _UcWebhookInitiatorDetailV07
 
 
 class UcWebhookPayloadV07(TypedDict):
