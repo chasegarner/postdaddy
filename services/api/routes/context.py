@@ -23,6 +23,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     #     user.id if user.email_verified else user.email,
     # )
     subscription = controller.subscription(principal)
+    has_subscription_comp_offer = controller.has_subscription_comp_offer(principal)
     subscription_limits = controller.get_subscription_limits(
         principal, subscription, limits_config
     )
@@ -81,6 +82,9 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
         }
         if subscription.pricing_tier:
             body["subscription"]["current"]["pricing_tier"] = subscription.pricing_tier
+
+    if has_subscription_comp_offer:
+        body["subscription"]["comp"] = True
 
     if not (user_flags & UserFlag.ONBOARDING):
         body["flags"] = ["onboarding"]

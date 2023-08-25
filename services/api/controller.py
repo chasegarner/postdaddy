@@ -161,6 +161,15 @@ class Controller(metaclass=abc.ABCMeta):
     def subscription(self, principal: Principal):
         return self._subscription_manager.get_subscription(principal.entity_id)
 
+    @functools.cache
+    def has_subscription_comp_offer(self, principal: Principal):
+        return (
+            self._subscription_manager.get_complimentary_subscription_offer(
+                principal.entity_id
+            )
+            is not None
+        )
+
     def get_subscription_limits(
         self,
         principal: Principal,

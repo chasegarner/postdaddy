@@ -1,4 +1,4 @@
-from typing import NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from shared.reddit.authorization import RedditAccountInfo
 from shared.settings import UserSettings
@@ -72,6 +72,7 @@ class _Subscription(TypedDict):
     current: _CurrentSubscriptionTerms | None
     renewal: _RenewalSubscriptionTerms | None
     limits: _SubscriptionLimits
+    comp: NotRequired[Literal[True]]
 
 
 class ApplicationContextResponse(TypedDict):
