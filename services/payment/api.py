@@ -244,6 +244,9 @@ def revoke_complimentary_subscription_offer(
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
 
+    if request["email"].strip() == "":
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
+
     user = _user_pool.get_user_via_username(request["email"])
 
     if not user:
@@ -273,7 +276,9 @@ def get_complimentary_subscription(
     ):
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
 
-    return success(comp)
+    return success(
+        {**comp, "features": _app_config["limits"]["personal"][comp["plan"]]}
+    )
 
 
 @router.authorized_route("/subscription/comp/accept", method=HttpMethod.POST)
@@ -308,6 +313,8 @@ def accept_complimentary_subscription(
         price["id"],
         metadata={"user_id": principal.user_id, "email_address": principal.user.email},
     )
+
+    _subscription_manager.revoke_complimentary_subscription_offer(principal.user_id)
 
     return success(subscription_info)
 

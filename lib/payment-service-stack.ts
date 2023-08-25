@@ -140,7 +140,12 @@ export class PaymentServiceStack extends Stack {
     props.mainApi.addRoutes({
       path: "/subscription/{proxy+}",
       integration: subscriptionRoutesLambdaIntegration,
-      methods: [HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT],
+      methods: [
+        HttpMethod.DELETE,
+        HttpMethod.GET,
+        HttpMethod.POST,
+        HttpMethod.PUT,
+      ],
     });
 
     props.mainApi.addRoutes({

@@ -4,7 +4,12 @@ import {
   PaymentCard,
   SubscriptionFeatures,
 } from "../model/subscriptions";
-import { runGetRequest, runPostRequest, runPutRequest } from "../utils";
+import {
+  runDeleteRequest,
+  runGetRequest,
+  runPostRequest,
+  runPutRequest,
+} from "../utils";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -200,5 +205,30 @@ export interface ConfirmSubscriptionResponse extends GenericSuccessResponse {
 
 export async function confirmSubscription(): AsyncApiResponse<ConfirmSubscriptionResponse> {
   const response = await runGetRequest(getApiEndpoint("subscription/confirm"));
+  return makeApiResponse(response);
+}
+
+export async function adminSendUserCompOffer(
+  email: string,
+  plan: string,
+  period: string,
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPostRequest(
+    getApiEndpoint("subscription/comp/grant"),
+    {
+      email,
+      plan,
+      period,
+    },
+  );
+  return makeApiResponse(response);
+}
+
+export async function adminRevokeCompOffer(
+  email: string,
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runDeleteRequest(getApiEndpoint("subscription/comp"), {
+    email,
+  });
   return makeApiResponse(response);
 }

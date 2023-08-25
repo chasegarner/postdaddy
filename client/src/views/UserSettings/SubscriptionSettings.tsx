@@ -5,9 +5,14 @@ import { useApplicationContext } from "../../context/UserInfoContext";
 import { ManageSubscriptionsView } from "../Subscription/ManageSubscriptionsView";
 import { PickSubscriptionView } from "../Subscription/PickSubscriptionView";
 import { HeadingGroup } from "./HeadingGroup";
+import { CompOfferView } from "../Subscription/CompOfferView";
 
 export function SubscriptionSettings(props: StackProps) {
   const appContext = useApplicationContext();
+
+  if (appContext.subscription.comp) {
+    return <CompOfferView />;
+  }
 
   if (appContext.subscription.current === null) {
     return <PickSubscriptionView />;

@@ -88,7 +88,7 @@ interface PricingCardProps extends BoxProps {
   name: string;
   description: string;
   price: Price | undefined;
-  salePrice?: Price;
+  salePrice?: Price | string;
   monthly: boolean;
   plan: string;
   selectAction?: () => void;

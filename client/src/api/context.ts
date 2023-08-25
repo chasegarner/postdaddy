@@ -87,6 +87,7 @@ interface SubscriptionInfo {
     };
     storage_bytes: number | null;
   };
+  comp?: true;
 }
 
 export interface ApplicationContext {

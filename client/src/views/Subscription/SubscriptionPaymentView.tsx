@@ -204,7 +204,7 @@ export function PaymentInfoColumn(props: Props2) {
   }
 
   return (
-    <Container maxW="container.sm">
+    <Container margin={0} maxW="container.sm">
       <Box as="section">
         {props.percentOff && props.percentOff > 0 && (
           <PromotionBanner icon={FiThumbsUp} mb="6" title="Good timing!">

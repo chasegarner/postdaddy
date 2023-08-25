@@ -6,7 +6,7 @@ import { Price } from "../../../api/context";
 interface PriceDisplayProps {
   price: Price | undefined;
   monthly: boolean;
-  salePrice?: Price;
+  salePrice?: Price | string;
 }
 
 export function PriceDisplay(props: PriceDisplayProps) {
@@ -25,17 +25,28 @@ export function PriceDisplay(props: PriceDisplayProps) {
   return (
     <Stack align="center" fontWeight="extrabold" justify="center" my="5">
       {salePrice && (
-        <Text as="s" fontSize="4xl" letterSpacing="tight" lineHeight="1">
-          {formatCurrency(price.amount / 100, price.currency, 0)}
-        </Text>
+        <HStack spacing={0}>
+          <Text as="s" fontSize="4xl" letterSpacing="tight" lineHeight="1">
+            {formatCurrency(price.amount / 100, price.currency, 0)}
+          </Text>
+          {typeof activePrice === "string" && (
+            <Text alignSelf="flex-end" fontSize="lg">
+              {monthly ? "/month" : "/year"}
+            </Text>
+          )}
+        </HStack>
       )}
       <HStack spacing="1">
         <Text fontSize="5xl" letterSpacing="tight" lineHeight="1">
-          {formatCurrency(activePrice.amount / 100, activePrice.currency, 0)}
+          {typeof activePrice !== "string" &&
+            formatCurrency(activePrice.amount / 100, activePrice.currency, 0)}
+          {typeof activePrice === "string" && activePrice}
         </Text>
-        <Text alignSelf="flex-end" fontSize="2xl" marginStart="1">
-          {monthly ? "/month" : "/year"}
-        </Text>
+        {typeof activePrice !== "string" && (
+          <Text alignSelf="flex-end" fontSize="2xl" marginStart="1">
+            {monthly ? "/month" : "/year"}
+          </Text>
+        )}
       </HStack>
     </Stack>
   );
