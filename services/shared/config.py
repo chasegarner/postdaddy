@@ -45,7 +45,6 @@ class PricesField(TypedDict):
 class _PlanAttributes(TypedDict):
     name: str
     buyable: bool
-    complimentary: bool
 
 
 class PricingCategory(TypedDict):

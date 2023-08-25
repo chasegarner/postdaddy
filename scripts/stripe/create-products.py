@@ -3,7 +3,6 @@ import os
 
 import stripe
 
-
 stripe.api_key = os.environ.get("STRIPE_API_KEY")
 
 
@@ -46,10 +45,30 @@ def create_basic_plan():
 
     stripe.Price.create(
         product=product["id"],
+        unit_amount=0,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="basic_monthly_comp",
+        tax_behavior="exclusive",
+        metadata={"plan": "basic", "period": "monthly"},
+    )
+
+    stripe.Price.create(
+        product=product["id"],
         unit_amount=20000,
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="basic_annual_default",
+        tax_behavior="exclusive",
+        metadata={"plan": "basic", "period": "annual"},
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=0,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="basic_annual_comp",
         tax_behavior="exclusive",
         metadata={"plan": "basic", "period": "annual"},
     )
@@ -104,10 +123,30 @@ def create_standard_plan():
 
     stripe.Price.create(
         product=product["id"],
+        unit_amount=0,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="standard_monthly_comp",
+        tax_behavior="exclusive",
+        metadata={"plan": "standard", "period": "monthly"},
+    )
+
+    stripe.Price.create(
+        product=product["id"],
         unit_amount=30000,
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="standard_annual_default",
+        tax_behavior="exclusive",
+        metadata={"plan": "standard", "period": "annual"},
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=0,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="standard_annual_comp",
         tax_behavior="exclusive",
         metadata={"plan": "standard", "period": "annual"},
     )
@@ -162,10 +201,30 @@ def create_premium_plan():
 
     stripe.Price.create(
         product=product["id"],
+        unit_amount=0,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="premium_monthly_comp",
+        tax_behavior="exclusive",
+        metadata={"plan": "premium", "period": "monthly"},
+    )
+
+    stripe.Price.create(
+        product=product["id"],
         unit_amount=50000,
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="premium_annual_default",
+        tax_behavior="exclusive",
+        metadata={"plan": "premium", "period": "annual"},
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=0,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="premium_annual_comp",
         tax_behavior="exclusive",
         metadata={"plan": "premium", "period": "annual"},
     )
@@ -220,10 +279,30 @@ def create_small_business_plan():
 
     stripe.Price.create(
         product=product["id"],
+        unit_amount=0,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="sb_monthly_comp",
+        tax_behavior="exclusive",
+        metadata={"plan": "small_business", "period": "monthly"},
+    )
+
+    stripe.Price.create(
+        product=product["id"],
         unit_amount=100000,
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="sb_annual_default",
+        tax_behavior="exclusive",
+        metadata={"plan": "small_business", "period": "annual"},
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=0,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="sb_annual_comp",
         tax_behavior="exclusive",
         metadata={"plan": "small_business", "period": "annual"},
     )
@@ -278,10 +357,30 @@ def create_enterprise_plan():
 
     stripe.Price.create(
         product=product["id"],
+        unit_amount=0,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="enterprise_monthly_comp",
+        tax_behavior="exclusive",
+        metadata={"plan": "enterprise", "period": "monthly"},
+    )
+
+    stripe.Price.create(
+        product=product["id"],
         unit_amount=250000,
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="enterprise_annual_default",
+        tax_behavior="exclusive",
+        metadata={"plan": "enterprise", "period": "annual"},
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=0,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="enterprise_annual_comp",
         tax_behavior="exclusive",
         metadata={"plan": "enterprise", "period": "annual"},
     )

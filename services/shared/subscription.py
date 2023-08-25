@@ -281,13 +281,6 @@ class SubscriptionManager:
             next_update=next_sub,
         )
 
-    def get_queued_complimentary_subscription(self, entity_id: str):
-        subscription_row = self._data_handle.read(
-            {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": _COMPLIMENTARY_SUBSCRIPTION_KEY},
-        )
-        return cast(RawComplimentarySubscriptionRow | None, subscription_row)
-
     def _get_subscription_row(self, entity_id: str):
         subscription_row = self._data_handle.read(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
@@ -450,6 +443,33 @@ class SubscriptionManager:
             _SORT_KEY_NAME
         ] = f"subscription_expired_{get_iso_time_string()}"
         self._data_handle.write(subscription_row)
+
+    def get_complimentary_subscription_offer(self, entity_id: str):
+        subscription_row = self._data_handle.read(
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": _COMPLIMENTARY_SUBSCRIPTION_KEY},
+        )
+        return cast(RawComplimentarySubscriptionRow | None, subscription_row)
+
+    def write_complimentary_subscription_offer(
+        self,
+        entity_id: str,
+        plan: SubscriptionTypeLiteral,
+        period: SubscriptionPeriod,
+    ):
+        comp_row: RawComplimentarySubscriptionRow = {
+            _PARTITION_KEY_NAME: entity_id,
+            _SORT_KEY_NAME: _COMPLIMENTARY_SUBSCRIPTION_KEY,
+            "plan": plan,
+            "period": period,
+        }
+        self._data_handle.write(comp_row)
+
+    def revoke_complimentary_subscription_offer(self, entity_id: str):
+        self._data_handle.delete(
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": _COMPLIMENTARY_SUBSCRIPTION_KEY},
+        )
 
 
 def _compute_expiry_date_string(end_epoch: int, period: SubscriptionPeriod):

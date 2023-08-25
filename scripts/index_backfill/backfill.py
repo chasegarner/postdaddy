@@ -3,16 +3,15 @@ from argparse import ArgumentParser
 import hashlib
 import hmac
 import json
-import pathlib
-import time
 import os
+import pathlib
 import sys
-from typing import Any, Generic, Iterable, Literal, TypeVar, TypedDict, cast, get_args
+import time
+from typing import Any, Generic, Iterable, Literal, TypedDict, TypeVar, cast, get_args
 
 import httpx
 from loguru import logger
 from trycast import trycast
-
 
 InsightPeriod = Literal["all", "year", "month"]
 Stage = Literal["dev", "beta", "prod"]

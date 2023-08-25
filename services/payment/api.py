@@ -4,7 +4,7 @@ from hashlib import md5
 from http import HTTPStatus
 import json
 import logging
-from typing import Any, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from aws_lambda_powertools import Tracer
 import boto3
@@ -191,6 +191,73 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     return success(data)
 
 
+class _GrantComplimentarySubscriptionOfferRequest(TypedDict):
+    email: str
+    plan: Literal["basic", "standard", "premium"]
+    period: SubscriptionPeriod
+
+
+@router.authorized_route("/subscription/comp/grant", method=HttpMethod.POST)
+def grant_complimentary_subscription_offer(
+    context: RequestContext, principal: AuthenticatedPrincipal
+):
+    if not principal.user.admin:
+        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unauthorized")
+
+    request = trycast(_GrantComplimentarySubscriptionOfferRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
+
+    user = _user_pool.get_user_via_username(request["email"])
+
+    if not user:
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST, f"No user with email address \"{request['email']}\""
+        )
+
+    existing_offer = _subscription_manager.get_complimentary_subscription_offer(user.id)
+
+    if existing_offer:
+        raise ErrorResponse(
+            HTTPStatus.CONFLICT, "An offer has already been granted to the user"
+        )
+
+    _subscription_manager.write_complimentary_subscription_offer(
+        user.id, request["plan"], request["period"]
+    )
+
+    return success()
+
+
+class _RevokeComplimentarySubscriptionOfferRequest(TypedDict):
+    email: str
+
+
+@router.authorized_route("/subscription/comp", method=HttpMethod.DELETE)
+def revoke_complimentary_subscription_offer(
+    context: RequestContext, principal: AuthenticatedPrincipal
+):
+    if not principal.user.admin:
+        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unauthorized")
+
+    request = trycast(_RevokeComplimentarySubscriptionOfferRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
+
+    user = _user_pool.get_user_via_username(request["email"])
+
+    if not user:
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST, f"No user with email address \"{request['email']}\""
+        )
+
+    _subscription_manager.revoke_complimentary_subscription_offer(
+        user.id,
+    )
+
+    return success()
+
+
 @router.authorized_route("/subscription/comp", method=HttpMethod.GET)
 def get_complimentary_subscription(
     context: RequestContext, principal: AuthenticatedPrincipal
@@ -200,7 +267,7 @@ def get_complimentary_subscription(
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
     if not (
-        comp := _subscription_manager.get_queued_complimentary_subscription(
+        comp := _subscription_manager.get_complimentary_subscription_offer(
             principal.user_id
         )
     ):
@@ -209,7 +276,7 @@ def get_complimentary_subscription(
     return success(comp)
 
 
-@router.authorized_route("/subscription/accept", method=HttpMethod.POST)
+@router.authorized_route("/subscription/comp/accept", method=HttpMethod.POST)
 def accept_complimentary_subscription(
     context: RequestContext, principal: AuthenticatedPrincipal
 ):
@@ -218,7 +285,7 @@ def accept_complimentary_subscription(
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
     if not (
-        comp := _subscription_manager.get_queued_complimentary_subscription(
+        comp := _subscription_manager.get_complimentary_subscription_offer(
             principal.user_id
         )
     ):

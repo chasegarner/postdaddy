@@ -133,11 +133,7 @@ def _validate_plan_names_match_pricing_keys(pricing_config: PricingModel):
 def _validate_subcategory_plan_names_match_pricing_keys(
     pricing_config: PricingModel, category: PricingCategories
 ):
-    known_plan_names = {
-        plan["name"]
-        for plan in pricing_config[category]["plans"]
-        if not plan["complimentary"]
-    }
+    known_plan_names = {plan["name"] for plan in pricing_config[category]["plans"]}
     _validate_keys(known_plan_names, pricing_config[category]["prices"]["default"])
     _validate_keys(
         known_plan_names, pricing_config[category]["prices"]["complimentary"]
