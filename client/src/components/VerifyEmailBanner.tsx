@@ -86,10 +86,10 @@ export function VerifyEmailBanner(props: Props) {
     <Alert
       alignContent="center"
       borderRadius={props.rounded ? "xl" : "none"}
+      flexShrink={0}
       justifyContent="space-between"
       py={4}
       status="warning"
-      flexShrink={0}
     >
       <Stack
         align={{ base: "stretch", md: "center" }}

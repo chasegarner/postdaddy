@@ -31,6 +31,8 @@ export function GrantCompOfferView() {
   const [period, setPeriod] = React.useState<PaymentPeriod>("monthly");
   const [loading, setLoading] = React.useState(false);
 
+  const buttonDisabled = emailAddress.trim() === "";
+
   function clearForm() {
     setEmailAddress("");
     setTier("basic");
@@ -76,16 +78,23 @@ export function GrantCompOfferView() {
           <FormControl>
             <FormLabel>Email Address</FormLabel>
             <Input
-              onChange={(e) => setEmailAddress(e.target.value)}
+              isReadOnly={loading}
               name="email"
-              type="email"
+              onChange={(e) => setEmailAddress(e.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  sendCompOffer();
+                }
+              }}
               placeholder="email"
+              type="email"
               value={emailAddress}
             />
           </FormControl>
           <FormControl>
             <FormLabel>Tier</FormLabel>
             <Select
+              isReadOnly={loading}
               onChange={(e) => setTier(e.target.value as KnownSubscriptionType)}
               value={tier}
             >
@@ -97,6 +106,7 @@ export function GrantCompOfferView() {
           <FormControl>
             <FormLabel>Period</FormLabel>
             <RadioGroup
+              isDisabled={loading}
               onChange={(value) => setPeriod(value as PaymentPeriod)}
               value={period}
             >
@@ -107,9 +117,11 @@ export function GrantCompOfferView() {
             </RadioGroup>
           </FormControl>
           <Button
-            onClick={sendCompOffer}
+            colorScheme="blue"
+            isDisabled={buttonDisabled}
             isLoading={loading}
             loadingText="Sending..."
+            onClick={sendCompOffer}
           >
             Send Offer
           </Button>

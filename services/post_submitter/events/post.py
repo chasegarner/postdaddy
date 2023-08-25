@@ -110,7 +110,9 @@ async def post_to_reddit(
 
     if post["status"] != LifecycleStatus.SCHEDULED:
         logger.error(
-            f"Post with keys ({post['entity_id']}, {post['sort_key']}) is not in the scheduled state"
+            "Post with keys (%s, %s) is not in the scheduled state",
+            post["entity_id"],
+            post["sort_key"],
         )
         return
 

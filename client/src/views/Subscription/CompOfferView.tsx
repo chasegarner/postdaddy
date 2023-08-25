@@ -21,17 +21,17 @@ export function CompOfferView() {
   };
 
   return (
-    <Stack spacing={10} align={"center"}>
+    <Stack align="center" spacing={10}>
       <Heading
         as="h1"
         fontWeight="bold"
         size={isDesktop ? "md" : "sm"}
         textAlign="center"
       >
-        You've got a free subscription offer!
+        You&apos;ve got a free subscription offer!
       </Heading>
       <PricingCard
-        buttonText={"Review Offer"}
+        buttonText="Review Offer"
         current={false}
         description={getUserFacingPlanDescription(planName)}
         disabled={false}
@@ -41,7 +41,7 @@ export function CompOfferView() {
         name={getUserFacingPlanName(planName)}
         plan={planName}
         price={price}
-        salePrice={"Free"}
+        salePrice="Free"
         selectAction={() => {}}
       />
     </Stack>

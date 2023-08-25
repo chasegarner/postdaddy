@@ -10,7 +10,10 @@ import { CompOfferView } from "../Subscription/CompOfferView";
 export function SubscriptionSettings(props: StackProps) {
   const appContext = useApplicationContext();
 
-  if (appContext.subscription.comp) {
+  if (
+    appContext.subscription.current === null &&
+    appContext.subscription.comp
+  ) {
     return <CompOfferView />;
   }
 

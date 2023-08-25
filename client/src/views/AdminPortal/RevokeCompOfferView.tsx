@@ -22,6 +22,8 @@ export function RevokeCompOfferView() {
   const [emailAddress, setEmailAddress] = React.useState("");
   const [loading, setLoading] = React.useState(false);
 
+  const buttonDisabled = emailAddress.trim() === "";
+
   async function revokeCompOffer() {
     setLoading(true);
 
@@ -56,17 +58,25 @@ export function RevokeCompOfferView() {
           <FormControl>
             <FormLabel>Email Address</FormLabel>
             <Input
-              onChange={(e) => setEmailAddress(e.target.value)}
+              isReadOnly={loading}
               name="email"
-              type="email"
+              onChange={(e) => setEmailAddress(e.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  revokeCompOffer();
+                }
+              }}
               placeholder="email"
+              type="email"
               value={emailAddress}
             />
           </FormControl>
           <Button
-            onClick={revokeCompOffer}
+            colorScheme="blue"
+            isDisabled={buttonDisabled}
             isLoading={loading}
             loadingText="Sending..."
+            onClick={revokeCompOffer}
           >
             Revoke Offer
           </Button>

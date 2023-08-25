@@ -208,6 +208,9 @@ def grant_complimentary_subscription_offer(
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
 
+    if request["email"].strip() == "":
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
+
     user = _user_pool.get_user_via_username(request["email"])
 
     if not user:
@@ -263,7 +266,7 @@ def revoke_complimentary_subscription_offer(
 
 @router.authorized_route("/subscription/comp", method=HttpMethod.GET)
 def get_complimentary_subscription(
-    context: RequestContext, principal: AuthenticatedPrincipal
+    _context: RequestContext, principal: AuthenticatedPrincipal
 ):
     existing_subscription = _subscription_manager.get_subscription(principal.user_id)
     if existing_subscription is not None:
@@ -283,7 +286,7 @@ def get_complimentary_subscription(
 
 @router.authorized_route("/subscription/comp/accept", method=HttpMethod.POST)
 def accept_complimentary_subscription(
-    context: RequestContext, principal: AuthenticatedPrincipal
+    _context: RequestContext, principal: AuthenticatedPrincipal
 ):
     existing_subscription = _subscription_manager.get_subscription(principal.user_id)
     if existing_subscription is not None:
@@ -317,6 +320,24 @@ def accept_complimentary_subscription(
     _subscription_manager.revoke_complimentary_subscription_offer(principal.user_id)
 
     return success(subscription_info)
+
+
+@router.authorized_route("/subscription/comp/deny", method=HttpMethod.POST)
+def deny_complimentary_subscription(
+    _context: RequestContext, principal: AuthenticatedPrincipal
+):
+    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+    if existing_subscription is not None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+
+    if not _subscription_manager.get_complimentary_subscription_offer(
+        principal.user_id
+    ):
+        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
+
+    _subscription_manager.revoke_complimentary_subscription_offer(principal.user_id)
+
+    return success()
 
 
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
