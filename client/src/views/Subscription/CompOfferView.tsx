@@ -9,6 +9,7 @@ import {
 } from "./components/common";
 import { Price } from "../../api/context";
 import {
+  acceptComplimentarySubscription,
   declineComplimentarySubscription,
   getComplimentarySubscriptionDetails,
 } from "../../api/subscriptions";
@@ -20,6 +21,7 @@ import {
   showApiError,
 } from "../../context/NotificationContext";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
+import { sleep } from "../../utils";
 
 export function CompOfferView() {
   const isDesktop = useIsDesktop();
@@ -77,7 +79,7 @@ export function CompOfferView() {
           showModal({
             title: "Decline Subscription?",
             children:
-              "Are your sure you want to decline the free subscription? If you decline, the offer will not be available again.",
+              "Are your sure you want to decline your free subscription? If you decline, your offer will no longer be available.",
             actionButtonText: "Decline Subscription",
             cancelButtonText: "Go Back",
             actionButtonProps: { colorScheme: "red" },
@@ -122,7 +124,52 @@ export function CompOfferView() {
         plan={offerDetails.plan}
         price={{ amount: 1000, currency: "usd" }}
         salePrice="Free"
-        selectAction={() => {}}
+        selectAction={() =>
+          showModal({
+            title: "Accept Subscription?",
+            children: (
+              <Stack>
+                <Text>You will receive a free subscription to PostDaddy!</Text>
+                <Text>
+                  Note that this subscription may be terminated by the service
+                  at any time. You will be notified of any changes at least one
+                  month beforehand.
+                </Text>
+              </Stack>
+            ),
+            action: async (close, setLoading) => {
+              setLoading(true);
+              const [success, response] =
+                await acceptComplimentarySubscription();
+              if (success) {
+                await sleep(5_000);
+                const [success, response] = await reloadUserInfo(
+                  userInfo.dispatch,
+                  true,
+                );
+                generateNotification(
+                  {
+                    title: "Subscription offer accepted",
+                    description:
+                      "Your subscription offer was accepted. Welcome to PostDaddy!",
+                    type: NotificationType.Success,
+                    hasClose: true,
+                  },
+                  toast,
+                );
+                // TODO: Reload page
+                close();
+              } else {
+                showApiError(toast, "Failed to accept subscription", response);
+              }
+              setLoading(false);
+            },
+            actionButtonText: "Accept Subscription",
+            actionButtonProps: {
+              colorScheme: "green",
+            },
+          })
+        }
       />
     </Stack>
   );

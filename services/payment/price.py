@@ -255,7 +255,9 @@ class PricingManager:
         period: PaymentPeriod,
         date: datetime | None = None,
     ):
-        complimentary_pricing = pricing_config[pricing_category]["prices"]["default"]
+        complimentary_pricing = pricing_config[pricing_category]["prices"][
+            "complimentary"
+        ]
         lookup_key = complimentary_pricing[period][subscription_plan]
 
         prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])

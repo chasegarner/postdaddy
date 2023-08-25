@@ -245,7 +245,7 @@ export async function getComplimentarySubscriptionDetails(): AsyncApiResponse<Ge
 }
 
 export async function acceptComplimentarySubscription(): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runGetRequest(
+  const response = await runPostRequest(
     getApiEndpoint("subscription/comp/accept"),
   );
   return makeApiResponse(response);
