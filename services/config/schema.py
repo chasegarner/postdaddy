@@ -104,10 +104,9 @@ CONFIGURATION_SCHEMA = {
                                 "additionalProperties": False,
                                 "properties": {
                                     "name": {"type": "string"},
-                                    "complimentary": {"type": "boolean"},
                                     "buyable": {"type": "boolean"},
                                 },
-                                "required": ["name", "complimentary", "buyable"],
+                                "required": ["name", "buyable"],
                             },
                         },
                         "prices": {
@@ -115,6 +114,7 @@ CONFIGURATION_SCHEMA = {
                             "additionalProperties": False,
                             "properties": {
                                 "default": {"$ref": "#/definitions/priceDetails"},
+                                "complimentary": {"$ref": "#/definitions/priceDetails"},
                                 "tiers": {
                                     "type": "array",
                                     "items": {
@@ -131,7 +131,7 @@ CONFIGURATION_SCHEMA = {
                                     },
                                 },
                             },
-                            "required": ["default", "tiers"],
+                            "required": ["default", "complimentary", "tiers"],
                         },
                         "sales": {
                             "type": "array",
@@ -168,10 +168,9 @@ CONFIGURATION_SCHEMA = {
                                 "additionalProperties": False,
                                 "properties": {
                                     "name": {"type": "string"},
-                                    "complimentary": {"type": "boolean"},
                                     "buyable": {"type": "boolean"},
                                 },
-                                "required": ["name", "complimentary", "buyable"],
+                                "required": ["name", "buyable"],
                             },
                         },
                         "prices": {
@@ -179,6 +178,7 @@ CONFIGURATION_SCHEMA = {
                             "additionalProperties": False,
                             "properties": {
                                 "default": {"$ref": "#/definitions/priceDetails"},
+                                "complimentary": {"$ref": "#/definitions/priceDetails"},
                                 "tiers": {
                                     "type": "array",
                                     "items": {
@@ -195,7 +195,7 @@ CONFIGURATION_SCHEMA = {
                                     },
                                 },
                             },
-                            "required": ["default", "tiers"],
+                            "required": ["default", "complimentary", "tiers"],
                         },
                         "sales": {
                             "type": "array",

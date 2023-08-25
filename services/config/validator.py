@@ -89,6 +89,8 @@ def _collect_all_price_ids(pricing_config: PricingModel):
     price_set: set[str] = set()
     _append_prices(price_set, pricing_config["business"]["prices"]["default"])
     _append_prices(price_set, pricing_config["personal"]["prices"]["default"])
+    _append_prices(price_set, pricing_config["business"]["prices"]["complimentary"])
+    _append_prices(price_set, pricing_config["personal"]["prices"]["complimentary"])
     for sale in pricing_config["business"]["prices"]["tiers"]:
         _append_prices(price_set, sale["prices"])
     for sale in pricing_config["personal"]["prices"]["tiers"]:
@@ -137,6 +139,9 @@ def _validate_subcategory_plan_names_match_pricing_keys(
         if not plan["complimentary"]
     }
     _validate_keys(known_plan_names, pricing_config[category]["prices"]["default"])
+    _validate_keys(
+        known_plan_names, pricing_config[category]["prices"]["complimentary"]
+    )
     for sale in pricing_config[category]["prices"]["tiers"]:
         _validate_keys(known_plan_names, sale["prices"])
 

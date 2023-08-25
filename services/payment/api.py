@@ -191,6 +191,60 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     return success(data)
 
 
+@router.authorized_route("/subscription/comp", method=HttpMethod.GET)
+def get_complimentary_subscription(
+    context: RequestContext, principal: AuthenticatedPrincipal
+):
+    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+    if existing_subscription is not None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+
+    if not (
+        comp := _subscription_manager.get_queued_complimentary_subscription(
+            principal.user_id
+        )
+    ):
+        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
+
+    return success(comp)
+
+
+@router.authorized_route("/subscription/accept", method=HttpMethod.POST)
+def accept_complimentary_subscription(
+    context: RequestContext, principal: AuthenticatedPrincipal
+):
+    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+    if existing_subscription is not None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+
+    if not (
+        comp := _subscription_manager.get_queued_complimentary_subscription(
+            principal.user_id
+        )
+    ):
+        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
+
+    price = _pricing_manager.get_complimentary_price_for_tier(
+        pricing_config=_app_config["pricing"],
+        pricing_category="personal",
+        subscription_plan=comp["plan"],
+        period=comp["period"],
+    )
+
+    user = principal.user
+    customer_id = _stripe_manager.get_stripe_id_for_user(
+        user.id, user.email, "personal"
+    )
+
+    subscription_info = _stripe_manager.create_subscription(
+        customer_id,
+        price["id"],
+        metadata={"user_id": principal.user_id, "email_address": principal.user.email},
+    )
+
+    return success(subscription_info)
+
+
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
 def cancel_subscription(_context: RequestContext, principal: AuthenticatedPrincipal):
     subscription_id = _subscription_manager.get_stripe_subscription_id(

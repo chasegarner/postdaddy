@@ -18,6 +18,7 @@ from shared.util import (
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "sk"
 _SUBSCRIPTION_KEY = "subscription"
+_COMPLIMENTARY_SUBSCRIPTION_KEY = "comp"
 
 
 class BasicCardPaymentInfo(TypedDict):
@@ -83,6 +84,13 @@ class RawSubscriptionRow(TypedDict):
     pricing_tier: str | None
     pending_updates: PendingUpdate | None
     start_date: str
+
+
+class RawComplimentarySubscriptionRow(TypedDict):
+    id: str
+    sk: Literal["comp"]
+    plan: SubscriptionTypeLiteral
+    period: SubscriptionPeriod
 
 
 class Subscription:
@@ -272,6 +280,13 @@ class SubscriptionManager:
             pricing_tier=subscription_row["pricing_tier"],
             next_update=next_sub,
         )
+
+    def get_queued_complimentary_subscription(self, entity_id: str):
+        subscription_row = self._data_handle.read(
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": _COMPLIMENTARY_SUBSCRIPTION_KEY},
+        )
+        return cast(RawComplimentarySubscriptionRow | None, subscription_row)
 
     def _get_subscription_row(self, entity_id: str):
         subscription_row = self._data_handle.read(

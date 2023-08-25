@@ -38,6 +38,7 @@ class PricingTier(TypedDict):
 
 class PricesField(TypedDict):
     default: PriceLookupKeys
+    complimentary: PriceLookupKeys
     tiers: list[PricingTier]
 
 
