@@ -35,3 +35,9 @@ export interface PaymentCard {
   exp_month: number;
   exp_year: number;
 }
+
+export interface CompedSubscription {
+  plan: string;
+  period: PaymentPeriod;
+  features: SubscriptionFeatures;
+}

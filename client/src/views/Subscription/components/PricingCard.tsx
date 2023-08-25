@@ -94,6 +94,8 @@ interface PricingCardProps extends BoxProps {
   selectAction?: () => void;
   disabled: boolean;
   buttonText?: string;
+  cancelButtonText?: string;
+  cancelButtonAction?: () => void;
 }
 
 export function PricingCard(props: PricingCardProps) {
@@ -111,6 +113,8 @@ export function PricingCard(props: PricingCardProps) {
     disabled,
     selectAction,
     buttonText,
+    cancelButtonText,
+    cancelButtonAction,
     ...rest
   } = props;
 
@@ -156,6 +160,16 @@ export function PricingCard(props: PricingCardProps) {
                 w="100%"
               >
                 {buttonText}
+              </Button>
+            )}
+            {cancelButtonText && (
+              <Button
+                fontSize="sm"
+                mt={2}
+                onClick={cancelButtonAction}
+                variant="ghost"
+              >
+                {cancelButtonText}
               </Button>
             )}
           </Flex>

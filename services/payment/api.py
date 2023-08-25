@@ -280,7 +280,13 @@ def get_complimentary_subscription(
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
 
     return success(
-        {**comp, "features": _app_config["limits"]["personal"][comp["plan"]]}
+        {
+            "subscription": {
+                "plan": comp["plan"],
+                "period": comp["period"],
+                "features": _app_config["limits"]["personal"][comp["plan"]],
+            }
+        }
     )
 
 

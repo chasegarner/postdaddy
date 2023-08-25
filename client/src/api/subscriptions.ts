@@ -3,6 +3,7 @@ import {
   SubscriptionPrices,
   PaymentCard,
   SubscriptionFeatures,
+  CompedSubscription,
 } from "../model/subscriptions";
 import {
   runDeleteRequest,
@@ -230,5 +231,29 @@ export async function adminRevokeCompOffer(
   const response = await runDeleteRequest(getApiEndpoint("subscription/comp"), {
     email,
   });
+  return makeApiResponse(response);
+}
+
+interface GetComplimentarySubscriptionDetailsResponse
+  extends GenericSuccessResponse {
+  subscription: CompedSubscription;
+}
+
+export async function getComplimentarySubscriptionDetails(): AsyncApiResponse<GetComplimentarySubscriptionDetailsResponse> {
+  const response = await runGetRequest(getApiEndpoint("subscription/comp"));
+  return makeApiResponse(response);
+}
+
+export async function acceptComplimentarySubscription(): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("subscription/comp/accept"),
+  );
+  return makeApiResponse(response);
+}
+
+export async function declineComplimentarySubscription(): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPostRequest(
+    getApiEndpoint("subscription/comp/deny"),
+  );
   return makeApiResponse(response);
 }
