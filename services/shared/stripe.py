@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from datetime import timedelta
 import logging
 import time
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, NotRequired, TypedDict, cast
 
 import stripe
 from stripe import error as stripe_error
@@ -54,6 +54,11 @@ class _IncompleteSubscriptionRow(TypedDict):
     stripe_id: str
     client_secret: str
     ttl: int
+
+
+class _CreateSubscriptionResponse(TypedDict):
+    subscription_id: str
+    client_secret: NotRequired[str]
 
 
 class StripeSynchronizationError(Exception):
@@ -158,7 +163,7 @@ class StripeManager:
 
     def create_subscription(
         self, customer_id: str, price_id: str, metadata: dict[str, Any] | None = None
-    ):
+    ) -> _CreateSubscriptionResponse:
         incomplete_subscription_row: _IncompleteSubscriptionRow | None = (
             self._get_incomplete_subscription(customer_id, price_id)
         )
@@ -181,12 +186,16 @@ class StripeManager:
                 api_key=self._keys["secret_key"],
             )
 
+            payment_intent = cast(Any, subscription.latest_invoice.payment_intent)
+
+            if payment_intent is None:
+                # Subscription is free, or a payment method is already associated with the account
+                return {"subscription_id": cast(str, subscription.id)}
+
             incomplete_subscription_row = {
                 "id": f"{customer_id}_{price_id}",
                 "sk": "stripe_incomplete_subscription",
-                "client_secret": cast(
-                    str, subscription.latest_invoice.payment_intent.client_secret
-                ),
+                "client_secret": cast(str, payment_intent.client_secret),
                 "stripe_id": cast(str, subscription.id),
                 "ttl": get_epoch_with_offset(timedelta(hours=20)),
             }

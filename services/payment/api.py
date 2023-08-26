@@ -317,7 +317,7 @@ def accept_complimentary_subscription(
         user.id, user.email, "personal"
     )
 
-    subscription_info = _stripe_manager.create_subscription(
+    _stripe_manager.create_subscription(
         customer_id,
         price["id"],
         metadata={"user_id": principal.user_id, "email_address": principal.user.email},
@@ -325,7 +325,7 @@ def accept_complimentary_subscription(
 
     _subscription_manager.revoke_complimentary_subscription_offer(principal.user_id)
 
-    return success(subscription_info)
+    return success()
 
 
 @router.authorized_route("/subscription/comp/deny", method=HttpMethod.POST)
