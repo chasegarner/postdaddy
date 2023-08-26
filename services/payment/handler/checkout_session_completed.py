@@ -1,9 +1,11 @@
 import logging
 from typing import Any, Literal, TypedDict, cast
 
+from payment.handler.common import update_cached_card_info_with_ids
 from payment.handler.types import RequestData
 from shared.stripe import StripeManager
 from shared.stripe_types import Session
+from shared.subscription import SubscriptionManager
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +28,7 @@ class CheckoutSessionCompletedEvent(TypedDict):
 
 def handle(
     raw_event: dict[str, Any],
+    subscription_manager: SubscriptionManager,
     stripe_manager: StripeManager,
 ):
     event = cast(CheckoutSessionCompletedEvent, raw_event)
@@ -40,10 +43,14 @@ def handle(
 
     setup_intent = stripe_manager.get_setup_intent(setup_intent_id)
 
-    customer_id = setup_intent["customer"]
-    subscription_id = setup_intent["metadata"]["subscription_id"]
-    payment_method_id = setup_intent["payment_method"]
+    customer_id: str = setup_intent["customer"]
+    subscription_id: str = setup_intent["metadata"]["subscription_id"]
+    payment_method_id: str = setup_intent["payment_method"]
 
     stripe_manager.confirm_payment_method_change(
         customer_id, subscription_id, payment_method_id
+    )
+
+    update_cached_card_info_with_ids(
+        subscription_id, payment_method_id, subscription_manager, stripe_manager
     )

@@ -170,6 +170,8 @@ class UserPool:
             response = cb()
         except self._client.exceptions.UserNotFoundException:
             return None
+        except self._client.exceptions.NotAuthorizedException:
+            return None
         except Exception:
             logger.exception("Failed to lookup user")
             raise

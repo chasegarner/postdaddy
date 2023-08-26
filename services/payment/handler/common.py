@@ -36,22 +36,21 @@ def provision_subscription(
     )
 
 
-def update_cached_card_info(
-    subscription: Subscription,
+def update_cached_card_info_with_ids(
+    subscription_id: str,
+    payment_method_id: str | None,
     subscription_manager: SubscriptionManager,
     stripe_manager: StripeManager,
 ):
-    new_payment_method_id = subscription["default_payment_method"]
-
-    if not new_payment_method_id:
+    if not payment_method_id:
         logger.info("New payment method is empty")
         return
 
-    payment_method = stripe_manager.get_payment_method(new_payment_method_id)
+    payment_method = stripe_manager.get_payment_method(payment_method_id)
     if card := payment_method.get("card"):
         wallet = card.get("wallet")
         subscription_manager.update_subscription_card_info(
-            subscription["id"],
+            subscription_id,
             brand=card["brand"],
             last4=card["last4"],
             expiry_month=card["exp_month"],
@@ -59,3 +58,16 @@ def update_cached_card_info(
             country=card["country"],
             wallet_type=wallet["type"] if wallet else None,
         )
+
+
+def update_cached_card_info(
+    subscription: Subscription,
+    subscription_manager: SubscriptionManager,
+    stripe_manager: StripeManager,
+):
+    return update_cached_card_info_with_ids(
+        subscription["id"],
+        subscription["default_payment_method"],
+        subscription_manager,
+        stripe_manager,
+    )
