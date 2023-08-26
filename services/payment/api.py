@@ -479,6 +479,9 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
             "Selected subscription already has the same plan and period",
         )
 
+    if _subscription_manager.get_subscription_card_info(principal.user_id) is None:
+        return respond(HTTPStatus.PAYMENT_REQUIRED, {"type": "payment-method-required"})
+
     is_downgrade = False
     period_downgrade = False
     plan_downgrade = False
@@ -598,7 +601,10 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
         preview = _stripe_manager.preview_proration(subscription_id, price_id)
         price = _stripe_manager.get_price(price_id)
         credit_line = preview["lines"]["data"][0]
-        debit_line = preview["lines"]["data"][1]
+        try:
+            debit_line = preview["lines"]["data"][1]
+        except IndexError:
+            debit_line = {"amount": 0}
         return success(
             {
                 "updated": False,

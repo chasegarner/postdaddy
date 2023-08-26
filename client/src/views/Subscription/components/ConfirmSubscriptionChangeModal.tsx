@@ -3,6 +3,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
   changeSubscription,
+  initiatePaymentMethodChange,
   previewChangeSubscription,
   PreviewChangeSubscriptionResponse,
 } from "../../../api/subscriptions";
@@ -57,7 +58,7 @@ export function ConfirmSubscriptionChangeModal(
   }, []);
 
   async function loadChangePreview() {
-    const [success, response] = await previewChangeSubscription(
+    const [success, response, code] = await previewChangeSubscription(
       props.newSubscription.plan,
       props.newSubscription.period,
     );
@@ -73,6 +74,8 @@ export function ConfirmSubscriptionChangeModal(
       ? "Upgrade Now"
       : subscriptionPreview.type === "restore"
       ? "Restore Subscription"
+      : subscriptionPreview.type === "payment-method-required"
+      ? "Add Payment Method"
       : "Schedule Downgrade";
 
   return (
@@ -90,6 +93,65 @@ export function ConfirmSubscriptionChangeModal(
           );
 
           if (success) {
+            if (subscriptionPreview?.type !== response.type) {
+              generateNotification(
+                {
+                  title: "Subscription Update Failed",
+                  description:
+                    "Your subscription was updated in another session. Please reload the page and try again.",
+                  type: NotificationType.Error,
+                  hasClose: true,
+                },
+                toast,
+              );
+              setLoading(false);
+              return;
+            }
+
+            if (response.type === "payment-method-required") {
+              const [success, response] = await initiatePaymentMethodChange();
+              if (!success) {
+                showApiError(toast, "Can't update payment method", response);
+                setLoading(false);
+                return;
+              }
+
+              if (stripeContext.state.stripe == undefined) {
+                generateNotification(
+                  {
+                    title: "Subscription Update Failed",
+                    description:
+                      "Failed to connect to Stripe. Please try again later.",
+                    type: NotificationType.Error,
+                    hasClose: true,
+                  },
+                  toast,
+                );
+                setLoading(false);
+                return;
+              }
+
+              const { error } =
+                await stripeContext.state.stripe.redirectToCheckout({
+                  sessionId: response.session_id,
+                });
+
+              if (error) {
+                generateNotification(
+                  {
+                    title: "Subscription Update Failed",
+                    description:
+                      "Failed to connect to Stripe. Please try again later.",
+                    type: NotificationType.Error,
+                    hasClose: true,
+                  },
+                  toast,
+                );
+              }
+              setLoading(false);
+              return;
+            }
+
             if (
               response.preview === false &&
               response.updated === false &&
@@ -228,6 +290,14 @@ export function ConfirmSubscriptionChangeModal(
               </Text>
             </Stack>
           )}
+          {subscriptionPreview &&
+            subscriptionPreview.type === "payment-method-required" && (
+              <Stack>
+                <Text>
+                  You must add a payment method to change your subscription.
+                </Text>
+              </Stack>
+            )}
         </Stack>
       </DialogBox>
     </StripeElementsWrapper>
