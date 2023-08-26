@@ -84,6 +84,7 @@ class RawSubscriptionRow(TypedDict):
     pricing_tier: str | None
     pending_updates: PendingUpdate | None
     start_date: str
+    comp: bool
 
 
 class RawComplimentarySubscriptionRow(TypedDict):
@@ -105,6 +106,7 @@ class Subscription:
         period: SubscriptionPeriod,
         pricing_tier: str | None,
         next_update: SubscriptionTerms | None,
+        comp: bool,
     ):
         self._owner = entity_id
         self._plan: SubscriptionTypeLiteral = plan
@@ -114,6 +116,7 @@ class Subscription:
         self._period: SubscriptionPeriod = period
         self._pricing_tier = pricing_tier
         self._next_update = next_update
+        self._comp = comp
 
     @property
     def plan(self):
@@ -138,6 +141,10 @@ class Subscription:
     @property
     def period(self):
         return self._period
+
+    @property
+    def comp(self):
+        return self._comp
 
     def is_personal(self):
         return self._personal
@@ -169,6 +176,7 @@ class SubscriptionManager:
         start_date: int,
         period_end_date: int,
         pricing_tier: str | None,
+        comp: bool,
     ):
         return self._write_subscription(
             entity_id,
@@ -178,6 +186,7 @@ class SubscriptionManager:
             start_date,
             period_end_date,
             pricing_tier,
+            comp,
         )
 
     def _write_subscription(
@@ -189,6 +198,7 @@ class SubscriptionManager:
         start_date: int,
         period_end_date: int,
         pricing_tier: str | None,
+        comp: bool,
     ):
         next_billing_date, expiry_date = _compute_expiry_date_string(
             period_end_date, period
@@ -207,7 +217,11 @@ class SubscriptionManager:
             "pricing_tier": pricing_tier,
             "pending_updates": None,
             "start_date": start_date_str,
+            # Complimentary subscriptions can't be their own pricing tier since pricing tiers allow jumping between
+            # subscription types.
+            "comp": comp,
         }
+
         self._data_handle.write(subscription_row)
 
     def update_subscription_end_date(
@@ -279,6 +293,7 @@ class SubscriptionManager:
             period=subscription_row["period"],
             pricing_tier=subscription_row["pricing_tier"],
             next_update=next_sub,
+            comp=subscription_row["comp"],
         )
 
     def _get_subscription_row(self, entity_id: str):
@@ -342,6 +357,7 @@ class SubscriptionManager:
                 "currency": currency,
             },
             "pending_updates": None,
+            "comp": False,
         }
 
         next_billing_date, expiry_date = _compute_expiry_date_string(

@@ -142,7 +142,10 @@ export function EditSubscriptionCard(props: Props) {
               {getUserFacingPlanName(subscription.current.plan.value)} Plan
             </Text>
             <Text fontWeight="medium">
-              Pricing: {getPricingTierString(subscription.current.pricing_tier)}
+              Pricing:{" "}
+              {subscription.current.comp
+                ? "Complimentary"
+                : getPricingTierString(subscription.current.pricing_tier)}
             </Text>
           </Stack>
           {isDesktop && subscriptionChangeButton}

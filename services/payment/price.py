@@ -246,14 +246,14 @@ class PricingManager:
         prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
         return prices[0], None
 
-    def get_complimentary_price_for_tier(
+    def get_stripe_price_for_complimentary_subscription(
         self,
         *,
         pricing_config: PricingModel,
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
-        date: datetime | None = None,
+        tier: str | None,
     ):
         complimentary_pricing = pricing_config[pricing_category]["prices"][
             "complimentary"
@@ -262,6 +262,28 @@ class PricingManager:
 
         prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
         return prices[0]
+
+    def get_complimentary_price_for_tier(
+        self,
+        *,
+        pricing_config: PricingModel,
+        pricing_category: PricingCategories,
+        subscription_plan: SubscriptionTypeLiteral,
+        period: PaymentPeriod,
+        tier: str | None,
+    ) -> Price:
+        stripe_price = self.get_stripe_price_for_complimentary_subscription(
+            pricing_config=pricing_config,
+            pricing_category=pricing_category,
+            subscription_plan=subscription_plan,
+            period=period,
+            tier=tier,
+        )
+
+        return {
+            "amount": stripe_price["unit_amount"],
+            "currency": stripe_price["currency"],
+        }
 
     def get_price_for_product_type_and_tier(
         self,

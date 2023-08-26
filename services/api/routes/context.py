@@ -82,6 +82,8 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
         }
         if subscription.pricing_tier:
             body["subscription"]["current"]["pricing_tier"] = subscription.pricing_tier
+        if subscription.comp:
+            body["subscription"]["current"]["comp"] = True
 
     if has_subscription_comp_offer:
         body["subscription"]["comp"] = True

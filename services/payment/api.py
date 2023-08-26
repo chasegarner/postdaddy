@@ -305,11 +305,12 @@ def accept_complimentary_subscription(
     ):
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
 
-    price = _pricing_manager.get_complimentary_price_for_tier(
+    price = _pricing_manager.get_stripe_price_for_complimentary_subscription(
         pricing_config=_app_config["pricing"],
         pricing_category="personal",
         subscription_plan=comp["plan"],
         period=comp["period"],
+        tier=None,
     )
 
     user = principal.user
@@ -438,7 +439,11 @@ def get_next_payment(_context: RequestContext, principal: Principal):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
     if (next_update := subscription.next) is None:
         return success({"next": None})
-    price = _pricing_manager.get_price_for_product_type_and_tier(
+    if subscription.comp:
+        price_func = _pricing_manager.get_complimentary_price_for_tier
+    else:
+        price_func = _pricing_manager.get_price_for_product_type_and_tier
+    price = price_func(
         pricing_config=_app_config["pricing"],
         pricing_category="personal",
         subscription_plan=next_update["plan"]["value"],

@@ -61,6 +61,7 @@ class _CurrentSubscriptionTerms(SubscriptionTerms):
     billing_date: str
     end_date: str
     capped: bool
+    comp: NotRequired[Literal[True]]
 
 
 class _RenewalSubscriptionTerms(SubscriptionTerms):

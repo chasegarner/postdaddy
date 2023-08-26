@@ -27,6 +27,7 @@ def provision_subscription(
         start_date=subscription["current_period_start"],
         period_end_date=subscription["current_period_end"],
         pricing_tier=price_metadata.get("pricing_tier"),
+        comp=subscription["items"]["data"][0]["price"]["unit_amount"] == 0,
     )
 
     period = "annual" if price_metadata["period"] == "annual" else "monthly"
