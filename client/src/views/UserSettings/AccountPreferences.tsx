@@ -87,18 +87,10 @@ const contentSettings: Setting<ContentSettings>[] = [
   {
     displayName: "Use safe browsing",
     description:
-      "Prevents all content marked as NSFW from displaying automatically. An additional click is required to display the content. Applies to uploaded content and content in Inspiration view.",
+      "Prevents all content marked as NSFW from displaying automatically. An additional click is required to display the content.",
     type: "switch",
     defaultValue: true,
     internalName: "censor_nsfw",
-  },
-  {
-    displayName: "Display NSFW content in Inspiration view",
-    description:
-      "Allows NSFW content to appear in Inspiration view. If disabled, NSFW content is ignored, and NSFW subreddits are inaccessible.",
-    type: "switch",
-    defaultValue: true,
-    internalName: "show_nsfw_in_inspiration",
   },
   {
     displayName: "Show NSFW subreddits in autocomplete",
@@ -172,10 +164,6 @@ const defaultState: State<AllSettings, string | boolean> = {
     updatedValue: undefined,
   },
   censor_nsfw: {
-    loading: false,
-    updatedValue: undefined,
-  },
-  show_nsfw_in_inspiration: {
     loading: false,
     updatedValue: undefined,
   },

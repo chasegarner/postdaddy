@@ -32,6 +32,7 @@ import {
 } from "./components/TimePeriodSelectMenu";
 import { FlexLoadingView } from "../LoadingView";
 import { useIsDesktop } from "../../hooks/desktop";
+import { AgainstTermsView } from "./components/AgainstTermsView";
 
 interface Props {
   subreddit: string;
@@ -91,8 +92,6 @@ function _ContentInspirationView(props: Props) {
     GetSubredditAttributesResponse | undefined
   >();
 
-  const [viewLoading, setViewLoading] = React.useState(false);
-
   const toast = useToast();
   const isDesktop = useIsDesktop();
 
@@ -114,13 +113,6 @@ function _ContentInspirationView(props: Props) {
     const [success, response] = await getSubredditAttributes(props.subreddit);
     if (success) {
       setSubredditAttributes(response);
-      if (
-        settings.show_nsfw_in_inspiration === false &&
-        response.status === "ready" &&
-        response.attributes.nsfw === true
-      ) {
-        setViewLoading(false);
-      }
     }
   }
 
@@ -132,7 +124,6 @@ function _ContentInspirationView(props: Props) {
     // TODO (PD-12): Restore when working on SR manager
     // getUserSubredditInfoCall();
     getSubredditAttributesCall();
-    setViewLoading(true);
   }, [props.subreddit]);
 
   React.useEffect(() => {
@@ -146,12 +137,10 @@ function _ContentInspirationView(props: Props) {
   }, [subredditAttributes?.status]);
 
   const showContentView =
-    settings.show_nsfw_in_inspiration === true ||
     (subredditAttributes?.status === "ready" &&
       subredditAttributes.attributes.nsfw === false) ||
     subredditAttributes?.status === "failed";
   const isViewBlocked =
-    settings.show_nsfw_in_inspiration === false &&
     subredditAttributes !== undefined &&
     subredditAttributes.status === "ready" &&
     subredditAttributes.attributes.nsfw === true;
@@ -172,12 +161,12 @@ function _ContentInspirationView(props: Props) {
             justify="space-between"
             spacing={4}
           >
-            <HStack spacing="4">
+            <HStack spacing="4" flexGrow={isDesktop ? undefined : 1}>
               {/* <CategorySwitcherButton /> */}
               <LocalStateSubredditSelectionInput
                 setSubreddit={props.setSubreddit}
                 subreddit={props.subreddit}
-                viewLoading={viewLoading}
+                viewLoading={subredditAttributes?.status === "pending"}
               />
             </HStack>
             <TimePeriodSelectMenu
@@ -229,16 +218,16 @@ function _ContentInspirationView(props: Props) {
       </Box>
       <Box flex={1} px={6} py={6}>
         {showContentView && (
-          <ContentView
-            onComplete={() => setViewLoading(false)}
-            period={props.period}
-            subreddit={props.subreddit}
-          />
+          <ContentView period={props.period} subreddit={props.subreddit} />
         )}
         {!showContentView && subredditAttributes?.status !== "ready" && (
           <AttributeLoader onReload={getSubredditAttributesCall} />
         )}
-        {isViewBlocked && <NsfwDisabledView />}
+        {isViewBlocked && (
+          <AgainstTermsView
+            subredditName={subredditAttributes.attributes.display_name}
+          />
+        )}
       </Box>
     </Stack>
   );

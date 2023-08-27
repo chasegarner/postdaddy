@@ -21,7 +21,6 @@ export function ContentGallery(props: Props) {
     ? "https://old.reddit.com"
     : "https://www.reddit.com";
 
-  const showNsfwContent = settings.show_nsfw_in_inspiration ?? true;
   const censorNsfw = settings.censor_nsfw ?? true;
 
   const [links, setLinks] = React.useState<string[] | undefined>(undefined);
@@ -52,12 +51,10 @@ export function ContentGallery(props: Props) {
     >
       <Masonry gutter="1em">
         {props.data
+          .filter((src) => src.nsfw === false)
           .map((src, index) => {
             const imgSrc = links[index];
             if (imgSrc === undefined) {
-              return null;
-            }
-            if (src.nsfw && !showNsfwContent) {
               return null;
             }
             return (

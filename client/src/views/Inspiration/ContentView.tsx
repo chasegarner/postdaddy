@@ -28,7 +28,6 @@ import { ApiErrorView } from "../Access/ApiErrorView";
 interface Props {
   subreddit: string;
   period: string;
-  onComplete: () => void;
 }
 
 interface ContentCursor {
@@ -89,20 +88,16 @@ export function ContentView(props: Props) {
       } else if (error.status === "failed") {
         setIndexing(false);
         setSubredditUnavailableReason(error.reason as SubredditAccessError);
-        props.onComplete();
       } else if (error.status === "error") {
         setIndexing(false);
         setSubredditUnavailableReason("application");
-        props.onComplete();
       } else if (error.status === "unavailable") {
         setIndexing(false);
         setSubredditUnavailableReason("unavailable");
-        props.onComplete();
       }
       return false;
     }
     showApiError(toast, "Failed to load inspiration content", error);
-    props.onComplete();
     return true;
   }
 
@@ -112,7 +107,6 @@ export function ContentView(props: Props) {
     hasNext: boolean,
   ) {
     setIndexing(false);
-    props.onComplete();
     setSubredditUnavailableReason(undefined);
     setContent(data);
     setHasNext(hasNext);
@@ -133,7 +127,6 @@ export function ContentView(props: Props) {
 
   React.useEffect(() => {
     setIndexing(false);
-    props.onComplete();
     setSubredditUnavailableReason(undefined);
     setHasNext(false);
     setContent(undefined);

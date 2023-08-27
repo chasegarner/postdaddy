@@ -25,7 +25,6 @@ class UserSettings(TypedDict):
     color_mode: ColorMode
     show_nsfw_in_autocomplete: bool
     censor_nsfw: bool
-    show_nsfw_in_inspiration: bool
     first_day: FirstDay
 
 
@@ -49,7 +48,6 @@ DEFAULT_SETTINGS: UserSettings = {
     "color_mode": "system",
     "show_nsfw_in_autocomplete": True,
     "censor_nsfw": True,
-    "show_nsfw_in_inspiration": True,
     "first_day": "sunday",
 }
 VALIDATORS = {
@@ -60,7 +58,6 @@ VALIDATORS = {
     "color_mode": functools.partial(_in, COLOR_MODES),
     "show_nsfw_in_autocomplete": _is_bool,
     "censor_nsfw": _is_bool,
-    "show_nsfw_in_inspiration": _is_bool,
     "first_day": functools.partial(_in, FIRST_DAYS),
 }
 
