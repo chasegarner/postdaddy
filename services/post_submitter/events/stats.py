@@ -48,6 +48,7 @@ async def update_post_stats(
             context.analytics.mark_as_deleted(
                 body["entity_id"],
                 body["sort_key"],
+                body["post_sort_key"],
                 DeletionCause.DELETED_ON_REDDIT
                 if submission.removed_by_category == "deleted"
                 else DeletionCause.REMOVED_ON_REDDIT,
@@ -60,6 +61,7 @@ async def update_post_stats(
         context.analytics.update_analytics_row_for_post(
             body["entity_id"],
             body["sort_key"],
+            body["post_sort_key"],
             body["posted_date"],
             body["current_times_refreshed"],
             post_details,
@@ -75,6 +77,7 @@ def update_post_stats_no_op(
     context.analytics.perform_no_op_increment(
         body["entity_id"],
         body["sort_key"],
+        body["post_sort_key"],
         body["posted_date"],
         body["current_times_refreshed"],
     )

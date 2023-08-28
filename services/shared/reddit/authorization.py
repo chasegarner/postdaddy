@@ -501,6 +501,7 @@ class RedditConnectionsAccessor:
                 "access_token_expiry": new_expiry_time,
                 "scope": set(payload["scope"].split()),
             },
+            merge_maps=False,
             **_make_token_keys(entity_id, account_name.lower()),
             strict_update=False,
         )
@@ -513,11 +514,13 @@ class RedditConnectionsAccessor:
     ):
         self._adapter.update(
             values_to_update={"linked": False},
+            merge_maps=False,
             **_make_token_keys(entity_id, account_name.lower()),
             strict_update=False,
         )
         self._adapter.update(
             values_to_update={"linked": False},
+            merge_maps=False,
             **_make_info_keys(entity_id, account_name.lower()),
             strict_update=False,
         )
@@ -527,6 +530,7 @@ class RedditConnectionsAccessor:
     ):
         self._adapter.update(
             **_make_settings_keys(entity_id, reddit_username),
+            merge_maps=False,
             strict_update=False,
             values_to_update={
                 "redgifs_account": redgifs_username,
@@ -536,6 +540,7 @@ class RedditConnectionsAccessor:
     def clear_linked_redgifs_account(self, entity_id: str, reddit_username: str):
         self._adapter.update(
             **_make_settings_keys(entity_id, reddit_username),
+            merge_maps=False,
             strict_update=False,
             values_to_update={"redgifs_account": None},
         )

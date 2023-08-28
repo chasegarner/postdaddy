@@ -1,11 +1,10 @@
 import json
 import logging
-from typing import Any, cast
 
 import boto3
 from mypy_boto3_sqs import SQSClient
 
-from shared.analytics import PostAnalyticsRow
+from shared.analytics import RedditPostAnalyticsRow
 from shared.config import LimitsModel
 from shared.dynamo import DynamoItemType
 from shared.post_model import DynamoPostDeletion, DynamoStandalonePost
@@ -51,20 +50,17 @@ class PostEnqueuer:
         last_key: DynamoItemType | None = None,
     ):
         items, last_key = self._scheduler.get_items_to_enqueue(iso_timestamp, last_key)
-        items = cast(list[dict[str, Any]], items)
 
         logger.warning("%s item(s) found", len(items))
 
         for item in items:
-            if item["sort_key"].startswith("standalone_"):
-                self._enqueue_scheduled_post(
-                    cast(DynamoStandalonePost, item), limits_config
-                )
-            elif item["sort_key"].startswith("deletion_"):
+            if item["type"] == "standalone":
+                self._enqueue_scheduled_post(item, limits_config)
+            elif item["type"] == "deletion":
                 logger.warning("Encountered a post deletion item")
-                self._enqueue_post_deletion(cast(DynamoPostDeletion, item))
-            elif item["sort_key"].startswith("analytics_"):
-                self._enqueue_stats_update(cast(PostAnalyticsRow, item))
+                self._enqueue_post_deletion(item)
+            elif item["type"] == "analytics":
+                self._enqueue_stats_update(item)
             else:
                 logger.error("Unrecognized event type")
 
@@ -121,9 +117,10 @@ class PostEnqueuer:
             "event_type": "deletion",
             _ENTITY_ID_LITERAL: deletion_item[_ENTITY_ID_LITERAL],
             "analytics_sort_key": deletion_item["analytics_sort_key"],
-            "reddit_id": deletion_item["reddit_id"],
-            "account": deletion_item["account"],
-            "karma_threshold": deletion_item["karma_threshold"],
+            "post_sort_key": deletion_item["post_sort_key"],
+            "reddit_id": deletion_item["deletion"]["reddit_id"],
+            "account": deletion_item["deletion"]["account"],
+            "karma_threshold": deletion_item["deletion"]["karma_threshold"],
         }
         self._sqs_adapter.send_message(
             QueueUrl=self._queue_url,
@@ -137,14 +134,15 @@ class PostEnqueuer:
             },
         )
 
-    def _enqueue_stats_update(self, update_row: PostAnalyticsRow):
+    def _enqueue_stats_update(self, update_row: RedditPostAnalyticsRow):
         message: UpdateStatsPayload = {
             "event_type": "update-stats",
             _ENTITY_ID_LITERAL: update_row[_ENTITY_ID_LITERAL],
             "sort_key": update_row["sort_key"],
-            "account": update_row["account"],
+            "post_sort_key": update_row["post_sort_key"],
+            "account": update_row["analytics"]["account"],
             "current_times_refreshed": update_row["times_refreshed"],
-            "reddit_post_id": update_row["reddit_id"],
+            "reddit_post_id": update_row["analytics"]["reddit_id"],
             "posted_date": update_row["posted_date"],
             "deleted": update_row["deleted"],
         }

@@ -298,6 +298,7 @@ async def post_to_reddit(
             subreddit_name=submission.subreddit.display_name,
             posted_date=post_date,
             reddit_content_id=submission.id,
+            url=submission.permalink,
         )
     except Exception:
         logger.exception(
@@ -312,19 +313,20 @@ async def post_to_reddit(
             subreddit_name=post["content"]["subreddit"],
             posted_date=post_date,
             reddit_content_id=submission.id,
+            url="",
         )
 
     analytics_sort_key = context.analytics.write_analytics_row_for_post(
         principal,
+        post["sort_key"],
         post["id"],
-        post["calendar_key"],
-        post["composite_key"],
         details,
     )
 
     if post["deletion_options"]:
         context.scheduler.schedule_post_deletion(
             post["entity_id"],
+            post["sort_key"],
             analytics_sort_key,
             post["content"]["account"],
             submission.id,

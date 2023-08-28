@@ -70,6 +70,7 @@ class FlagAccessor:
     def _write_flag_record(self, entity_id: str, flags: UserFlag):
         self._adapter.update(
             **_make_keys(entity_id),
+            merge_maps=False,
             values_to_update={"data": int(flags)},
             strict_update=False
         )

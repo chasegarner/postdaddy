@@ -1,14 +1,15 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal
-from enum import StrEnum
 import logging
 from typing import Literal, TypedDict, cast
 
 from shared import dynamo_expression
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import PreconditionError
+from shared.post_model import DeletionCause, RedditPostAnalyticsRow
 from shared.principal import Principal, SimplePrincipal
+from shared.scheduler import PostScheduler
 from shared.util import (
     compute_rounded_date_with_offset,
     get_datetime_from_iso_string,
@@ -35,40 +36,7 @@ class PostDetails(PostStats):
     subreddit_name: str
     posted_date: str
     reddit_content_id: str
-
-
-class DeletionCause(StrEnum):
-    DELETED_BY_AUTODELETE = "autodelete"
-    DELETED_IN_APP = "app"
-    DELETED_ON_REDDIT = "deleted"
-    REMOVED_ON_REDDIT = "removed"
-
-
-class PostAnalyticsRow(TypedDict):
-    # The user or team ID
-    entity_id: str
-    # Used for generating the analytics view
-    # "analytics_<context_id>_<post_date>_<post_uuid>"
-    sort_key: str
-    # Used to pull in analytics with the "completed" view
-    # "<same as composite_key for the corresponding post>_analytics"
-    composite_key: str
-    # Used to pull in analytics with the "calendar" view
-    # "<same as calendar_key for the corresponding post>_analytics"
-    calendar_key: str
-    account: str
-    subreddit: str
-    post_title: str
-    score: int | Decimal
-    comment_count: int | Decimal
-    posted_date: str
-    last_refreshed: str
-    times_refreshed: int | Decimal
-    deleted: bool
-    deletion_cause: DeletionCause | None
-    fire_date: str | None
-    reddit_id: str
-    type: Literal["analytics"]
+    url: str
 
 
 class BaseAnalytics(TypedDict):
@@ -117,40 +85,56 @@ class DateRange:
 
 
 class AnalyticsManager:
-    def __init__(self, analytics_adapter: DynamoAdapter):
+    def __init__(self, analytics_adapter: DynamoAdapter, post_scheduler: PostScheduler):
         self._adapter = analytics_adapter
+        self._post_scheduler = post_scheduler
 
     def write_analytics_row_for_post(
         self,
         principal: Principal,
-        parent_id: str,
-        parent_calendar_key: str,
-        parent_composite_key: str,
+        post_sort_key: str,
+        post_id: str,
         post_details: PostDetails,
     ):
         sort_key = build_analytics_row_sort_key(
-            principal, post_details.posted_date, parent_id
+            principal, post_details.posted_date, post_id
         )
-        analytics_row: PostAnalyticsRow = {
+        current_date = get_iso_time_string()
+        analytics_row: RedditPostAnalyticsRow = {
             _PARTITION_KEY_NAME: principal.entity_id,
             _SORT_KEY_NAME: sort_key,
-            "calendar_key": f"{parent_calendar_key}_analytics",
-            "composite_key": f"{parent_composite_key}_analytics",
-            "account": str(post_details.account),
-            "post_title": str(post_details.title),
-            "subreddit": str(post_details.subreddit_name),
-            "score": int(post_details.score),
-            "comment_count": int(post_details.comment_count),
+            "post_sort_key": post_sort_key,
             "posted_date": post_details.posted_date,
-            "last_refreshed": get_iso_time_string(),
+            "last_refreshed": current_date,
             "times_refreshed": 0,
             "deleted": False,
-            "deletion_cause": None,
             "fire_date": _get_next_fire_date(post_details.posted_date),
-            "reddit_id": str(post_details.reddit_content_id),
             "type": "analytics",
+            "service": "reddit",
+            "analytics": {
+                "account": str(post_details.account),
+                "post_title": str(post_details.title),
+                "subreddit": str(post_details.subreddit_name),
+                "score": int(post_details.score),
+                "comment_count": int(post_details.comment_count),
+                "deletion_cause": None,
+                "reddit_id": str(post_details.reddit_content_id),
+                "url": post_details.url,
+            },
         }
         self._adapter.write(analytics_row)
+        self._post_scheduler.update_post_analytics(
+            principal.entity_id,
+            post_sort_key,
+            {
+                "comment_count": int(post_details.comment_count),
+                "last_refreshed": current_date,
+                "deleted": False,
+                "deletion_cause": None,
+                "score": int(post_details.score),
+                "times_refreshed": 0,
+            },
+        )
         return sort_key
 
     def request_update_for_post(self, entity_id: str, sort_key: str):
@@ -164,6 +148,7 @@ class AnalyticsManager:
         self,
         entity_id: str,
         sort_key: str,
+        post_sort_key: str,
         post_date: str,
         current_times_refreshed: int | Decimal,
         post_stats: PostStats,
@@ -173,15 +158,26 @@ class AnalyticsManager:
             date_arg = {"fire_date": next_date}
         else:
             date_arg = {}
+        current_date = get_iso_time_string()
         self._adapter.update(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": sort_key},
             {
                 "score": post_stats.score,
                 "comment_count": post_stats.comment_count,
-                "last_refreshed": get_iso_time_string(),
+                "last_refreshed": current_date,
                 "times_refreshed": current_times_refreshed + 1,
                 **date_arg,
+            },
+        )
+        self._post_scheduler.update_post_analytics(
+            entity_id,
+            post_sort_key,
+            {
+                "score": post_stats.score,
+                "comment_count": post_stats.comment_count,
+                "last_refreshed": current_date,
+                "times_refreshed": current_times_refreshed + 1,
             },
         )
 
@@ -189,6 +185,7 @@ class AnalyticsManager:
         self,
         entity_id: str,
         sort_key: str,
+        post_sort_key: str,
         post_date: str,
         current_times_refreshed: int | Decimal,
     ):
@@ -203,8 +200,17 @@ class AnalyticsManager:
                 "fire_date": _get_next_fire_date(post_date),
             },
         )
+        self._post_scheduler.update_post_analytics(
+            entity_id,
+            post_sort_key,
+            {
+                "times_refreshed": current_times_refreshed + 1,
+            },
+        )
 
-    def mark_as_deleted(self, entity_id: str, sort_key: str, reason: DeletionCause):
+    def mark_as_deleted(
+        self, entity_id: str, sort_key: str, post_sort_key: str, reason: DeletionCause
+    ):
         self._adapter.update(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": sort_key},
@@ -212,6 +218,9 @@ class AnalyticsManager:
                 "deleted": True,
                 "deletion_cause": reason,
             },
+        )
+        self._post_scheduler.update_post_analytics(
+            entity_id, post_sort_key, {"deleted": True, "deletion_cause": reason}
         )
 
     def get_all_analytics_aggregated_by_day(
@@ -240,8 +249,8 @@ class AnalyticsManager:
         for post in posts:
             # Global Analytics
             summary_analytics["posts"] += 1
-            summary_analytics["score"] += post["score"]
-            summary_analytics["comments"] += post["comment_count"]
+            summary_analytics["score"] += post["analytics"]["score"]
+            summary_analytics["comments"] += post["analytics"]["comment_count"]
 
             # Daily Analytics
             day = _get_simple_date_from_post_and_timezone(post["posted_date"], timezone)
@@ -253,8 +262,8 @@ class AnalyticsManager:
                 all_daily_analytics[day] = daily_analytics
 
             daily_analytics["posts"] += 1
-            daily_analytics["score"] += post["score"]
-            daily_analytics["comments"] += post["comment_count"]
+            daily_analytics["score"] += post["analytics"]["score"]
+            daily_analytics["comments"] += post["analytics"]["comment_count"]
 
             # Subreddit Analytics
             # subreddit = post["subreddit"]
@@ -307,7 +316,7 @@ class AnalyticsManager:
             _SORT_KEY_NAME, f"analytics_{principal.context_id}_"
         )
         results = self._adapter.query_all(args)
-        return cast(list[PostAnalyticsRow], results)
+        return cast(list[RedditPostAnalyticsRow], results)
 
     def _get_post_stats_for_date_range(
         self,
@@ -315,14 +324,14 @@ class AnalyticsManager:
         date_range: DateRange,
         accounts: list[str],
         subreddits: list[str],
-    ) -> list[PostAnalyticsRow]:
+    ) -> list[RedditPostAnalyticsRow]:
         args = _make_query_args_builder(principal, accounts, subreddits).between_many(
             _SORT_KEY_NAME,
             _make_string_ranges_for_date_range(date_range),
             f"analytics_{principal.context_id}_",
         )
         results = self._adapter.query_all_parallel(args, task_name="GetPostAnalytics")
-        return cast(list[PostAnalyticsRow], results)
+        return cast(list[RedditPostAnalyticsRow], results)
 
 
 def _make_query_args_builder(

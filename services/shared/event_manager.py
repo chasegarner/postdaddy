@@ -136,6 +136,7 @@ class EventManager:
     def mark_event_as_succeeded(self, event: RawScheduledEvent, result: EventResult):
         self._table_adapter.update(
             **_make_keys(event["principal_id"], event["sort_key"]),
+            merge_maps=False,
             strict_update=False,
             values_to_update={
                 "ttl": get_epoch_with_offset(timedelta(days=30)),
@@ -179,6 +180,7 @@ class EventManager:
     def mark_event_as_skipped(self, event: RawScheduledEvent):
         self._table_adapter.update(
             **_make_keys(event["principal_id"], event["sort_key"]),
+            merge_maps=False,
             strict_update=False,
             values_to_update={
                 "ttl": get_epoch_with_offset(timedelta(days=30)),

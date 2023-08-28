@@ -16,6 +16,7 @@ class UpdateStatsPayload(TypedDict):
     event_type: Literal["update-stats"]
     entity_id: str
     sort_key: str
+    post_sort_key: str
     account: str
     current_times_refreshed: int | Decimal
     reddit_post_id: str
@@ -27,6 +28,7 @@ class ConditionalDeletePostPayload(TypedDict):
     event_type: Literal["deletion"]
     entity_id: str
     analytics_sort_key: str
+    post_sort_key: str
     account: str
     reddit_id: str
     karma_threshold: int | None

@@ -169,7 +169,7 @@ _subreddit_rules_handler = SubredditMetadataHandler(
         lambda: get_subreddit_metadata_indexing_period(get_app_config())
     ),
 )
-_analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME))
+_analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME), _post_scheduler)
 _subreddit_table_adapter = DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME)
 _subreddit_manager = SubredditManager(
     _subreddit_table_adapter, _subreddit_rules_handler

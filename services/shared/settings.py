@@ -98,6 +98,7 @@ class SettingsAccessor:
             return
         self._adapter.update(
             **_make_keys(entity_id),
+            merge_maps=False,
             values_to_update=values_to_update,
             strict_update=False,
         )

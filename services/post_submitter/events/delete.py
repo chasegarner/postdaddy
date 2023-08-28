@@ -31,6 +31,7 @@ async def delete_if_necessary(
         context.analytics.mark_as_deleted(
             body["entity_id"],
             body["analytics_sort_key"],
+            body["post_sort_key"],
             DeletionCause.DELETED_BY_AUTODELETE,
         )
     else:

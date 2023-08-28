@@ -4,7 +4,6 @@ import logging
 from typing import Any, Literal, TypedDict, cast
 
 from shared import dynamo_expression
-from shared.analytics import PostAnalyticsRow, build_analytics_row_sort_key
 from shared.content.filesystem import UploadcareUrlGetter
 from shared.dynamo import (
     DynamoAdapter,
@@ -15,16 +14,21 @@ from shared.dynamo import (
 )
 from shared.error import DisallowedOperationError, InvalidInputError, PreconditionError
 from shared.post_model import (
+    CompletedDynamoStandalonePost,
     CompletedUserVisiblePost,
     ComputedPostRequestInfo,
     CreatePostRequest,
     DynamoPostDeletion,
     DynamoStandalonePost,
+    IncompleteDynamoStandalonePost,
     LifecycleStatus,
+    OptionalRedditSummarizedPostAnalytics,
     PostCaveats,
     PostContentUploadInfo,
     PostStatus,
     RawPostContent,
+    RedditRowTypes,
+    RedditSummarizedPostAnalytics,
     UserVisiblePost,
     UserVisiblePostContent,
 )
@@ -126,7 +130,7 @@ class PostScheduler:
         )
 
         updated_content = cast(DynamoStandalonePost, values_to_update)
-        merged_post: DynamoStandalonePost = {**post, **updated_content}
+        merged_post = cast(DynamoStandalonePost, {**post, **updated_content})
 
         return merged_post
 
@@ -136,16 +140,7 @@ class PostScheduler:
         if not post:
             return None
         if post["lifecycle"] is LifecycleStatus.COMPLETED:
-            analytics_row_key = build_analytics_row_sort_key(
-                principal, post.get("posted_date") or "", post["id"]
-            )
-            analytics_row = self._engine.read(
-                {"name": _PARTITION_KEY_NAME, "value": principal.entity_id},
-                {"name": _SORT_KEY_NAME, "value": analytics_row_key},
-            )
-            analytics_row = cast(PostAnalyticsRow | None, analytics_row)
-            if analytics_row is not None:
-                return _make_user_visible_completed_post(post, analytics_row)
+            return _make_user_visible_completed_post(post)
         return _make_user_visible_post(post)
 
     def get_raw_post(self, principal: SimplePrincipal, sort_key: str):
@@ -256,7 +251,7 @@ class PostScheduler:
             )
 
         if all_:
-            return self._make_get_post_query_all(principal, query_args)
+            return self._make_get_post_query_all(query_args)
         else:
             return self._make_get_post_query(principal, query_args)
 
@@ -272,7 +267,7 @@ class PostScheduler:
         )
         query_args = query_args_builder.begins_with("composite_key", base_key)
 
-        posts = self._make_get_post_query_all(principal, query_args)
+        posts = self._make_get_post_query_all(query_args)
 
         return [post["date_scheduled"] for post in posts["posts"]]
 
@@ -296,14 +291,10 @@ class PostScheduler:
             query, query["limit"] or 25, key_names=key_names
         )
         posts = self._build_posts(
-            principal,
             cast(
-                list[DynamoStandalonePost | PostAnalyticsRow],
+                list[DynamoStandalonePost],
                 results,
             ),
-            index_name,
-            key_name,
-            query["ascending"],
         )
         rv: AllPosts = {
             "posts": posts,
@@ -311,20 +302,13 @@ class PostScheduler:
         }
         return rv
 
-    def _make_get_post_query_all(self, principal: SimplePrincipal, query: QueryOpArgs):
+    def _make_get_post_query_all(self, query: QueryOpArgs):
         index_name = query["index_name"]
         if not index_name:
             raise PreconditionError("Missing index")
-        key_name = (
-            "composite_key" if index_name == "GroupLookupIndex" else "calendar_key"
-        )
         all_posts = list(self._engine.query_all(query))
         posts = self._build_posts(
-            principal,
-            cast(list[DynamoStandalonePost | PostAnalyticsRow], all_posts),
-            index_name,
-            key_name,
-            query["ascending"],
+            cast(list[DynamoStandalonePost], all_posts),
         )
         rv: AllPosts = {
             "posts": posts,
@@ -345,150 +329,25 @@ class PostScheduler:
 
         results = self._engine.query(query_args_builder.all())
 
-        return results["Items"], results.get("LastEvaluatedKey")
+        return cast(list[RedditRowTypes], results["Items"]), results.get(
+            "LastEvaluatedKey"
+        )
 
-    # I hate this solution but it'll do for now
     def _build_posts(
         self,
-        principal: SimplePrincipal,
-        raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
-        index_name: str,
-        key_name: str,
-        ascending: bool,
+        raw_rows: list[DynamoStandalonePost],
     ):
-        if ascending:
-            return self._build_posts_ascending(
-                principal, raw_rows, index_name, key_name
-            )
-        return self._build_posts_descending(principal, raw_rows, index_name, key_name)
+        return list(self._build_posts_impl(raw_rows))
 
-    def _build_posts_ascending(
+    def _build_posts_impl(
         self,
-        principal: SimplePrincipal,
-        raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
-        index_name: str,
-        key_name: str,
+        raw_rows: list[DynamoStandalonePost],
     ):
-        posts: list[UserVisiblePost] = []
-        last_post: DynamoStandalonePost | None = None
-
-        for i in range(len(raw_rows)):
-            current_row = raw_rows[i]
-
-            if current_row["type"] == "standalone":
-                last_post = current_row
-                if current_row["lifecycle"] == LifecycleStatus.COMPLETED:
-                    logger.warning(
-                        "Content id %s has lifecycle completed", current_row["id"]
-                    )
-                    # On a query boundary. This batch contains the completed row, but not its corresponding analytics,
-                    # so pull in the analytics as a separate operation.
-                    if i == (len(raw_rows) - 1):
-                        logger.warning(
-                            "Content id %s is on a boundary", current_row["id"]
-                        )
-                        analytics = self._engine.read_from_index(
-                            index_name=index_name,
-                            partition_key=_make_standalone_post_partition_key(
-                                principal
-                            ),
-                            sort_key={
-                                "name": key_name,
-                                "value": current_row[key_name] + "_analytics",
-                            },
-                            type_=PostAnalyticsRow,
-                        )
-                        if analytics:
-                            logger.warning(
-                                "Analytics not found for content on boundary"
-                            )
-                            posts.append(
-                                _make_user_visible_completed_post(
-                                    current_row, analytics
-                                )
-                            )
-                        else:
-                            logger.warning("Analytics found for content on boundary")
-                            posts.append(_make_user_visible_post(current_row))
-                    else:
-                        # If for some reason a completed post has no analytics row, go ahead and add it
-                        next_row = raw_rows[i + 1]
-                        if next_row["type"] != "analytics":
-                            posts.append(_make_user_visible_post(current_row))
-                            logger.warning(
-                                "No analytics row found for id %s", current_row["id"]
-                            )
-                else:
-                    logger.warning("Content id %s is not completed", current_row["id"])
-                    posts.append(_make_user_visible_post(current_row))
-            elif current_row["type"] == "analytics":
-                if last_post:
-                    logger.warning(
-                        "Found analytics row %s", current_row[_SORT_KEY_NAME]
-                    )
-                    posts.append(
-                        _make_user_visible_completed_post(last_post, current_row)
-                    )
-                else:
-                    # This should only happen if our cursor starts on an analytics row
-                    logger.warning("Query started on an analytics row")
-                    pass
-                last_post = None
-
-        return posts
-
-    def _build_posts_descending(
-        self,
-        principal: SimplePrincipal,
-        raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
-        index_name: str,
-        key_name: str,
-    ):
-        posts: list[UserVisiblePost] = []
-        last_analytics: PostAnalyticsRow | None = None
-
-        for i in range(len(raw_rows)):
-            current_row = raw_rows[i]
-
-            if current_row["type"] == "standalone":
-                if current_row["lifecycle"] == LifecycleStatus.COMPLETED:
-                    if last_analytics:
-                        posts.append(
-                            _make_user_visible_completed_post(
-                                current_row, last_analytics
-                            )
-                        )
-                    else:
-                        posts.append(_make_user_visible_post(current_row))
-                else:
-                    posts.append(_make_user_visible_post(current_row))
-                last_analytics = None
-            elif current_row["type"] == "analytics":
-                last_analytics = current_row
-                if i == (len(raw_rows) - 1):
-                    logger.warning(
-                        "Analytics id %s is on a boundary", current_row[_SORT_KEY_NAME]
-                    )
-                    row_key = cast(str, current_row[key_name])
-                    completed_post = self._engine.read_from_index(
-                        index_name=index_name,
-                        partition_key=_make_standalone_post_partition_key(principal),
-                        sort_key={
-                            "name": key_name,
-                            "value": row_key.removesuffix("_analytics"),
-                        },
-                        type_=DynamoStandalonePost,
-                    )
-                    if completed_post:
-                        posts.append(
-                            _make_user_visible_completed_post(
-                                completed_post, current_row
-                            )
-                        )
-                    else:
-                        logger.error("Found orphaned analytics row %s", current_row)
-
-        return posts
+        for row in raw_rows:
+            if row["lifecycle"] == LifecycleStatus.COMPLETED:
+                yield _make_user_visible_completed_post(row)
+            else:
+                yield _make_user_visible_post(row)
 
     def get_failure_count(self, principal: SimplePrincipal):
         results = self.get_posts(
@@ -546,6 +405,14 @@ class PostScheduler:
         caveats: list[PostCaveats],
         upload: PostContentUploadInfo | None,
     ):
+        default_analytics_values: RedditSummarizedPostAnalytics = {
+            "score": 0,
+            "comment_count": 0,
+            "last_refreshed": "never",
+            "times_refreshed": 0,
+            "deleted": False,
+            "deletion_cause": None,
+        }
         return self._update_post_status(
             post,
             LifecycleStatus.COMPLETED,
@@ -555,7 +422,21 @@ class PostScheduler:
                 "url": url,
                 "caveats": caveats,
                 "upload": upload,
+                "analytics": default_analytics_values,
             },
+        )
+
+    def update_post_analytics(
+        self,
+        entity_id: str,
+        sort_key: str,
+        analytics: OptionalRedditSummarizedPostAnalytics,
+    ):
+        self._engine.update(
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": sort_key},
+            {"analytics": analytics},
+            merge_maps=True,
         )
 
     def mark_post_as_failed(self, post: DynamoStandalonePost, reason: str):
@@ -615,6 +496,7 @@ class PostScheduler:
     def schedule_post_deletion(
         self,
         entity_id: str,
+        post_sort_key: str,
         analytics_sort_key: str,
         account: str,
         reddit_id: str,
@@ -629,13 +511,16 @@ class PostScheduler:
         deletion: DynamoPostDeletion = {
             _PARTITION_KEY_NAME: entity_id,
             _SORT_KEY_NAME: f"deletion_{analytics_sort_key.split('_')[-1]}",
+            "post_sort_key": post_sort_key,
             "analytics_sort_key": analytics_sort_key,
-            "reddit_id": reddit_id,
-            "karma_threshold": karma_threshold,
-            "account": account,
             "fire_date": fire_date,
-            "composite_key": make_short_uuid(),
             "type": "deletion",
+            "service": "reddit",
+            "deletion": {
+                "reddit_id": reddit_id,
+                "karma_threshold": karma_threshold,
+                "account": account,
+            },
         }
         self._engine.write(deletion)
 
@@ -654,7 +539,7 @@ def _create_post_from_request(
     computed_data: ComputedPostRequestInfo,
     from_csv: bool,
     existing_post_id: str | None = None,
-) -> DynamoStandalonePost:
+) -> IncompleteDynamoStandalonePost:
     post_type = "standalone"
     secondary_post_type = "post"
 
@@ -683,7 +568,7 @@ def _create_post_from_request(
     else:
         flair_id = None
 
-    dict_version: DynamoStandalonePost = {
+    dict_version: IncompleteDynamoStandalonePost = {
         _PARTITION_KEY_NAME: _make_standalone_post_partition_key_value(principal),
         _SORT_KEY_NAME: f"{post_type}_{post_id}",
         "composite_key": f"{secondary_post_type}_{lifecycle_status}_{principal.context_id}_{scheduled_date}_{post_id}",
@@ -758,12 +643,25 @@ def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
             "date_attempted": post["fire_date"],
             "failure_reason": cast(str, post["failure_reason"]),
         }
+    elif post["lifecycle"] == LifecycleStatus.COMPLETED:
+        return _make_user_visible_completed_post(post)
     else:
-        return _make_user_visible_completed_post(post, None)
+        # TODO: This code is not valid for draft posts ATM, just a placeholder
+        return {
+            "id": _encode_post_id(post),
+            "content": user_visible_post_content,
+            "date_created": post["date_created"],
+            "date_updated": post["date_updated"],
+            "date_scheduled": post["scheduled_date"],
+            "status": cast(Any, post["status"]),
+            "lifecycle": LifecycleStatus.SCHEDULED,
+            "deletion_options": post["deletion_options"],
+            "account": post["content"]["account"],
+        }
 
 
 def _make_user_visible_completed_post(
-    post: DynamoStandalonePost, analytics: PostAnalyticsRow | None
+    post: CompletedDynamoStandalonePost,
 ) -> CompletedUserVisiblePost:
     post_id = _encode_post_id(post)
     if post["status"] != LifecycleStatus.COMPLETED:
@@ -781,11 +679,11 @@ def _make_user_visible_completed_post(
         "account": post["content"]["account"],
         "link": cast(str, post["url"]),
         "caveats": post["caveats"],
-        "score": analytics["score"] if analytics else 0,
-        "comments": analytics["comment_count"] if analytics else 0,
-        "last_refreshed": analytics["last_refreshed"] if analytics else "never",
-        "deleted": analytics["deleted"] if analytics else False,
-        "deletion_cause": analytics["deletion_cause"] if analytics else None,
+        "score": post["analytics"]["score"],
+        "comments": post["analytics"]["comment_count"],
+        "last_refreshed": post["analytics"]["last_refreshed"],
+        "deleted": post["analytics"]["deleted"],
+        "deletion_cause": post["analytics"]["deletion_cause"],
         "upload": post["upload"],
     }
 

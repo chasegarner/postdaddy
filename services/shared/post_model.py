@@ -187,7 +187,7 @@ class PostContentUploadInfo(TypedDict):
     deleted: NotRequired[Literal[True]]
 
 
-class _DynamoPostBase(TypedDict):
+class _DynamoPostBaseAllTypes(TypedDict):
     entity_id: str
     context_id: str
     sort_key: str
@@ -197,7 +197,6 @@ class _DynamoPostBase(TypedDict):
     date_updated: str
     created_by: str
     status: PostStatus
-    lifecycle: LifecycleStatus
     last_updated_by: str
     date_created: str
     posted_date: str | None
@@ -210,24 +209,72 @@ class _DynamoPostBase(TypedDict):
     upload: PostContentUploadInfo | None
 
 
+class RedditSummarizedPostAnalytics(TypedDict):
+    score: int | Decimal
+    comment_count: int | Decimal
+    last_refreshed: str
+    times_refreshed: int | Decimal
+    deleted: bool
+    deletion_cause: DeletionCause | None
+
+
+class OptionalRedditSummarizedPostAnalytics(TypedDict, total=False):
+    score: int | Decimal
+    comment_count: int | Decimal
+    last_refreshed: str
+    times_refreshed: int | Decimal
+    deleted: bool
+    deletion_cause: DeletionCause | None
+
+
+class _CompletedDynamoPostBase(_DynamoPostBaseAllTypes):
+    lifecycle: Literal[LifecycleStatus.COMPLETED]
+    analytics: RedditSummarizedPostAnalytics
+
+
+class _OtherDynamoPostBase(_DynamoPostBaseAllTypes):
+    lifecycle: Literal[
+        LifecycleStatus.ATTENTION, LifecycleStatus.DRAFT, LifecycleStatus.SCHEDULED
+    ]
+
+
 class UserEditableFieldsDynamoStandalonePost(_DynamoPostParameters):
     content: DynamoPostContent
 
 
-class DynamoStandalonePost(_DynamoPostBase, UserEditableFieldsDynamoStandalonePost):
+class CompletedDynamoStandalonePost(
+    _CompletedDynamoPostBase, UserEditableFieldsDynamoStandalonePost
+):
     from_csv: bool
 
 
-class DynamoPostDeletion(TypedDict):
+class IncompleteDynamoStandalonePost(
+    _OtherDynamoPostBase, UserEditableFieldsDynamoStandalonePost
+):
+    from_csv: bool
+
+
+DynamoStandalonePost = CompletedDynamoStandalonePost | IncompleteDynamoStandalonePost
+
+
+class _PostDeletionBase(TypedDict):
     entity_id: str
     sort_key: str
+    post_sort_key: str
     analytics_sort_key: str
+    fire_date: str
+    type: Literal["deletion"]
+
+
+class _RedditPostDeletionInfo(TypedDict):
     reddit_id: str
     karma_threshold: int | None
     account: str
-    fire_date: str
-    composite_key: str
-    type: Literal["deletion"]
+
+
+class DynamoPostDeletion(_PostDeletionBase):
+    deletion: _RedditPostDeletionInfo
+    service: Literal["reddit"]
 
 
 class UserVisiblePostBase(TypedDict):
@@ -274,3 +321,44 @@ UserVisiblePost = (
 
 
 PostCaveats = Literal["missing_flair", "comment_failed", "oc_failed"]
+
+
+class DeletionCause(StrEnum):
+    DELETED_BY_AUTODELETE = "autodelete"
+    DELETED_IN_APP = "app"
+    DELETED_ON_REDDIT = "deleted"
+    REMOVED_ON_REDDIT = "removed"
+
+
+class _BasePostAnalyicsRow(TypedDict):
+    # The user or team ID
+    entity_id: str
+    # Used for generating the analytics view
+    # "analytics_<context_id>_<post_date>_<post_uuid>"
+    sort_key: str
+    post_sort_key: str
+    posted_date: str
+    last_refreshed: str
+    times_refreshed: int | Decimal
+    deleted: bool
+    fire_date: str | None
+    type: Literal["analytics"]
+
+
+class _RedditPostAnalytics(TypedDict):
+    account: str
+    subreddit: str
+    post_title: str
+    score: int | Decimal
+    comment_count: int | Decimal
+    reddit_id: str
+    deletion_cause: DeletionCause | None
+    url: str
+
+
+class RedditPostAnalyticsRow(_BasePostAnalyicsRow):
+    service: Literal["reddit"]
+    analytics: _RedditPostAnalytics
+
+
+RedditRowTypes = RedditPostAnalyticsRow | DynamoStandalonePost | DynamoPostDeletion

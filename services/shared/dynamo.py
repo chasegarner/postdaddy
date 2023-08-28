@@ -603,6 +603,7 @@ class DynamoAdapter:
         sort_key: DynamoKey | None,
         values_to_update: dict[str, Any],
         strict_update: bool = False,
+        merge_maps: bool = False,
     ):
         # TODO: If partition or sort key name appears in "values_to_update", do an invisible
         # get/delete/recreate.
@@ -610,7 +611,9 @@ class DynamoAdapter:
         #     raise ValueError("Update statement should contain values to update")
         sort_key_name = sort_key["name"] if sort_key is not None else ""
         components = _build_update_components(
-            values_to_update, {partition_key["name"], sort_key_name}
+            values_to_update,
+            {partition_key["name"], sort_key_name},
+            merge_maps=merge_maps,
         )
         if strict_update:  # TODO: I don't think this works as intended
             sort_key_eq = (
@@ -645,12 +648,15 @@ class DynamoAdapter:
         sort_key: DynamoKey | None,
         values_to_update: dict[str, Any],
         condition: Expression,
+        merge_maps: bool = False,
     ):
         if len(values_to_update) == 0:
             raise ValueError("Update statement should contain values to update")
         sort_key_name = sort_key["name"] if sort_key is not None else ""
         update_components = _build_update_components(
-            values_to_update, {partition_key["name"], sort_key_name}
+            values_to_update,
+            {partition_key["name"], sort_key_name},
+            merge_maps=merge_maps,
         )
         condition_components = build_expression(condition)
         try:
@@ -838,12 +844,16 @@ class DynamoAdapter:
         put: Iterable[tuple[str, Mapping[str, Any]]] | None = None,
         update: Iterable[tuple[DynamoKeySet, Mapping[str, Any]]] | None = None,
         delete: Iterable[DynamoKeySet] | None = None,
+        update_merge_maps: bool = False,
     ):
         put_items = (
             [self._build_put_transaction_item(item) for item in put] if put else []
         )
         update_items = (
-            [self._build_update_transaction_item(item) for item in update]
+            [
+                self._build_update_transaction_item(item, update_merge_maps)
+                for item in update
+            ]
             if update
             else []
         )
@@ -877,13 +887,15 @@ class DynamoAdapter:
         }
 
     def _build_update_transaction_item(
-        self, item: tuple[DynamoKeySet, Mapping[str, Any]]
+        self, item: tuple[DynamoKeySet, Mapping[str, Any]], merge_maps: bool
     ) -> TransactWriteItemTypeDef:
         keys, items_to_update = item
         set_of_key_names = {keys["partition_key"]["name"]}
         if sort_key := keys["sort_key"]:
             set_of_key_names.add(sort_key["name"])
-        components = _build_update_components(items_to_update, set_of_key_names)
+        components = _build_update_components(
+            items_to_update, set_of_key_names, merge_maps
+        )
         return {
             "Update": {
                 "TableName": self._table_name,
@@ -925,18 +937,45 @@ def _build_keys(partition_key: DynamoKey, sort_key: DynamoKey | None = None):
     return key
 
 
-def _build_update_components(values_to_update: Mapping[str, Any], key_names: set[str]):
-    names, values = _build_expression_attributes(values_to_update)
-    expression = ", ".join(
-        f"#{key} = :{key}" for key in values_to_update if key not in key_names
+def _build_update_components(
+    values_to_update: Mapping[str, Any], key_names: set[str], merge_maps: bool
+):
+    names, values, expressions = _build_expression_attributes(
+        values_to_update, key_names, merge_maps
     )
+    expression = ", ".join(expressions)
     return UpdateComponents(f"SET {expression}", names, values)
 
 
-def _build_expression_attributes(attributes: Mapping[str, Any]):
-    names = {f"#{key}": key for key in attributes}
-    values = {f":{key}": value for key, value in attributes.items()}
-    return names, values
+def _build_expression_attributes(
+    attributes: Mapping[str, DynamoDbBaseTypes],
+    key_names: set[str],
+    merge_maps: bool,
+    prefix: str = "",
+):
+    names: dict[str, str] = {}
+    values: dict[str, DynamoDbBaseTypes] = {}
+    expressions: list[str] = []
+
+    for key, value in attributes.items():
+        if key in key_names:
+            continue
+        name = f"{key}_{make_short_uuid()}"
+        if merge_maps and isinstance(value, Mapping):
+            names[f"#{name}"] = key
+            sub_prefix = f"{prefix}#{name}."
+            sub_names, sub_values, sub_expressions = _build_expression_attributes(
+                value, key_names, merge_maps, sub_prefix
+            )
+            names.update(sub_names)
+            values.update(sub_values)
+            expressions.extend(sub_expressions)
+        else:
+            names[f"#{name}"] = key
+            values[f":{name}"] = value
+            expressions.append(f"{prefix}#{name} = :{name}")
+
+    return names, values, expressions
 
 
 def _build_expression_attribute_name(field_name: str):
