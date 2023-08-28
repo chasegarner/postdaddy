@@ -61,7 +61,11 @@ export class BaseApiStack extends Stack {
           CorsHttpMethod.DELETE,
           CorsHttpMethod.PUT,
         ],
-        allowOrigins: [`https://app.${props.webDomainName}`, ...debugOrigins],
+        allowOrigins: [
+          `https://${props.webDomainName}`,
+          `https://app.${props.webDomainName}`,
+          ...debugOrigins,
+        ],
         allowCredentials: true,
       },
       defaultAuthorizer: props.authorizerServiceStack.makeAuthorizer("main"),
