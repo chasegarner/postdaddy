@@ -2,7 +2,6 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Literal, NotRequired, TypedDict
 
-from shared.analytics import DeletionCause
 from shared.content.filesystem import ContentType
 from shared.reddit.flair import UserVisibleLinkFlair
 
@@ -209,6 +208,13 @@ class _DynamoPostBaseAllTypes(TypedDict):
     upload: PostContentUploadInfo | None
 
 
+class DeletionCause(StrEnum):
+    DELETED_BY_AUTODELETE = "autodelete"
+    DELETED_IN_APP = "app"
+    DELETED_ON_REDDIT = "deleted"
+    REMOVED_ON_REDDIT = "removed"
+
+
 class RedditSummarizedPostAnalytics(TypedDict):
     score: int | Decimal
     comment_count: int | Decimal
@@ -321,13 +327,6 @@ UserVisiblePost = (
 
 
 PostCaveats = Literal["missing_flair", "comment_failed", "oc_failed"]
-
-
-class DeletionCause(StrEnum):
-    DELETED_BY_AUTODELETE = "autodelete"
-    DELETED_IN_APP = "app"
-    DELETED_ON_REDDIT = "deleted"
-    REMOVED_ON_REDDIT = "removed"
 
 
 class _BasePostAnalyicsRow(TypedDict):

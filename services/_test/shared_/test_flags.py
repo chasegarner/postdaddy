@@ -72,6 +72,7 @@ def test_set_flags(flag_accessor: FlagAccessor, mock_dynamo_adapter: MagicMock) 
     mock_dynamo_adapter.update.assert_called_once_with(
         partition_key={"name": "entity_id", "value": entity_id},
         sort_key={"name": "sk", "value": "flags"},
+        merge_maps=False,
         values_to_update={"data": 1},
         strict_update=False,
     )
@@ -94,6 +95,7 @@ def test_unset_flags(
     mock_dynamo_adapter.update.assert_called_once_with(
         partition_key={"name": "entity_id", "value": entity_id},
         sort_key={"name": "sk", "value": "flags"},
+        merge_maps=False,
         values_to_update={"data": 0},
         strict_update=False,
     )
@@ -115,6 +117,7 @@ def test_update_user_flags(
     mock_dynamo_adapter.update.assert_called_once_with(
         partition_key={"name": "entity_id", "value": entity_id},
         sort_key={"name": "sk", "value": "flags"},
+        merge_maps=False,
         values_to_update={"data": 1},
         strict_update=False,
     )
