@@ -25,7 +25,7 @@ class _CreatePostRequestPayload(TypedDict):
     flair: str | None
 
 
-class DeletionOptions(TypedDict):
+class RedditDeletionOptions(TypedDict):
     interval_in_hours: int
     karma_threshold: int | None
 
@@ -34,7 +34,7 @@ class CreatePostRequest(TypedDict):
     account: str
     scheduled_date: str
     content: _CreatePostRequestPayload
-    deletion_options: DeletionOptions | None
+    deletion_options: RedditDeletionOptions | None
     ignore_warnings: NotRequired[bool]
     guardrails: NotRequired[bool]
 
@@ -152,11 +152,6 @@ RawPostContent = _TextContent | _LinkContent | _RawMediaContent
 DisplayPostContent = _TextContent | _LinkContent | _DisplayMediaContent
 
 
-class RawDeletionOptions(TypedDict):
-    interval_in_hours: int
-    karma_threshold: int | None
-
-
 class DynamoPostContent(_PerSubredditPostOptions, _DefaultablePerSubredditPostOptions):
     account: str
     normalized_account: str
@@ -172,7 +167,7 @@ class UserVisiblePostContent(
 
 
 class _DynamoPostParameters(TypedDict):
-    deletion_options: RawDeletionOptions | None
+    deletion_options: RedditDeletionOptions | None
     scheduled_date: str
 
 
@@ -233,9 +228,16 @@ class OptionalRedditSummarizedPostAnalytics(TypedDict, total=False):
     deletion_cause: DeletionCause | None
 
 
+# TODO: Allow canceling post autodeletion
+class AutoPostDeletionInfo(TypedDict):
+    canceled: bool
+    fire_date: str
+
+
 class _CompletedDynamoPostBase(_DynamoPostBaseAllTypes):
     lifecycle: Literal[LifecycleStatus.COMPLETED]
     analytics: RedditSummarizedPostAnalytics
+    autodelete: NotRequired[AutoPostDeletionInfo]
 
 
 class _OtherDynamoPostBase(_DynamoPostBaseAllTypes):
@@ -289,7 +291,7 @@ class UserVisiblePostBase(TypedDict):
     date_created: str
     date_updated: str
     date_scheduled: str
-    deletion_options: RawDeletionOptions | None
+    deletion_options: RedditDeletionOptions | None
     account: str
     # created_by: str
     # last_updated_by: str

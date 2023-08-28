@@ -14,6 +14,7 @@ from shared.dynamo import (
 )
 from shared.error import DisallowedOperationError, InvalidInputError, PreconditionError
 from shared.post_model import (
+    AutoPostDeletionInfo,
     CompletedDynamoStandalonePost,
     CompletedUserVisiblePost,
     ComputedPostRequestInfo,
@@ -510,7 +511,7 @@ class PostScheduler:
 
         deletion: DynamoPostDeletion = {
             _PARTITION_KEY_NAME: entity_id,
-            _SORT_KEY_NAME: f"deletion_{analytics_sort_key.split('_')[-1]}",
+            _SORT_KEY_NAME: f"deletion_{post_sort_key.split('_')[-1]}",
             "post_sort_key": post_sort_key,
             "analytics_sort_key": analytics_sort_key,
             "fire_date": fire_date,
@@ -523,6 +524,17 @@ class PostScheduler:
             },
         }
         self._engine.write(deletion)
+
+        post_autodelete_info: AutoPostDeletionInfo = {
+            "canceled": False,
+            "fire_date": fire_date,
+        }
+
+        self._engine.update(
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": post_sort_key},
+            {"autodelete": post_autodelete_info},
+        )
 
     # TODO: Unused/unfinished
     def cancel_post_deletion(self, entity_id: str, post_id: str):

@@ -15,7 +15,7 @@ from marshmallow import (
 
 from api.date_query import resolve_date_from_query
 from shared.error import PreconditionError, ValidationError
-from shared.post_model import CsvCreatePostRequest, DeletionOptions
+from shared.post_model import CsvCreatePostRequest, RedditDeletionOptions
 from shared.routing import RequestContext
 from shared.util import convert_friendly_interval_to_hours, get_iso_time_string
 
@@ -361,7 +361,7 @@ def _build_stub(
     }
 
     if (interval := row.get("delete_after")) is not None:
-        deletion_options: DeletionOptions = {
+        deletion_options: RedditDeletionOptions = {
             "interval_in_hours": interval,
             "karma_threshold": row.get("delete_if_below"),
         }
