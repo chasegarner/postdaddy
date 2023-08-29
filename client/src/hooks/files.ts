@@ -16,6 +16,12 @@ import {
   useFilePaginator,
 } from "../views/MyContent/paging";
 import { useSearchParams } from "react-router-dom";
+import { isBooleanString } from "../utils";
+
+export interface RedditSubmissionFilter {
+  used: boolean;
+  subreddit: string | null;
+}
 
 interface Props {
   sortOrder: ContentSortOrder;
@@ -23,6 +29,7 @@ interface Props {
   contentClassificationFilter: ContentClassification | undefined;
   tagFilter: string | undefined;
   fileTypeFilter: ContentFile["type"] | undefined;
+  redditSubmissionFilter: RedditSubmissionFilter | undefined;
   onLoadFilesError: (error: ApiErrorType) => boolean;
   onLoadTagsError: (error: ApiErrorType) => void;
   onAddTagError?: (error: ApiErrorType) => void;
@@ -36,6 +43,7 @@ export function useFiles(props: Props) {
     contentClassificationFilter,
     tagFilter,
     fileTypeFilter,
+    redditSubmissionFilter,
     onLoadTagsError,
     onLoadFilesError,
     onAddTagError,
@@ -151,6 +159,7 @@ export function useFiles(props: Props) {
       tagFilter,
       fileTypeFilter,
       contentClassificationFilter,
+      redditSubmissionFilter,
     });
     loadFileStats();
   }, [
@@ -159,6 +168,7 @@ export function useFiles(props: Props) {
     tagFilter,
     fileTypeFilter,
     contentClassificationFilter,
+    redditSubmissionFilter,
     paginator,
     loadFileStats,
   ]);
@@ -171,6 +181,7 @@ export function useFiles(props: Props) {
     tagFilter,
     fileTypeFilter,
     contentClassificationFilter,
+    redditSubmissionFilter,
   ]);
 
   const onDeleteFile = React.useCallback(
@@ -283,15 +294,53 @@ export function useFileSearchParams() {
     setSearchParams(searchParams);
   };
 
+  let submissionUsed = searchParams.get("used");
+  if (submissionUsed !== null && !isBooleanString(submissionUsed)) {
+    submissionUsed = null;
+  }
+
+  let submissionSubreddit = searchParams.get("subreddit");
+  if (submissionSubreddit !== null && !submissionUsed) {
+    submissionSubreddit = null;
+  }
+
+  const redditSubmissionFilter = React.useMemo(() => {
+    return submissionUsed
+      ? {
+          used: submissionUsed.trim().toLowerCase() === "true",
+          subreddit: submissionSubreddit,
+        }
+      : undefined;
+  }, [submissionUsed, submissionSubreddit]);
+
+  const setRedditSubmissionFilter = (
+    filter: RedditSubmissionFilter | undefined,
+  ) => {
+    if (filter?.used !== undefined) {
+      searchParams.set("used", `${filter.used}`);
+      if (filter.subreddit !== null) {
+        searchParams.set("subreddit", filter.subreddit);
+      } else {
+        searchParams.delete("subreddit");
+      }
+    } else {
+      searchParams.delete("used");
+      searchParams.delete("subreddit");
+    }
+    setSearchParams(searchParams);
+  };
+
   const filtersEnabled = !(
     contentClassificationFilter === undefined &&
     tagFilter === undefined &&
-    fileTypeFilter === undefined
+    fileTypeFilter === undefined &&
+    redditSubmissionFilter === undefined
   );
   function clearAllFilters() {
     setContentClassificationFilter(undefined);
     setTagFilter(undefined);
     setFileTypeFilter(undefined);
+    setRedditSubmissionFilter(undefined);
   }
 
   return {
@@ -305,6 +354,8 @@ export function useFileSearchParams() {
     setTagFilter,
     fileTypeFilter,
     setFileTypeFilter,
+    redditSubmissionFilter,
+    setRedditSubmissionFilter,
     filtersEnabled,
     clearAllFilters,
   };
@@ -316,6 +367,7 @@ interface UseFileSearchStateProps {
   initialContentClassificationFilter?: ContentClassification;
   initialTagFilter?: string;
   initialFileTypeFilter?: ContentFile["type"];
+  initialRedditSubmissionFilter?: RedditSubmissionFilter;
 }
 
 export function useFileSearchState(props: UseFileSearchStateProps) {
@@ -336,6 +388,10 @@ export function useFileSearchState(props: UseFileSearchStateProps) {
     ContentFile["type"] | undefined
   >(props.initialFileTypeFilter);
 
+  const [redditSubmissionFilter, setRedditSubmissionFilter] = React.useState<
+    RedditSubmissionFilter | undefined
+  >(props.initialRedditSubmissionFilter);
+
   const filtersEnabled = !(
     contentClassificationFilter === undefined &&
     tagFilter === undefined &&
@@ -358,6 +414,8 @@ export function useFileSearchState(props: UseFileSearchStateProps) {
     setTagFilter,
     fileTypeFilter,
     setFileTypeFilter,
+    redditSubmissionFilter,
+    setRedditSubmissionFilter,
     filtersEnabled,
     clearAllFilters,
   };

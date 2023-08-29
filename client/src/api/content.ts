@@ -1,3 +1,4 @@
+import { LifecycleStatus } from "../model/posts";
 import {
   runDeleteRequest,
   runGetRequest,
@@ -102,6 +103,20 @@ export type ContentFile =
   | AnimatedImageContentFile
   | VideoContentFile;
 
+interface ByStatusRedditPostDestinationFilter {
+  subreddit?: string;
+  status: LifecycleStatus[];
+}
+
+interface NoneRedditPostDestinationFilter {
+  subreddit?: string;
+  status: "none";
+}
+
+export type RedditPostDestinationFilter =
+  | ByStatusRedditPostDestinationFilter
+  | NoneRedditPostDestinationFilter;
+
 export interface GetAllContentResponse {
   files: ContentFile[];
   cursor: string | undefined;
@@ -113,6 +128,7 @@ export async function getAllContent(
   tag?: string,
   classification?: ContentClassification,
   type?: ContentFile["type"],
+  submissionStatus?: RedditPostDestinationFilter,
 ): AsyncApiResponse<GetAllContentResponse> {
   const response = await runGetRequest(getApiEndpoint("content/all"), {
     by,
@@ -120,6 +136,8 @@ export async function getAllContent(
     tag,
     classification,
     type,
+    submission_status: submissionStatus?.status,
+    submission_subreddit: submissionStatus?.subreddit,
   });
   return makeApiResponse(response);
 }

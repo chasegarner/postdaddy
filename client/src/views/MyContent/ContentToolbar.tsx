@@ -12,6 +12,7 @@ import { ContentSortBy, ContentSortOrder } from "./paging";
 import { ProxyActionFilterButton } from "../../components/filter/button/ProxyActionFilterButton";
 import { useActionModal } from "../../components/ActionDialog";
 import { SubmissionStatusSelectModal } from "./components/SubmissionStatusSelectModal";
+import { RedditSubmissionFilter } from "../../hooks/files";
 
 const typeOptions = [
   {
@@ -51,6 +52,7 @@ interface Props {
   contentClassificationFilter: ContentClassification | undefined;
   fileTypeFilter: ContentFile["type"] | undefined;
   tagFilter: string | undefined;
+  redditSubmissionFilter: RedditSubmissionFilter | undefined;
   onChangeSortBy: (value: ContentSortBy) => void;
   onChangeSortOrder: (value: ContentSortOrder) => void;
   onChangeContentClassificationFilter: (
@@ -58,6 +60,9 @@ interface Props {
   ) => void;
   onChangeFileTypeFilter: (value: ContentFile["type"] | undefined) => void;
   onChangeTagFilter: (value: string | undefined) => void;
+  onChangeRedditSubmissionFilter: (
+    filter: RedditSubmissionFilter | undefined,
+  ) => void;
   filtersEnabled: boolean;
   clearAllFilters: () => void;
   filterToolbarOpen: boolean;
@@ -114,12 +119,16 @@ export function ContentToolbar(props: Props) {
             clearAllFilters={props.clearAllFilters}
             contentClassificationFilter={props.contentClassificationFilter}
             fileTypeFilter={props.fileTypeFilter}
+            redditSubmissionFilter={props.redditSubmissionFilter}
             filtersEnabled={props.filtersEnabled}
             onChangeContentClassificationFilter={
               props.onChangeContentClassificationFilter
             }
             onChangeFileTypeFilter={props.onChangeFileTypeFilter}
             onChangeTagFilter={props.onChangeTagFilter}
+            onChangeRedditSubmissionFilter={
+              props.onChangeRedditSubmissionFilter
+            }
             tagFilter={props.tagFilter}
           />
           <Divider />
@@ -134,12 +143,16 @@ interface FilterToolbarProps {
   contentClassificationFilter: ContentClassification | undefined;
   fileTypeFilter: ContentFile["type"] | undefined;
   tagFilter: string | undefined;
+  redditSubmissionFilter: RedditSubmissionFilter | undefined;
   onChangeContentClassificationFilter: (
     value: ContentClassification | undefined,
   ) => void;
   onChangeFileTypeFilter: (value: ContentFile["type"] | undefined) => void;
   onChangeTagFilter: (value: string | undefined) => void;
   filtersEnabled: boolean;
+  onChangeRedditSubmissionFilter: (
+    filter: RedditSubmissionFilter | undefined,
+  ) => void;
   clearAllFilters: () => void;
 }
 
@@ -201,13 +214,31 @@ function FilterToolbar(props: FilterToolbarProps) {
           unselectedLabel="Content classification"
         />
         <ProxyActionFilterButton
-          onClear={() => {}}
+          onClear={() => {
+            props.onChangeRedditSubmissionFilter(undefined);
+          }}
           onClick={() =>
             pushModal(SubmissionStatusSelectModal, {
-              onApply: () => {},
+              initialFilter: props.redditSubmissionFilter,
+              onApply: (filter) => {
+                props.onChangeRedditSubmissionFilter(filter);
+              },
             })
           }
-          selectedOption={undefined}
+          selectedOption={
+            props.redditSubmissionFilter === undefined
+              ? undefined
+              : {
+                  label: `${
+                    props.redditSubmissionFilter.used ? "Used" : "Not used"
+                  }${
+                    props.redditSubmissionFilter.subreddit === null
+                      ? ""
+                      : ` on r/${props.redditSubmissionFilter.subreddit}`
+                  }`,
+                  value: `${props.redditSubmissionFilter.used}-${props.redditSubmissionFilter.subreddit}`,
+                }
+          }
           size={isDesktop ? "md" : "sm"}
           unselectedLabel="Submission status"
         />

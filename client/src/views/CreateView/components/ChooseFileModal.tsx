@@ -143,6 +143,8 @@ function FileView(props: FileViewProps) {
     setTagFilter,
     fileTypeFilter,
     setFileTypeFilter,
+    redditSubmissionFilter,
+    setRedditSubmissionFilter,
     filtersEnabled,
     clearAllFilters,
   } = useFileSearchState({ initialSortOrder: "descending" });
@@ -153,6 +155,7 @@ function FileView(props: FileViewProps) {
     contentClassificationFilter,
     tagFilter,
     fileTypeFilter,
+    redditSubmissionFilter,
     onLoadFilesError,
     onLoadTagsError,
   });
@@ -168,6 +171,7 @@ function FileView(props: FileViewProps) {
         clearAllFilters={clearAllFilters}
         contentClassificationFilter={contentClassificationFilter}
         fileTypeFilter={fileTypeFilter}
+        redditSubmissionFilter={redditSubmissionFilter}
         filterToolbarOpen
         filtersEnabled={filtersEnabled}
         onChangeContentClassificationFilter={setContentClassificationFilter}
@@ -175,6 +179,7 @@ function FileView(props: FileViewProps) {
         onChangeSortBy={(value) => setSortBy(value)}
         onChangeSortOrder={(value) => setSortOrder(value)}
         onChangeTagFilter={setTagFilter}
+        onChangeRedditSubmissionFilter={setRedditSubmissionFilter}
         setFilterToolbarOpen={setFilterToolbarOpen}
         sortBy={sortBy}
         sortOrder={sortOrder}

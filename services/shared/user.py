@@ -172,6 +172,8 @@ class UserPool:
             return None
         except self._client.exceptions.NotAuthorizedException:
             return None
+        except self._client.exceptions.TooManyRequestsException:
+            return None
         except Exception:
             logger.exception("Failed to lookup user")
             raise

@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 import contextlib
 from decimal import Decimal
-from typing import TypedDict, cast
+from typing import Literal, TypedDict, cast
 
 from shared.content.filesystem import ContentFilesystem
 from shared.events.reddit import PostInfo, PostInstance
@@ -12,10 +12,19 @@ _DEPENDENCY_LIFECYCLE_STATUSES = frozenset(
 )
 
 
-class RedditPostDestinationFilter(TypedDict):
+class _ByStatusRedditPostDestinationFilter(TypedDict):
     subreddit: str | None
     status: list[LifecycleStatus]
-    submitted: bool
+
+
+class _NoneRedditPostDestinationFilter(TypedDict):
+    subreddit: str | None
+    status: Literal["unused"]
+
+
+RedditPostDestinationFilter = (
+    _ByStatusRedditPostDestinationFilter | _NoneRedditPostDestinationFilter
+)
 
 
 class RedditMetadataManager:
@@ -119,12 +128,29 @@ class RedditMetadataManager:
         if metadata is None:
             return False
 
+        if filter_["status"] == "unused":
+            return self._make_none_destination_filter(metadata)
+
         destination_count = 0
 
         for status_filter in filter_["status"]:
             destination_count += metadata.get(status_filter, 0)
 
         return destination_count > 0
+
+    def _make_none_destination_filter(
+        self, metadata: Mapping[LifecycleStatus, int | Decimal]
+    ):
+        destination_count = 0
+
+        for status_filter in [
+            LifecycleStatus.ATTENTION,
+            LifecycleStatus.COMPLETED,
+            LifecycleStatus.SCHEDULED,
+        ]:
+            destination_count += metadata.get(status_filter, 0)
+
+        return destination_count <= 0
 
     def _make_destination_metadata_key(self, subreddit: str | None):
         if subreddit is None:

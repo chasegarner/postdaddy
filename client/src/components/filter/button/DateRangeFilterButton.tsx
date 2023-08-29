@@ -175,8 +175,8 @@ export default function DateRangeFilterButton(props: Props) {
           </Button>
           <IconButton
             aria-label="Clear selection"
-            borderColor="whiteAlpha.200"
             borderLeft="1px"
+            borderColor="whiteAlpha.200"
             borderLeftRadius={0}
             colorScheme="blue"
             icon={<FiX />}

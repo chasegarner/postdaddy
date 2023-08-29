@@ -90,6 +90,8 @@ export function MyContentView() {
     setTagFilter,
     fileTypeFilter,
     setFileTypeFilter,
+    redditSubmissionFilter,
+    setRedditSubmissionFilter,
     filtersEnabled,
     clearAllFilters,
   } = useFileSearchParams();
@@ -100,6 +102,7 @@ export function MyContentView() {
     contentClassificationFilter,
     tagFilter,
     fileTypeFilter,
+    redditSubmissionFilter,
     onLoadFilesError,
     onLoadTagsError,
     onAddTagError,
@@ -174,6 +177,7 @@ export function MyContentView() {
         clearAllFilters={clearAllFilters}
         contentClassificationFilter={contentClassificationFilter}
         fileTypeFilter={fileTypeFilter}
+        redditSubmissionFilter={redditSubmissionFilter}
         filterToolbarOpen={filterToolbarOpen}
         filtersEnabled={filtersEnabled}
         onChangeContentClassificationFilter={setContentClassificationFilter}
@@ -181,6 +185,7 @@ export function MyContentView() {
         onChangeSortBy={(value) => setSortBy(value)}
         onChangeSortOrder={(value) => setSortOrder(value)}
         onChangeTagFilter={setTagFilter}
+        onChangeRedditSubmissionFilter={setRedditSubmissionFilter}
         onUploadClick={onUploadClick}
         setFilterToolbarOpen={setFilterToolbarOpen}
         sortBy={sortBy}

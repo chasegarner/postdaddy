@@ -6,8 +6,10 @@ import {
   getAllContent,
   GetAllContentResponse,
   getAllContentSubsequent,
+  RedditPostDestinationFilter,
 } from "../../api/content";
 import { usePaginator } from "../../utilities/new-page";
+import { RedditSubmissionFilter } from "../../hooks/files";
 
 export const CONTENT_SORT_BY_VALUES = [
   "name",
@@ -23,6 +25,7 @@ export interface FileCursor {
   tagFilter: string | undefined;
   fileTypeFilter: ContentFile["type"] | undefined;
   contentClassificationFilter: ContentClassification | undefined;
+  redditSubmissionFilter: RedditSubmissionFilter | undefined;
   cursor?: string;
 }
 
@@ -32,6 +35,7 @@ const initialCursor: FileCursor = {
   tagFilter: undefined,
   fileTypeFilter: undefined,
   contentClassificationFilter: undefined,
+  redditSubmissionFilter: undefined,
 } as const;
 
 async function requestMaker(
@@ -45,6 +49,7 @@ async function requestMaker(
           cursor.tagFilter,
           cursor.contentClassificationFilter,
           cursor.fileTypeFilter,
+          makeRedditDestinationFilter(cursor.redditSubmissionFilter),
         )
       : await getAllContentSubsequent(cursor.cursor);
   if (success) {
@@ -70,6 +75,7 @@ function cursorBuilder(
     tagFilter: lastCursor.tagFilter,
     fileTypeFilter: lastCursor.fileTypeFilter,
     contentClassificationFilter: lastCursor.contentClassificationFilter,
+    redditSubmissionFilter: lastCursor.redditSubmissionFilter,
     cursor: response.cursor,
   };
 }
@@ -99,5 +105,25 @@ export function useFilePaginator(onError: (error: ApiErrorType) => boolean) {
     hasNext: paginator.hasNext,
     isLoading: loading,
     paginator: paginator.paginator,
+  };
+}
+
+function makeRedditDestinationFilter(
+  filter: RedditSubmissionFilter | undefined,
+): RedditPostDestinationFilter | undefined {
+  if (filter === undefined) {
+    return undefined;
+  }
+
+  if (!filter.used) {
+    return {
+      status: "none",
+      subreddit: filter.subreddit ?? undefined,
+    };
+  }
+
+  return {
+    status: ["attention", "completed", "scheduled"],
+    subreddit: filter.subreddit ?? undefined,
   };
 }

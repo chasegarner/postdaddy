@@ -950,12 +950,18 @@ class Controller(metaclass=abc.ABCMeta):
         else:
             filter_function = None
 
+        subreddit_metadata_key = (
+            f"reddit_destination_{subreddit_filter['subreddit'].lower()}"
+            if subreddit_filter and subreddit_filter["subreddit"] is not None
+            else "reddit_destination"
+        )
+
         files_data = self._content_manager.get_files(
             principal.id,
             sort_by,
             ascending,
             filters,
-            {"reddit_destination": filter_function} if filter_function else None,
+            {subreddit_metadata_key: filter_function} if filter_function else None,
         )
 
         cursor = {"query": files_data["next_args"], "sr": subreddit_filter}

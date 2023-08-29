@@ -18,9 +18,11 @@ import {
 } from "@chakra-ui/react";
 import { SubredditAutoCompleteInput } from "../../../components/SubredditAutoCompleteDropdown";
 import { useApplicationContext } from "../../../context/UserInfoContext";
+import { RedditSubmissionFilter } from "../../../hooks/files";
 
 interface Props {
-  onApply: () => void;
+  initialFilter: RedditSubmissionFilter | undefined;
+  onApply: (filter: RedditSubmissionFilter) => void;
 }
 
 type SelectOnlyProps = ManagableDialogProps & Props;
@@ -100,7 +102,11 @@ export function SubmissionStatusSelectModal(props: SelectOnlyProps) {
             }
             colorScheme="blue"
             onClick={() => {
-              onApply();
+              onApply({
+                used: selectedStatus === "used",
+                subreddit:
+                  selectedSubredditFilter === "any" ? null : selectedSubreddit,
+              });
               onClose();
             }}
           >

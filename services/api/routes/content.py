@@ -3,7 +3,9 @@ from typing import Literal, NotRequired, TypedDict
 
 from api.router import get_app_config, get_controller, router
 from shared.content.filesystem import ContentClassification, ContentType
+from shared.post_model import LifecycleStatus
 from shared.principal import Principal
+from shared.reddit.file_metadata import RedditPostDestinationFilter
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.tc import trycast
 
@@ -116,6 +118,8 @@ class _GetAllContentRequest(TypedDict):
     tag: NotRequired[str]
     classification: NotRequired[ContentClassification]
     type: NotRequired[ContentType]
+    submission_status: NotRequired[list[LifecycleStatus] | Literal["unused"]]
+    submission_subreddit: NotRequired[str]
 
 
 @router.authorized_route("/content/all", method=HttpMethod.GET)
@@ -125,6 +129,14 @@ def get_all_content(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid sort parameters")
 
+    if submission_status := request.get("submission_status"):
+        subreddit_filter: RedditPostDestinationFilter | None = {  # type: ignore
+            "status": submission_status,
+            "subreddit": request.get("submission_subreddit"),
+        }
+    else:
+        subreddit_filter = None
+
     controller = get_controller(principal)
     all_files_and_cursor = controller.get_all_files(
         principal,
@@ -133,7 +145,7 @@ def get_all_content(context: RequestContext, principal: Principal):
         tag=request.get("tag"),
         content_type=request.get("type"),
         content_classification=request.get("classification"),
-        subreddit_filter=None,
+        subreddit_filter=subreddit_filter,
     )
     return success(all_files_and_cursor)
 

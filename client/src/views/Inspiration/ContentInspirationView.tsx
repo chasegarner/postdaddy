@@ -23,7 +23,6 @@ import { showApiError } from "../../context/NotificationContext";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { setPageTitle } from "../../utils";
 import { SubredditSelectionInput } from "../../components/subreddit/SubredditSelectionInput";
-import { NsfwDisabledView } from "./components/NsfwDisabledView";
 import { ContentView } from "./ContentView";
 import { StarButton } from "./StarButton";
 import {
