@@ -118,7 +118,7 @@ class _GetAllContentRequest(TypedDict):
     tag: NotRequired[str]
     classification: NotRequired[ContentClassification]
     type: NotRequired[ContentType]
-    submission_status: NotRequired[list[LifecycleStatus] | Literal["unused"]]
+    submission_status: NotRequired[Literal["unused", "used"]]
     submission_subreddit: NotRequired[str]
 
 
@@ -131,7 +131,13 @@ def get_all_content(context: RequestContext, principal: Principal):
 
     if submission_status := request.get("submission_status"):
         subreddit_filter: RedditPostDestinationFilter | None = {  # type: ignore
-            "status": submission_status,
+            "status": "unused"
+            if submission_status == "unused"
+            else [
+                LifecycleStatus.ATTENTION,
+                LifecycleStatus.COMPLETED,
+                LifecycleStatus.SCHEDULED,
+            ],
             "subreddit": request.get("submission_subreddit"),
         }
     else:

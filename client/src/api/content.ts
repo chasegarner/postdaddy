@@ -105,7 +105,7 @@ export type ContentFile =
 
 interface ByStatusRedditPostDestinationFilter {
   subreddit?: string;
-  status: LifecycleStatus[];
+  status: "used";
 }
 
 interface NoneRedditPostDestinationFilter {

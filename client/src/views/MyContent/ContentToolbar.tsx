@@ -234,7 +234,7 @@ function FilterToolbar(props: FilterToolbarProps) {
                   }${
                     props.redditSubmissionFilter.subreddit === null
                       ? ""
-                      : ` on r/${props.redditSubmissionFilter.subreddit}`
+                      : ` in r/${props.redditSubmissionFilter.subreddit}`
                   }`,
                   value: `${props.redditSubmissionFilter.used}-${props.redditSubmissionFilter.subreddit}`,
                 }

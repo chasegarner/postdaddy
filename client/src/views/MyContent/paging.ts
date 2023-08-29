@@ -123,7 +123,7 @@ function makeRedditDestinationFilter(
   }
 
   return {
-    status: ["attention", "completed", "scheduled"],
+    status: "used",
     subreddit: filter.subreddit ?? undefined,
   };
 }
