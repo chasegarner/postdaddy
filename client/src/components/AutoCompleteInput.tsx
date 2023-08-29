@@ -27,7 +27,8 @@ interface Props<T> {
   onKeyDown?: InputProps["onKeyDown"];
   inputProps?: BaseInputProps;
   loadingView: React.ReactElement;
-  isReadOnly: InputProps["isReadOnly"];
+  isReadOnly?: InputProps["isReadOnly"];
+  isDisabled?: InputProps["isDisabled"];
   leftAddonText?: string;
   size?: InputProps["size"];
   boxProps?: BoxProps;
@@ -75,6 +76,7 @@ export function AutoCompleteInput<T>(props: Props<T>) {
                 {...getInputProps({ onFocus: openMenu })}
                 as="input"
                 isReadOnly={props.isReadOnly}
+                isDisabled={props.isDisabled}
                 onBlur={(e) => {
                   props.onBlur?.(e.target.value);
                   closeMenu();

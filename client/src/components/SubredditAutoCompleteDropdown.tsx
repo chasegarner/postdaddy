@@ -13,7 +13,8 @@ import { Query } from "../query";
 
 interface Props {
   value: string;
-  isLoading: boolean;
+  isLoading?: boolean;
+  isDisabled?: boolean;
   onSubmit: (currentValue: string) => void;
   onChange: (currentValue: string) => void;
   submitOnBlur: boolean;
@@ -61,6 +62,7 @@ export function SubredditAutoCompleteInput(props: Props) {
     <AutoCompleteInput
       boxProps={props.boxProps}
       isReadOnly={props.isLoading}
+      isDisabled={props.isDisabled}
       itemBuilder={(item) => <Text>{item.name}</Text>}
       items={suggestions}
       keyGetter={(item) => item.name.toLowerCase()}

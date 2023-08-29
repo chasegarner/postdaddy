@@ -9,6 +9,9 @@ import { SingleSelectFilterButton } from "../../components/filter/button/SingleS
 import { SearchableSingleSelectFilterButton } from "../../components/filter/button/SearchableSingleSelectFilterButton";
 import { useIsDesktop } from "../../hooks/desktop";
 import { ContentSortBy, ContentSortOrder } from "./paging";
+import { ProxyActionFilterButton } from "../../components/filter/button/ProxyActionFilterButton";
+import { useActionModal } from "../../components/ActionDialog";
+import { SubmissionStatusSelectModal } from "./components/SubmissionStatusSelectModal";
 
 const typeOptions = [
   {
@@ -142,6 +145,7 @@ interface FilterToolbarProps {
 
 function FilterToolbar(props: FilterToolbarProps) {
   const isDesktop = useIsDesktop();
+  const { pushModal } = useActionModal();
 
   const [tagQuery, setTagQuery] = React.useState("");
 
@@ -195,6 +199,17 @@ function FilterToolbar(props: FilterToolbarProps) {
           )}
           size={isDesktop ? "md" : "sm"}
           unselectedLabel="Content classification"
+        />
+        <ProxyActionFilterButton
+          onClear={() => {}}
+          onClick={() =>
+            pushModal(SubmissionStatusSelectModal, {
+              onApply: () => {},
+            })
+          }
+          selectedOption={undefined}
+          size={isDesktop ? "md" : "sm"}
+          unselectedLabel="Submission status"
         />
         {props.filtersEnabled && (
           <Button
