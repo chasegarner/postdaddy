@@ -57,10 +57,10 @@ export function ContentPreview(props: Props) {
             <Box borderRadius="lg" flexShrink={0} overflow="hidden">
               <Img
                 alt=""
+                filter="auto"
                 blur={props.nsfw ? "4px" : "none"}
                 borderRadius="lg"
                 cursor={props.onClick === undefined ? "auto" : "pointer"}
-                filter="auto"
                 h="10"
                 objectFit="cover"
                 onClick={props.onClick}
