@@ -110,7 +110,7 @@ interface ByStatusRedditPostDestinationFilter {
 
 interface NoneRedditPostDestinationFilter {
   subreddit?: string;
-  status: "none";
+  status: "unused";
 }
 
 export type RedditPostDestinationFilter =

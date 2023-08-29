@@ -117,7 +117,7 @@ function makeRedditDestinationFilter(
 
   if (!filter.used) {
     return {
-      status: "none",
+      status: "unused",
       subreddit: filter.subreddit ?? undefined,
     };
   }

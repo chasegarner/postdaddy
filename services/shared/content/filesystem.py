@@ -759,18 +759,25 @@ class ContentFilesystem:
         return _unnamespace_metadata(metadata)
 
     def batch_get_file_metadata(
-        self, principal_id: str, file_ids: list[str], metadata_key: str
+        self,
+        principal_id: str,
+        file_ids: list[str],
+        metadata_key: str,
+        retain_keys: bool = False,
     ):
         metadata_items = self._table_adapter.batch_read(
             [
                 {
-                    **_make_pkey(principal_id),
-                    **_make_metadata_skey(file_id, metadata_key),
+                    _PARTITION_KEY_NAME: principal_id,
+                    _SORT_KEY_NAME: _make_metadata_skey_value(file_id, metadata_key),
                 }
                 for file_id in file_ids
             ]
         )
-        return [_unnamespace_metadata(metadata) for metadata in metadata_items]
+        return [
+            _unnamespace_metadata(metadata, retain_keys=retain_keys)
+            for metadata in metadata_items
+        ]
 
     def get_publishing_url_for_file(self, record: FileRecord):
         return _get_publishing_url(record)
@@ -945,7 +952,10 @@ class ContentFilesystem:
         file_id_to_file = {_get_file_id(record): record for record in files}
 
         metadata = self.batch_get_file_metadata(
-            principal_id, [_get_file_id(file) for file in files], metadata_key
+            principal_id,
+            [_get_file_id(file) for file in files],
+            metadata_key,
+            retain_keys=True,
         )
         file_id_to_metadata: dict[str, dict[str, Any] | None] = {
             _get_file_id_from_metadata_key(metadata_item[_SORT_KEY_NAME]): metadata_item
@@ -1021,8 +1031,8 @@ def _get_file_id(file_record: RawFileRecord):
 
 
 def _get_file_id_from_metadata_key(key: str):
-    _md_prefix, file_id, _md_key = key.split("_", maxsplit=2)
-    return file_id
+    _md_prefix, file_prefix, file_id, _md_key = key.split("_", maxsplit=3)
+    return f"{file_prefix}_{file_id}"
 
 
 def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
@@ -1226,12 +1236,16 @@ def _make_unique_filename_skey_value(filename: str) -> str:
     return f"filename_{filename.lower()}"
 
 
-def _unnamespace_metadata(metadata: dict[str, Any]):
-    return {
+def _unnamespace_metadata(metadata: dict[str, Any], retain_keys: bool = False):
+    unnamespaced_data = {
         key[4:]: value
         for key, value in metadata.items()
         if key not in {_PARTITION_KEY_NAME, _SORT_KEY_NAME}
     }
+    if retain_keys:
+        unnamespaced_data[_PARTITION_KEY_NAME] = metadata[_PARTITION_KEY_NAME]
+        unnamespaced_data[_SORT_KEY_NAME] = metadata[_SORT_KEY_NAME]
+    return unnamespaced_data
 
 
 _INVALID_FILENAME_CHARACTERS = set("/\\")

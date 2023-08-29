@@ -1,11 +1,14 @@
 from collections.abc import Mapping
 import contextlib
 from decimal import Decimal
+import logging
 from typing import Literal, TypedDict, cast
 
 from shared.content.filesystem import ContentFilesystem
 from shared.events.reddit import PostInfo, PostInstance
 from shared.post_model import LifecycleStatus
+
+logger = logging.getLogger(__name__)
 
 _DEPENDENCY_LIFECYCLE_STATUSES = frozenset(
     [LifecycleStatus.DRAFT, LifecycleStatus.SCHEDULED]
@@ -125,11 +128,11 @@ class RedditMetadataManager:
         filter_: RedditPostDestinationFilter,
         metadata: Mapping[LifecycleStatus, int | Decimal] | None,
     ):
-        if metadata is None:
-            return False
-
         if filter_["status"] == "unused":
             return self._make_none_destination_filter(metadata)
+
+        if metadata is None:
+            return False
 
         destination_count = 0
 
@@ -139,8 +142,11 @@ class RedditMetadataManager:
         return destination_count > 0
 
     def _make_none_destination_filter(
-        self, metadata: Mapping[LifecycleStatus, int | Decimal]
+        self, metadata: Mapping[LifecycleStatus, int | Decimal] | None
     ):
+        if metadata is None:
+            return True
+
         destination_count = 0
 
         for status_filter in [
