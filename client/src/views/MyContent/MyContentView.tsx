@@ -202,8 +202,8 @@ export function MyContentView() {
           {isDesktop && selectedFiles.length > 0 && (
             <Box
               as="aside"
-              borderColor={sidebarBorderColor}
               borderLeft="1px"
+              borderColor={sidebarBorderColor}
               height="100%"
               overflowY="scroll"
               p="8"

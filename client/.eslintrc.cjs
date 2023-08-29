@@ -123,6 +123,7 @@ module.exports = {
     "react/jsx-no-literals": "off",
     "react/jsx-one-expression-per-line": "off",
     "react/jsx-props-no-spreading": "off", // Strongly reconsider later
+    "react/jsx-sort-props": "off", // Chakra UI depends on certain props present before others
     "react/jsx-uses-react": "off",
     "react/no-multi-comp": "off",
     "react/no-unstable-nested-components": "warn",

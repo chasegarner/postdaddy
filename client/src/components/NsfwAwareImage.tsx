@@ -21,8 +21,8 @@ export function NsfwAwareImage(props: Props) {
   const image = (
     <Image
       {...props.imageProps}
-      blur={show ? "none" : "15px"}
       filter="auto"
+      blur={show ? "none" : "15px"}
       objectFit="cover"
       src={props.src}
     />
