@@ -43,6 +43,7 @@ interface Props {
   loadNext: () => void;
   hasError: boolean;
   isLoading: boolean;
+  forceLoadingSpinner?: boolean;
   lastColumnControls?: (file: ContentFile, index: number) => React.ReactNode;
   hideColumns?: HideColumns;
   filenameTruncateLength?: number;
@@ -62,6 +63,7 @@ export function FilesTableView(props: Props) {
     hasError,
     loadNext,
     isLoading,
+    forceLoadingSpinner,
     filenameTruncateLength,
     hideColumns,
     onUploadClick,
@@ -308,7 +310,7 @@ export function FilesTableView(props: Props) {
     );
   }
 
-  if (files === undefined) {
+  if (forceLoadingSpinner || files === undefined) {
     return (
       <Center flex={1}>
         <Spinner size="xl" />

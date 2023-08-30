@@ -99,7 +99,6 @@ LR.registerBlocks(LR);
 
 interface Props {
   allowMultiple: boolean;
-  completedView: (files: LrUploadedFile[], uuids: string[]) => React.ReactNode;
   onUploadStart?: () => void;
   onUploadProgress?: (progress: number) => void;
   onUploadComplete?: (files: LrUploadedFile[], uuids: string[]) => void;
@@ -152,6 +151,7 @@ export function Uploader(props: Props) {
       const event: LrDataOutputEvent = e;
       const uuids = event.detail.data.map((file) => `uc_${file.uuid}`);
       props.onUploadComplete?.(event.detail.data, uuids);
+      props.onClose?.();
       setUploaderState({
         status: "completed",
         files: event.detail.data,
@@ -195,6 +195,7 @@ export function Uploader(props: Props) {
   React.useEffect(() => {
     if (uploaderState.status === "uploading") {
       hideUploaderButtons();
+      hideFileDeleteButtons();
     } else {
       showUploaderButtons();
     }
@@ -267,6 +268,20 @@ export function Uploader(props: Props) {
     }
   }, [uploaderUiRef]);
 
+  const hideFileDeleteButtons = React.useCallback(() => {
+    if (uploaderUiRef) {
+      const shadowRoot = uploaderUiRef.current?.shadowRoot;
+      if (shadowRoot) {
+        const deleteButtons = shadowRoot.querySelectorAll(
+          "lr-upload-list lr-file-item .remove-btn",
+        );
+        deleteButtons.forEach((button) => {
+          button.setAttribute("hidden", "");
+        });
+      }
+    }
+  }, [uploaderUiRef]);
+
   const hasParams = params !== undefined && params !== "exceeded";
 
   const colorMode = useColorModeValue(0, 1);
@@ -303,11 +318,8 @@ export function Uploader(props: Props) {
       )}
       {hasParams && (
         <>
-          {uploaderState.status === "completed" &&
-            props.completedView(uploaderState.files, uploaderState.uuids)}
           <Stack
             direction={isDesktop ? "column" : "column-reverse"}
-            display={uploaderState.status === "completed" ? "none" : undefined}
             spacing="6"
           >
             <Box display="flex" flexDir="row" minHeight="30vh">
@@ -361,6 +373,7 @@ export function Uploader(props: Props) {
                   Adult NSFW
                 </option>
               </Select>
+              B
             </Stack>
           </Stack>
         </>

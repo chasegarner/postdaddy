@@ -13,7 +13,6 @@ import {
   Uploader,
   UploaderStatus,
 } from "../../../components/uploader/Uploader";
-import { FileUploadReportView } from "./FileUploadReportView";
 
 interface OwnProps {
   onUploadStart?: () => void;
@@ -45,9 +44,6 @@ export function FileUploadModal(props: Props) {
         <ModalBody>
           <Uploader
             allowMultiple
-            completedView={(files, uuids) => (
-              <FileUploadReportView files={files} uuids={uuids} />
-            )}
             onClose={props.onClose}
             onUploadComplete={(_files, uuids) => {
               setUploaderStatus("completed");

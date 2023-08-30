@@ -417,6 +417,7 @@ class ContentFilesystem:
             file_id = result[_PARTITION_KEY_NAME].removeprefix("file_")
             if result["code"] != "success":
                 errors_map[file_id] = {
+                    "type": "error",
                     "id": file_id,
                     "code": result["code"],
                     "filename": result["original_filename"],

@@ -70,7 +70,6 @@ export function ChooseFileModal(props: Props) {
               <TabPanel>
                 <Uploader
                   allowMultiple={false}
-                  completedView={(files, uuids) => null}
                   onClose={props.onClose}
                   onUploadComplete={async (_files, uuids) => {
                     setUploaderStatus("completed");

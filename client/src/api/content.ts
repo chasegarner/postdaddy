@@ -295,7 +295,8 @@ type UploadErrorCode =
   | "max_duration_exceeded"
   | "max_size_exceeded";
 
-interface UploadError {
+export interface UploadError {
+  type: "error";
   id: string;
   filename: string;
   code: UploadErrorCode;

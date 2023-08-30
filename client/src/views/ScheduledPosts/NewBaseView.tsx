@@ -331,7 +331,7 @@ export function _BaseView(props: InnerProps) {
           close();
           paginator.deleteItem(row);
           // Reload post context
-          await sleep(1000);
+          await sleep(1_000);
           queryClient.invalidateQueries([Query.QueueSubredditFilters]);
           reloadRedditPostContext(contextDispatch);
         } else {

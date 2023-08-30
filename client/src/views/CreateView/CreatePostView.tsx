@@ -79,7 +79,7 @@ export function CreatePostView() {
         if (success) {
           // The use of sleep(...) here and below is to allow Dynamo GSIs time to become fully consistent.
           // I hate it, but it's the best solution outside of additional time and complexity.
-          await sleep(2000);
+          await sleep(2_000);
           reloadRedditPostContext(contextDispatch);
           generateNotification(
             {

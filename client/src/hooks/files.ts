@@ -152,16 +152,18 @@ export function useFiles(props: Props) {
     }
   }, []);
 
-  const reloadFileView = React.useCallback(() => {
-    paginator.reload({
-      sortBy,
-      sortOrder,
-      tagFilter,
-      fileTypeFilter,
-      contentClassificationFilter,
-      redditSubmissionFilter,
-    });
-    loadFileStats();
+  const reloadFileView = React.useCallback(async () => {
+    await Promise.all([
+      paginator.reload({
+        sortBy,
+        sortOrder,
+        tagFilter,
+        fileTypeFilter,
+        contentClassificationFilter,
+        redditSubmissionFilter,
+      }),
+      loadFileStats(),
+    ]);
   }, [
     sortBy,
     sortOrder,

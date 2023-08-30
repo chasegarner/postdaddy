@@ -1,6 +1,7 @@
 /* eslint immutable/no-this: 0 -- Written as a class; must use "this" */
 
 import React, { useMemo } from "react";
+import { sleep } from "../utils";
 
 type PaginatorState =
   | "uninitialized"

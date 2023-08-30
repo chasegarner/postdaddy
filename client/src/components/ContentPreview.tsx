@@ -36,6 +36,10 @@ export function ContentPreview(props: Props) {
     props.initialContentType,
   );
 
+  React.useEffect(() => {
+    setContentType(props.initialContentType);
+  }, [props.initialContentType]);
+
   switch (contentType) {
     case ContentType.Link:
       return (

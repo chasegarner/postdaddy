@@ -8,6 +8,7 @@ import {
   MenuList,
   MenuOptionGroup,
   MenuProps,
+  Portal,
 } from "@chakra-ui/react";
 import React from "react";
 import { FaSortAmountDown } from "react-icons/fa";
@@ -48,35 +49,39 @@ export function SortMenu(props: Props) {
           size={props.size}
         />
       )}
-      <MenuList>
-        <MenuOptionGroup
-          defaultValue={props.sortByValue}
-          onChange={(value) =>
-            typeof value === "string"
-              ? props.onChangeSortBy(value as ContentSortBy)
-              : {}
-          }
-          title="Sort By"
-          type="radio"
-        >
-          <MenuItemOption value="name">Name</MenuItemOption>
-          <MenuItemOption value="upload_date">Upload Date</MenuItemOption>
-          <MenuItemOption value="last_posted">Last Posted Date</MenuItemOption>
-        </MenuOptionGroup>
-        <MenuOptionGroup
-          defaultValue={props.sortOrderValue}
-          onChange={(value) =>
-            typeof value === "string"
-              ? props.onChangeSortOrder(value as ContentSortOrder)
-              : {}
-          }
-          title="Order"
-          type="radio"
-        >
-          <MenuItemOption value="ascending">Ascending</MenuItemOption>
-          <MenuItemOption value="descending">Descending</MenuItemOption>
-        </MenuOptionGroup>
-      </MenuList>
+      <Portal>
+        <MenuList>
+          <MenuOptionGroup
+            defaultValue={props.sortByValue}
+            onChange={(value) =>
+              typeof value === "string"
+                ? props.onChangeSortBy(value as ContentSortBy)
+                : {}
+            }
+            title="Sort By"
+            type="radio"
+          >
+            <MenuItemOption value="name">Name</MenuItemOption>
+            <MenuItemOption value="upload_date">Upload Date</MenuItemOption>
+            <MenuItemOption value="last_posted">
+              Last Posted Date
+            </MenuItemOption>
+          </MenuOptionGroup>
+          <MenuOptionGroup
+            defaultValue={props.sortOrderValue}
+            onChange={(value) =>
+              typeof value === "string"
+                ? props.onChangeSortOrder(value as ContentSortOrder)
+                : {}
+            }
+            title="Order"
+            type="radio"
+          >
+            <MenuItemOption value="ascending">Ascending</MenuItemOption>
+            <MenuItemOption value="descending">Descending</MenuItemOption>
+          </MenuOptionGroup>
+        </MenuList>
+      </Portal>
     </Menu>
   );
 }

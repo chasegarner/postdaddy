@@ -24,11 +24,11 @@ interface Props {
     backgroundColor: BackgroundProps["bg"];
     color: IconProps["color"];
   };
-  primaryButton?: typeof Button;
-  secondaryButton?: typeof Button;
   hasClose?: boolean;
   onClose?: () => void;
   id?: ToastId;
+  actionButtonTitle?: string;
+  onClickActionButton?: () => void;
 }
 
 export function Notification(props: Props) {
@@ -60,11 +60,18 @@ export function Notification(props: Props) {
                   {props.content}
                 </Text>
               </Stack>
-              <ButtonGroup size="sm" spacing="3" variant="link">
-                <>
-                  {props.primaryButton}
-                  {props.secondaryButton}
-                </>
+              <ButtonGroup size="sm" spacing="3">
+                {props.actionButtonTitle && props.onClickActionButton && (
+                  <Button
+                    flex={1}
+                    onClick={() => {
+                      props.onClickActionButton?.();
+                      props.onClose?.();
+                    }}
+                  >
+                    {props.actionButtonTitle}
+                  </Button>
+                )}
               </ButtonGroup>
             </Stack>
             {props.hasClose && (

@@ -189,7 +189,7 @@ export function EditPostView() {
           timezone,
         );
         if (success) {
-          await sleep(2000);
+          await sleep(2_000);
           reloadRedditPostContext(contextDispatch);
           generateNotification(
             {

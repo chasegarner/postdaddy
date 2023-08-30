@@ -183,7 +183,7 @@ export function ConfirmSubscriptionChangeModal(
               setLoading(false);
               return;
             }
-            await sleep(5000);
+            await sleep(5_000);
             await reloadUserInfo(contextDispatch);
             generateNotification(
               {

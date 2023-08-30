@@ -7,6 +7,7 @@ import {
   MenuItemOption,
   MenuList,
   MenuOptionGroup,
+  Portal,
 } from "@chakra-ui/react";
 import React from "react";
 import { FaSortAmountDown } from "react-icons/fa";
@@ -43,21 +44,23 @@ export function SortMenu(props: Props) {
           size={props.size}
         />
       )}
-      <MenuList>
-        <MenuOptionGroup
-          defaultValue={props.sortOrder}
-          onChange={(value) =>
-            typeof value === "string"
-              ? props.onChangeSortOrder(value as SortOrder)
-              : {}
-          }
-          title="Scheduled Date"
-          type="radio"
-        >
-          <MenuItemOption value="ascending">Ascending</MenuItemOption>
-          <MenuItemOption value="descending">Descending</MenuItemOption>
-        </MenuOptionGroup>
-      </MenuList>
+      <Portal>
+        <MenuList>
+          <MenuOptionGroup
+            defaultValue={props.sortOrder}
+            onChange={(value) =>
+              typeof value === "string"
+                ? props.onChangeSortOrder(value as SortOrder)
+                : {}
+            }
+            title="Scheduled Date"
+            type="radio"
+          >
+            <MenuItemOption value="ascending">Ascending</MenuItemOption>
+            <MenuItemOption value="descending">Descending</MenuItemOption>
+          </MenuOptionGroup>
+        </MenuList>
+      </Portal>
     </Menu>
   );
 }

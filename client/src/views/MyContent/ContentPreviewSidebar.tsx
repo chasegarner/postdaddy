@@ -68,7 +68,7 @@ export function ContentPreviewSidebar(props: Props) {
     return null;
   }
 
-  const truncateAt = filenameTruncateLength ?? 24;
+  const truncateAt = filenameTruncateLength ?? 21;
 
   // TODO: Handle multiple files
 

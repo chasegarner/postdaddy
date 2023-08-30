@@ -16,7 +16,11 @@ import React from "react";
 import { ApiErrorType } from "../../api/base";
 import { useActionModal } from "../../components/ActionDialog";
 import { FilesTableView } from "../../components/content/FilesTableView";
-import { showApiError } from "../../context/NotificationContext";
+import {
+  NotificationType,
+  generateNotification,
+  showApiError,
+} from "../../context/NotificationContext";
 import { setPageTitle, sleep } from "../../utils";
 import { AppContextFileStatusBar } from "./components/FileStatusBar";
 import { FileUploadModal } from "./components/FileUploadModal";
@@ -25,15 +29,18 @@ import { FileActionsMenu } from "./FileActionsMenu";
 import { ContentPreviewSidebar } from "./ContentPreviewSidebar";
 import { useIsDesktop } from "../../hooks/desktop";
 import { useFileSearchParams, useFiles } from "../../hooks/files";
-import { ContentFile } from "../../api/content";
+import { ContentFile, getUploadStatus } from "../../api/content";
 import { useSearchParams } from "react-router-dom";
+import { FileUploadReportModal } from "./components/FileUploadReportModal";
 
 export function MyContentView() {
   const toast = useToast();
   const isDesktop = useIsDesktop();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const { pushModal } = useActionModal();
+  const { pushModal, showModal } = useActionModal();
+
+  const [forceLoadingSpinner, setForceLoadingSpinner] = React.useState(false);
 
   React.useEffect(() => {
     setPageTitle("My Content");
@@ -145,14 +152,19 @@ export function MyContentView() {
     setFiltersOpen(value === true ? "true" : "false");
   };
 
-  function onUploadClick() {
+  const onUploadClick = React.useCallback(() => {
     pushModal(FileUploadModal, {
-      onUploadComplete: async () => {
-        await sleep(5000);
-        reloadFileView();
+      onUploadComplete: async (uuids) => {
+        setForceLoadingSpinner(true);
+        await sleep(5_000);
+        await Promise.all([
+          reloadFileView(),
+          getFileUploadStatus(uuids, toast, pushModal),
+        ]);
+        setForceLoadingSpinner(false);
       },
     });
-  }
+  }, [toast, pushModal, reloadFileView, setForceLoadingSpinner]);
 
   const lastColumnControls = React.useCallback(
     (file: ContentFile, index: number) => (
@@ -200,6 +212,7 @@ export function MyContentView() {
             hasError={hasError}
             hasNext={hasNext}
             isLoading={isLoading}
+            forceLoadingSpinner={forceLoadingSpinner}
             lastColumnControls={lastColumnControls}
             loadNext={loadNext}
             onUploadClick={onUploadClick}
@@ -265,4 +278,71 @@ function getFiltersOpen() {
 
 function setFiltersOpen(value: string) {
   localStorage.setItem("content-filters-open", value);
+}
+
+async function getFileUploadStatus(
+  uuids: string[],
+  toast: ReturnType<typeof useToast>,
+  pushModal: ReturnType<typeof useActionModal>["pushModal"],
+) {
+  const [success, response] = await getUploadStatus(uuids);
+
+  if (success) {
+    const succeededItems = response.items.filter(
+      (file) => file !== null && file.type !== "error",
+    );
+    const failedItems = response.items.filter(
+      (file) => file === null || file.type === "error",
+    );
+
+    const successfulSentence = `${succeededItems.length} files${
+      succeededItems.length === 1 ? " was" : "s were"
+    } uploaded successfully`;
+
+    const failureSentence = `${failedItems.length} file${
+      failedItems.length === 1 ? " was" : "s were"
+    } not uploaded`;
+
+    if (succeededItems.length > 0 && failedItems.length === 0) {
+      generateNotification(
+        {
+          title: "Upload Succeeded",
+          description: `${successfulSentence}!`,
+          type: NotificationType.Success,
+          hasClose: true,
+        },
+        toast,
+      );
+    } else if (succeededItems.length > 0 && failedItems.length > 0) {
+      generateNotification(
+        {
+          title: "Upload Partially Succeeded",
+          description: `${successfulSentence}, and ${failureSentence}.`,
+          type: NotificationType.Warning,
+          hasClose: true,
+          actionButtonTitle: "See Details",
+          onClickActionButton: () =>
+            pushModal(FileUploadReportModal, { items: response.items }),
+        },
+        toast,
+        false,
+      );
+    } else if (succeededItems.length === 0 && failedItems.length > 0) {
+      generateNotification(
+        {
+          title: "Upload Failed",
+          description: `${failureSentence}.`,
+          type: NotificationType.Error,
+          hasClose: true,
+          actionButtonTitle: "See Details",
+          onClickActionButton: () =>
+            pushModal(FileUploadReportModal, { items: response.items }),
+        },
+        toast,
+        false,
+      );
+    }
+  } else {
+    showApiError(toast, "Failed to retrieve file upload status", response);
+  }
 }

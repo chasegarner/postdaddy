@@ -23,6 +23,8 @@ export interface Notification {
   hasClose: boolean;
   id?: string;
   visible?: boolean;
+  actionButtonTitle?: string;
+  onClickActionButton?: () => void;
 }
 
 export function generateNotification(
@@ -41,6 +43,8 @@ export function generateNotification(
         id={props.id}
         onClose={props.onClose}
         title={notification.title}
+        actionButtonTitle={notification.actionButtonTitle}
+        onClickActionButton={notification.onClickActionButton}
       />
     ),
   });
