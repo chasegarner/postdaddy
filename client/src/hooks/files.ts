@@ -201,6 +201,7 @@ export function useFiles(props: Props) {
     fileTags,
     sortOrder,
     files,
+    hasError: paginator.hasLoadError(),
     selectedFiles,
     setSelectedFiles,
     addFileTag,

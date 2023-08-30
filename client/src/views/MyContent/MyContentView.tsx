@@ -115,6 +115,7 @@ export function MyContentView() {
     files,
     selectedFiles,
     setSelectedFiles,
+    hasError,
     addFileTag,
     deleteFileTag,
     onDeleteFile,
@@ -196,6 +197,7 @@ export function MyContentView() {
         <HStack height="100%" spacing={0}>
           <FilesTableView
             files={files}
+            hasError={hasError}
             hasNext={hasNext}
             isLoading={isLoading}
             lastColumnControls={lastColumnControls}
@@ -203,6 +205,7 @@ export function MyContentView() {
             onUploadClick={onUploadClick}
             selectedFiles={selectedFiles}
             setSelectedFiles={setSelectedFiles}
+            clearFilters={filtersEnabled ? clearAllFilters : undefined}
           />
           {isDesktop && selectedFiles.length > 0 && (
             <Box

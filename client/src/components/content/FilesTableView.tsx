@@ -5,6 +5,8 @@ import {
   Checkbox,
   Flex,
   HStack,
+  Heading,
+  Icon,
   Spinner,
   Stack,
   Text,
@@ -29,6 +31,7 @@ import {
   makeVeryShortFormatDate,
 } from "../../utilities/date";
 import { useIsDesktop } from "../../hooks/desktop";
+import { FaExclamationTriangle } from "react-icons/fa";
 
 interface HideColumns {
   size?: boolean;
@@ -38,6 +41,7 @@ interface Props {
   files: ContentFile[] | undefined;
   hasNext: boolean;
   loadNext: () => void;
+  hasError: boolean;
   isLoading: boolean;
   lastColumnControls?: (file: ContentFile, index: number) => React.ReactNode;
   hideColumns?: HideColumns;
@@ -45,6 +49,7 @@ interface Props {
   onUploadClick: () => void;
   selectedFiles: ContentFile[];
   setSelectedFiles?: (index: ContentFile[]) => void;
+  clearFilters?: () => void;
 }
 
 export function FilesTableView(props: Props) {
@@ -54,11 +59,13 @@ export function FilesTableView(props: Props) {
     selectedFiles,
     setSelectedFiles,
     hasNext,
+    hasError,
     loadNext,
     isLoading,
     filenameTruncateLength,
     hideColumns,
     onUploadClick,
+    clearFilters,
   } = props;
   const { timezone, use24HourTime } = useDatePreferences();
   const isDesktop = useIsDesktop();
@@ -285,6 +292,22 @@ export function FilesTableView(props: Props) {
     },
   });
 
+  if (hasError) {
+    return (
+      <Center flex={1}>
+        <Stack align={"center"} justify={"center"}>
+          <Icon mb={1} as={FaExclamationTriangle} boxSize="10" />
+          <Heading size={isDesktop ? "sm" : "xs"} textAlign="center">
+            Error Loading Files
+          </Heading>
+          <Text fontSize={isDesktop ? "lg" : "md"} textAlign="center">
+            Please try again later.
+          </Text>
+        </Stack>
+      </Center>
+    );
+  }
+
   if (files === undefined) {
     return (
       <Center flex={1}>
@@ -294,7 +317,12 @@ export function FilesTableView(props: Props) {
   }
 
   if (files.length === 0) {
-    return <NoFilesView onUploadClick={onUploadClick} />;
+    return (
+      <NoFilesView
+        onUploadClick={onUploadClick}
+        onClearFilters={clearFilters}
+      />
+    );
   }
 
   return (

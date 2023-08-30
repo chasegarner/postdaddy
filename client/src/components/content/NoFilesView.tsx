@@ -5,11 +5,12 @@ import { useIsDesktop } from "../../hooks/desktop";
 
 interface Props {
   onUploadClick: () => void;
+  onClearFilters?: () => void;
 }
 
 export function NoFilesView(props: Props) {
   const isDesktop = useIsDesktop();
-  const { onUploadClick } = props;
+  const { onUploadClick, onClearFilters } = props;
   return (
     <Stack
       align="center"
@@ -24,7 +25,9 @@ export function NoFilesView(props: Props) {
           No Files
         </Heading>
         <Text fontSize={isDesktop ? "lg" : "md"} textAlign="center">
-          Upload files to use them in posts.
+          {onClearFilters === undefined
+            ? "Upload files to use them in posts."
+            : "No files match the selected filters."}
         </Text>
       </Stack>
       <HStack pt="2">
@@ -36,6 +39,11 @@ export function NoFilesView(props: Props) {
         >
           Upload Files
         </Button>
+        {onClearFilters && (
+          <Button size={isDesktop ? "md" : "sm"} onClick={onClearFilters}>
+            Clear Filters
+          </Button>
+        )}
       </HStack>
     </Stack>
   );

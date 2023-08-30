@@ -31,6 +31,9 @@ import { FileCommentEditable } from "./components/FileCommentEditable";
 import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiSelect";
 import { RenameFileModal } from "./RenameFileModal";
 import { useIsDesktop } from "../../hooks/desktop";
+import { BsPencilSquare } from "react-icons/bs";
+import { Paths } from "../../routes";
+import { useNavigate } from "react-router-dom";
 
 interface Props {
   files: ContentFile[];
@@ -55,6 +58,7 @@ export function ContentPreviewSidebar(props: Props) {
   const { pushModal } = useActionModal();
   const { timezone, use24HourTime } = useDatePreferences();
   const isDesktop = useIsDesktop();
+  const navigate = useNavigate();
 
   const titleTextColor = useColorModeValue("gray.900", "gray.100");
   const labelTextColor = useColorModeValue("gray.500", "gray.500");
@@ -167,6 +171,17 @@ export function ContentPreviewSidebar(props: Props) {
           </Text>
         </HStack>
       )}
+      <Button
+        colorScheme="blue"
+        leftIcon={<BsPencilSquare />}
+        onClick={(e) => {
+          e.stopPropagation();
+          navigate(`${Paths.CreatePost}?content=${file.id}`);
+        }}
+        size="md"
+      >
+        Create Post
+      </Button>
       <Stack>
         <Text color={titleTextColor} fontWeight="medium">
           File Info
@@ -236,7 +251,7 @@ export function ContentPreviewSidebar(props: Props) {
         <Text color={titleTextColor} fontWeight="medium">
           Comment
         </Text>
-        <HStack align="center" justify="space-between" mt="2">
+        <HStack align="center" justify="space-between" mt="0">
           <FileCommentEditable
             file={file}
             size={isDesktop ? "sm" : "md"}

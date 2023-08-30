@@ -160,7 +160,7 @@ function FileView(props: FileViewProps) {
     onLoadTagsError,
   });
 
-  const { fileTags, files, hasNext, loadNext, isLoading } = filesData;
+  const { fileTags, files, hasNext, loadNext, hasError, isLoading } = filesData;
 
   const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
 
@@ -188,6 +188,7 @@ function FileView(props: FileViewProps) {
       <FilesTableView
         files={files}
         hasNext={hasNext}
+        hasError={hasError}
         hideColumns={{ size: true }}
         isLoading={isLoading}
         lastColumnControls={(file, index) => (
@@ -204,6 +205,7 @@ function FileView(props: FileViewProps) {
         loadNext={loadNext}
         onUploadClick={props.onUploadClick}
         selectedFiles={[]}
+        clearFilters={filtersEnabled ? clearAllFilters : undefined}
       />
     </Flex>
   );

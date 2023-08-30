@@ -29,6 +29,7 @@ interface Props<ResponseType, ErrorType, DataType, CursorType> {
 
 export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
   private pages: DataType[][];
+  private loadError: boolean;
 
   private currentState: PaginatorState;
 
@@ -41,11 +42,16 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
     initialCursor: CursorType,
   ) {
     this.reset(initialCursor);
+    this.loadError = false;
     this.props = props;
   }
 
   getData(): DataType[] {
     return this.pages.flat();
+  }
+
+  hasLoadError(): boolean {
+    return this.loadError;
   }
 
   async loadData() {
@@ -91,6 +97,10 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
       this.props.onSuccess(this.getData(), lastCursor, this.hasNext());
     } else {
       const recoverable = this.props.onError(responseData);
+
+      if (this.currentState === "firstLoad") {
+        this.loadError = true;
+      }
 
       if (recoverable) {
         this.currentState = lastState;
@@ -155,6 +165,7 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
     this.pages = [];
     this.currentState = "uninitialized";
     this.nextCursor = initialCursor;
+    this.loadError = false;
   }
 }
 
@@ -220,6 +231,10 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
   loadNext = () => {
     this.paginator.loadData();
   };
+
+  hasLoadError(): boolean {
+    return this.paginator.hasLoadError();
+  }
 }
 
 export function usePaginator<ResponseType, ErrorType, DataType, CursorType>(
