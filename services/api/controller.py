@@ -485,8 +485,10 @@ class Controller(metaclass=abc.ABCMeta):
 
         return self._redgifs_connections_accessor.delete_connection(principal, username)
 
-    def get_current_month_scheduled_post_count(self, principal: Principal):
-        return self._usage_manager.get_cumulative_scheduled_posts_for_this_period(
+    def get_current_month_scheduled_post_count_and_period_boundaries(
+        self, principal: Principal
+    ):
+        return self._usage_manager.get_cumulative_scheduled_posts_and_boundaries_for_this_period(
             principal.entity_id
         )
 

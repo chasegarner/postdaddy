@@ -225,7 +225,7 @@ export function makeShortFormatDate(
 export function makeVeryShortFormatDate(
   iso_date: string,
   timezone: string | undefined,
-  use24HourTime: boolean,
+  allNumeric: boolean,
 ) {
   const userLang = navigator.language;
   return DateTime.fromISO(iso_date)
@@ -234,6 +234,6 @@ export function makeVeryShortFormatDate(
     .toLocaleString({
       year: "numeric",
       day: "numeric",
-      month: "short",
+      month: allNumeric ? "numeric" : "short",
     });
 }

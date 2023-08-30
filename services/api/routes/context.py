@@ -28,6 +28,12 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
         principal, subscription, limits_config
     )
     user_flags = controller.get_user_flags(principal)
+    (
+        scheduled_count,
+        period_boundaries,
+    ) = controller.get_current_month_scheduled_post_count_and_period_boundaries(
+        principal
+    )
     body: ApplicationContextResponse = {
         "user": {
             "name": user.name or "",
@@ -46,9 +52,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
             "reddit": {
                 "accounts": reddit_accounts,
                 "post_stats": {
-                    "scheduled": controller.get_current_month_scheduled_post_count(
-                        principal
-                    ),
+                    "scheduled": scheduled_count,
                     "failed": controller.get_failed_post_count(principal),
                 },
             },
@@ -65,6 +69,10 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
                     "accounts": subscription_limits["reddit_accounts"],
                 },
                 "storage_bytes": subscription_limits["storage_bytes"],
+            },
+            "usage_period": {
+                "start": period_boundaries["start_date"],
+                "end": period_boundaries["end_date"],
             },
         },
     }
@@ -106,12 +114,16 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
 @router.authorized_route("/context/reddit/post_stats", method=HttpMethod.GET)
 def get_reddit_post_stats(_context: RequestContext, principal: AuthenticatedPrincipal):
     controller = get_controller(principal)
+    (
+        scheduled_count,
+        _period_boundaries,
+    ) = controller.get_current_month_scheduled_post_count_and_period_boundaries(
+        principal
+    )
     return success(
         {
             "post_stats": {
-                "scheduled": controller.get_current_month_scheduled_post_count(
-                    principal
-                ),
+                "scheduled": scheduled_count,
                 "failed": controller.get_failed_post_count(principal),
             },
         }

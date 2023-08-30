@@ -88,6 +88,10 @@ interface SubscriptionInfo {
     };
     storage_bytes: number | null;
   };
+  usage_period: {
+    start: string;
+    end: string;
+  };
   comp?: true;
 }
 

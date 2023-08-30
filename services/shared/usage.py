@@ -2,6 +2,8 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal, NotRequired, TypedDict, cast
 
+from dateutil.relativedelta import relativedelta
+
 from shared.alerts import send_alert
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.principal import SimplePrincipal
@@ -43,6 +45,17 @@ class _TimeRestrictedResourceRow(TypedDict):
     completed_post_count: NotRequired[int | Decimal]
 
 
+class _PostPeriodInfo(TypedDict):
+    offset: int
+    start_date: str
+    end_date: str
+
+
+class UsagePeriodBoundaries(TypedDict):
+    start_date: str
+    end_date: str
+
+
 class UsageManager:
     def __init__(self, usage_table_adapter: DynamoAdapter):
         self._data_handle = usage_table_adapter
@@ -50,32 +63,45 @@ class UsageManager:
     def get_cumulative_scheduled_posts_for_period(
         self, entity_id: str, date_to_query: datetime
     ):
+        period_data = _get_usage_period_dates_and_offset(
+            self._get_entity_start_date(entity_id), date_to_query
+        )
         return self._get_cumulative_posts_for_period(
-            entity_id, date_to_query, "scheduled"
+            entity_id, period_data["offset"], "scheduled"
         )
 
-    def get_cumulative_scheduled_posts_for_this_period(self, entity_id: str):
-        return self.get_cumulative_scheduled_posts_for_period(entity_id, now())
+    def get_cumulative_scheduled_posts_and_boundaries_for_this_period(
+        self, entity_id: str
+    ) -> tuple[int, UsagePeriodBoundaries]:
+        period_data = _get_usage_period_dates_and_offset(
+            self._get_entity_start_date(entity_id), now()
+        )
+        return self._get_cumulative_posts_for_period(
+            entity_id, period_data["offset"], "scheduled"
+        ), {
+            "start_date": period_data["start_date"],
+            "end_date": period_data["end_date"],
+        }
 
     def get_cumulative_monthly_completed_posts_for_period(
         self, entity_id: str, date_to_query: datetime
     ):
+        period_data = _get_usage_period_dates_and_offset(
+            self._get_entity_start_date(entity_id), date_to_query
+        )
         return self._get_cumulative_posts_for_period(
-            entity_id, date_to_query, "completed"
+            entity_id, period_data["offset"], "completed"
         )
 
     def _get_cumulative_posts_for_period(
         self,
         entity_id: str,
-        date_to_query: datetime,
+        period_offset: int,
         post_type: Literal["scheduled", "completed"],
     ):
-        offset_number = _determine_usage_period_as_offset(
-            self._get_entity_start_date(entity_id), date_to_query
-        )
         row = self._data_handle.read(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": f"period_{offset_number}"},
+            {"name": _SORT_KEY_NAME, "value": f"period_{period_offset}"},
         )
         row = cast(_TimeRestrictedResourceRow | None, row)
         if not row:
@@ -320,6 +346,19 @@ class UsageManager:
             return 0
 
         return cast(int, data.get(_IMPORT_SESSION_COLUMN_NAME, 0))
+
+
+def _get_usage_period_dates_and_offset(
+    entity_start_date: datetime, post_date: datetime
+) -> _PostPeriodInfo:
+    offset = _determine_usage_period_as_offset(entity_start_date, post_date)
+    begin_date = entity_start_date + relativedelta(months=offset)
+    end_date = entity_start_date + relativedelta(months=offset + 1)
+    return {
+        "offset": offset,
+        "start_date": get_iso_time_string(begin_date),
+        "end_date": get_iso_time_string(end_date),
+    }
 
 
 def _determine_usage_period_as_offset(entity_start_date: datetime, post_date: datetime):

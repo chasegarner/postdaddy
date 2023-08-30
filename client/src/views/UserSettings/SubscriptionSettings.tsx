@@ -55,7 +55,7 @@ export function SubscriptionSettings(props: StackProps) {
       </Stack>
       <Stack as="section" spacing="6" {...props}>
         <HeadingGroup
-          description="Check your usage for the current month."
+          description="Check your usage for the current period and your subscription."
           size="xs"
           title="Limits"
         />

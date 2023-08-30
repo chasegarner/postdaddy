@@ -69,10 +69,16 @@ class _RenewalSubscriptionTerms(SubscriptionTerms):
     # price: Amount
 
 
+class _UsagePeriod(TypedDict):
+    start: str
+    end: str
+
+
 class _Subscription(TypedDict):
     current: _CurrentSubscriptionTerms | None
     renewal: _RenewalSubscriptionTerms | None
     limits: _SubscriptionLimits
+    usage_period: _UsagePeriod
     comp: NotRequired[Literal[True]]
 
 

@@ -226,7 +226,7 @@ export function FilesTableView(props: Props) {
                         {makeVeryShortFormatDate(
                           info.row.original.upload_date,
                           timezone,
-                          use24HourTime,
+                          false,
                         )}
                       </Text>
                       <Text color="muted" fontSize="6px">
