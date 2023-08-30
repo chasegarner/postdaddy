@@ -55,10 +55,7 @@ export function FormPostFlair(props: Props) {
         />
       )}
       {props.linkFlair === "error" && (
-        <Tooltip
-          hasArrow
-          label="Flair failed to load. Reddit may be unavailable."
-        >
+        <Tooltip label="Flair failed to load. Reddit may be unavailable.">
           <span>
             <FlairSelect
               flair={[]}

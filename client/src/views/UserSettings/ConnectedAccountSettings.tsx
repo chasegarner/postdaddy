@@ -283,7 +283,6 @@ export function RedditAccountsTable(props: Props) {
                 >
                   <Tooltip
                     fontSize="sm"
-                    hasArrow
                     isDisabled={!accountsMaxed}
                     label="Upgrade your plan to link more accounts."
                     mt="1"
@@ -469,7 +468,6 @@ export function RedgifsAccountsTable(props: RedgifsProps) {
                 >
                   <Tooltip
                     fontSize="sm"
-                    hasArrow
                     isDisabled={!accountsMaxed}
                     label="Upgrade your plan to link more accounts."
                     mt="1"
@@ -548,7 +546,7 @@ function RefreshConnectionButton(props: RefreshButtonProps) {
   const { account } = props;
   const [loading, setLoading] = React.useState(false);
   return (
-    <Tooltip hasArrow label="Refresh connection">
+    <Tooltip label="Refresh connection">
       <span>
         <IconButton
           aria-label={`Renew connection for RedGIFs account ${account.username}`}

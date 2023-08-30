@@ -8,7 +8,7 @@ interface Props {
 
 export function HelpCircle(props: Props) {
   return (
-    <Tooltip hasArrow label={props.helpContent}>
+    <Tooltip label={props.helpContent}>
       <span>
         <Icon as={FiAlertTriangle} strokeWidth="3" />
       </span>

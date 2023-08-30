@@ -134,7 +134,7 @@ export function OptimalTimesPicker(props: Props) {
           "Select a subreddit and a date to select from best times";
     }
     return (
-      <Tooltip hasArrow label={statusMessage}>
+      <Tooltip label={statusMessage}>
         <span>{bestTimesButton}</span>
       </Tooltip>
     );

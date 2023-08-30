@@ -118,7 +118,7 @@ export function ContentPreviewSidebar(props: Props) {
               </Text>
               <HStack spacing={0}>
                 {isDesktop && (
-                  <Tooltip hasArrow label="Rename" placement="left">
+                  <Tooltip label="Rename" placement="left">
                     <IconButton
                       aria-label={`Rename ${file.filename}`}
                       color={iconButtonColor}
@@ -136,7 +136,7 @@ export function ContentPreviewSidebar(props: Props) {
                     />
                   </Tooltip>
                 )}
-                <Tooltip hasArrow label="Copy filename" placement="left">
+                <Tooltip label="Copy filename" placement="left">
                   <IconButton
                     aria-label={`Copy filename for ${file.filename}`}
                     color={iconButtonColor}

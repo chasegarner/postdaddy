@@ -131,7 +131,7 @@ function TitleComponent(props: TitleComponentProps) {
     >
       <Text fontWeight="medium">{props.text}</Text>
       {buttonsVisible && (
-        <Tooltip hasArrow label="Copy title" placement="top">
+        <Tooltip label="Copy title" placement="top">
           <IconButton
             aria-label="Copy title"
             icon={<FaRegCopy />}

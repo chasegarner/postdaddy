@@ -45,7 +45,6 @@ export function ActionOptionStack(props: Props) {
           {!option.implemented && (
             <Tooltip
               fontSize="sm"
-              hasArrow
               label={option.notImplementedTooltip ?? "Not implemented."}
               mt="1"
               shouldWrapChildren

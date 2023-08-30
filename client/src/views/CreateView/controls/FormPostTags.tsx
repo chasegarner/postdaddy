@@ -32,7 +32,7 @@ export function FormPostTags(props: Props) {
           spacing="5"
         >
           <Stack direction={{ base: "column", md: "row" }} spacing="5">
-            <Tooltip hasArrow isDisabled>
+            <Tooltip isDisabled>
               <span>
                 <Checkbox
                   isChecked={props.formik.values.nsfw}
@@ -46,7 +46,6 @@ export function FormPostTags(props: Props) {
               </span>
             </Tooltip>
             <Tooltip
-              hasArrow
               isDisabled={
                 props.reactive || props.formik.errors.spoilers === undefined
               }
@@ -75,7 +74,6 @@ export function FormPostTags(props: Props) {
           </Stack>
           <Stack direction={{ base: "column", md: "row" }} spacing="5">
             <Tooltip
-              hasArrow
               isDisabled={
                 props.reactive ||
                 props.formik.errors.originalContent === undefined
