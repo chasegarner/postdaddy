@@ -1,25 +1,57 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "name": "PostDaddy",
+  "description": "Manage and optimize your Reddit workflow.",
+  "start_url": "/",
+  "lang": "en-US",
+  "theme_color": "#2b6bb0",
+  "display": "standalone",
   "icons": [
     {
-      "src": "favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "pd-512.png",
+      "sizes": "512x512"
     },
     {
-      "src": "logo192.png",
-      "type": "image/png",
+      "src": "pd-192.png",
       "sizes": "192x192"
     },
     {
-      "src": "logo512.png",
-      "type": "image/png",
-      "sizes": "512x512"
+      "src": "pd-180.png",
+      "sizes": "180x180"
+    },
+    {
+      "src": "pd-167.png",
+      "sizes": "167x167"
+    },
+    {
+      "src": "pd-152.png",
+      "sizes": "152x152"
+    },
+    {
+      "src": "favicon.ico",
+      "sizes": "48x48 32x32 16x16",
+      "type": "image/x-icon"
     }
   ],
-  "start_url": ".",
-  "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "shortcuts": [
+    {
+      "url": "/posts/create",
+      "name": "Create Post",
+      "description": "Create a new Reddit post."
+    },
+    {
+      "url": "/content",
+      "name": "Manage Content",
+      "description": "Organize your content."
+    },
+    {
+      "url": "/analytics",
+      "name": "Post Analytics",
+      "description": "See how your content is performing."
+    },
+    {
+      "url": "/settings",
+      "name": "Settings",
+      "description": "Update your settings, connected accounts, or subscription."
+    }
+  ]
 }
