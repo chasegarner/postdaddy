@@ -68,7 +68,7 @@ export function UsageCard() {
         <Box>
           <Center mb="8">
             <Stack align={"center"} spacing={1}>
-              <Heading size="xs">
+              <Heading textAlign={"center"} size="xs">
                 Usage for {startPeriod} - {endPeriod}
               </Heading>
               <Text fontSize={"sm"} color={"muted"}>
