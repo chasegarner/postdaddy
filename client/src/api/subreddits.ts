@@ -190,7 +190,7 @@ export type GetSubredditMediaResponse =
   | GetSubredditMediaFailedResponse
   | GetSubredditMediaUnavailableResponse;
 
-type SubredditPeriod = "month" | "year" | "all";
+export type SubredditPeriod = "month" | "year" | "all_time";
 
 export async function getSubredditMedia(
   subredditName: string,

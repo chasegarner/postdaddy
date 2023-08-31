@@ -8,6 +8,7 @@ import {
   GetSubredditMediaResponse,
   GetSubredditMediaSuccessResponse,
   GetSubredditMediaUnavailableResponse,
+  SubredditPeriod,
 } from "../../api/subreddits";
 import { IndexLoader } from "../../components/IndexLoader";
 import { showApiError } from "../../context/NotificationContext";
@@ -27,12 +28,12 @@ import { ApiErrorView } from "../Access/ApiErrorView";
 
 interface Props {
   subreddit: string;
-  period: string;
+  period: SubredditPeriod;
 }
 
 interface ContentCursor {
   subreddit: string;
-  period: string;
+  period: SubredditPeriod;
   pageNumber: number;
 }
 
@@ -230,7 +231,7 @@ async function requestMaker(
 > {
   const [success, response] = await getSubredditMedia(
     cursor.subreddit,
-    cursor.period as any,
+    cursor.period,
     cursor.pageNumber,
   );
   if (success) {
