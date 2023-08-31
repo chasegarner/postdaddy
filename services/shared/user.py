@@ -119,13 +119,13 @@ class UserPool:
 
     def get_user(self, auth_token: str):
         user_attributes = self._get_user_attributes(auth_token)
-        if not user_attributes:
+        if user_attributes is None:
             return None
         return self._make_user(user_attributes)
 
     def get_user_via_username(self, username: str):
         user_attributes = self._get_user_attributes_via_username(username)
-        if not user_attributes:
+        if user_attributes is None:
             return None
         return self._make_user(user_attributes)
 
@@ -171,9 +171,9 @@ class UserPool:
         except self._client.exceptions.UserNotFoundException:
             return None
         except self._client.exceptions.NotAuthorizedException:
-            return None
+            raise UserNotAuthorizedError
         except self._client.exceptions.TooManyRequestsException:
-            return None
+            raise UserRateLimitedError
         except Exception:
             logger.exception("Failed to lookup user")
             raise
@@ -331,3 +331,15 @@ class UserDoesNotExistError(Exception):
     def __init__(self, user_id: str, *args: Any, **kwargs: Any):
         super().__init__(f"User with id {user_id} does not exist", *args, **kwargs)
         self.user_id = user_id
+
+
+class UserPoolError(Exception):
+    pass
+
+
+class UserNotAuthorizedError(UserPoolError):
+    pass
+
+
+class UserRateLimitedError(UserPoolError):
+    pass

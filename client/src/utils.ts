@@ -195,9 +195,10 @@ export async function runRequest(
     if ("response" in error_ && "status" in error_) {
       const error = error_ as request.ResponseError;
       if (
-        error.status === 403 &&
-        error.response &&
-        error.response.body["message"] === "Forbidden"
+        (error.status === 403 &&
+          error.response?.body["message"] === "Forbidden") ||
+        (error.status === 401 &&
+          error.response?.body["error"] === "Token invalid or expired")
       ) {
         const tokensRefreshed = await refreshTokens();
         if (tokensRefreshed) {

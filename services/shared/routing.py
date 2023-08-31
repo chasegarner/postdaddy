@@ -276,11 +276,16 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
 
         logger.info("Handling route: %s %s", context.method, context.path)
 
-        principal = (
-            handler_function.user_resolver(context)
-            if handler_function.user_resolver is not None
-            else self._principal_builder(context)
-        )
+        try:
+            principal = (
+                handler_function.user_resolver(context)
+                if handler_function.user_resolver is not None
+                else self._principal_builder(context)
+            )
+        except ErrorResponse as e:
+            return _respond_with_basic_error(
+                e.status_code, e.message, exception=e, show_exception=self._is_dev
+            )
 
         if handler_function.authorizer and not handler_function.authorizer(principal):
             return super()._run_route(context, event=event)

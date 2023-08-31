@@ -10,7 +10,7 @@ from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, RequestContext, RouteHandler
 from shared.settings import UserSettings
 from shared.teams import TeamManager
-from shared.user import User, UserPool
+from shared.user import User, UserNotAuthorizedError, UserPool, UserRateLimitedError
 
 _PERSONAL_CONTEXT_UUID_STRING = "00000000-0000-0000-0000-000000000000"
 
@@ -36,9 +36,19 @@ AuthorizedUser = _SpoofedUser | _NonSpoofedUser
 def _build_authorized_user(
     user_pool: UserPool, auth_token: str, context: RequestContext
 ) -> AuthorizedUser:
-    user = user_pool.get_user(auth_token)
-    if not user:
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "User not found.")
+    try:
+        user = user_pool.get_user(auth_token)
+    except UserRateLimitedError:
+        raise ErrorResponse(
+            HTTPStatus.TOO_MANY_REQUESTS,
+            "Too many requests in a short window, please try again later",
+        )
+    except UserNotAuthorizedError:
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Token invalid or expired")
+
+    if user is None:
+        raise ErrorResponse(HTTPStatus.FORBIDDEN, "User not found")
+
     if context.headers.get("x-spoof") and user.can_spoof():
         spoofed_user = user_pool.get_user_via_username(context.headers["x-spoof"])
         if not spoofed_user:
