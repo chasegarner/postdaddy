@@ -30,6 +30,7 @@ import { useFileSearchState, useFiles } from "../../../hooks/files";
 import { SmallSortFilter } from "../../MyContent/ContentToolbar";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../../routes";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface OwnProps {
   onSelect: (file: ContentFile, uuid: string) => void;
@@ -62,12 +63,19 @@ export function ChooseFileModal(props: Props) {
           <Tabs index={tabIndex} onChange={(index) => setTabIndex(index)}>
             {uploaderStatus === "initial" && (
               <TabList>
-                <Tab>Upload</Tab>
                 <Tab>Select from Library</Tab>
+                <Tab>Upload</Tab>
               </TabList>
             )}
             <TabPanels>
-              <TabPanel>
+              <TabPanel px={0}>
+                <FileView
+                  onClose={props.onClose}
+                  onSelect={props.onSelect}
+                  onUploadClick={() => setTabIndex(0)}
+                />
+              </TabPanel>
+              <TabPanel px={0}>
                 <Uploader
                   allowMultiple={false}
                   onClose={props.onClose}
@@ -90,13 +98,6 @@ export function ChooseFileModal(props: Props) {
                   }}
                 />
               </TabPanel>
-              <TabPanel>
-                <FileView
-                  onClose={props.onClose}
-                  onSelect={props.onSelect}
-                  onUploadClick={() => setTabIndex(0)}
-                />
-              </TabPanel>
             </TabPanels>
           </Tabs>
         </ModalBody>
@@ -114,7 +115,7 @@ interface FileViewProps {
 
 function FileView(props: FileViewProps) {
   const toast = useToast();
-  const dispatch = useContextDispatch();
+  const isDesktop = useIsDesktop();
 
   const onLoadFilesError = React.useCallback(
     (error: ApiErrorType) => {
@@ -183,6 +184,7 @@ function FileView(props: FileViewProps) {
         sortBy={sortBy}
         sortOrder={sortOrder}
         tagFilter={tagFilter}
+        disableSortMenuPortal={true}
       />
       <FilesTableView
         files={files}
@@ -205,6 +207,7 @@ function FileView(props: FileViewProps) {
         onUploadClick={props.onUploadClick}
         selectedFiles={[]}
         clearFilters={filtersEnabled ? clearAllFilters : undefined}
+        filenameTruncateLength={isDesktop ? 22 : 18}
       />
     </Flex>
   );

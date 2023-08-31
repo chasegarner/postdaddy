@@ -58,7 +58,7 @@ const timeSettings: Setting<TimeSettings>[] = [
   },
   {
     displayName: "First day of the week",
-    description: "Starting day of the week for data sorting and display.",
+    description: "Starting day of the week for data display.",
     type: "select",
     defaultValue: "sunday",
     internalName: "first_day",
@@ -76,7 +76,7 @@ const timeSettings: Setting<TimeSettings>[] = [
   {
     displayName: "Use 24 hour time",
     description:
-      "If selected, uses and displays 24 hour time instead of am/pm.",
+      "If selected, uses and displays 24 hour time instead of AM/PM.",
     type: "switch",
     defaultValue: false,
     internalName: "use_24_hour_time",
@@ -103,7 +103,7 @@ const contentSettings: Setting<ContentSettings>[] = [
   {
     displayName: "Link to old Reddit",
     description:
-      "If selected, all links to Reddit within PostDaddy will point to old.reddit.com instead of the newer interface.",
+      "If selected, all links to Reddit within PostDaddy will point to old.reddit.com instead of the modern interface.",
     type: "switch",
     defaultValue: false,
     internalName: "link_to_old_reddit",

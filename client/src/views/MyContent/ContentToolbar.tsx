@@ -67,6 +67,7 @@ interface Props {
   clearAllFilters: () => void;
   filterToolbarOpen: boolean;
   setFilterToolbarOpen: (open: boolean) => void;
+  disableSortMenuPortal?: boolean;
 }
 
 export function ContentToolbar(props: Props) {
@@ -325,6 +326,7 @@ export function SmallSortFilter(props: Props) {
           size="sm"
           sortByValue={props.sortBy}
           sortOrderValue={props.sortOrder}
+          disablePortal={props.disableSortMenuPortal}
         />
       </Stack>
     </HStack>

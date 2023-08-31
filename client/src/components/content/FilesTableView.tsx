@@ -22,7 +22,7 @@ import {
 import React from "react";
 import { ContentFile } from "../../api/content";
 import { useDatePreferences } from "../../context/UserInfoContext";
-import { formatBytes } from "../../utils";
+import { formatBytes, truncateStringWithEllipsis } from "../../utils";
 import { ContentPreview, typeToContentType } from "../ContentPreview";
 import { TanChakraTable } from "../TanChakraTable";
 import { NoFilesView } from "./NoFilesView";
@@ -129,7 +129,9 @@ export function FilesTableView(props: Props) {
             const innerContent =
               filename.length > truncateAt ? (
                 <Tooltip label={filename}>
-                  <Text>{filename.slice(0, Math.max(0, truncateAt))}...</Text>
+                  <Text>
+                    {truncateStringWithEllipsis(filename, truncateAt)}
+                  </Text>
                 </Tooltip>
               ) : (
                 <Text>{filename}</Text>
@@ -199,9 +201,11 @@ export function FilesTableView(props: Props) {
           cell: (info) => {
             const filename = info.getValue();
             const innerContent =
-              filename.length > 24 ? (
+              filename.length > truncateAt ? (
                 <Tooltip label={filename}>
-                  <Text>{filename.slice(0, 24)}...</Text>
+                  <Text>
+                    {truncateStringWithEllipsis(filename, truncateAt)}
+                  </Text>
                 </Tooltip>
               ) : (
                 <Text>{filename}</Text>
@@ -212,6 +216,7 @@ export function FilesTableView(props: Props) {
                   content={info.row.original.preview_url}
                   initialContentType={typeToContentType[info.row.original.type]}
                   nsfw={info.row.original.classification !== "sfw"}
+                  disablePopover
                 />
                 <HStack
                   borderBottom="1px"

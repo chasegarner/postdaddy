@@ -3,7 +3,6 @@
   "description": "Manage and optimize your Reddit workflow.",
   "start_url": "/",
   "lang": "en-US",
-  "theme_color": "#2b6bb0",
   "display": "standalone",
   "icons": [
     {

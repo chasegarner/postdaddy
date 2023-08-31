@@ -2,6 +2,7 @@ import { ChevronDownIcon } from "@chakra-ui/icons";
 import { Button, ButtonProps, HStack, IconButton } from "@chakra-ui/react";
 import React from "react";
 import { FiX } from "react-icons/fi";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface SelectionOption {
   label: string;
@@ -18,6 +19,7 @@ interface Props {
 
 export function ProxyActionFilterButton(props: Props) {
   const { unselectedLabel, selectedOption, onClick, onClear, size } = props;
+  const isDesktop = useIsDesktop();
 
   if (selectedOption !== undefined) {
     return (
@@ -28,13 +30,15 @@ export function ProxyActionFilterButton(props: Props) {
           flex={1}
           onClick={onClick}
           size={size}
+          pl={isDesktop ? undefined : 16}
         >
           {selectedOption.label}
         </Button>
         <IconButton
+          minW={isDesktop ? 10 : 16}
           aria-label="Clear selection"
           borderLeft="1px"
-          borderColor="whiteAlpha.200"
+          borderColor="whiteAlpha.300"
           borderLeftRadius={0}
           colorScheme="blue"
           icon={<FiX />}

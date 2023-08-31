@@ -63,148 +63,154 @@ export function UsageCard() {
     fileStats === "error" ? "error" : fileStats?.size ?? "loading";
 
   return (
-    <Card>
-      <Stack spacing={6}>
-        <Box>
-          <Center mb="8">
-            <Stack align={"center"} spacing={1}>
-              <Heading textAlign={"center"} size="xs">
-                Usage for {startPeriod} - {endPeriod}
-              </Heading>
-              <Text fontSize={"sm"} color={"muted"}>
-                Will reset on {resetAt}.
-              </Text>
-            </Stack>
-          </Center>
-          <Grid
-            alignItems="center"
-            gap="5"
-            templateColumns={isDesktop ? "1fr 4fr" : "1fr"}
-          >
-            <GridItem>
-              <Stack
-                align="center"
-                direction="row"
-                fontSize="sm"
-                justify={isDesktop ? "flex-start" : "space-between"}
-                spacing="2"
-              >
-                <Text color="emphasized" fontSize="sm" fontWeight="medium">
-                  Posts
+    <>
+      <Card>
+        <Stack spacing={6}>
+          <Box>
+            <Center mb="8">
+              <Stack align={"center"} spacing={1}>
+                <Heading textAlign={"center"} size="xs">
+                  Usage for {startPeriod} - {endPeriod}
+                </Heading>
+                <Text fontSize={"sm"} color={"muted"}>
+                  Will reset on {resetAt}.
                 </Text>
-                {postLimit !== null && (
-                  <Text color="muted">
-                    {scheduledPostCount}/{postLimit}
-                  </Text>
-                )}
               </Stack>
-            </GridItem>
-            <GridItem>
-              {postLimit === null ? (
-                "Unlimited 😎"
-              ) : (
-                <Progress
-                  value={((scheduledPostCount ?? 0) / (postLimit ?? 1)) * 100}
-                />
-              )}
-            </GridItem>
-          </Grid>
-        </Box>
-        <Box>
-          <Center mb="8">
-            <Stack align={"center"}>
-              <Heading size="xs">Account Limits</Heading>
-            </Stack>
-          </Center>
-          <Grid
-            alignItems="center"
-            gap="5"
-            templateColumns={isDesktop ? "1fr 4fr" : "1fr"}
-          >
-            <GridItem>
-              <Stack
-                align="center"
-                direction="row"
-                fontSize="sm"
-                justify={isDesktop ? "flex-start" : "space-between"}
-                spacing="2"
-              >
-                <Text
-                  color="emphasized"
-                  fontSize="sm"
-                  fontWeight="medium"
-                  whiteSpace="nowrap"
-                >
-                  Linked Reddit Accounts
-                </Text>
-                {accountLimit !== null && (
-                  <Text color="muted">
-                    {linkedAccountCount}/{accountLimit}
-                  </Text>
-                )}
-              </Stack>
-            </GridItem>
-            <GridItem>
-              {accountLimit === null ? (
-                "Unlimited 😎"
-              ) : (
-                <Progress
-                  value={
-                    ((linkedAccountCount ?? 0) / (accountLimit ?? 1)) * 100
-                  }
-                />
-              )}
-            </GridItem>
-            <GridItem>
-              <Stack
-                align="center"
-                direction="row"
-                fontSize="sm"
-                justify={isDesktop ? "flex-start" : "space-between"}
-                spacing="2"
-              >
-                <Text
-                  color="emphasized"
-                  fontSize="sm"
-                  fontWeight="medium"
-                  whiteSpace="nowrap"
-                >
-                  Storage
-                </Text>
-                {storageBytes !== null && typeof usedBytes === "number" && (
-                  <Text color="muted">
-                    {formatBytes(usedBytes)}/{formatBytes(storageBytes)}
-                  </Text>
-                )}
-              </Stack>
-            </GridItem>
-            {typeof usedBytes !== "string" && (
+            </Center>
+            <Grid
+              alignItems="center"
+              gap="5"
+              templateColumns={isDesktop ? "1fr 4fr" : "1fr"}
+            >
               <GridItem>
-                {storageBytes === null ? (
+                <Stack
+                  align="center"
+                  direction="row"
+                  fontSize="sm"
+                  justify={isDesktop ? "flex-start" : "space-between"}
+                  spacing="2"
+                >
+                  <Text color="emphasized" fontSize="sm" fontWeight="medium">
+                    Posts
+                  </Text>
+                  {postLimit !== null && (
+                    <Text color="muted">
+                      {scheduledPostCount}/{postLimit}
+                    </Text>
+                  )}
+                </Stack>
+              </GridItem>
+              <GridItem>
+                {postLimit === null ? (
                   "Unlimited 😎"
                 ) : (
                   <Progress
-                    value={((usedBytes ?? 0) / (storageBytes ?? 1)) * 100}
+                    value={((scheduledPostCount ?? 0) / (postLimit ?? 1)) * 100}
                   />
                 )}
               </GridItem>
-            )}
-            {typeof usedBytes === "string" && usedBytes === "loading" && (
+            </Grid>
+          </Box>
+        </Stack>
+      </Card>
+      <Card>
+        <Stack>
+          <Box>
+            <Center mb="8">
+              <Stack align={"center"}>
+                <Heading size="xs">Account Limits</Heading>
+              </Stack>
+            </Center>
+            <Grid
+              alignItems="center"
+              gap="5"
+              templateColumns={isDesktop ? "1fr 4fr" : "1fr"}
+            >
               <GridItem>
-                <Spinner size="xs" />
+                <Stack
+                  align="center"
+                  direction="row"
+                  fontSize="sm"
+                  justify={isDesktop ? "flex-start" : "space-between"}
+                  spacing="2"
+                >
+                  <Text
+                    color="emphasized"
+                    fontSize="sm"
+                    fontWeight="medium"
+                    whiteSpace="nowrap"
+                  >
+                    Linked Reddit Accounts
+                  </Text>
+                  {accountLimit !== null && (
+                    <Text color="muted">
+                      {linkedAccountCount}/{accountLimit}
+                    </Text>
+                  )}
+                </Stack>
               </GridItem>
-            )}
-            {typeof usedBytes === "string" && usedBytes === "error" && (
               <GridItem>
-                <Text color="red.300">
-                  Failed to load usage data. Try again later.
-                </Text>
+                {accountLimit === null ? (
+                  "Unlimited 😎"
+                ) : (
+                  <Progress
+                    value={
+                      ((linkedAccountCount ?? 0) / (accountLimit ?? 1)) * 100
+                    }
+                  />
+                )}
               </GridItem>
-            )}
-          </Grid>
-        </Box>
-      </Stack>
-    </Card>
+              <GridItem>
+                <Stack
+                  align="center"
+                  direction="row"
+                  fontSize="sm"
+                  justify={isDesktop ? "flex-start" : "space-between"}
+                  spacing="2"
+                >
+                  <Text
+                    color="emphasized"
+                    fontSize="sm"
+                    fontWeight="medium"
+                    whiteSpace="nowrap"
+                  >
+                    Storage
+                  </Text>
+                  {storageBytes !== null && typeof usedBytes === "number" && (
+                    <Text color="muted">
+                      {formatBytes(usedBytes)}/{formatBytes(storageBytes)}
+                    </Text>
+                  )}
+                </Stack>
+              </GridItem>
+              {typeof usedBytes !== "string" && (
+                <GridItem>
+                  {storageBytes === null ? (
+                    "Unlimited 😎"
+                  ) : (
+                    <Progress
+                      value={((usedBytes ?? 0) / (storageBytes ?? 1)) * 100}
+                    />
+                  )}
+                </GridItem>
+              )}
+              {typeof usedBytes === "string" && usedBytes === "loading" && (
+                <GridItem>
+                  <Spinner size="xs" />
+                </GridItem>
+              )}
+              {typeof usedBytes === "string" && usedBytes === "error" && (
+                <GridItem>
+                  <Text color="red.300">
+                    Failed to load usage data. Try again later.
+                  </Text>
+                </GridItem>
+              )}
+            </Grid>
+          </Box>
+        </Stack>
+      </Card>
+    </>
   );
 }
 

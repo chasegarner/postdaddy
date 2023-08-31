@@ -23,12 +23,45 @@ interface Props {
   size?: ButtonProps["size"];
   noLabel?: boolean;
   placement?: MenuProps["placement"];
+  disablePortal?: boolean;
 }
 
 export function SortMenu(props: Props) {
   const isDesktop = useIsDesktop();
 
   const useLabel = props.noLabel !== true && isDesktop;
+
+  const menuContent = (
+    <MenuList>
+      <MenuOptionGroup
+        defaultValue={props.sortByValue}
+        onChange={(value) =>
+          typeof value === "string"
+            ? props.onChangeSortBy(value as ContentSortBy)
+            : {}
+        }
+        title="Sort By"
+        type="radio"
+      >
+        <MenuItemOption value="name">Name</MenuItemOption>
+        <MenuItemOption value="upload_date">Upload Date</MenuItemOption>
+        <MenuItemOption value="last_posted">Last Posted Date</MenuItemOption>
+      </MenuOptionGroup>
+      <MenuOptionGroup
+        defaultValue={props.sortOrderValue}
+        onChange={(value) =>
+          typeof value === "string"
+            ? props.onChangeSortOrder(value as ContentSortOrder)
+            : {}
+        }
+        title="Order"
+        type="radio"
+      >
+        <MenuItemOption value="ascending">Ascending</MenuItemOption>
+        <MenuItemOption value="descending">Descending</MenuItemOption>
+      </MenuOptionGroup>
+    </MenuList>
+  );
 
   return (
     <Menu placement={props.placement}>
@@ -49,39 +82,8 @@ export function SortMenu(props: Props) {
           size={props.size}
         />
       )}
-      <Portal>
-        <MenuList>
-          <MenuOptionGroup
-            defaultValue={props.sortByValue}
-            onChange={(value) =>
-              typeof value === "string"
-                ? props.onChangeSortBy(value as ContentSortBy)
-                : {}
-            }
-            title="Sort By"
-            type="radio"
-          >
-            <MenuItemOption value="name">Name</MenuItemOption>
-            <MenuItemOption value="upload_date">Upload Date</MenuItemOption>
-            <MenuItemOption value="last_posted">
-              Last Posted Date
-            </MenuItemOption>
-          </MenuOptionGroup>
-          <MenuOptionGroup
-            defaultValue={props.sortOrderValue}
-            onChange={(value) =>
-              typeof value === "string"
-                ? props.onChangeSortOrder(value as ContentSortOrder)
-                : {}
-            }
-            title="Order"
-            type="radio"
-          >
-            <MenuItemOption value="ascending">Ascending</MenuItemOption>
-            <MenuItemOption value="descending">Descending</MenuItemOption>
-          </MenuOptionGroup>
-        </MenuList>
-      </Portal>
+      {!props.disablePortal && <Portal>{menuContent}</Portal>}
+      {props.disablePortal && menuContent}
     </Menu>
   );
 }

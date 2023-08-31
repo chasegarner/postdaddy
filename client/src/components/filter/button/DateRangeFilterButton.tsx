@@ -17,6 +17,7 @@ import {
 import { DateTime } from "luxon";
 import { FiX } from "react-icons/fi";
 import { ChevronDownIcon } from "@chakra-ui/icons";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 export type DateMode = "past" | "future" | "all";
 
@@ -34,6 +35,8 @@ interface Props {
 }
 
 export default function DateRangeFilterButton(props: Props) {
+  const isDesktop = useIsDesktop();
+
   const [isPopperOpen, setIsPopperOpen] = useState(false);
   const [internalRange, setInternalRange] = useState<DateRange | undefined>({
     to: props.selectedRange?.to ?? undefined,
@@ -170,13 +173,15 @@ export default function DateRangeFilterButton(props: Props) {
             flex={1}
             onClick={handleButtonClick}
             size={props.size}
+            pl={isDesktop ? undefined : 16}
           >
             {formatDate()}
           </Button>
           <IconButton
+            minW={isDesktop ? 10 : 16}
             aria-label="Clear selection"
             borderLeft="1px"
-            borderColor="whiteAlpha.200"
+            borderColor="whiteAlpha.300"
             borderLeftRadius={0}
             colorScheme="blue"
             icon={<FiX />}

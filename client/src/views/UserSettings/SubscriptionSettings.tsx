@@ -49,7 +49,7 @@ export function SubscriptionSettings(props: StackProps) {
         <HeadingGroup
           description="Manage your subscription to PostDaddy."
           size="xs"
-          title="Active Subscription"
+          title="My Subscription"
         />
         <ManageSubscriptionsView />
       </Stack>

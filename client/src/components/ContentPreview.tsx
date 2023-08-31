@@ -29,6 +29,7 @@ interface Props {
   content: string;
   nsfw: boolean;
   onClick?: () => void;
+  disablePopover?: boolean;
 }
 
 export function ContentPreview(props: Props) {
@@ -74,6 +75,7 @@ export function ContentPreview(props: Props) {
               />
             </Box>
           }
+          disabled={props.disablePopover}
         />
       );
     case ContentType.Video:
@@ -115,7 +117,11 @@ export function ContentPreview(props: Props) {
       return props.content === "" ? (
         content
       ) : (
-        <ContentPopover content={props.content} trigger={content} />
+        <ContentPopover
+          content={props.content}
+          trigger={content}
+          disabled={props.disablePopover}
+        />
       );
   }
 }
@@ -123,9 +129,13 @@ export function ContentPreview(props: Props) {
 interface ContentPopoverProps {
   trigger: React.ReactNode;
   content: React.ReactNode;
+  disabled?: boolean;
 }
 
 function ContentPopover(props: ContentPopoverProps) {
+  if (props.disabled) {
+    return props.trigger;
+  }
   return (
     <Popover trigger="hover">
       <PopoverTrigger>{props.trigger}</PopoverTrigger>

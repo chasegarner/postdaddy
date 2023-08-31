@@ -51,7 +51,7 @@ import { ApiErrorView } from "../Access/ApiErrorView";
 import { useIsDesktop } from "../../hooks/desktop";
 
 function getLastSubreddit() {
-  return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
+  return localStorage.getItem("last-analyzed-subreddit") ?? "AskReddit";
 }
 
 function setLastSubreddit(name: string) {

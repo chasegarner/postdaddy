@@ -3,6 +3,7 @@ import { Button, ButtonProps, HStack, IconButton } from "@chakra-ui/react";
 import React from "react";
 import { FiX } from "react-icons/fi";
 import { SearchableRadioPopover } from "../popover/SearchableRadioPopover";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface SelectionOption {
   label: string;
@@ -30,6 +31,8 @@ export function SearchableSingleSelectFilterButton(props: Props) {
     setQuery,
   } = props;
 
+  const isDesktop = useIsDesktop();
+
   if (selectedOption !== undefined) {
     return (
       <HStack spacing={0}>
@@ -45,14 +48,21 @@ export function SearchableSingleSelectFilterButton(props: Props) {
           setQuery={setQuery}
           size={size}
         >
-          <Button borderRightRadius={0} colorScheme="blue" flex={1} size={size}>
+          <Button
+            borderRightRadius={0}
+            colorScheme="blue"
+            flex={1}
+            size={size}
+            pl={isDesktop ? undefined : 16}
+          >
             {selectedOption.label}
           </Button>
         </SearchableRadioPopover>
         <IconButton
+          minW={isDesktop ? 10 : 16}
           aria-label="Clear selection"
           borderLeft="1px"
-          borderColor="whiteAlpha.200"
+          borderColor="whiteAlpha.300"
           borderLeftRadius={0}
           colorScheme="blue"
           icon={<FiX />}
