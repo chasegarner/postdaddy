@@ -258,6 +258,9 @@ class RedditClient:
         return response.json()
 
     def get_subreddit_info(self, access_token: str, subreddit: str):
+        # TODO: If a subreddit isn't found, it will return a redirect (302) to a search, which PostDaddy does not handle
+        # correctly. Using "does subreddit exist" guards in the handler prevents this behavior from being encountered.
+        # But this is a blaring hole in my implementation.
         try:
             return self._run_reddit_request(
                 httpx.Request(

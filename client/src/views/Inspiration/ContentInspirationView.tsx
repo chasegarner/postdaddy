@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  Center,
   Divider,
   HStack,
   Stack,
@@ -223,9 +224,11 @@ function _ContentInspirationView(props: Props) {
           <AttributeLoader onReload={getSubredditAttributesCall} />
         )}
         {isViewBlocked && (
-          <AgainstTermsView
-            subredditName={subredditAttributes.attributes.display_name}
-          />
+          <Stack height={"80%"} justify={"center"} align={"center"}>
+            <AgainstTermsView
+              subredditName={subredditAttributes.attributes.display_name}
+            />
+          </Stack>
         )}
       </Box>
     </Stack>

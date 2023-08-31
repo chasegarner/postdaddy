@@ -160,6 +160,7 @@ _email_updater = EmailUpdater(
 )
 _indexing_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _indexing_sqs_adapter = SqsAdapter(_INDEXING_QUEUE_URL)
+_service_token_getter = TokenGetter(_reddit_connections_accessor)
 _subreddit_rules_handler = SubredditMetadataHandler(
     _indexing_table_adapter,
     _indexing_sqs_adapter,
@@ -167,6 +168,9 @@ _subreddit_rules_handler = SubredditMetadataHandler(
     allow_new_indexing=True,
     get_indexing_period=(
         lambda: get_subreddit_metadata_indexing_period(get_app_config())
+    ),
+    get_access_token=functools.partial(
+        _service_token_getter.get_latest_token, "indexing"
     ),
 )
 _analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME), _post_scheduler)
@@ -186,7 +190,6 @@ _content_manager = ContentFilesystem(
 )
 _reddit_metadata_manager = RedditMetadataManager(_content_manager)
 _content_validator = ContentValidator(_reddit_client, _subreddit_rules_handler)
-_service_token_getter = TokenGetter(_reddit_connections_accessor)
 _subreddit_posts_handler = SubredditPostsHandler(
     _indexing_table_adapter,
     _indexing_sqs_adapter,

@@ -36,7 +36,7 @@ from indexing.handlers.tasks.top_listings import TopListingsDataRow, TopListings
 from indexing.handlers.tasks.word_analysis import WordAnalysisRow
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import InvalidInputError
-from shared.reddit import ContentPeriod
+from shared.reddit import SUBREDDIT_NAME_REGEX, ContentPeriod
 from shared.reddit.about import get_info_for_subreddit
 from shared.reddit.client import RedditClient
 from shared.reddit.error import SubredditException
@@ -66,17 +66,26 @@ class SubredditMetadataHandler:
         *,
         allow_new_indexing: bool,
         get_indexing_period: Callable[[], timedelta],
+        get_access_token: Callable[[], str | None],
     ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
         self._reddit_client = reddit_client
         self._allow_new_indexing = allow_new_indexing
         self._get_indexing_period = get_indexing_period
+        self._get_access_token = get_access_token
 
     def get_attributes_with_status(self, subreddit_name: str):
+        if not SUBREDDIT_NAME_REGEX.match(subreddit_name):
+            return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
         raw_metadata = self.get_raw_metadata(subreddit_name)
         if not raw_metadata or not raw_metadata["metadata"]:
-            if self._allow_new_indexing:
+            access_token = self._get_access_token()
+            if self._allow_new_indexing and access_token:
+                if not raw_subreddit.does_subreddit_exist(
+                    self._reddit_client, access_token, subreddit_name
+                ):
+                    return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
                 return {"status": "pending"}
             else:
                 return {"status": "unavailable"}
@@ -498,6 +507,8 @@ class SubredditPostsHandler:
         access_token = self._get_access_token()
 
         if not aggregate_status_row:
+            if not SUBREDDIT_NAME_REGEX.match(subreddit_name):
+                return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
             if not access_token or not self._allow_new_indexing:
                 return {"status": "unavailable"}
             try:

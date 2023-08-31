@@ -109,6 +109,9 @@ _subreddit_rules_handler = SubredditMetadataHandler(
     get_indexing_period=(
         lambda: get_subreddit_metadata_indexing_period(get_app_config())
     ),
+    get_access_token=functools.partial(
+        _service_token_getter.get_latest_token, "indexing"
+    ),
 )
 _settings_accessor = SettingsAccessor(DynamoAdapter(_SETTINGS_TABLE_NAME))
 
