@@ -73,7 +73,13 @@ export function useSubredditInsightsData(
 
   async function loadSubredditData() {
     const subredditData = getSubredditData(subredditName);
-    const subredditMedia = getSubredditMedia(subredditName, "year", 0, 20);
+    const subredditMedia = getSubredditMedia(
+      subredditName,
+      "year",
+      false,
+      0,
+      20,
+    );
     const subredditAttributes = getSubredditAttributes(subredditName);
 
     const [

@@ -62,7 +62,7 @@ export function WordFrequencyChart(props: Props) {
 
   return (
     <ReactApexChart
-      height={isDesktop ? "100%" : slicedData.length * 25}
+      height={isDesktop ? "100%" : slicedData.length * 35}
       options={options}
       series={series}
       type="bar"

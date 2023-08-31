@@ -232,6 +232,7 @@ async function requestMaker(
   const [success, response] = await getSubredditMedia(
     cursor.subreddit,
     cursor.period,
+    true,
     cursor.pageNumber,
   );
   if (success) {

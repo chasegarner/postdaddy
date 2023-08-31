@@ -1,7 +1,7 @@
 import functools
 from http import HTTPStatus
 import logging
-from typing import NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from aws_lambda_powertools import Tracer
 
@@ -163,6 +163,7 @@ class InspirationPage(TypedDict):
     size: NotRequired[str]
     page: NotRequired[str]
     period: NotRequired[ContentPeriod | str]
+    type: NotRequired[Literal["media", "all"]]
 
 
 @router.authorized_route("/reddit/data/subreddit/inspiration", method=HttpMethod.GET)
@@ -185,12 +186,15 @@ def get_subreddit_inspiration_data(context: RequestContext, _principal: Principa
     except (ValueError, TypeError):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad page")
 
+    media_only = request.get("type", "all") == "media"
+
     try:
-        results = _subreddit_handler.get_paginated_media_posts(
-            request["name"].lower(),
-            ContentPeriod(request.get("period", ContentPeriod.YEAR)),
+        results = _subreddit_handler.get_paginated_posts(
+            subreddit_name=request["name"].lower(),
+            period=ContentPeriod(request.get("period", ContentPeriod.YEAR)),
             page_size=size,
             page_number=page,
+            media_only=media_only,
         )
     except ValueError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid post range")

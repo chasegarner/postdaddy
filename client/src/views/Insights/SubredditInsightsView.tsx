@@ -2,6 +2,7 @@ import {
   Box,
   Container,
   Divider,
+  Flex,
   Grid,
   GridItem,
   Heading,
@@ -111,6 +112,11 @@ function _SubredditInsightsView(props: InnerProps) {
 
   const shadow = useColorModeValue("md", "md-dark");
 
+  const displayName =
+    insightsData.status === "ready"
+      ? insightsData.attributes.attributes.display_name
+      : subredditName;
+
   return (
     <>
       <Box
@@ -120,28 +126,20 @@ function _SubredditInsightsView(props: InnerProps) {
         top={isDesktop ? 0 : "64px"}
         zIndex={1}
       >
-        <Box px={0} py={6}>
-          <Container maxW="8xl">
-            <HStack justify="space-between">
-              <HStack flex={1} spacing="4">
-                <LocalStateSubredditSelectionInput
-                  loading={insightsData.status === "pending"}
-                  setSubredditName={setSubredditName}
-                  subredditName={subredditName}
-                />
-              </HStack>
-              <HStack />
-            </HStack>
-          </Container>
-        </Box>
-        <Divider />
+        <Container py={6} maxW="8xl" flex={1}>
+          <LocalStateSubredditSelectionInput
+            loading={insightsData.status === "pending"}
+            setSubredditName={setSubredditName}
+            subredditName={subredditName}
+          />
+        </Container>
       </Box>
       <Container maxW="8xl" mb="12" mt="6">
         {insightsData.status === "pending" && (
           <IndexLoader
             firstTime={insightsData.firstTime}
             reload={insightsData.reload}
-            subredditName={subredditName}
+            subredditName={displayName}
           />
         )}
         {insightsData.status === "ready" && (
@@ -155,37 +153,37 @@ function _SubredditInsightsView(props: InnerProps) {
             )}
             subredditAttributes={insightsData.attributes}
             subredditContent={insightsData.content}
-            subredditName={subredditName}
+            subredditName={displayName}
             subredditStats={insightsData.statistics}
           />
         )}
         {insightsData.status === "failed" && (
           <>
             {insightsData.reason === "banned" && (
-              <BannedView subredditName={subredditName} />
+              <BannedView subredditName={displayName} />
             )}
             {insightsData.reason === "no_exist" && (
-              <NoExistView subredditName={subredditName} />
+              <NoExistView subredditName={displayName} />
             )}
             {insightsData.reason === "other" && (
-              <OtherErrorView subredditName={subredditName} />
+              <OtherErrorView subredditName={displayName} />
             )}
             {insightsData.reason === "private" && (
-              <PrivateView subredditName={subredditName} />
+              <PrivateView subredditName={displayName} />
             )}
             {insightsData.reason === "quarantined" && (
-              <QuarantinedView subredditName={subredditName} />
+              <QuarantinedView subredditName={displayName} />
             )}
             {insightsData.reason === "reddit_error" && (
               <Text>Reddit is down.</Text>
             )}
             {insightsData.reason === "application" && (
-              <ApiErrorView subredditName={subredditName} />
+              <ApiErrorView subredditName={displayName} />
             )}
           </>
         )}
         {insightsData.status === "timed-out" && (
-          <TimedOutView subredditName={subredditName} />
+          <TimedOutView subredditName={displayName} />
         )}
         {insightsData.status === "unavailable" && (
           <Text>Indexing is unavailable</Text>
@@ -334,16 +332,28 @@ function InsightsView(props: InsightsViewProps) {
               </TabList>
               <TabPanels>
                 <TabPanel px="0" width="100%">
-                  <NGramTable data={subredditStats.title.phrases[2]} />
+                  <NGramTable
+                    phraseLength={2}
+                    data={subredditStats.title.phrases[2]}
+                  />
                 </TabPanel>
                 <TabPanel px="0">
-                  <NGramTable data={subredditStats.title.phrases[3]} />
+                  <NGramTable
+                    phraseLength={3}
+                    data={subredditStats.title.phrases[3]}
+                  />
                 </TabPanel>
                 <TabPanel px="0">
-                  <NGramTable data={subredditStats.title.phrases[4]} />
+                  <NGramTable
+                    phraseLength={4}
+                    data={subredditStats.title.phrases[4]}
+                  />
                 </TabPanel>
                 <TabPanel px="0">
-                  <NGramTable data={subredditStats.title.phrases[5]} />
+                  <NGramTable
+                    phraseLength={5}
+                    data={subredditStats.title.phrases[5]}
+                  />
                 </TabPanel>
               </TabPanels>
             </Tabs>
@@ -380,7 +390,7 @@ function InsightsView(props: InsightsViewProps) {
           <SectionHeading fontSize="2xl" fontWeight="medium">
             Top post titles on r/{subredditName}:
           </SectionHeading>
-          <Card flex={1} p="8">
+          <Card flex={1}>
             <TopTitlesTable
               data={subredditContent.data}
               flex={1}

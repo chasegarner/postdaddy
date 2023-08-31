@@ -195,6 +195,7 @@ export type SubredditPeriod = "month" | "year" | "all";
 export async function getSubredditMedia(
   subredditName: string,
   period: SubredditPeriod,
+  mediaOnly: boolean,
   pageNumber: number,
   pageSize: number = 25,
 ): AsyncApiResponse<GetSubredditMediaResponse> {
@@ -205,6 +206,7 @@ export async function getSubredditMedia(
       period,
       size: pageSize.toString(),
       page: pageNumber.toString(),
+      type: mediaOnly ? "media" : "all",
     },
   );
   return makeApiResponse(response);

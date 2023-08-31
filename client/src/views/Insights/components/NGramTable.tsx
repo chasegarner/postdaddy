@@ -1,10 +1,11 @@
 import React from "react";
 import RpTable, { Column } from "../../../components/BaseTable";
 import { PhraseData } from "../../../api/subreddits";
-import { Stack, Text } from "@chakra-ui/react";
+import { Center, Stack, Text } from "@chakra-ui/react";
 import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
+  phraseLength: number;
   data: PhraseData[];
 }
 
@@ -54,6 +55,19 @@ export function NGramTable(props: Props) {
       keyGetter={(row) => row.phrase}
       rows={props.data}
       tableProps={{ whiteSpace: "normal" }}
+      noDataContent={
+        <Center mt={6}>
+          <Stack maxW={isDesktop ? undefined : "72"} spacing={1}>
+            <Text fontWeight={"medium"} textAlign={"center"}>
+              No Phrases
+            </Text>
+            <Text textAlign={"center"} fontSize={"sm"} color="muted">
+              There are no trending phrases with {props.phraseLength} words for
+              this subreddit.
+            </Text>
+          </Stack>
+        </Center>
+      }
     />
   );
 }
