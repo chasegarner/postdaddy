@@ -39,7 +39,10 @@ class EventManager:
         events: Iterable[EventCore[_AnyDict, EventType]],
     ):
         self._queue_adapter.batch_enqueue(
-            [_make_raw_event(principal_id_getter(event), event) for event in events]
+            [
+                {"message": _make_raw_event(principal_id_getter(event), event)}
+                for event in events
+            ]
         )
 
     # def run_system_event(self, event: SystemEventCore[_AnyDict, SystemEventType]):

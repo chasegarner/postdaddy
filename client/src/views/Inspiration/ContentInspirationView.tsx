@@ -276,7 +276,7 @@ function LocalStateSubredditSelectionInput(
       isLoading={props.viewLoading}
       onChange={(value) => setIntermediateSubredditValue(value)}
       onSubmit={props.setSubreddit}
-      showNsfw={settings.show_nsfw_in_autocomplete}
+      showNsfw={false}
       size={{ base: "md", "2xl": "lg" }}
       value={intermediateSubredditValue}
     />

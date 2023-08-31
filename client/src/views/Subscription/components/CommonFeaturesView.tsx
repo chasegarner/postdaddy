@@ -30,7 +30,7 @@ export function CommonFeaturesView() {
         <FeatureItem>
           Top content overviews for all subreddits to get inspired
         </FeatureItem>
-        <FeatureItem>Much more on the way!</FeatureItem>
+        <FeatureItem>Much more on the way</FeatureItem>
       </SimpleGrid>
     </Card>
   );

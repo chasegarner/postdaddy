@@ -226,9 +226,12 @@ class SubredditMetadataHandler:
         self._queue_adapter.batch_enqueue(
             [
                 {
-                    "type": SUBREDDIT_METADATA_QUEUE_EVENT_TYPE,
-                    "name": subreddit_name,
-                    "first_index": first_index,
+                    "message": {
+                        "type": SUBREDDIT_METADATA_QUEUE_EVENT_TYPE,
+                        "name": subreddit_name,
+                        "first_index": first_index,
+                    },
+                    "deduplication_id": f"{SUBREDDIT_METADATA_QUEUE_EVENT_TYPE}_{subreddit_name}",
                 }
                 for subreddit_name in requests
             ]
