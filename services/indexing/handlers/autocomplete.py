@@ -246,7 +246,7 @@ class SubredditAutocompleteHandler:
                 "nsfw": nsfw,
                 "first_index": first_index,
             },
-            deduplication_id=f"{SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE}_{query}",
+            deduplication_id=f"{SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE}_{query}_{'nsfw' if nsfw else 'sfw'}",
         )
 
 

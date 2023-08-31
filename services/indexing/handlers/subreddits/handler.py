@@ -678,7 +678,7 @@ class SubredditPostsHandler:
                 # TODO: Include the requestor in indexing requests for greater auditability, ability to rate-limit users
                 "requestor": "",
             },
-            deduplication_id=f"{SUBREDDIT_QUEUE_EVENT_TYPE}_{subreddit_name}",
+            deduplication_id=f"{SUBREDDIT_QUEUE_EVENT_TYPE}_{subreddit_name}_{period}",
         )
 
 
