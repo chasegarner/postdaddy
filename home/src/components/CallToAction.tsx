@@ -13,7 +13,7 @@ export function CallToAction() {
         alt=""
         className="absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2"
         height={1244}
-        src={backgroundImage}
+        src={backgroundImage.src}
         width={2347}
       />
       <Container className="relative">

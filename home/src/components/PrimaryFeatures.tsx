@@ -64,7 +64,7 @@ export function PrimaryFeatures() {
         alt=""
         className="absolute left-1/2 top-1/2 max-w-none translate-x-[-44%] translate-y-[-42%]"
         height={1636}
-        src={backgroundImage}
+        src={backgroundImage.src}
         width={2245}
       />
       <Container className="relative">
@@ -135,7 +135,7 @@ export function PrimaryFeatures() {
                     <div className="mt-10 w-[45rem] overflow-hidden rounded-xl bg-slate-50 shadow-xl shadow-blue-900/20 sm:w-auto lg:mt-0 lg:w-[67.8125rem]">
                       <img
                         className="w-full"
-                        src={feature.image}
+                        src={feature.image.src}
                         alt=""
                         sizes="(min-width: 1024px) 67.8125rem, (min-width: 640px) 100vw, 45rem"
                       />

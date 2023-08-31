@@ -267,7 +267,7 @@ function FeaturesMobile() {
                 alt=""
                 className="w-full"
                 sizes="52.75rem"
-                src={feature.image}
+                src={feature.image.src}
               />
             </div>
           </div>
@@ -316,7 +316,7 @@ function FeaturesDesktop() {
                   <div className="w-[52.75rem] overflow-hidden rounded-xl bg-white shadow-lg shadow-slate-900/5 ring-1 ring-slate-500/10">
                     <img
                       className="w-full"
-                      src={feature.image}
+                      src={feature.image.src}
                       alt=""
                       sizes="52.75rem"
                     />
