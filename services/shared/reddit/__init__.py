@@ -11,4 +11,4 @@ SUBREDDIT_NAME_REGEX = re.compile(r"\A(?!_)[A-Za-z0-9_]{3,21}\Z")
 class ContentPeriod(StrEnum):
     YEAR = "year"
     MONTH = "month"
-    ALL_TIME = "all_time"
+    ALL_TIME = "all"

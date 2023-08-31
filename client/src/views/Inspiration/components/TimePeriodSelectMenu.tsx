@@ -12,7 +12,7 @@ import React from "react";
 import { FaRegCalendarAlt } from "react-icons/fa";
 import { useIsDesktop } from "../../../hooks/desktop";
 
-export type Period = "year" | "month" | "all_time";
+export type Period = "year" | "month" | "all";
 
 interface Props {
   selectedPeriod: Period;
@@ -57,9 +57,7 @@ export function TimePeriodSelectMenu(props: Props) {
             {periodToLabel["month"]}
           </MenuItemOption>
           <MenuItemOption value="year">{periodToLabel["year"]}</MenuItemOption>
-          <MenuItemOption value="all_time">
-            {periodToLabel["all_time"]}
-          </MenuItemOption>
+          <MenuItemOption value="all">{periodToLabel["all"]}</MenuItemOption>
         </MenuOptionGroup>
       </MenuList>
     </Menu>
@@ -69,5 +67,5 @@ export function TimePeriodSelectMenu(props: Props) {
 const periodToLabel: Record<Period, string> = {
   month: "Month",
   year: "Year",
-  all_time: "All Time",
+  all: "All Time",
 } as const;
