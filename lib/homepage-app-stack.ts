@@ -89,8 +89,8 @@ export class HomepageAppStack extends Stack {
         "robots.txt",
         props.stage === "prod"
           ? "User-agent: *\nDisallow:\n"
-          : "User-agent: *\nDisallow: /\n"
-      )
+          : "User-agent: *\nDisallow: /\n",
+      ),
     );
 
     new BucketDeployment(this, "HomepageSiteDeployment", {
@@ -105,7 +105,7 @@ export class HomepageAppStack extends Stack {
       props.webDomainName,
       props.cloudfrontCertificate,
       props.hostedZone,
-      props.countryWhitelist
+      props.countryWhitelist,
     );
   }
 }
@@ -115,7 +115,7 @@ function createWwwRedirect(
   baseDomainName: string,
   certificate: ICertificate,
   hostedZone: IHostedZone,
-  countryWhitelist: string[]
+  countryWhitelist: string[],
 ) {
   const wwwRedirectBucket = new Bucket(construct, "HomepageWwwRedirectBucket", {
     bucketName: `www.${baseDomainName}`,
@@ -143,7 +143,7 @@ function createWwwRedirect(
       certificate: certificate,
       domainNames: [`www.${baseDomainName}`],
       geoRestriction: GeoRestriction.allowlist(...countryWhitelist),
-    }
+    },
   );
 
   new CnameRecord(construct, "HomepageWwwRedirectCnameRecord", {

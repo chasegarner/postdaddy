@@ -148,7 +148,7 @@ export class SharedResourceStack extends Stack {
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
         deletionProtection: true,
-      }
+      },
     );
 
     this.usageTrackingTable = new Table(this, "UsageTrackingTable", {
@@ -339,7 +339,7 @@ export class SharedResourceStack extends Stack {
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
         deletionProtection: true,
-      }
+      },
     );
 
     this.notificationTopic = new Topic(this, "NotificationTopic");
@@ -349,31 +349,31 @@ export class SharedResourceStack extends Stack {
     this.alarmTopic = Topic.fromTopicArn(
       this,
       "AlarmTopic",
-      props.alarmTopicArn
+      props.alarmTopicArn,
     );
 
     this.redditApplicationSecret = Secret.fromSecretNameV2(
       this,
       "RedditApplicationKeys",
-      "RedditApplicationKeys"
+      "RedditApplicationKeys",
     );
 
     this.encKeySecret = Secret.fromSecretNameV2(
       this,
       "GenericEncryptionKey",
-      "GenericEncryptionKey"
+      "GenericEncryptionKey",
     );
 
     this.stripeSecret = Secret.fromSecretNameV2(
       this,
       "StripeKeys",
-      "StripeKeys"
+      "StripeKeys",
     );
 
     this.ucSecret = Secret.fromSecretNameV2(
       this,
       "UploadcareKeys",
-      "UploadcareKeys"
+      "UploadcareKeys",
     );
 
     this.crispSecret = Secret.fromSecretNameV2(this, "CrispKey", "CrispKey");
@@ -381,13 +381,13 @@ export class SharedResourceStack extends Stack {
     this.redgifsSecret = Secret.fromSecretNameV2(
       this,
       "RedgifsKeys",
-      "RedgifsKeys"
+      "RedgifsKeys",
     );
 
     this.imgvaultSecret = Secret.fromSecretNameV2(
       this,
       "ImgvaultKey",
-      "ImgvaultKey"
+      "ImgvaultKey",
     );
 
     this.eventsDlq = new Queue(this, "EventsDLQ");
@@ -438,7 +438,7 @@ export class SharedResourceStack extends Stack {
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
         deletionProtection: true,
-      }
+      },
     );
 
     this.subredditManagementTable.addGlobalSecondaryIndex({

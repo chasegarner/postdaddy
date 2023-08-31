@@ -38,7 +38,7 @@ export class UsageTrackerServiceStack extends Stack {
   constructor(
     scope: Construct,
     id: string,
-    props: UsageTrackerServiceStackProps
+    props: UsageTrackerServiceStackProps,
   ) {
     super(scope, id, props);
 
@@ -51,7 +51,7 @@ export class UsageTrackerServiceStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["usage_tracker.app.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -68,7 +68,7 @@ export class UsageTrackerServiceStack extends Stack {
           AWS_EMF_SERVICE_NAME: "UsageTracker",
         },
         timeout: Duration.seconds(20),
-      }
+      },
     );
     this.logGroup = new LogGroup(this, "UsageTrackerLambdaLogGroup", {
       logGroupName: `/aws/lambda/${usageTrackerLambda.functionName}`,
@@ -105,7 +105,7 @@ export class UsageTrackerServiceStack extends Stack {
             },
           }),
         ],
-      })
+      }),
     );
 
     usageTrackerLambda.addEventSource(
@@ -138,7 +138,7 @@ export class UsageTrackerServiceStack extends Stack {
             },
           }),
         ],
-      })
+      }),
     );
 
     usageTrackerLambda.addEventSource(
@@ -186,7 +186,7 @@ export class UsageTrackerServiceStack extends Stack {
             },
           }),
         ],
-      })
+      }),
     );
 
     usageTrackerLambda.addEventSource(
@@ -219,7 +219,7 @@ export class UsageTrackerServiceStack extends Stack {
             },
           }),
         ],
-      })
+      }),
     );
 
     usageTrackerLambda.addEventSource(
@@ -252,7 +252,7 @@ export class UsageTrackerServiceStack extends Stack {
             },
           }),
         ],
-      })
+      }),
     );
 
     props.usageTrackingTable.grant(
@@ -260,7 +260,7 @@ export class UsageTrackerServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
-      "dynamodb:Query"
+      "dynamodb:Query",
     );
 
     props.eventsQueue.grantSendMessages(usageTrackerLambda);

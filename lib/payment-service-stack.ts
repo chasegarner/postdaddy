@@ -54,7 +54,7 @@ export class PaymentServiceStack extends Stack {
         path.join(__dirname, "..", "services"),
         {
           cmd: ["payment.api.handler"],
-        }
+        },
       ),
       architecture: Architecture.ARM_64,
       environment: {
@@ -79,7 +79,7 @@ export class PaymentServiceStack extends Stack {
         retention: RetentionDays.THREE_MONTHS,
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
-      }
+      },
     );
 
     const latest = lambda.addAlias("Live");
@@ -120,13 +120,13 @@ export class PaymentServiceStack extends Stack {
             effect: Effect.ALLOW,
           }),
         ],
-      })
+      }),
     );
 
     props.subscriptionsTable.grant(
       lambda,
       "dynamodb:GetItem",
-      "dynamodb:PutItem"
+      "dynamodb:PutItem",
     );
 
     props.stripeSecret.grantRead(lambda);
@@ -134,7 +134,7 @@ export class PaymentServiceStack extends Stack {
 
     const subscriptionRoutesLambdaIntegration = new HttpLambdaIntegration(
       "SubscriptionRoutesIntegration",
-      props.stage === "prod" ? latest : lambda
+      props.stage === "prod" ? latest : lambda,
     );
 
     props.mainApi.addRoutes({
@@ -157,7 +157,7 @@ export class PaymentServiceStack extends Stack {
 
     const stripeListenerLambdaIntegration = new HttpLambdaIntegration(
       "StripeListenerLambdaIntegration",
-      lambda
+      lambda,
     );
 
     props.hooksApi.addRoutes({
@@ -184,7 +184,7 @@ export class PaymentServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
-      "dynamodb:DeleteItem"
+      "dynamodb:DeleteItem",
     );
 
     props.subscriptionsTable.grant(
@@ -193,7 +193,7 @@ export class PaymentServiceStack extends Stack {
       "dynamodb:Query",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
-      "dynamodb:DeleteItem"
+      "dynamodb:DeleteItem",
     );
 
     const stripeEventHandlerLambda = new DockerImageFunction(
@@ -205,7 +205,7 @@ export class PaymentServiceStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["payment.listener.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -218,7 +218,7 @@ export class PaymentServiceStack extends Stack {
         },
         timeout: Duration.seconds(20),
         tracing: Tracing.ACTIVE,
-      }
+      },
     );
     this.listenerServiceLogGroup = new LogGroup(
       this,
@@ -228,7 +228,7 @@ export class PaymentServiceStack extends Stack {
         retention: RetentionDays.INFINITE,
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
-      }
+      },
     );
 
     stripeEventHandlerLambda.role?.attachInlinePolicy(
@@ -244,7 +244,7 @@ export class PaymentServiceStack extends Stack {
             effect: Effect.ALLOW,
           }),
         ],
-      })
+      }),
     );
 
     props.stripeSecret.grantRead(stripeEventHandlerLambda);
@@ -255,7 +255,7 @@ export class PaymentServiceStack extends Stack {
       "dynamodb:Query",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
-      "dynamodb:DeleteItem"
+      "dynamodb:DeleteItem",
     );
 
     const sqsEventSource = new SqsEventSource(stripeEventsQueue, {

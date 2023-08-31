@@ -85,7 +85,7 @@ export class WebClientAppStack extends Stack {
           "robots.txt",
           props.stage === "prod"
             ? "User-agent: *\nDisallow:\n"
-            : "User-agent: *\nDisallow: /\n"
+            : "User-agent: *\nDisallow: /\n",
         ),
       ],
       destinationBucket: deploymentBucket,

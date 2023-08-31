@@ -57,7 +57,7 @@ export class RedditIndexingServiceStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["indexing.api.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -73,7 +73,7 @@ export class RedditIndexingServiceStack extends Stack {
         },
         timeout: Duration.seconds(20),
         tracing: Tracing.ACTIVE,
-      }
+      },
     );
     new LogGroup(this, "IndexingServiceApiLambdaLogGroup", {
       logGroupName: `/aws/lambda/${apiLambda.functionName}`,
@@ -122,12 +122,12 @@ export class RedditIndexingServiceStack extends Stack {
             },
           }),
         ],
-      })
+      }),
     );
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "IndexingServiceApiLambdaIntegration",
-      props.stage === "prod" ? latest : apiLambda
+      props.stage === "prod" ? latest : apiLambda,
     );
 
     props.mainApi.addRoutes({
@@ -141,7 +141,7 @@ export class RedditIndexingServiceStack extends Stack {
       integration: lambdaIntegration,
       methods: [HttpMethod.GET, HttpMethod.PUT],
       authorizer: props.authorizerServiceStack.makeOriginAuthorizer(
-        "IndexingApiPublicAuthorizer"
+        "IndexingApiPublicAuthorizer",
       ),
     });
 
@@ -150,7 +150,7 @@ export class RedditIndexingServiceStack extends Stack {
       integration: lambdaIntegration,
       methods: [HttpMethod.PUT],
       authorizer: props.authorizerServiceStack.makeHmacAuthorizer(
-        "IndexingApiAdminAuthorizer"
+        "IndexingApiAdminAuthorizer",
       ),
     });
 
@@ -158,7 +158,7 @@ export class RedditIndexingServiceStack extends Stack {
       apiLambda,
       "dynamodb:Query",
       "dynamodb:GetItem",
-      "dynamodb:BatchGetItem"
+      "dynamodb:BatchGetItem",
     );
 
     props.redditIndexingQueue.grantSendMessages(apiLambda);
@@ -172,7 +172,7 @@ export class RedditIndexingServiceStack extends Stack {
       {
         profilingGroupName: "IndexingLambda",
         computePlatform: ComputePlatform.AWS_LAMBDA,
-      }
+      },
     );
 
     const alarmAction = new SnsAction(props.alarmTopic);
@@ -205,7 +205,7 @@ export class RedditIndexingServiceStack extends Stack {
         path.join(__dirname, "..", "services"),
         {
           cmd: ["indexing.listener.handler"],
-        }
+        },
       ),
       architecture: Architecture.ARM_64,
       environment: {
@@ -246,7 +246,7 @@ export class RedditIndexingServiceStack extends Stack {
             },
           }),
         ],
-      })
+      }),
     );
 
     const sqsEventSource = new SqsEventSource(props.redditIndexingQueue, {
@@ -264,7 +264,7 @@ export class RedditIndexingServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:BatchWriteItem",
       "dynamodb:PutItem",
-      "dynamodb:UpdateItem"
+      "dynamodb:UpdateItem",
     );
 
     new Alarm(this, "IndexingServiceErrorAlarm", {

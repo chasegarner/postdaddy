@@ -3,8 +3,7 @@ import {
   Certificate,
   CertificateValidation,
 } from "aws-cdk-lib/aws-certificatemanager";
-import { HostedZone, IHostedZone } from "aws-cdk-lib/aws-route53";
-import { EmailIdentity, Identity } from "aws-cdk-lib/aws-ses";
+import { IPublicHostedZone, PublicHostedZone } from "aws-cdk-lib/aws-route53";
 import { Construct } from "constructs";
 
 interface Props extends StackProps {
@@ -15,25 +14,25 @@ interface Props extends StackProps {
 }
 
 export class CertificateStack extends Stack {
-  hostedZone: IHostedZone;
+  hostedZone: IPublicHostedZone;
   regionalCertificate: Certificate;
 
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
-    this.hostedZone = HostedZone.fromHostedZoneAttributes(
+    this.hostedZone = PublicHostedZone.fromPublicHostedZoneAttributes(
       this,
       "ApplicationDomainHostedZone",
       {
         zoneName: props.webDomainName,
         hostedZoneId: props.hostedZoneId,
-      }
+      },
     );
 
     this.regionalCertificate = new Certificate(this, "RegionalCertificate", {
       domainName: props.webDomainName,
       subjectAlternativeNames: props.subdomains.map(
-        (subdomain) => `${subdomain}.${props.webDomainName}`
+        (subdomain) => `${subdomain}.${props.webDomainName}`,
       ),
       validation: CertificateValidation.fromDns(this.hostedZone),
     });

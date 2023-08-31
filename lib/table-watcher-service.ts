@@ -33,7 +33,7 @@ export class TableWatcherServiceStack extends Stack {
   constructor(
     scope: Construct,
     id: string,
-    props: TableWatcherServiceStackProps
+    props: TableWatcherServiceStackProps,
   ) {
     super(scope, id, props);
 
@@ -46,7 +46,7 @@ export class TableWatcherServiceStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["watcher.app.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -59,7 +59,7 @@ export class TableWatcherServiceStack extends Stack {
           AWS_EMF_SERVICE_NAME: "TableWatcher",
         },
         timeout: Duration.seconds(20),
-      }
+      },
     );
     new LogGroup(this, "TableWatcherLambdaLogGroup", {
       logGroupName: `/aws/lambda/${tableWatcherLambda.functionName}`,
@@ -118,7 +118,7 @@ export class TableWatcherServiceStack extends Stack {
             },
           }),
         ],
-      })
+      }),
     );
 
     tableWatcherLambda.addEventSource(
@@ -161,7 +161,7 @@ export class TableWatcherServiceStack extends Stack {
             },
           }),
         ],
-      })
+      }),
     );
 
     const alarmAction = new SnsAction(props.alarmTopic);

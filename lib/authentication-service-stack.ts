@@ -55,7 +55,7 @@ export class AuthenticationServiceStack extends Stack {
   constructor(
     scope: Construct,
     id: string,
-    props: AuthenticationServiceStackProps
+    props: AuthenticationServiceStackProps,
   ) {
     super(scope, id, props);
 
@@ -64,7 +64,7 @@ export class AuthenticationServiceStack extends Stack {
         path.join(__dirname, "..", "services"),
         {
           cmd: ["authenticator.app.handler"],
-        }
+        },
       ),
       architecture: Architecture.ARM_64,
       environment: {
@@ -128,7 +128,7 @@ export class AuthenticationServiceStack extends Stack {
             effect: Effect.ALLOW,
           }),
         ],
-      })
+      }),
     );
 
     props.appSecretKey.grantRead(lambda);
@@ -137,25 +137,25 @@ export class AuthenticationServiceStack extends Stack {
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
-      "dynamodb:DeleteItem"
+      "dynamodb:DeleteItem",
     );
     props.miscAuthTable.grant(
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
-      "dynamodb:DeleteItem"
+      "dynamodb:DeleteItem",
     );
     props.usersTable.grant(
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
-      "dynamodb:DeleteItem"
+      "dynamodb:DeleteItem",
     );
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "RPAuthLambdaIntegration",
-      props.stage === "prod" ? latest : lambda
+      props.stage === "prod" ? latest : lambda,
     );
 
     const debugOrigins =
@@ -191,7 +191,7 @@ export class AuthenticationServiceStack extends Stack {
       },
       defaultIntegration: lambdaIntegration,
       defaultAuthorizer: props.authorizerServiceStack.makeOriginAuthorizer(
-        "AuthenticationServiceOriginAuthorizer"
+        "AuthenticationServiceOriginAuthorizer",
       ),
     });
 

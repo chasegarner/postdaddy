@@ -37,7 +37,7 @@ export class AccountConnectionTokenRotationServiceStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["account_token_rotation.app.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -51,7 +51,7 @@ export class AccountConnectionTokenRotationServiceStack extends Stack {
           AWS_EMF_SERVICE_NAME: "AccountConnectionTokenRotationEnqueuerService",
         },
         timeout: Duration.minutes(5),
-      }
+      },
     );
     new LogGroup(
       this,
@@ -61,12 +61,12 @@ export class AccountConnectionTokenRotationServiceStack extends Stack {
         retention: RetentionDays.THREE_MONTHS,
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
-      }
+      },
     );
 
     props.socialAccountsTable.grant(
       tokenRotationEnqueuerLambda,
-      "dynamodb:Query"
+      "dynamodb:Query",
     );
     props.eventsQueue.grantSendMessages(tokenRotationEnqueuerLambda);
 
@@ -107,7 +107,7 @@ export class AccountConnectionTokenRotationServiceStack extends Stack {
         alarmDescription:
           "The AccountConnectionTokenRotationEnqueuerService is getting throttled.",
         treatMissingData: TreatMissingData.NOT_BREACHING,
-      }
+      },
     ).addAlarmAction(alarmAction);
   }
 }

@@ -31,7 +31,7 @@ export class CognitoCertificateStack extends Stack {
         domainName: props.webDomainName,
         subjectAlternativeNames: [`federate.${props.webDomainName}`],
         validation: CertificateValidation.fromDns(props.hostedZone),
-      }
+      },
     );
   }
 }

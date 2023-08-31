@@ -22,7 +22,7 @@ export class ConfigurationPipelineStack extends Stack {
   constructor(
     scope: Construct,
     id: string,
-    props: ConfigurationPipelineStackProps
+    props: ConfigurationPipelineStackProps,
   ) {
     super(scope, id, props);
 
@@ -32,7 +32,7 @@ export class ConfigurationPipelineStack extends Stack {
       {
         autoDeleteObjects: true,
         removalPolicy: RemovalPolicy.DESTROY,
-      }
+      },
     );
 
     const sourceAction: CfnPipeline.ActionDeclarationProperty = {

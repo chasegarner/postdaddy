@@ -58,7 +58,7 @@ export class ApplicationStage extends Stage {
     const countryWhitelistForConvenience: string[] =
       props.stageConfig.countryWhitelistForConvenience;
     const countryWhitelist = countryWhitelistPerCapita.concat(
-      countryWhitelistForConvenience
+      countryWhitelistForConvenience,
     );
     const imgurClientId = "4682dce69de7062";
 
@@ -101,7 +101,7 @@ export class ApplicationStage extends Stage {
         },
         crossRegionReferences: true,
         defaultRegion: props.stageConfig.region,
-      }
+      },
     );
 
     if (props.publishWebsites) {
@@ -130,12 +130,12 @@ export class ApplicationStage extends Stage {
           },
           crossRegionReferences: true,
           defaultRegion: props.stageConfig.region,
-        }
+        },
       );
 
       cognitoCertificateStack.addDependency(
         homepageAppStack,
-        "Cognito custom domain usage requires an A record for the base domain, so the homepage must be set up before the user pool can be successfully created."
+        "Cognito custom domain usage requires an A record for the base domain, so the homepage must be set up before the user pool can be successfully created.",
       );
 
       new WebClientAppStack(this, "WebClientApp", {
@@ -176,7 +176,7 @@ export class ApplicationStage extends Stage {
           sharedResourceStack.socialAccountsTableTokenRotationIndexName,
         eventsQueue: sharedResourceStack.eventsQueue,
         eventsTable: sharedResourceStack.scheduledEventsTable,
-      }
+      },
     );
 
     const userPoolStack = new UserPoolStack(this, "UserPool", {
@@ -209,7 +209,7 @@ export class ApplicationStage extends Stage {
         env: props.env,
         appSecretKey: sharedResourceStack.encKeySecret,
         originVerifyToken,
-      }
+      },
     );
 
     const authenticationServiceStack = new AuthenticationServiceStack(
@@ -231,7 +231,7 @@ export class ApplicationStage extends Stage {
         originVerifyToken,
         authorizerServiceStack,
         crossRegionReferences: true,
-      }
+      },
     );
 
     new RumMonitorStack(this, "RumMonitorStack", {
@@ -334,7 +334,7 @@ export class ApplicationStage extends Stage {
         redditPostImportTable: sharedResourceStack.redditPostImportTable,
         eventsQueue: sharedResourceStack.eventsQueue,
         eventsTable: sharedResourceStack.scheduledEventsTable,
-      }
+      },
     );
 
     const redditPostSubmissionServiceStack =
@@ -356,7 +356,7 @@ export class ApplicationStage extends Stage {
           subscriptionsTable: sharedResourceStack.subscriptionsTable,
           thirdPartyUploadTrackerTable:
             sharedResourceStack.thirdPartyUploadTrackerTable,
-        }
+        },
       );
 
     new PostLoaderServiceStack(this, "PostLoaderService", {
@@ -380,7 +380,7 @@ export class ApplicationStage extends Stage {
         subscriptionTable: sharedResourceStack.subscriptionsTable,
         alarmTopic: sharedResourceStack.alarmTopic,
         stage: props.stage,
-      }
+      },
     );
     new ConfigurationPipelineStack(this, "ConfigPipeline", {
       stage: props.stage,
@@ -451,7 +451,7 @@ export class ApplicationStage extends Stage {
         stripeSecret: sharedResourceStack.stripeSecret,
         mainApi: baseApiStack.api,
         hooksApi: hooksApiStack.api,
-      }
+      },
     );
 
     new AlertListenerStack(this, "AlertListenerService", {

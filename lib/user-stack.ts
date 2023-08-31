@@ -109,7 +109,7 @@ export class UserPoolStack extends Stack {
           attributeMapping: {
             email: ProviderAttribute.FACEBOOK_EMAIL,
           },
-        }
+        },
       );
       supportedIdentityProviders.push(UserPoolClientIdentityProvider.FACEBOOK);
     }
@@ -134,7 +134,7 @@ export class UserPoolStack extends Stack {
               email_verified: ProviderAttribute.other("email_verified"),
             },
           },
-        }
+        },
       );
       supportedIdentityProviders.push(UserPoolClientIdentityProvider.GOOGLE);
     }
@@ -199,7 +199,7 @@ export class UserPoolStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["authenticator.pre_signup.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -212,7 +212,7 @@ export class UserPoolStack extends Stack {
         },
         timeout: Duration.seconds(20),
         memorySize: 1024,
-      }
+      },
     );
     new LogGroup(this, "UserPoolPreSignUpTriggerLambdaLogGroup", {
       logGroupName: `/aws/lambda/${preSignUpTriggerLambda.functionName}`,
@@ -245,7 +245,7 @@ export class UserPoolStack extends Stack {
             effect: Effect.ALLOW,
           }),
         ],
-      })
+      }),
     );
 
     // There's no error alarm for this lambda because it uses errors as return values.
@@ -263,7 +263,7 @@ export class UserPoolStack extends Stack {
 
     this.userPool.addTrigger(
       UserPoolOperation.PRE_SIGN_UP,
-      preSignUpTriggerLambda
+      preSignUpTriggerLambda,
     );
 
     const socialLinkageLambda = new DockerImageFunction(
@@ -274,7 +274,7 @@ export class UserPoolStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["authenticator.social_linkage.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -290,7 +290,7 @@ export class UserPoolStack extends Stack {
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,
-      }
+      },
     );
     this.socialLinkageLambdaLogGroup = new LogGroup(
       this,
@@ -300,7 +300,7 @@ export class UserPoolStack extends Stack {
         retention: RetentionDays.THREE_MONTHS,
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
-      }
+      },
     );
 
     socialLinkageLambda.role?.attachInlinePolicy(
@@ -321,18 +321,18 @@ export class UserPoolStack extends Stack {
             effect: Effect.ALLOW,
           }),
         ],
-      })
+      }),
     );
 
     props.temporaryAuthorizationTable.grant(
       socialLinkageLambda,
-      "dynamodb:PutItem"
+      "dynamodb:PutItem",
     );
 
     props.miscAuthTable.grant(
       socialLinkageLambda,
       "dynamodb:PutItem",
-      "dynamodb:GetItem"
+      "dynamodb:GetItem",
     );
 
     props.usersTable.grant(socialLinkageLambda, "dynamodb:PutItem");
@@ -375,7 +375,7 @@ export class UserPoolStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["authenticator.post_authentication.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -386,7 +386,7 @@ export class UserPoolStack extends Stack {
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,
-      }
+      },
     );
     new LogGroup(this, "UserPoolPostConfirmationTriggerLambdaLogGroup", {
       logGroupName: `/aws/lambda/${postConfirmationTriggerLambda.functionName}`,
@@ -404,7 +404,7 @@ export class UserPoolStack extends Stack {
             effect: Effect.ALLOW,
           }),
         ],
-      })
+      }),
     );
 
     new Alarm(this, "PostConfirmationTriggerLambdaErrorAlarm", {
@@ -433,7 +433,7 @@ export class UserPoolStack extends Stack {
 
     this.userPool.addTrigger(
       UserPoolOperation.POST_CONFIRMATION,
-      postConfirmationTriggerLambda
+      postConfirmationTriggerLambda,
     );
   }
 }

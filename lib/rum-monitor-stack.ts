@@ -25,7 +25,7 @@ export class RumMonitorStack extends Stack {
         effect: Effect.ALLOW,
         actions: ["rum:PutRumEvents"],
         resources: ["*"],
-      })
+      }),
     );
 
     const rumMonitor = new CfnAppMonitor(this, "ApplicationRumMonitor", {

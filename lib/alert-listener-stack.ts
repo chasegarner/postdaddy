@@ -39,7 +39,7 @@ export class AlertListenerStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["alert_listener.app.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -52,7 +52,7 @@ export class AlertListenerStack extends Stack {
         },
         timeout: Duration.seconds(5),
         tracing: Tracing.ACTIVE,
-      }
+      },
     );
     new LogGroup(this, "AlertListenerServiceLambdaLogGroup", {
       logGroupName: `/aws/lambda/${logListenerLambda.functionName}`,
@@ -74,7 +74,7 @@ export class AlertListenerStack extends Stack {
         {
           destination: new LambdaDestination(logListenerLambda),
           filterPattern: FilterPattern.literal(triggerPattern),
-        }
+        },
       );
     });
 

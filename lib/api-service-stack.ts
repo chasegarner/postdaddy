@@ -75,7 +75,7 @@ export class ApiServiceStack extends Stack {
         path.join(__dirname, "..", "services"),
         {
           cmd: ["api.app.handler"],
-        }
+        },
       ),
       architecture: Architecture.ARM_64,
       environment: {
@@ -168,12 +168,12 @@ export class ApiServiceStack extends Stack {
             effect: Effect.ALLOW,
           }),
         ],
-      })
+      }),
     );
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "ApiServiceHttpIntegration",
-      props.stage === "prod" ? latest : lambda
+      props.stage === "prod" ? latest : lambda,
     );
 
     props.api.addRoutes({
@@ -181,7 +181,7 @@ export class ApiServiceStack extends Stack {
       integration: lambdaIntegration,
       methods: [HttpMethod.OPTIONS],
       authorizer: props.authorizerServiceStack.makeOriginAuthorizer(
-        "MainApiOptionsAuthorizer"
+        "MainApiOptionsAuthorizer",
       ),
     });
 
@@ -211,7 +211,7 @@ export class ApiServiceStack extends Stack {
 
     const redditResponseAuthorizer =
       props.authorizerServiceStack.makeOriginAuthorizer(
-        "MainApiRedditResponseAuthorizer"
+        "MainApiRedditResponseAuthorizer",
       );
 
     props.api.addRoutes({
@@ -233,7 +233,7 @@ export class ApiServiceStack extends Stack {
       methods: [HttpMethod.GET],
       integration: lambdaIntegration,
       authorizer: props.authorizerServiceStack.makeOriginAuthorizer(
-        "MainApiRedgifsResponseAuthorizer"
+        "MainApiRedgifsResponseAuthorizer",
       ),
     });
 
@@ -248,14 +248,14 @@ export class ApiServiceStack extends Stack {
       "dynamodb:BatchWriteItem",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
-      "dynamodb:DeleteItem"
+      "dynamodb:DeleteItem",
     );
 
     props.settingsTable.grant(
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
-      "dynamodb:UpdateItem"
+      "dynamodb:UpdateItem",
     );
 
     props.eventTable.grant(lambda, "dynamodb:PutItem");
@@ -265,7 +265,7 @@ export class ApiServiceStack extends Stack {
       "dynamodb:Query",
       "dynamodb:GetItem",
       "dynamodb:PutItem",
-      "dynamodb:UpdateItem"
+      "dynamodb:UpdateItem",
     );
 
     props.eventsQueue.grantSendMessages(lambda);
@@ -274,7 +274,7 @@ export class ApiServiceStack extends Stack {
     props.redditIndexTable.grant(
       lambda,
       "dynamodb:GetItem",
-      "dynamodb:BatchGetItem"
+      "dynamodb:BatchGetItem",
     );
 
     props.contentFilesystemTable.grant(
@@ -288,7 +288,7 @@ export class ApiServiceStack extends Stack {
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
-      "dynamodb:TransactWriteItems"
+      "dynamodb:TransactWriteItems",
     );
 
     props.filterTrackerTable.grant(
@@ -296,7 +296,7 @@ export class ApiServiceStack extends Stack {
       "dynamodb:Query",
       "dynamodb:GetItem",
       "dynamodb:PutItem",
-      "dynamodb:UpdateItem"
+      "dynamodb:UpdateItem",
     );
 
     props.ucSecret.grantRead(lambda);
@@ -339,7 +339,7 @@ export class ApiServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
-      "dynamodb:DeleteItem"
+      "dynamodb:DeleteItem",
     );
 
     props.socialAccountsTable.grant(
@@ -352,7 +352,7 @@ export class ApiServiceStack extends Stack {
       "dynamodb:BatchWriteItem",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
-      "dynamodb:DeleteItem"
+      "dynamodb:DeleteItem",
     );
 
     if (props.stage !== "prod") {
@@ -361,7 +361,7 @@ export class ApiServiceStack extends Stack {
         "dynamodb:GetItem",
         "dynamodb:PutItem",
         "dynamodb:UpdateItem",
-        "dynamodb:DeleteItem"
+        "dynamodb:DeleteItem",
       );
     } else {
       props.subscriptionsTable.grant(lambda, "dynamodb:GetItem");
@@ -371,7 +371,7 @@ export class ApiServiceStack extends Stack {
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
-      "dynamodb:Query"
+      "dynamodb:Query",
     );
 
     props.redditPostImportTable.grant(
@@ -382,7 +382,7 @@ export class ApiServiceStack extends Stack {
       "dynamodb:DeleteItem",
       "dynamodb:BatchWriteItem",
       "dynamodb:Query",
-      "dynamodb:BatchGetItem"
+      "dynamodb:BatchGetItem",
     );
 
     props.teamTable.grant(
@@ -392,13 +392,13 @@ export class ApiServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
       "dynamodb:Query",
-      "dynamodb:BatchWriteItem"
+      "dynamodb:BatchWriteItem",
     );
 
     props.thirdPartyUploadTrackerTable.grant(
       lambda,
       "dynamodb:GetItem",
-      "dynamodb:UpdateItem"
+      "dynamodb:UpdateItem",
     );
   }
 }

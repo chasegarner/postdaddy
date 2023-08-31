@@ -9,7 +9,7 @@ import {
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
-import { IHostedZone } from "aws-cdk-lib/aws-route53";
+import { IPublicHostedZone } from "aws-cdk-lib/aws-route53";
 import {
   CfnConfigurationSetEventDestination,
   ConfigurationSet,
@@ -23,7 +23,7 @@ import path = require("path");
 
 interface Props extends StackProps {
   stage: string;
-  hostedZone: IHostedZone;
+  hostedZone: IPublicHostedZone;
   alarmTopic: ITopic;
 }
 
@@ -67,7 +67,7 @@ export class EmailConfigStack extends Stack {
       {
         configurationSetName: "ConfirmEmailAddress",
         reputationMetrics: true,
-      }
+      },
     );
     const confirmEmailChangeConfigurationSet = new ConfigurationSet(
       this,
@@ -75,7 +75,7 @@ export class EmailConfigStack extends Stack {
       {
         configurationSetName: "ConfirmEmailAddressChange",
         reputationMetrics: true,
-      }
+      },
     );
     const passwordResetEmailConfigurationSet = new ConfigurationSet(
       this,
@@ -83,7 +83,7 @@ export class EmailConfigStack extends Stack {
       {
         configurationSetName: "PasswordReset",
         reputationMetrics: true,
-      }
+      },
     );
     const notificationEmailConfigurationSet = new ConfigurationSet(
       this,
@@ -91,7 +91,7 @@ export class EmailConfigStack extends Stack {
       {
         configurationSetName: "Notification",
         reputationMetrics: true,
-      }
+      },
     );
 
     const bounceComplaintTable = new Table(this, "BounceComplaintTable", {
@@ -117,7 +117,7 @@ export class EmailConfigStack extends Stack {
             topicArn: bounceComplaintTopic.topicArn,
           },
         },
-      }
+      },
     );
 
     new CfnConfigurationSetEventDestination(
@@ -133,7 +133,7 @@ export class EmailConfigStack extends Stack {
             topicArn: bounceComplaintTopic.topicArn,
           },
         },
-      }
+      },
     );
 
     new CfnConfigurationSetEventDestination(
@@ -149,7 +149,7 @@ export class EmailConfigStack extends Stack {
             topicArn: bounceComplaintTopic.topicArn,
           },
         },
-      }
+      },
     );
 
     new CfnConfigurationSetEventDestination(
@@ -165,7 +165,7 @@ export class EmailConfigStack extends Stack {
             topicArn: bounceComplaintTopic.topicArn,
           },
         },
-      }
+      },
     );
 
     const lambda = new DockerImageFunction(
@@ -177,7 +177,7 @@ export class EmailConfigStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["bounce.app.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -188,7 +188,7 @@ export class EmailConfigStack extends Stack {
         },
         timeout: Duration.seconds(5),
         tracing: Tracing.ACTIVE,
-      }
+      },
     );
     new LogGroup(this, "BounceComplaintHandlerLambdaLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,
@@ -200,7 +200,7 @@ export class EmailConfigStack extends Stack {
     bounceComplaintTable.grant(
       lambda,
       "dynamodb:PutItem",
-      "dynamodb:UpdateItem"
+      "dynamodb:UpdateItem",
     );
 
     bounceComplaintTopic.addSubscription(new LambdaSubscription(lambda));

@@ -31,10 +31,10 @@ export class CloudfrontCertificateStack extends Stack {
         {
           domainName: props.webDomainName,
           subjectAlternativeNames: props.subdomains.map(
-            (subdomain) => `${subdomain}.${props.webDomainName}`
+            (subdomain) => `${subdomain}.${props.webDomainName}`,
           ),
           validation: CertificateValidation.fromDns(props.hostedZone),
-        }
+        },
       );
     }
   }

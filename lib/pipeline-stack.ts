@@ -51,7 +51,7 @@ export class PipelineStack extends Stack {
           "master",
           {
             connectionArn: betaConfig.codestarRoleArn,
-          }
+          },
         ),
         // Install dependencies, build and run cdk synth
         commands: [
@@ -170,14 +170,14 @@ export class PipelineStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["pipeline_watcher.app.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "PipelineWatcher",
         },
-      }
+      },
     );
     new LogGroup(this, "PipelineWatcherLambdaLogGroup", {
       logGroupName: `/aws/lambda/${pipelineWatcherLambda.functionName}`,

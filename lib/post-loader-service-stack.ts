@@ -31,7 +31,7 @@ export class PostLoaderServiceStack extends Stack {
   constructor(
     scope: Construct,
     id: string,
-    props: PostLoaderServiceStackProps
+    props: PostLoaderServiceStackProps,
   ) {
     super(scope, id, props);
 
@@ -41,7 +41,7 @@ export class PostLoaderServiceStack extends Stack {
         path.join(__dirname, "..", "services"),
         {
           cmd: ["post_submitter.loader.handler"],
-        }
+        },
       ),
       architecture: Architecture.ARM_64,
       environment: {
@@ -77,7 +77,7 @@ export class PostLoaderServiceStack extends Stack {
             effect: Effect.ALLOW,
           }),
         ],
-      })
+      }),
     );
 
     props.postTable.grant(lambda, "dynamodb:Query", "dynamodb:UpdateItem");
@@ -86,7 +86,7 @@ export class PostLoaderServiceStack extends Stack {
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
-      "dynamodb:Query"
+      "dynamodb:Query",
     );
     props.usersTable.grant(lambda, "dynamodb:GetItem");
 

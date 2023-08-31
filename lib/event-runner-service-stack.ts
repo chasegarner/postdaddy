@@ -49,7 +49,7 @@ export class EventRunnerServiceStack extends Stack {
   constructor(
     scope: Construct,
     id: string,
-    props: EventRunnerServiceStackProps
+    props: EventRunnerServiceStackProps,
   ) {
     super(scope, id, props);
 
@@ -59,7 +59,7 @@ export class EventRunnerServiceStack extends Stack {
       {
         profilingGroupName: "EventRunner",
         computePlatform: ComputePlatform.AWS_LAMBDA,
-      }
+      },
     );
 
     const lambda = new DockerImageFunction(this, "EventRunnerService", {
@@ -68,7 +68,7 @@ export class EventRunnerServiceStack extends Stack {
         path.join(__dirname, "..", "services"),
         {
           cmd: ["events.runner.handler"],
-        }
+        },
       ),
       architecture: Architecture.ARM_64,
       environment: {
@@ -116,7 +116,7 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:PutItem",
       "dynamodb:Query",
-      "dynamodb:UpdateItem"
+      "dynamodb:UpdateItem",
     );
 
     props.postTable.grant(
@@ -124,7 +124,7 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:Query",
       "dynamodb:BatchWriteItem",
       "dynamodb:DeleteItem",
-      "dynamodb:GetItem"
+      "dynamodb:GetItem",
     );
 
     // TODO (PD-10): Probably too many permissions
@@ -135,7 +135,7 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:PutItem",
       "dynamodb:Query",
-      "dynamodb:UpdateItem"
+      "dynamodb:UpdateItem",
     );
 
     props.eventTable.grant(lambda, "dynamodb:PutItem", "dynamodb:UpdateItem");
@@ -145,7 +145,7 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:BatchWriteItem",
       "dynamodb:DeleteItem",
       "dynamodb:GetItem",
-      "dynamodb:Query"
+      "dynamodb:Query",
     );
 
     props.contentFilesystemTable.grant(
@@ -154,7 +154,7 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:PutItem",
       "dynamodb:Query",
-      "dynamodb:UpdateItem"
+      "dynamodb:UpdateItem",
     );
 
     props.usageTable.grant(
@@ -163,7 +163,7 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:DeleteItem",
       "dynamodb:PutItem",
       "dynamodb:Query",
-      "dynamodb:UpdateItem"
+      "dynamodb:UpdateItem",
     );
 
     props.subredditManagerTable.grant(lambda, "dynamodb:UpdateItem");
@@ -187,7 +187,7 @@ export class EventRunnerServiceStack extends Stack {
             effect: Effect.ALLOW,
           }),
         ],
-      })
+      }),
     );
 
     const sqsEventSource = new SqsEventSource(props.eventsQueue, {

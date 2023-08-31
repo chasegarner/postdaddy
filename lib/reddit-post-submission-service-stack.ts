@@ -57,7 +57,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       {
         profilingGroupName: "PostSubmitter",
         computePlatform: ComputePlatform.AWS_LAMBDA,
-      }
+      },
     );
 
     const lambda = new DockerImageFunction(this, "RedditPostSubmissionLambda", {
@@ -66,7 +66,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
         path.join(__dirname, "..", "services"),
         {
           cmd: ["post_submitter.runner.handler"],
-        }
+        },
       ),
       architecture: Architecture.ARM_64,
       environment: {
@@ -109,14 +109,14 @@ export class RedditPostSubmissionServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:Query",
       "dynamodb:PutItem", // For updating authorizations
-      "dynamodb:UpdateItem" // For updating authorizations
+      "dynamodb:UpdateItem", // For updating authorizations
     );
 
     props.postTable.grant(
       lambda,
       "dynamodb:GetItem",
       "dynamodb:UpdateItem",
-      "dynamodb:PutItem"
+      "dynamodb:PutItem",
     );
 
     props.contentFilesystemTable.grant(lambda, "dynamodb:GetItem");
@@ -125,7 +125,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       lambda,
       "dynamodb:GetItem",
       "dynamodb:UpdateItem",
-      "dynamodb:PutItem"
+      "dynamodb:PutItem",
     );
 
     const sqsEventSource = new SqsEventSource(this.queue, {

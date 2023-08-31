@@ -28,7 +28,7 @@ export class EventLoaderServiceStack extends Stack {
   constructor(
     scope: Construct,
     id: string,
-    props: EventLoaderServiceStackProps
+    props: EventLoaderServiceStackProps,
   ) {
     super(scope, id, props);
 
@@ -38,7 +38,7 @@ export class EventLoaderServiceStack extends Stack {
         path.join(__dirname, "..", "services"),
         {
           cmd: ["events.loader.handler"],
-        }
+        },
       ),
       architecture: Architecture.ARM_64,
       environment: {

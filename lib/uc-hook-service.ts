@@ -42,7 +42,7 @@ export class UcHookServiceStack extends Stack {
         path.join(__dirname, "..", "services"),
         {
           cmd: ["uc_hook.app.handler"],
-        }
+        },
       ),
       architecture: Architecture.ARM_64,
       environment: {
@@ -80,7 +80,7 @@ export class UcHookServiceStack extends Stack {
             effect: Effect.ALLOW,
           }),
         ],
-      })
+      }),
     );
 
     const ucHookDlq = new Queue(this, "UcHookDlq");
@@ -121,7 +121,7 @@ export class UcHookServiceStack extends Stack {
       lambda,
       "dynamodb:BatchWriteItem",
       "dynamodb:PutItem",
-      "dynamodb:TransactWriteItems"
+      "dynamodb:TransactWriteItems",
     );
 
     props.usageTrackingTable.grant(lambda, "dynamodb:GetItem");

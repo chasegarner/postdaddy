@@ -33,7 +33,7 @@ export class AuthorizerServiceStack extends Stack {
   constructor(
     scope: Construct,
     id: string,
-    props: AuthorizerServiceStackProps
+    props: AuthorizerServiceStackProps,
   ) {
     super(scope, id, props);
 
@@ -44,7 +44,7 @@ export class AuthorizerServiceStack extends Stack {
         path.join(__dirname, "..", "services"),
         {
           cmd: ["authorizer.app.handler"],
-        }
+        },
       ),
       architecture: Architecture.ARM_64,
       environment: {
@@ -102,7 +102,7 @@ export class AuthorizerServiceStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["authorizer.hmac.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -113,7 +113,7 @@ export class AuthorizerServiceStack extends Stack {
           AWS_EMF_SERVICE_NAME: "HmacAuthorizer",
         },
         timeout: Duration.seconds(5),
-      }
+      },
     );
     new LogGroup(this, "HmacAuthorizerLambdaLogGroup", {
       logGroupName: `/aws/lambda/${this.hmacAuthorizerLambda.functionName}`,
@@ -157,7 +157,7 @@ export class AuthorizerServiceStack extends Stack {
           path.join(__dirname, "..", "services"),
           {
             cmd: ["authorizer.origin.handler"],
-          }
+          },
         ),
         architecture: Architecture.ARM_64,
         environment: {
@@ -167,7 +167,7 @@ export class AuthorizerServiceStack extends Stack {
           AWS_EMF_SERVICE_NAME: "OriginAuthorizer",
         },
         timeout: Duration.seconds(5),
-      }
+      },
     );
     new LogGroup(this, "OriginAuthorizerLambdaLogGroup", {
       logGroupName: `/aws/lambda/${this.originAuthorizerLambda.functionName}`,
@@ -221,7 +221,7 @@ export class AuthorizerServiceStack extends Stack {
         responseTypes: [HttpLambdaResponseType.SIMPLE],
         resultsCacheTtl: Duration.seconds(0),
         identitySource: ["$request.header.Authorization"],
-      }
+      },
     );
   }
 
@@ -233,7 +233,7 @@ export class AuthorizerServiceStack extends Stack {
         responseTypes: [HttpLambdaResponseType.SIMPLE],
         resultsCacheTtl: Duration.hours(1),
         identitySource: ["$request.header.x-origin-verify"],
-      }
+      },
     );
   }
 }

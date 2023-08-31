@@ -29,7 +29,7 @@ export class SqsSendMessageIntegration extends HttpRouteIntegration {
   constructor(
     scope: Construct,
     id: string,
-    private readonly props: SqsSendMessageIntegrationProps
+    private readonly props: SqsSendMessageIntegrationProps,
   ) {
     super(id);
 
@@ -39,7 +39,7 @@ export class SqsSendMessageIntegration extends HttpRouteIntegration {
         effect: Effect.ALLOW,
         actions: ["sqs:SendMessage"],
         resources: [props.queue.queueArn],
-      })
+      }),
     );
 
     this.role = new Role(scope, "SqsSendMessageIntegrationRole", {
@@ -59,7 +59,7 @@ export class SqsSendMessageIntegration extends HttpRouteIntegration {
     if (this.props.messageAttributeMapping) {
       mapping.custom(
         "MessageAttributes",
-        JSON.stringify(this.props.messageAttributeMapping)
+        JSON.stringify(this.props.messageAttributeMapping),
       );
     }
 

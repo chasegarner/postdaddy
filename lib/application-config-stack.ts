@@ -37,7 +37,7 @@ export class ApplicationConfigStack extends Stack {
   constructor(
     scope: Construct,
     id: string,
-    props: ApplicationConfigStackProps
+    props: ApplicationConfigStackProps,
   ) {
     super(scope, id, props);
 
@@ -58,7 +58,7 @@ export class ApplicationConfigStack extends Stack {
         path.join(__dirname, "..", "services"),
         {
           cmd: ["config.validator.handler"],
-        }
+        },
       ),
       architecture: Architecture.ARM_64,
       environment: {
@@ -117,7 +117,7 @@ export class ApplicationConfigStack extends Stack {
         growthFactor: 100,
         growthType: "LINEAR",
         replicateTo: "NONE",
-      }
+      },
     );
   }
 }
