@@ -146,7 +146,12 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
         setGuardrailsOff(false);
         setSubredditError(undefined);
         if (formAutoRespondsToValidationRules) {
-          updateFormWithNewRules(rulesResponse.rules, formikInstance);
+          updateFormWithNewRules(
+            rulesResponse.rules,
+            rulesResponse.display_name ?? subreddit,
+            formikInstance,
+            toast,
+          );
         }
       } else {
         setValidationRules(undefined);
@@ -206,7 +211,9 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
 
 function updateFormWithNewRules(
   newRules: RedditPostValidationRules,
+  subredditDisplayName: string,
   formik: any,
+  toast: ReturnType<typeof useToast>,
 ) {
   if (!newRules.original_content_enabled) {
     formik.setFieldValue("originalContent", false);
@@ -218,12 +225,39 @@ function updateFormWithNewRules(
     formik.setFieldValue("spoilers", false);
   }
   if (!newRules.images_enabled && formik.values.type === "media") {
+    generateNotification(
+      {
+        title: "Post Type Changed",
+        description: `The post type was changed because "r/${subredditDisplayName}" does not support media posts.`,
+        type: NotificationType.Informational,
+        hasClose: true,
+      },
+      toast,
+    );
     formik.setFieldValue("type", newRules.links_enabled ? "link" : "text");
   }
   if (!newRules.links_enabled && formik.values.type !== "text") {
+    generateNotification(
+      {
+        title: "Post Type Changed",
+        description: `The post type was changed because "r/${subredditDisplayName}" only supports text posts.`,
+        type: NotificationType.Informational,
+        hasClose: true,
+      },
+      toast,
+    );
     formik.setFieldValue("type", "text");
   }
   if (!newRules.text_enabled && formik.values.type === "text") {
+    generateNotification(
+      {
+        title: "Post Type Changed",
+        description: `The post type was changed because "r/${subredditDisplayName}" does not support text posts.`,
+        type: NotificationType.Informational,
+        hasClose: true,
+      },
+      toast,
+    );
     formik.setFieldValue("type", "link");
   }
 }

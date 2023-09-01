@@ -19,6 +19,7 @@ import {
 interface SuccessSubredditRulesResponse {
   available: true;
   rules: RedditPostValidationRules;
+  display_name?: string;
 }
 
 interface FailedSubredditRulesResponse {

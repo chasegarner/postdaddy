@@ -12,8 +12,8 @@ import { capitalize, formatCurrency } from "@/lib/utils";
 import {
   type PaymentPeriod,
   type Price,
-  SubscriptionFeatures,
-  SubscriptionPrices,
+  type SubscriptionFeatures,
+  type SubscriptionPrices,
   loadPricingData,
 } from "@/scripts/pricing";
 import { Skeleton } from "./ui/skeleton";
@@ -359,7 +359,7 @@ export function generateFeaturesList(
     features.support === "none"
       ? "No support"
       : features.support === "basic"
-      ? "Priority support until 2024 (then basic support)"
-      : "Priority support",
+      ? "Basic support (within 48 hours)"
+      : "Priority support (within 24 hours)",
   ];
 }

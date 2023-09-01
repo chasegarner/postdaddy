@@ -568,7 +568,6 @@ class Controller(metaclass=abc.ABCMeta):
         user_facing_metadata = self._content_validator.provide_metadata(
             subreddit_name, session
         ).copy()
-        del user_facing_metadata["attributes"]  # type: ignore
         return user_facing_metadata
 
     def get_subreddit_link_flair(

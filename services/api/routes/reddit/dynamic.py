@@ -1,6 +1,6 @@
 # Rules and flair, real-time loaded stuff...
 from http import HTTPStatus
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from api.router import get_controller, router
 from shared.principal import Principal
@@ -27,7 +27,12 @@ def get_subreddit_rules(context: RequestContext, principal: Principal):
     if rules["code"]:
         return success({"available": False, "code": rules["code"]})
 
-    return success({"available": True, "rules": rules["rules"]})
+    response: dict[str, Any] = {"available": True, "rules": rules["rules"]}
+
+    if rules["attributes"]:
+        response["display_name"] = rules["attributes"]["display_name"]
+
+    return success(response)
 
 
 class GetLinkFlairRequest(TypedDict):
