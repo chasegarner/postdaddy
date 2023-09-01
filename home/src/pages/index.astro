@@ -5,7 +5,7 @@ import { Faqs } from "../components/Faqs";
 import { Hero } from "../components/Hero";
 import { Pricing } from "../components/Pricing";
 import { PrimaryFeatures } from "../components/PrimaryFeatures";
-import { SecondaryFeatures } from "../components/SecondaryFeatures";
+import { SecondaryFeaturesNoScreenshots } from "../components/SecondaryFeaturesNoScreenshots";
 ---
 
 <Main
@@ -14,7 +14,8 @@ import { SecondaryFeatures } from "../components/SecondaryFeatures";
 >
   <Hero />
   <PrimaryFeatures client:load />
-  <SecondaryFeatures client:idle />
+  <SecondaryFeaturesNoScreenshots />
+  <!-- <SecondaryFeatures client:idle /> -->
   <!-- <Testimonials /> -->
   <Pricing client:idle />
   <Faqs />
