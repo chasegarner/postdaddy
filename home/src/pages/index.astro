@@ -2,17 +2,17 @@
 import Main from "../layouts/Main.astro";
 import { CallToAction } from "../components/CallToAction";
 import { Faqs } from "../components/Faqs";
-import { Hero } from "../components/Hero";
 import { Pricing } from "../components/Pricing";
 import { PrimaryFeatures } from "../components/PrimaryFeatures";
 import { SecondaryFeaturesNoScreenshots } from "../components/SecondaryFeaturesNoScreenshots";
+import NewHero from "@/components/NewHero.astro";
 ---
 
 <Main
   title={undefined}
   description="Drive more engagement on Reddit in less time. Organize your content, discover trends, and always post at the optimal time with PostDaddy."
 >
-  <Hero />
+  <NewHero />
   <PrimaryFeatures client:load />
   <SecondaryFeaturesNoScreenshots />
   <!-- <SecondaryFeatures client:idle /> -->
