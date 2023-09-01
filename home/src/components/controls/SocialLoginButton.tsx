@@ -1,10 +1,10 @@
 import React from "react";
 import {
-  AuthenticationError,
+  type AuthenticationError,
   type SocialProvider,
   loginWithSocialAccount,
 } from "../../scripts/auth";
-import { Button, ButtonProps } from "../ui/button";
+import { Button, type ButtonProps } from "../ui/button";
 
 interface Props
   extends Omit<

@@ -28,13 +28,15 @@ export function Button({
   color = "slate",
   className,
   href,
+  onClick,
   ...props
 }: {
   readonly variant?: "solid" | "outline";
   readonly color?: string;
   readonly className?: string;
-  readonly href: string;
+  readonly href?: string;
   readonly children: React.ReactNode;
+  readonly onClick?: () => void;
 }) {
   className = clsx(
     baseStyles[variant],
@@ -45,6 +47,6 @@ export function Button({
   return href ? (
     <a className={className} href={href} {...props} />
   ) : (
-    <button className={className} {...props} />
+    <button className={className} onClick={onClick} {...props} />
   );
 }

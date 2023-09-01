@@ -7,7 +7,8 @@ import { Container } from "./Container";
 import { NavLink } from "./NavLink";
 import { Paths } from "@/lib/paths";
 import { Logo } from "./Logo";
-import { cn } from "@/lib/utils";
+import { cn, getCookie } from "@/lib/utils";
+import { redirectToMainApp } from "@/scripts/redirect";
 
 function MobileNavLink({
   href,
@@ -50,7 +51,11 @@ function MobileNavIcon({ open }: { readonly open?: boolean }) {
   );
 }
 
-function MobileNavigation() {
+interface MobileNavigationProps {
+  loggedIn: boolean;
+}
+
+function MobileNavigation(props: MobileNavigationProps) {
   return (
     <Popover>
       <Popover.Button
@@ -86,8 +91,12 @@ function MobileNavigation() {
           >
             <MobileNavLink href="#features">Features</MobileNavLink>
             <MobileNavLink href="#pricing">Pricing</MobileNavLink>
-            <hr className="m-2 border-slate-300/40" />
-            <MobileNavLink href={Paths.LogIn}>Sign in</MobileNavLink>
+            {!props.loggedIn && (
+              <>
+                <hr className="m-2 border-slate-300/40" />
+                <MobileNavLink href={Paths.LogIn}>Sign in</MobileNavLink>
+              </>
+            )}
           </Popover.Panel>
         </Transition.Child>
       </Transition.Root>
@@ -97,6 +106,7 @@ function MobileNavigation() {
 
 export function Header() {
   const [isInInitialPosition, setIsInInitialPosition] = React.useState(false);
+  const [isLoggedIn, setIsLoggedIn] = React.useState(false);
 
   const handleScroll = () => {
     const offset = window.scrollY;
@@ -104,6 +114,7 @@ export function Header() {
   };
 
   React.useEffect(() => {
+    setIsLoggedIn(getCookie("logged-in") === "true");
     handleScroll();
     window.addEventListener("scroll", handleScroll);
     return () => {
@@ -129,16 +140,23 @@ export function Header() {
             </div>
           </div>
           <div className="flex items-center gap-x-5 md:gap-x-8">
-            <div className="hidden md:block">
-              <NavLink href={Paths.LogIn}>Sign in</NavLink>
-            </div>
-            <Button color="blue" href={Paths.SignUp}>
-              <span>
-                Get started <span className="hidden lg:inline">today</span>
-              </span>
-            </Button>
+            {!isLoggedIn && (
+              <>
+                <div className="hidden md:block">
+                  <NavLink href={Paths.LogIn}>Sign in</NavLink>
+                </div>
+                <Button color="blue" href={Paths.SignUp}>
+                  <span>Sign up for free</span>
+                </Button>
+              </>
+            )}
+            {isLoggedIn && (
+              <Button color="blue" onClick={() => redirectToMainApp(false)}>
+                <span>Launch PostDaddy</span>
+              </Button>
+            )}
             <div className="-mr-1 md:hidden">
-              <MobileNavigation />
+              <MobileNavigation loggedIn={isLoggedIn} />
             </div>
           </div>
         </nav>

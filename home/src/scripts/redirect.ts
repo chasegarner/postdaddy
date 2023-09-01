@@ -19,7 +19,11 @@ export function storeCredentialsIfLocalhost(data: LocalhostLoginResponse) {
   }
 }
 
-export function redirectToMainApp() {
+export function redirectToMainApp(replace: boolean = true) {
   const scheme = window.location.protocol === "https:" ? "https:" : "http:";
-  window.location.replace(`${scheme}//app.${APP_DOMAIN_NAME}`);
+  if (replace) {
+    window.location.replace(`${scheme}//app.${APP_DOMAIN_NAME}`);
+  } else {
+    window.location.href = `${scheme}//app.${APP_DOMAIN_NAME}`;
+  }
 }

@@ -3,7 +3,7 @@ import { FaFacebook } from "@react-icons/all-files/fa/FaFacebook";
 import { Stack } from "./ui/Stack";
 import { Alert } from "./controls/Alert";
 import {
-  AuthenticationError,
+  type AuthenticationError,
   login,
   loginFailedMessagesEnUs,
 } from "../scripts/auth";

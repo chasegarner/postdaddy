@@ -1,5 +1,5 @@
 import {
-  GenericSuccessResponse,
+  type GenericSuccessResponse,
   getApiEndpoint,
   runMainApiRequest,
 } from "./api";
