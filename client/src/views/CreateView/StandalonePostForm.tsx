@@ -93,12 +93,15 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   );
 
   const actionButtonDisabled =
+    managed.hasAccounts === false ||
     !managed.formik.isValid ||
     !managed.formik.dirty ||
     (managed.validationRules === undefined && managed.guardrailsOff === false);
   let actionButtonDisabledReason: string | undefined;
 
-  if (!managed.formik.isValid && managed.formik.dirty) {
+  if (managed.hasAccounts === false) {
+    actionButtonDisabledReason = "Connect a Reddit account to schedule posts";
+  } else if (!managed.formik.isValid && managed.formik.dirty) {
     actionButtonDisabledReason = "Post is incomplete or has errors";
   } else if (!managed.formik.dirty && props.actionType === "edit") {
     actionButtonDisabledReason = "Post not updated";

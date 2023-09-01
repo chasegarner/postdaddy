@@ -41,6 +41,7 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   use24HourTime: boolean;
   linkFlair: LinkFlair[] | "error" | undefined;
   guardrailsOff: boolean;
+  hasAccounts: boolean;
 }
 
 export function useBasePostEditor<T extends CreateStandalonePostSchema>(
@@ -108,6 +109,10 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
       setValidationRules(undefined);
       setLastSubreddit(undefined);
       setLinkFlair(undefined);
+      return;
+    }
+
+    if (accounts.length < 1) {
       return;
     }
 
@@ -193,6 +198,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     use24HourTime,
     linkFlair,
     guardrailsOff,
+    hasAccounts: accounts.length > 0,
   };
 
   return state;
