@@ -209,7 +209,10 @@ export function Pricing() {
           value={paymentPeriod}
         >
           <div className="mt-6 flex items-center justify-center">
-            <TabsList className="mx-auto" variant="dark">
+            <TabsList
+              className="mx-auto flex-grow md:flex-grow-0"
+              variant="dark"
+            >
               <TabsTrigger value="monthly" variant="dark">
                 Monthly Billing
               </TabsTrigger>

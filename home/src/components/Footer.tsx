@@ -20,15 +20,19 @@ export function Footer() {
             <Logo />
           </div>
           <nav aria-label="quick links" className="mt-10 text-sm">
-            <div className="-my-1 flex justify-center gap-x-6">
-              <NavLink href="/#features">Features</NavLink>
-              {/* <NavLink href="#testimonials">Testimonials</NavLink> */}
-              <NavLink href="/#pricing">Pricing</NavLink>
+            <div className="-my-1 flex flex-col items-center justify-center gap-x-6 md:flex-row">
+              <div className="flex flex-row">
+                <NavLink href="/#features">Features</NavLink>
+                {/* <NavLink href="#testimonials">Testimonials</NavLink> */}
+                <NavLink href="/#pricing">Pricing</NavLink>
+              </div>
               <p className="inline-block select-none rounded-lg px-2 py-1 text-sm text-slate-700">
                 &bull;
               </p>
-              <NavLink href="/terms-of-service">Terms of Service</NavLink>
-              <NavLink href="/privacy-policy">Privacy Policy</NavLink>
+              <div className="flex flex-row">
+                <NavLink href="/terms-of-service">Terms of Service</NavLink>
+                <NavLink href="/privacy-policy">Privacy Policy</NavLink>
+              </div>
             </div>
           </nav>
         </div>
