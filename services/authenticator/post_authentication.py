@@ -46,24 +46,25 @@ if _STAGE == "localstack":
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
-_user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
+# _user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
 
 
 def handler(event: CognitoPostAuthenticationEvent, _context: Any):
-    user_pool_id = event["userPoolId"]
-    username = event["userName"]
+    # user_pool_id = event["userPoolId"]
+    # username = event["userName"]
+
+    logger.error("Event: %s", event)
 
     try:
         is_federated_user = (
-            event["request"]["userAttributes"]["cognito:user_status"]
-            == "EXTERNAL_PROVIDER"
+            event["request"]["userAttributes"].get("identities", None) is not None
         )
     except KeyError:
         is_federated_user = False
 
     if is_federated_user:
+        event["response"]["autoVerifyEmail"] = True
         # client = HighLevelCognitoClient(user_pool_id, "", "", "", _user_manager)
         # client.force_verify_email(username)
-        event["response"]["autoVerifyEmail"] = True
 
     return event
