@@ -31,6 +31,7 @@ import { SmallSortFilter } from "../../MyContent/ContentToolbar";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../../routes";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { sleep } from "../../../utils";
 
 interface OwnProps {
   onSelect: (file: ContentFile, uuid: string) => void;
@@ -72,7 +73,7 @@ export function ChooseFileModal(props: Props) {
                 <FileView
                   onClose={props.onClose}
                   onSelect={props.onSelect}
-                  onUploadClick={() => setTabIndex(0)}
+                  onUploadClick={() => setTabIndex(1)}
                 />
               </TabPanel>
               <TabPanel px={0}>
@@ -221,6 +222,12 @@ type SelectOnlyProps = ManagableDialogProps & SelectOnlyOwnProps;
 
 export function SelectOnlyChooseFileModal(props: SelectOnlyProps) {
   const navigate = useNavigate();
+
+  async function navigateToFileUpload() {
+    await sleep(200);
+    navigate(`${Paths.MyContent}?showUpload=true`);
+  }
+
   return (
     <Modal
       isOpen={props.isOpen}
@@ -236,7 +243,10 @@ export function SelectOnlyChooseFileModal(props: SelectOnlyProps) {
           <FileView
             onClose={props.onClose}
             onSelect={props.onSelect}
-            onUploadClick={() => navigate(`${Paths.MyContent}?showUpload=true`)}
+            onUploadClick={() => {
+              props.onClose();
+              navigateToFileUpload();
+            }}
           />
         </ModalBody>
         <ModalFooter />

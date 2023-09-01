@@ -15,7 +15,7 @@ class _CognitoPreSignUpRequest(TypedDict):
 
 
 class _CognitoPreSignUpResponse(TypedDict):
-    pass
+    autoVerifyEmail: NotRequired[bool]
 
 
 class _CallerContext(TypedDict):
@@ -62,7 +62,8 @@ def handler(event: CognitoPostAuthenticationEvent, _context: Any):
         is_federated_user = False
 
     if is_federated_user:
-        client = HighLevelCognitoClient(user_pool_id, "", "", "", _user_manager)
-        client.force_verify_email(username)
+        # client = HighLevelCognitoClient(user_pool_id, "", "", "", _user_manager)
+        # client.force_verify_email(username)
+        event["response"]["autoVerifyEmail"] = True
 
     return event
