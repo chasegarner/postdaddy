@@ -141,7 +141,7 @@ def require_verified_email(
 ):
     @functools.wraps(function_to_wrap)
     def wrapper(context: RequestContext, principal: AuthenticatedPrincipal):
-        if not principal.user.email_verified:
+        if not principal.user.cognito_email_verified:
             raise ErrorResponse(
                 HTTPStatus.FORBIDDEN, "You must verify your email address to do that."
             )

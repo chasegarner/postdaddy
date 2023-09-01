@@ -75,7 +75,7 @@ class PasswordUpdater:
             "PasswordReset",
             email_address,
             "Password Reset",
-            f"Click this link to reset your password: https://{self._domain_name}/confirm-password-reset?code={confirmation_id}",
+            f"Click this link to reset your password: https://{self._domain_name}/confirm-password-reset/?code={confirmation_id}",
         )
 
     def update_user_password_from_reset(self, confirmation_id: str, new_password: str):

@@ -182,6 +182,9 @@ class EmailUpdater:
             self._update_registered_email_address(
                 record["auth_id"], user_sub, record["new_email"], verified=True
             )
+            self._user_manager.update_email_address(
+                user_id, record["new_email"], verified=True
+            )
             self._delete_email_record(user_id)
         else:
             record = self._get_email_verification_record(user_id)
@@ -190,6 +193,7 @@ class EmailUpdater:
             self._verify_email_address(
                 record["auth_id"], user_sub, record["email_address"]
             )
+            self._user_manager.mark_email_as_verified(user_id)
             self._delete_email_record(user_id)
         return True
 

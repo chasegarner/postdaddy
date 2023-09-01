@@ -38,7 +38,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
         "user": {
             "name": user.name or "",
             "email": user.email,
-            "email_verified": user.email_verified,
+            "email_verified": user.cognito_email_verified,
             "profile_picture": get_gravitar(user.email),
             # "teams": associations["memberships"],
             # "invites": associations["invites"],

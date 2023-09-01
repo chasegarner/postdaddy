@@ -135,7 +135,8 @@ class UserPool:
                 id=flattened_attributes[USER_ID_ATTRIBUTE_NAME],
                 sub=flattened_attributes["sub"],
                 email=flattened_attributes["email"],
-                email_verified=flattened_attributes.get("email_verified") == "true",
+                cognito_email_verified=flattened_attributes.get("email_verified")
+                == "true",
                 provider=_get_provider(flattened_attributes),
                 name=flattened_attributes.get("name"),
                 admin=flattened_attributes.get(ADMIN_ATTRIBUTE_NAME, "false") == "true",
@@ -201,7 +202,7 @@ class User:
     id: str
     sub: str
     email: str
-    email_verified: bool
+    cognito_email_verified: bool
     provider: str
     name: str | None = None
     admin: bool = False
@@ -310,11 +311,19 @@ class UserManager:
             strict_update=True,
         )
 
-    def update_email_address(self, user_id: str, email_address: str, verified: bool):
+    def update_email_address(self, user_id: str, email_address: str, *, verified: bool):
         self._adapter.update(
             _make_user_record_partition_key(user_id),
             _make_user_record_sort_key(),
             {"email": email_address, "verified": verified},
+            strict_update=True,
+        )
+
+    def mark_email_as_verified(self, user_id: str):
+        self._adapter.update(
+            _make_user_record_partition_key(user_id),
+            _make_user_record_sort_key(),
+            {"verified": True},
             strict_update=True,
         )
 

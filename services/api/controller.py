@@ -1099,11 +1099,11 @@ class Controller(metaclass=abc.ABCMeta):
             user.sub,
             new_email,
             user.email,
-            user.email_verified,
+            user.cognito_email_verified,
         )
 
     def resend_confirm_email_update_email(self, user: User):
-        if not user.email_verified:
+        if not user.cognito_email_verified:
             self._email_updater.resend_confirm_email_message(user.id, user.email)
 
     def confirm_update_email_address(self, user: User, confirmation_id: str):
@@ -1111,7 +1111,7 @@ class Controller(metaclass=abc.ABCMeta):
             user.id,
             user.sub,
             confirmation_id,
-            user.email_verified,
+            user.cognito_email_verified,
         )
 
     def update_user_password(
