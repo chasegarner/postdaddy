@@ -25,7 +25,10 @@ export function FileCommentModal(props: Props) {
   const onSubmit = async () => {
     setSubmitting(true);
 
-    const [success, response] = await updateContentComment(file.id, value);
+    const [success, response] = await updateContentComment(
+      file.id,
+      value.trim(),
+    );
 
     if (success) {
       updateFile(response.file);

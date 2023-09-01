@@ -336,7 +336,7 @@ class ContentFilesystem:
             "last_posted": "never",
             "times_posted": 0,
             "uploaded_by": file_attributes["uploaded_by"],
-            "comment": file_attributes["comment"][:_MAXIMUM_COMMENT_CHARACTERS],
+            "comment": file_attributes["comment"].strip()[:_MAXIMUM_COMMENT_CHARACTERS],
             "size": file_attributes["size"],
             "mime": file_attributes["mime"],
             "source": file_attributes["source"],
@@ -447,7 +447,9 @@ class ContentFilesystem:
         # TODO (PD-6): New transforms
 
         if (new_comment := fields.get("comment")) is not None:
-            update_payload["comment"] = new_comment[:_MAXIMUM_COMMENT_CHARACTERS]
+            update_payload["comment"] = new_comment.strip()[
+                :_MAXIMUM_COMMENT_CHARACTERS
+            ]
 
         # If there are no updates to the file, just return the original file
         if not update_payload:

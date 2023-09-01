@@ -318,7 +318,7 @@ export function FilesTableView(props: Props) {
   if (forceLoadingSpinner || files === undefined) {
     return (
       <Center flex={1}>
-        <Spinner size="xl" />
+        <Spinner mt={isDesktop ? undefined : 10} size="xl" />
       </Center>
     );
   }

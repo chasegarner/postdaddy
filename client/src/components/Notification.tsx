@@ -15,6 +15,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { IconType } from "react-icons/lib";
+import { useIsDesktop } from "../hooks/desktop";
 
 interface Props {
   title: string;
@@ -32,6 +33,24 @@ interface Props {
 }
 
 export function Notification(props: Props) {
+  const isDesktop = useIsDesktop();
+
+  const buttons = (
+    <ButtonGroup size="sm" spacing="3">
+      {props.actionButtonTitle && props.onClickActionButton && (
+        <Button
+          flex={1}
+          onClick={() => {
+            props.onClickActionButton?.();
+            props.onClose?.();
+          }}
+        >
+          {props.actionButtonTitle}
+        </Button>
+      )}
+    </ButtonGroup>
+  );
+
   return (
     <Box as="section" pb={{ base: "2", md: "4" }} px={{ base: "4", md: "8" }}>
       <Flex direction="row-reverse">
@@ -60,19 +79,7 @@ export function Notification(props: Props) {
                   {props.content}
                 </Text>
               </Stack>
-              <ButtonGroup size="sm" spacing="3">
-                {props.actionButtonTitle && props.onClickActionButton && (
-                  <Button
-                    flex={1}
-                    onClick={() => {
-                      props.onClickActionButton?.();
-                      props.onClose?.();
-                    }}
-                  >
-                    {props.actionButtonTitle}
-                  </Button>
-                )}
-              </ButtonGroup>
+              {isDesktop && buttons}
             </Stack>
             {props.hasClose && (
               <CloseButton
@@ -81,6 +88,11 @@ export function Notification(props: Props) {
               />
             )}
           </Stack>
+          {!isDesktop && (
+            <Stack pb="4" px={4}>
+              {buttons}
+            </Stack>
+          )}
         </Flex>
       </Flex>
     </Box>

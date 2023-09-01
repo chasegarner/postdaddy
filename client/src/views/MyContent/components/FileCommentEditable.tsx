@@ -30,7 +30,10 @@ export function FileCommentEditable(props: Props) {
   const onSubmit = async (value: string) => {
     setSubmitting(true);
 
-    const [success, response] = await updateContentComment(file.id, value);
+    const [success, response] = await updateContentComment(
+      file.id,
+      value.trim(),
+    );
 
     if (success) {
       updateFile(response.file);

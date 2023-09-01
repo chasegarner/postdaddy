@@ -182,29 +182,49 @@ export function MyContentView() {
   );
 
   const sidebarBorderColor = useColorModeValue("gray.200", "gray.700");
+  const floatingDividerColor = useColorModeValue(
+    "blackAlpha.200",
+    "blackAlpha.700",
+  );
+
+  const toolbar = (
+    <ContentToolbar
+      allTags={fileTags ?? []}
+      clearAllFilters={clearAllFilters}
+      contentClassificationFilter={contentClassificationFilter}
+      fileTypeFilter={fileTypeFilter}
+      redditSubmissionFilter={redditSubmissionFilter}
+      filterToolbarOpen={filterToolbarOpen}
+      filtersEnabled={filtersEnabled}
+      onChangeContentClassificationFilter={setContentClassificationFilter}
+      onChangeFileTypeFilter={setFileTypeFilter}
+      onChangeSortBy={(value) => setSortBy(value)}
+      onChangeSortOrder={(value) => setSortOrder(value)}
+      onChangeTagFilter={setTagFilter}
+      onChangeRedditSubmissionFilter={setRedditSubmissionFilter}
+      onUploadClick={onUploadClick}
+      setFilterToolbarOpen={setFilterToolbarOpen}
+      sortBy={sortBy}
+      sortOrder={sortOrder}
+      tagFilter={tagFilter}
+    />
+  );
 
   return (
-    <Stack flex="1" height="100vh" spacing={0}>
-      <ContentToolbar
-        allTags={fileTags ?? []}
-        clearAllFilters={clearAllFilters}
-        contentClassificationFilter={contentClassificationFilter}
-        fileTypeFilter={fileTypeFilter}
-        redditSubmissionFilter={redditSubmissionFilter}
-        filterToolbarOpen={filterToolbarOpen}
-        filtersEnabled={filtersEnabled}
-        onChangeContentClassificationFilter={setContentClassificationFilter}
-        onChangeFileTypeFilter={setFileTypeFilter}
-        onChangeSortBy={(value) => setSortBy(value)}
-        onChangeSortOrder={(value) => setSortOrder(value)}
-        onChangeTagFilter={setTagFilter}
-        onChangeRedditSubmissionFilter={setRedditSubmissionFilter}
-        onUploadClick={onUploadClick}
-        setFilterToolbarOpen={setFilterToolbarOpen}
-        sortBy={sortBy}
-        sortOrder={sortOrder}
-        tagFilter={tagFilter}
-      />
+    <Stack flex="1" height="100%" spacing={0}>
+      {isDesktop && toolbar}
+      {!isDesktop && (
+        <Box
+          backgroundColor="bg-canvas"
+          borderBottom={"1px"}
+          borderColor={floatingDividerColor}
+          position="sticky"
+          top={isDesktop ? 0 : "64px"}
+          zIndex={1}
+        >
+          {toolbar}
+        </Box>
+      )}
       <Stack bg="bg-surface" flex="1" overflowY="scroll">
         <HStack height="100%" spacing={0}>
           <FilesTableView
@@ -219,6 +239,7 @@ export function MyContentView() {
             selectedFiles={selectedFiles}
             setSelectedFiles={setSelectedFiles}
             clearFilters={filtersEnabled ? clearAllFilters : undefined}
+            filenameTruncateLength={isDesktop ? 40 : 21}
           />
           {isDesktop && selectedFiles.length > 0 && (
             <Box
@@ -267,7 +288,7 @@ export function MyContentView() {
           )}
         </HStack>
       </Stack>
-      <AppContextFileStatusBar stats={fileStats} />
+      {isDesktop && <AppContextFileStatusBar stats={fileStats} />}
     </Stack>
   );
 }

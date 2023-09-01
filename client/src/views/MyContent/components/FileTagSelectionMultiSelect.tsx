@@ -216,9 +216,6 @@ export function FileTagSelectionMultiSelect(props: Props) {
         {...getItemProps({ item, index })}
       >
         <Text>{item.type === "tag" ? item.tag : item.renderer()}</Text>
-        <Text color="gray.700" fontSize="sm">
-          {item.type === "tag" ? item.tag : ""}
-        </Text>
       </ListItem>
     );
   }

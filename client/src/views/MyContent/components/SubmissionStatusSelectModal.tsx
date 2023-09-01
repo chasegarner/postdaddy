@@ -19,6 +19,7 @@ import {
 import { SubredditAutoCompleteInput } from "../../../components/SubredditAutoCompleteDropdown";
 import { useApplicationContext } from "../../../context/UserInfoContext";
 import { RedditSubmissionFilter } from "../../../hooks/files";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   initialFilter: RedditSubmissionFilter | undefined;
@@ -32,6 +33,7 @@ type SubredditFilter = "any" | "selected";
 
 export function SubmissionStatusSelectModal(props: SelectOnlyProps) {
   const { user } = useApplicationContext();
+  const isDesktop = useIsDesktop();
   const { onApply, onClose } = props;
 
   const [selectedStatus, setSelectedStatus] = React.useState<Status>("used");
@@ -52,19 +54,19 @@ export function SubmissionStatusSelectModal(props: SelectOnlyProps) {
         <ModalCloseButton />
         <ModalBody>
           <Stack spacing={6}>
-            <Stack>
+            <Stack spacing={3}>
               <Text fontWeight={"medium"}>Display files that are:</Text>
               <RadioGroup
                 value={selectedStatus}
                 onChange={(value) => setSelectedStatus(value as Status)}
               >
-                <HStack spacing={4}>
+                <Stack direction={isDesktop ? "row" : "column"} spacing={4}>
                   <Radio value="used">Scheduled or Posted</Radio>
                   <Radio value="unused">Unscheduled</Radio>
-                </HStack>
+                </Stack>
               </RadioGroup>
             </Stack>
-            <Stack>
+            <Stack spacing={3}>
               <Text fontWeight={"medium"}>To:</Text>
               <RadioGroup
                 value={selectedSubredditFilter}
@@ -72,10 +74,10 @@ export function SubmissionStatusSelectModal(props: SelectOnlyProps) {
                   setSelectedSubredditFilter(value as SubredditFilter)
                 }
               >
-                <HStack spacing={4}>
+                <Stack direction={isDesktop ? "row" : "column"} spacing={4}>
                   <Radio value="any">Any Subreddit</Radio>
                   <Radio value="selected">Selected Subreddit</Radio>
-                </HStack>
+                </Stack>
               </RadioGroup>
               <Box mt={1} zIndex={1}>
                 <SubredditAutoCompleteInput

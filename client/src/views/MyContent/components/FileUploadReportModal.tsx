@@ -17,6 +17,7 @@ import React from "react";
 import { ContentFile, UploadError } from "../../../api/content";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
 import { truncateStringWithEllipsis } from "../../../utils";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface OwnProps {
   items: (ContentFile | UploadError | null)[];
@@ -25,6 +26,8 @@ interface OwnProps {
 type Props = OwnProps & ManagableDialogProps;
 
 export function FileUploadReportModal(props: Props) {
+  const isDesktop = useIsDesktop();
+
   const initialFocusRef = React.useRef<any>();
 
   const { items, isOpen, onClose, onCloseComplete } = props;
@@ -50,15 +53,31 @@ export function FileUploadReportModal(props: Props) {
           <Stack>
             <Grid gap="5" templateColumns={"2fr 5fr"}>
               <GridItem>
-                <Text fontWeight={"medium"}>Filename</Text>
+                <Text fontSize={isDesktop ? "md" : "sm"} fontWeight={"medium"}>
+                  Filename
+                </Text>
               </GridItem>
               <GridItem>
-                <Text fontWeight={"medium"}>Error</Text>
+                <Text fontSize={isDesktop ? "md" : "sm"} fontWeight={"medium"}>
+                  Error
+                </Text>
               </GridItem>
+              {errors.map((item) => (
+                // <ErrorUpload error={item} key={item.id} />
+                <>
+                  <GridItem>
+                    <Text fontSize={isDesktop ? "md" : "sm"}>
+                      {truncateStringWithEllipsis(item.filename, 21)}
+                    </Text>
+                  </GridItem>
+                  <GridItem>
+                    <Text fontSize={isDesktop ? "md" : "sm"}>
+                      {userReadableErrors[item.code]}
+                    </Text>
+                  </GridItem>
+                </>
+              ))}
             </Grid>
-            {errors.map((item) => (
-              <ErrorUpload error={item} key={item.id} />
-            ))}
             {notFoundCount > 0 && (
               <Text>
                 {notFoundCount === 1 ? "1 item " : `${notFoundCount} items `}{" "}
@@ -70,7 +89,9 @@ export function FileUploadReportModal(props: Props) {
         </ModalBody>
         <ModalFooter>
           <ButtonGroup>
-            <Button onClick={onClose}>Close</Button>
+            <Button size={isDesktop ? "md" : "sm"} onClick={onClose}>
+              Close
+            </Button>
           </ButtonGroup>
         </ModalFooter>
       </ModalContent>
