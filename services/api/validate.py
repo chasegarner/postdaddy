@@ -6,13 +6,14 @@ from indexing.handlers.subreddits.handler import SubredditPostsHandler
 from shared.content.filesystem import ContentFilesystem, FileRecord, UploadcareUrlGetter
 from shared.error import ResourceNotFoundError, ValidationError
 from shared.post_model import (
-    ComputedPostRequestInfo,
+    AllComputedRequestInfo,
+    AllCsvValidatedPostStub,
+    AllValidationMediaFileInfo,
+    ComputedPostRequestInfoForScheduler,
     CreatePostRequest,
     CsvCreatePostRequest,
     CsvValidatedPostStub,
     DisplayCsvValidatedPostStub,
-    DisplayMediaFileInfo,
-    MediaFileInfo,
     UserVisibleComputedPostRequestInfo,
 )
 from shared.principal import Principal
@@ -29,12 +30,12 @@ _media_url_resolver = UploadcareUrlGetter()
 
 class _ValidationSuccess(TypedDict):
     status: Literal["success"]
-    computed_post_info: ComputedPostRequestInfo
+    computed_post_info: AllComputedRequestInfo
 
 
 class _ValidationFailure(TypedDict):
     status: Literal["failure"]
-    computed_post_info: ComputedPostRequestInfo | None
+    computed_post_info: AllComputedRequestInfo | None
     errors: dict[str, list[str]]
 
 
@@ -47,7 +48,7 @@ class FileValidator:
 
     def prefetch_files(
         self, principal_id: str, ids: list[str]
-    ) -> dict[str, MediaFileInfo | None]:
+    ) -> dict[str, AllValidationMediaFileInfo | None]:
         files = self._content_manager.bulk_get_files(principal_id, ids)
         files_that_exist = {
             content["id"]: _make_media_info(content) for content in files
@@ -61,8 +62,8 @@ class FileValidator:
         self,
         principal_id: str,
         file_id: str,
-        cache: dict[str, MediaFileInfo | None] | None,
-    ) -> MediaFileInfo | None:
+        cache: dict[str, AllValidationMediaFileInfo | None] | None,
+    ) -> AllValidationMediaFileInfo | None:
         if cache:
             return cache[file_id]
         elif file := self._content_manager.get_file_info(principal_id, file_id):
@@ -70,19 +71,30 @@ class FileValidator:
         return None
 
 
-def _make_media_info(file_record: FileRecord) -> MediaFileInfo:
+def _make_media_info(file_record: FileRecord) -> AllValidationMediaFileInfo:
+    transforms = file_record.get("transforms")
+
+    # TODO (PD-5): There's potential for a bug here. If a user loads a CSV session, leaves it,
+    # edits the media, and returns to the CSV session, there's a chance that the
+    # old transforms will be used in the scheduled post. A TTL cache would reduce
+    # the chances of this happening.
+
     return {
-        "file_id": file_record["id"],
-        "file_type": file_record["type"],
-        "mime_type": file_record["mime"],
-        "url": _media_url_resolver.get_preview_url(
-            file_record["id"], file_record.get("transforms"), file_record["type"]
-        ),
-        # TODO (PD-5): There's potential for a bug here. If a user loads a CSV session, leaves it,
-        # edits the media, and returns to the CSV session, there's a chance that the
-        # old transforms will be used in the scheduled post. A TTL cache would reduce
-        # the chances of this happening.
-        "transforms": file_record.get("transforms"),
+        "display": {
+            "file_id": file_record["id"],
+            "file_type": file_record["type"],
+            "mime_type": file_record["mime"],
+            "url": _media_url_resolver.get_preview_url(
+                file_record["id"], transforms, file_record["type"]
+            ),
+            "classification": file_record["classification"],
+        },
+        "embeded": {
+            "file_id": file_record["id"],
+            "file_type": file_record["type"],
+            "mime_type": file_record["mime"],
+            "transforms": transforms,
+        },
     }
 
 
@@ -111,7 +123,23 @@ class RedditValidationPipeline:
         if validation_result["status"] == "failure":
             raise ValidationError(validation_result["errors"])
 
-        return validation_result["computed_post_info"]
+        return _make_post_request_info_for_scheduler(
+            validation_result["computed_post_info"]
+        )
+
+    def validate_single_post_for_display(
+        self,
+        principal: Principal,
+        post_request: CreatePostRequest,
+    ):
+        validation_result = self._validate_common(principal, post_request)
+
+        if validation_result["status"] == "failure":
+            raise ValidationError(validation_result["errors"])
+
+        return _make_post_request_info_for_display(
+            validation_result["computed_post_info"]
+        )
 
     def validate_single_post_without_guardrails(
         self, principal: Principal, post_request: CreatePostRequest
@@ -120,12 +148,12 @@ class RedditValidationPipeline:
 
         media_info, errors = self._validate_file(principal, post_request, errors)
 
-        post_info: ComputedPostRequestInfo = {
+        post_info: ComputedPostRequestInfoForScheduler = {
             "subreddit_display_name": post_request["content"]["subreddit"]
         }
 
         if media_info is not None:
-            post_info["media_file_info"] = media_info
+            post_info["media_file_info"] = media_info["embeded"]
 
         return post_info
 
@@ -138,7 +166,7 @@ class RedditValidationPipeline:
         target_timezone: str | None = None,
         sessions: dict[str, reddit_authorization.AuthorizedRedditSession | None]
         | None = None,
-        file_cache: dict[str, MediaFileInfo | None] | None = None,
+        file_cache: dict[str, AllValidationMediaFileInfo | None] | None = None,
     ) -> ValidationResult:
 
         # Q: Why have the use_caches switch?
@@ -266,7 +294,7 @@ class RedditValidationPipeline:
             principal, post_request, errors, file_cache
         )
 
-        post_info: ComputedPostRequestInfo = {
+        post_info: AllComputedRequestInfo = {
             "subreddit_display_name": post_errors.subreddit_name
         }
 
@@ -299,10 +327,10 @@ class RedditValidationPipeline:
         principal: Principal,
         post_request: CreatePostRequest,
         errors: dict[str, list[str]],
-        file_cache: dict[str, MediaFileInfo | None] | None = None,
+        file_cache: dict[str, AllValidationMediaFileInfo | None] | None = None,
     ):
         file_id = post_request["content"]["file_id"]
-        media_info: MediaFileInfo | None = None
+        media_info: AllValidationMediaFileInfo | None = None
         if file_id:
             media_info = self._file_validator.validate_file(
                 principal.id, file_id, file_cache
@@ -320,7 +348,16 @@ class RedditValidationPipeline:
         import_id: str,
         target_timezone: str,
     ) -> Generator[CsvValidatedPostStub, None, None]:
-        return self._validate_csv_posts(principal, entries, import_id, target_timezone)
+        for entry in self._validate_csv_posts(
+            principal, entries, import_id, target_timezone
+        ):
+            if entry["display"] is None:
+                yield {"data": entry["data"], "display": None}
+                continue
+            yield {
+                "data": entry["data"],
+                "display": _make_post_request_info_for_scheduler(entry["display"]),
+            }
 
     def validate_csv_posts_for_display(
         self,
@@ -333,25 +370,15 @@ class RedditValidationPipeline:
             principal, entries, import_id, target_timezone
         ):
             original_display = entry["display"]
-            if original_display and "media_file_info" in original_display:
-                info = original_display["media_file_info"]
-                original_display = cast(
-                    UserVisibleComputedPostRequestInfo, original_display
-                )
-                new_info: DisplayMediaFileInfo = {
-                    "url": _media_url_resolver.get_preview_url(
-                        info["file_id"], info["transforms"], info["file_type"]
-                    ),
-                    "file_id": info["file_id"],
-                    "file_type": info["file_type"],
-                    "mime_type": info["mime_type"],
-                }
-                original_display["media_file_info"] = new_info
-            else:
-                original_display = cast(
-                    UserVisibleComputedPostRequestInfo, original_display
-                )
-            yield {"data": entry["data"], "display": original_display}
+
+            if original_display is None:
+                yield {"data": entry["data"], "display": None}
+                continue
+
+            yield {
+                "data": entry["data"],
+                "display": _make_post_request_info_for_display(original_display),
+            }
 
     def _validate_csv_posts(
         self,
@@ -359,7 +386,7 @@ class RedditValidationPipeline:
         entries: list[CsvCreatePostRequest],
         import_id: str,
         target_timezone: str,
-    ) -> Generator[CsvValidatedPostStub, None, None]:
+    ) -> Generator[AllCsvValidatedPostStub, None, None]:
         logger.debug("Loading cached subreddit rules for import ID %s", import_id)
         self._content_validator.preload_rules(cast(list[CreatePostRequest], entries))
         logger.debug(
@@ -453,3 +480,41 @@ def _extend_errors(
         errors[row_name] = values_to_append
 
     return errors
+
+
+def _make_post_request_info_for_scheduler(
+    all_info: AllComputedRequestInfo,
+) -> ComputedPostRequestInfoForScheduler:
+    post_info: ComputedPostRequestInfoForScheduler = {
+        "subreddit_display_name": all_info["subreddit_display_name"],
+    }
+
+    if flair := all_info.get("flair"):
+        post_info["flair"] = flair
+
+    if media_file_info := all_info.get("media_file_info"):
+        post_info["media_file_info"] = media_file_info["embeded"]
+
+    return post_info
+
+
+def _make_post_request_info_for_display(
+    all_info: AllComputedRequestInfo,
+) -> UserVisibleComputedPostRequestInfo:
+    post_info: UserVisibleComputedPostRequestInfo = {
+        "subreddit_display_name": all_info["subreddit_display_name"]
+    }
+
+    if media_file_info := all_info.get("media_file_info"):
+        post_info["media_file_info"] = media_file_info["display"]
+
+    if computed_time := all_info.get("computed_time"):
+        post_info["computed_time"] = computed_time
+
+    if flair := all_info.get("flair"):
+        post_info["flair"] = flair
+
+    if loading_time := all_info.get("loading_time"):
+        post_info["loading_time"] = loading_time
+
+    return post_info

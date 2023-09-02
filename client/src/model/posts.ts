@@ -1,5 +1,6 @@
 // Maps up with the backend service response
 
+import { ContentClassification } from "../api/content";
 import { LinkFlair } from "../api/subreddits";
 import { ThirdPartyUploadProvider } from "./app-context";
 
@@ -13,16 +14,17 @@ interface LinkContent {
   link: string;
 }
 
-interface MediaFileInfo {
+interface MediaFileInfoForDisplay {
   file_id: string;
   url: string;
   file_type: "animation" | "image" | "video";
   mime_type: string;
+  classification: ContentClassification;
 }
 
 interface MediaContent {
   type: "media";
-  info: MediaFileInfo;
+  info: MediaFileInfoForDisplay;
 }
 
 interface InvalidMediaContent {
@@ -192,7 +194,7 @@ export interface ValidatedPostStub {
   display: {
     subreddit_display_name: string;
     flair?: LinkFlair;
-    media_file_info?: MediaFileInfo;
+    media_file_info?: MediaFileInfoForDisplay;
     computed_time?: true;
     loading_time: boolean;
   } | null;

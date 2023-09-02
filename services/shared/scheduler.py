@@ -17,7 +17,7 @@ from shared.post_model import (
     AutoPostDeletionInfo,
     CompletedDynamoStandalonePost,
     CompletedUserVisiblePost,
-    ComputedPostRequestInfo,
+    ComputedPostRequestInfoForScheduler,
     CreatePostRequest,
     DynamoPostDeletion,
     DynamoStandalonePost,
@@ -69,7 +69,9 @@ class PostScheduler:
     def schedule_posts(
         self,
         principal: Principal,
-        post_requests: Iterable[tuple[CreatePostRequest, ComputedPostRequestInfo]],
+        post_requests: Iterable[
+            tuple[CreatePostRequest, ComputedPostRequestInfoForScheduler]
+        ],
     ):
         complete_posts = [
             _create_post_from_request(principal, post_request, computed_data, False)
@@ -81,7 +83,7 @@ class PostScheduler:
     def update_post_as_user(
         self,
         principal: Principal,
-        post: tuple[CreatePostRequest, ComputedPostRequestInfo],
+        post: tuple[CreatePostRequest, ComputedPostRequestInfoForScheduler],
         user_visible_post_id: str,
     ):
         try:
@@ -548,7 +550,7 @@ class PostScheduler:
 def _create_post_from_request(
     principal: Principal,
     request: CreatePostRequest,
-    computed_data: ComputedPostRequestInfo,
+    computed_data: ComputedPostRequestInfoForScheduler,
     from_csv: bool,
     existing_post_id: str | None = None,
 ) -> IncompleteDynamoStandalonePost:

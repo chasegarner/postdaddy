@@ -2,7 +2,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Literal, NotRequired, TypedDict
 
-from shared.content.filesystem import ContentType
+from shared.content.filesystem import ContentClassification, ContentType
 from shared.reddit.flair import UserVisibleLinkFlair
 
 
@@ -39,35 +39,44 @@ class CreatePostRequest(TypedDict):
     guardrails: NotRequired[bool]
 
 
-# TODO: MediaFileInfo and DisplayMediaFileInfo are super unclear and should probably be consolidated.
-# I've already encountered one bug around this.
-class MediaFileInfo(TypedDict):
+class _PostEmbededMediaFileInfo(TypedDict):
     file_id: str
     transforms: str | None
     file_type: ContentType
     mime_type: str
-    url: str
 
 
-class DisplayMediaFileInfo(TypedDict):
+class _MediaFileInfoForUiDisplay(TypedDict):
     file_id: str
     url: str
     file_type: ContentType
     mime_type: str
+    classification: ContentClassification
 
 
-class ComputedPostRequestInfo(TypedDict):
+class AllValidationMediaFileInfo(TypedDict):
+    embeded: _PostEmbededMediaFileInfo
+    display: _MediaFileInfoForUiDisplay
+
+
+class ComputedPostRequestInfoForScheduler(TypedDict):
     subreddit_display_name: str
     flair: NotRequired[UserVisibleLinkFlair]
-    media_file_info: NotRequired[MediaFileInfo]
-    computed_time: NotRequired[Literal[True]]
-    loading_time: NotRequired[Literal[True]]
+    media_file_info: NotRequired[_PostEmbededMediaFileInfo]
 
 
 class UserVisibleComputedPostRequestInfo(TypedDict):
     subreddit_display_name: str
     flair: NotRequired[UserVisibleLinkFlair]
-    media_file_info: NotRequired[DisplayMediaFileInfo]
+    media_file_info: NotRequired[_MediaFileInfoForUiDisplay]
+    computed_time: NotRequired[Literal[True]]
+    loading_time: NotRequired[Literal[True]]
+
+
+class AllComputedRequestInfo(TypedDict):
+    subreddit_display_name: str
+    flair: NotRequired[UserVisibleLinkFlair]
+    media_file_info: NotRequired[AllValidationMediaFileInfo]
     computed_time: NotRequired[Literal[True]]
     loading_time: NotRequired[Literal[True]]
 
@@ -83,12 +92,17 @@ class CsvCreatePostRequest(CreatePostRequest):
 
 class CsvValidatedPostStub(TypedDict):
     data: CsvCreatePostRequest
-    display: ComputedPostRequestInfo | None
+    display: ComputedPostRequestInfoForScheduler | None
 
 
 class DisplayCsvValidatedPostStub(TypedDict):
     data: CsvCreatePostRequest
     display: UserVisibleComputedPostRequestInfo | None
+
+
+class AllCsvValidatedPostStub(TypedDict):
+    data: CsvCreatePostRequest
+    display: AllComputedRequestInfo | None
 
 
 class UpdatePendingImportRequest(TypedDict):
@@ -143,12 +157,12 @@ class _TextContent(TypedDict):
 
 class _RawMediaContent(TypedDict):
     type: Literal["media"]
-    info: MediaFileInfo
+    info: _PostEmbededMediaFileInfo
 
 
 class _DisplayMediaContent(TypedDict):
     type: Literal["media"]
-    info: DisplayMediaFileInfo
+    info: _MediaFileInfoForUiDisplay
 
 
 RawPostContent = _TextContent | _LinkContent | _RawMediaContent

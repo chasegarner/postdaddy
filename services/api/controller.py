@@ -42,7 +42,7 @@ from shared.flags import FlagAccessor, UserFlag
 from shared.importer import RedditPostImporter
 from shared.pagination import CursorManager
 from shared.post_model import (
-    ComputedPostRequestInfo,
+    ComputedPostRequestInfoForScheduler,
     CreatePostRequest,
     CsvCreatePostRequest,
     LifecycleStatus,
@@ -689,7 +689,9 @@ class Controller(metaclass=abc.ABCMeta):
         index: int,
         post: CreatePostRequest,
     ):
-        display_data = self._validation_pipeline.validate_single_post(principal, post)
+        display_data = self._validation_pipeline.validate_single_post_for_display(
+            principal, post
+        )
         self._importer.update_post(
             principal,
             import_session_id,
@@ -720,7 +722,9 @@ class Controller(metaclass=abc.ABCMeta):
         limits_config: LimitsModel,
     ):
         accepted: list[int] = []
-        to_schedule: list[tuple[CsvCreatePostRequest, ComputedPostRequestInfo]] = []
+        to_schedule: list[
+            tuple[CsvCreatePostRequest, ComputedPostRequestInfoForScheduler]
+        ] = []
         errors: dict[int, list[str]] = {}
         all_posts = [
             post

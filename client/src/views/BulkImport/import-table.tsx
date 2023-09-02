@@ -54,7 +54,11 @@ export function buildImportTableColumns(
               stub.data.errors?.file_id?.join("; ")
             }
             contents={contents}
-            nsfw={stub.data.content.nsfw}
+            nsfw={
+              stub.data.content.nsfw ||
+              (contents.type === "media" &&
+                contents.info?.classification !== "sfw")
+            }
             showPreview
             title={title}
             titleError={stub.data.errors?.title?.join("; ")}

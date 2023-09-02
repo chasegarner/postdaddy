@@ -425,7 +425,7 @@ class DynamoAdapter:
 
     def query_all_parallel(
         self, args: ParallelQueryOpArgs, *, consistent: bool = False, task_name: str
-    ):
+    ) -> list[Any]:
         with futures.ThreadPoolExecutor() as executor:
             results = executor.map(
                 self._query_all,
