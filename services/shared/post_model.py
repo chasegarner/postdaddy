@@ -285,6 +285,8 @@ DynamoStandalonePost = CompletedDynamoStandalonePost | IncompleteDynamoStandalon
 class _PostDeletionBase(TypedDict):
     entity_id: str
     sort_key: str
+    # composite_key required for fire_date index
+    composite_key: str
     post_sort_key: str
     analytics_sort_key: str
     fire_date: str
@@ -354,6 +356,8 @@ class _BasePostAnalyicsRow(TypedDict):
     # Used for generating the analytics view
     # "analytics_<context_id>_<post_date>_<post_uuid>"
     sort_key: str
+    # composite_key required for fire_date index
+    composite_key: str
     post_sort_key: str
     posted_date: str
     last_refreshed: str

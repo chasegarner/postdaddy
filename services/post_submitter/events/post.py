@@ -320,6 +320,7 @@ async def post_to_reddit(
         principal,
         post["sort_key"],
         post["id"],
+        post["composite_key"],
         details,
     )
 
@@ -328,6 +329,7 @@ async def post_to_reddit(
         context.scheduler.schedule_post_deletion(
             post["entity_id"],
             post["sort_key"],
+            post["composite_key"],
             analytics_sort_key,
             post["content"]["account"],
             submission.id,

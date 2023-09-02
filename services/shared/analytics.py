@@ -94,6 +94,7 @@ class AnalyticsManager:
         principal: Principal,
         post_sort_key: str,
         post_id: str,
+        post_composite_key: str,
         post_details: PostDetails,
     ):
         sort_key = build_analytics_row_sort_key(
@@ -103,6 +104,7 @@ class AnalyticsManager:
         analytics_row: RedditPostAnalyticsRow = {
             _PARTITION_KEY_NAME: principal.entity_id,
             _SORT_KEY_NAME: sort_key,
+            "composite_key": f"analytics_{post_composite_key}",
             "post_sort_key": post_sort_key,
             "posted_date": post_details.posted_date,
             "last_refreshed": current_date,
