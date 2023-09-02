@@ -35,15 +35,17 @@ function PriceDisplay({
   const activePrice = salePrice ?? price;
 
   return (
-    <div className="order-first flex flex-row items-end gap-0.5">
-      <p className="font-display text-5xl font-light text-white">
-        {formatCurrency(activePrice.amount / 100, activePrice.currency, 0)}
-      </p>
-      <p className="font-display text-xl text-white">
-        {period === "monthly" ? "/month" : "/year"}
-      </p>
+    <div className="order-first flex flex-col-reverse gap-2 sm:flex-row sm:items-end sm:gap-6">
+      <div className="flex flex-row items-end gap-0.5">
+        <p className="font-display text-5xl font-light text-white">
+          {formatCurrency(activePrice.amount / 100, activePrice.currency, 0)}
+        </p>
+        <p className="font-display text-xl text-white">
+          {period === "monthly" ? "/month" : "/year"}
+        </p>
+      </div>
       {salePrice && (
-        <s className="ml-6 font-display text-4xl font-light text-white">
+        <s className="font-display text-4xl font-light text-white">
           {formatCurrency(price.amount / 100, price.currency, 0)}
         </s>
       )}
@@ -73,8 +75,10 @@ function Plan({
   return (
     <section
       className={clsx(
-        "flex flex-col rounded-3xl px-6 sm:px-8",
-        featured ? "order-first bg-blue-600 py-8 lg:order-none" : "lg:py-8",
+        "flex flex-col rounded-3xl px-6 py-8 sm:px-8",
+        featured
+          ? "order-first bg-blue-600 lg:order-none"
+          : "border border-slate-700 lg:border-0",
       )}
     >
       <h3 className="mt-5 font-display text-lg text-white">{name}</h3>

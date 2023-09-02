@@ -19,7 +19,7 @@ const features = [
   {
     title: "Manage your content",
     description:
-      "Upload images and videos to PostDaddy to effortlessly post them to multiple subreddits. Organize files with tags, and easily track where you've posted them before.",
+      "Upload images and videos to PostDaddy to quickly post them to multiple subreddits. Organize files with tags, and easily track where you've posted them before.",
     image: screenshotMyContent,
   },
   {

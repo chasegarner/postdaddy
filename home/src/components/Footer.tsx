@@ -20,16 +20,17 @@ export function Footer() {
             <Logo />
           </div>
           <nav aria-label="quick links" className="mt-10 text-sm">
-            <div className="-my-1 flex flex-col items-center justify-center gap-x-6 md:flex-row">
-              <div className="flex flex-row">
+            <div className="-my-1 flex flex-col items-center justify-center gap-x-6 gap-y-4 md:flex-row md:gap-y-0">
+              <div className="flex flex-row gap-x-6">
                 <NavLink href="/#features">Features</NavLink>
                 {/* <NavLink href="#testimonials">Testimonials</NavLink> */}
                 <NavLink href="/#pricing">Pricing</NavLink>
+                <NavLink href="/#faqs">FAQs</NavLink>
               </div>
-              <p className="inline-block select-none rounded-lg px-2 py-1 text-sm text-slate-700">
+              <p className="inline-block hidden select-none rounded-lg px-2 py-1 text-sm text-slate-700 md:inline">
                 &bull;
               </p>
-              <div className="flex flex-row">
+              <div className="flex flex-row gap-x-6">
                 <NavLink href="/terms-of-service">Terms of Service</NavLink>
                 <NavLink href="/privacy-policy">Privacy Policy</NavLink>
               </div>
@@ -47,7 +48,7 @@ export function Footer() {
             >
               <FaReddit className="h-6 w-6 fill-slate-500 group-hover:fill-slate-700" />
             </a>
-            <a
+            {/* <a
               aria-label="PostDaddy on Twitter"
               className="group"
               href="https://twitter.com/PostDaddyApp"
@@ -55,7 +56,7 @@ export function Footer() {
               target="_blank"
             >
               <FaTwitter className="h-6 w-6 fill-slate-500 group-hover:fill-slate-700" />
-            </a>
+            </a> */}
             <a
               aria-label="Email us"
               className="group"

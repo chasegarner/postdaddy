@@ -51,21 +51,21 @@ const features = [
     name: "Bulk Scheduling",
     summary: "Import posts with a spreadsheet",
     description:
-      "Download and fill out our template spreadsheet to schedule up to 500 posts at once!",
+      "Download and fill out a template spreadsheet to schedule up to 500 posts at once.",
     icon: FaFileUpload,
   },
   {
     name: "Optimized Posting Times",
     summary: "Maximize your views automatically",
     description:
-      "When creating a post, select from a list of historical best times to maximize your reach.",
+      "When creating a post, select from a list of historical best times to maximize views.",
     icon: FaClock,
   },
   {
     name: "Automatic Post Removal",
     summary: "Keep your post history clean",
     description:
-      "Set a score and time threshold to automatically delete posts if they don't receive enough upvotes.",
+      "Automatically delete posts if they don't receive enough upvotes within a selected time period.",
     icon: FaBroom,
   },
   {
@@ -79,7 +79,7 @@ const features = [
     name: "Clean Links",
     summary: "Upload once, share everywhere",
     description:
-      "All content posts generate unique URLs that won't trigger Reddit's spam filters.",
+      "Upload your content to PostDaddy, then post it as many times as you'd like. Each post will have a unique URL that won't trigger Reddit's spam filters.",
     icon: FaSoap,
     paid: true,
   },

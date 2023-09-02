@@ -11,8 +11,11 @@ const faqs = [
     },
     {
       question: "Will I get shadowbanned from Reddit for using PostDaddy?",
-      answer:
-        "Using PostDaddy will not get your account shadowbanned. Posting spam or posting excessively may result in a shadowban. To reduce your chances of a shadow ban, only use Reddit accounts with post or comment history. Established accounts are less likely to be flagged for spam. In the unlikely event that your account gets shadowbanned, you can easily appeal the decision on Reddit.",
+      answer: [
+        "Using PostDaddy will not get your account shadowbanned. Posting spam or posting excessively may result in a shadowban.",
+        "To reduce your chances of a shadow ban, only use Reddit accounts with post or comment history. Established accounts are less likely to be flagged for spam.",
+        "In the unlikely event that your account gets shadowbanned, you can easily appeal the decision on Reddit.",
+      ],
     },
     {
       question: "Is PostDaddy affected by the recent Reddit API changes?",
@@ -33,7 +36,8 @@ const faqs = [
     },
     {
       question: "Can I upload NSFW content to Reddit with PostDaddy?",
-      answer: "Yes. Uploading NSFW images, GIFs, and videos is supported.",
+      answer:
+        "Yes, this use case is supported. You can upload images, GIFs, and videos.",
     },
   ],
   [
@@ -61,7 +65,7 @@ export function Faqs() {
     <section
       aria-labelledby="faq-title"
       className="relative overflow-hidden bg-slate-50 py-20 sm:py-32"
-      id="faq"
+      id="faqs"
     >
       <img
         alt=""
@@ -96,7 +100,7 @@ export function Faqs() {
                     <h3 className="font-display text-lg leading-7 text-slate-900">
                       {faq.question}
                     </h3>
-                    <p className="mt-4 text-sm text-slate-700">{faq.answer}</p>
+                    <FaqAnswer answer={faq.answer} />
                   </li>
                 ))}
               </ul>
@@ -106,4 +110,11 @@ export function Faqs() {
       </Container>
     </section>
   );
+}
+
+function FaqAnswer({ answer }: { answer: string | string[] }) {
+  const normalizedAnswer = typeof answer === "string" ? [answer] : answer;
+  return normalizedAnswer.map((answerItem) => (
+    <p className="mt-4 text-sm text-slate-700">{answerItem}</p>
+  ));
 }

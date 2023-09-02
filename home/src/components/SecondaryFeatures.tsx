@@ -45,7 +45,7 @@ const features = [
     name: "Bulk Scheduling",
     summary: "Import posts with a spreadsheet",
     description:
-      "Download and fill out our template spreadsheet to schedule up to 500 posts at once!",
+      "Download and fill out a template spreadsheet to schedule up to 500 posts at once!",
     image: screenshotInventory,
     icon: function InventoryIcon() {
       return (
