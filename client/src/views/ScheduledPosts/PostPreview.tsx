@@ -70,7 +70,7 @@ export function PostPreview(props: Props) {
             // TODO (PD-192)
             <ContentPreview
               content={contents.link}
-              initialContentType={ContentType.Image}
+              initialContentType={ContentType.Link}
               nsfw={nsfw}
             />
           )}

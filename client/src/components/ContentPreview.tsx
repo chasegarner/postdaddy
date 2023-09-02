@@ -32,13 +32,33 @@ interface Props {
   disablePopover?: boolean;
 }
 
+const knownImageExtensions = new Set(["jpg", "jpeg", "png", "webp", "svg"]);
+const knownAnimationExtensions = new Set(["gif"]);
+const knownVideoExtensions = new Set(["mp4", "mov"]);
+
+function determineContentTypeByUrl(contentUrl: string) {
+  const extension = (contentUrl.split(".").pop() || "").toLowerCase();
+
+  if (knownImageExtensions.has(extension)) {
+    return ContentType.Image;
+  } else if (knownAnimationExtensions.has(extension)) {
+    return ContentType.Animation;
+  } else if (knownVideoExtensions.has(extension)) {
+    return ContentType.Video;
+  }
+
+  return ContentType.Link;
+}
+
 export function ContentPreview(props: Props) {
   const [contentType, setContentType] = React.useState<ContentType>(
     props.initialContentType,
   );
 
   React.useEffect(() => {
-    setContentType(props.initialContentType);
+    if (props.initialContentType === ContentType.Link) {
+      setContentType(determineContentTypeByUrl(props.content));
+    }
   }, [props.initialContentType, props.content]);
 
   switch (contentType) {
