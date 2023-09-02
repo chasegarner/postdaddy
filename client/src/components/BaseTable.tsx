@@ -40,6 +40,7 @@ export function RpTable<RowType, ErrorType = void>(
     "red.100",
     "red.900",
   );
+  // TODO: All rows views are recomputed when a single row changes. Surely there can be an optimization here.
   const innerContent =
     props.rows === "error"
       ? props.errorView ?? (

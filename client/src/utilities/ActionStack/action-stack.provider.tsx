@@ -13,12 +13,11 @@ export function ActionStackProvider(props: ActionStackProviderProps) {
   );
 
   const length = state.items.length;
-  const currentDialog = length > 0 ? state.items[length - 1] : null;
 
   return (
     <>
       {props.children}
-      {currentDialog?.element}
+      {state.items.map((element) => element.element)}
     </>
   );
 }

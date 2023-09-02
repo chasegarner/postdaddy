@@ -39,11 +39,14 @@ class CreatePostRequest(TypedDict):
     guardrails: NotRequired[bool]
 
 
+# TODO: MediaFileInfo and DisplayMediaFileInfo are super unclear and should probably be consolidated.
+# I've already encountered one bug around this.
 class MediaFileInfo(TypedDict):
     file_id: str
     transforms: str | None
     file_type: ContentType
     mime_type: str
+    url: str
 
 
 class DisplayMediaFileInfo(TypedDict):

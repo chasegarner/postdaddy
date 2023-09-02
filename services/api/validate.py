@@ -75,6 +75,9 @@ def _make_media_info(file_record: FileRecord) -> MediaFileInfo:
         "file_id": file_record["id"],
         "file_type": file_record["type"],
         "mime_type": file_record["mime"],
+        "url": _media_url_resolver.get_preview_url(
+            file_record["id"], file_record.get("transforms"), file_record["type"]
+        ),
         # TODO (PD-5): There's potential for a bug here. If a user loads a CSV session, leaves it,
         # edits the media, and returns to the CSV session, there's a chance that the
         # old transforms will be used in the scheduled post. A TTL cache would reduce

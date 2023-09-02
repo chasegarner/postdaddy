@@ -51,7 +51,7 @@ export function PostPreview(props: Props) {
     >
       {showPreview && (
         <Box flexShrink={0} h="10" w="10">
-          {/* If the image is NSFW, but the post isn't, NSFW blurring doesn't work */}
+          {/* TODO (PD-195): If the image is NSFW, but the post isn't, NSFW blurring doesn't work */}
           {media && (
             <ContentPreview
               content={contents.info.url}

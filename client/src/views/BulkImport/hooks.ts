@@ -174,12 +174,14 @@ export function usePendingPostsSuccess(
   ) {
     const result = await updatePendingPost(args.importId, index, payload);
 
-    if (result[0]) {
+    const [success, response] = result;
+
+    if (success) {
       mutateImportSession(
         update(importSession, {
           posts: {
             [index - 1]: {
-              $set: result[1].updated,
+              $set: response.updated,
             },
           },
         }),

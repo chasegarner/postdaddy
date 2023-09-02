@@ -1,11 +1,12 @@
 import {
   Button,
+  Flex,
   FormControl,
   FormErrorMessage,
   FormLabel,
   HStack,
+  Icon,
   Spinner,
-  Text,
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
@@ -13,12 +14,12 @@ import { ContentFile, getContentFile } from "../../../api/content";
 import { useActionModal } from "../../../components/ActionDialog";
 import {
   ContentPreview,
-  ContentType,
   typeToContentType,
 } from "../../../components/ContentPreview";
 import { showApiError } from "../../../context/NotificationContext";
 import { ChooseFileModal } from "../components/ChooseFileModal";
 import { FormikType } from "../shared";
+import { FaQuestion } from "react-icons/fa";
 
 interface Props {
   formik: FormikType;
@@ -48,11 +49,15 @@ export function FormImageInput(props: Props) {
     }
   }, []);
 
+  const fileIsUnknown =
+    props.formik.values.fileId !== "" && selectedFile === "unknown";
+
   return (
     <FormControl
       isInvalid={
-        props.formik.touched.fileId === true &&
-        props.formik.errors.fileId !== undefined
+        (props.formik.touched.fileId === true &&
+          props.formik.errors.fileId !== undefined) ||
+        fileIsUnknown
       }
     >
       <FormLabel htmlFor="link" userSelect="none">
@@ -80,9 +85,18 @@ export function FormImageInput(props: Props) {
             </Button>
           </HStack>
         )}
-      {props.formik.values.fileId !== "" && selectedFile === "unknown" && (
+      {fileIsUnknown && (
         <HStack spacing={3}>
-          <Text>File not found.</Text>
+          <Flex
+            align="center"
+            borderColor="gray.400"
+            borderRadius="lg"
+            borderWidth="1px"
+            boxSize="10"
+            justify="center"
+          >
+            <Icon as={FaQuestion} boxSize={5} color="gray.400" />
+          </Flex>
           <Button
             onClick={() => {
               props.formik.setFieldValue("fileId", "");
@@ -111,7 +125,9 @@ export function FormImageInput(props: Props) {
         </Button>
       )}
       <FormErrorMessage>
-        {props.formik.errors.fileId as string}
+        {fileIsUnknown
+          ? "File does not exist."
+          : (props.formik.errors.fileId as string)}
       </FormErrorMessage>
     </FormControl>
   );
