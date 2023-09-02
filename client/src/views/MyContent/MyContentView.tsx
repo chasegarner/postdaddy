@@ -316,7 +316,7 @@ async function getFileUploadStatus(
       (file) => file === null || file.type === "error",
     );
 
-    const successfulSentence = `${succeededItems.length} files${
+    const successfulSentence = `${succeededItems.length} file${
       succeededItems.length === 1 ? " was" : "s were"
     } uploaded successfully`;
 

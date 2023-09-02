@@ -1,5 +1,5 @@
 import { Container } from "./Container";
-import backgroundImage from "../images/background-faqs.jpg";
+import backgroundImage from "../images/background-faqs.webp";
 
 const faqs = [
   [

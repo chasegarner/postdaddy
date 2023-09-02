@@ -3,6 +3,7 @@ import React from "react";
 import { BaseAnalytics } from "../../../api/analytics";
 import { Card } from "../../../components/Card";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { roundToDecimalPlaces } from "../../../utils";
 
 interface Props {
   summary: BaseAnalytics;
@@ -40,7 +41,7 @@ export function StatsSummaryStack(props: Props) {
             <StatNumber>
               {(summary.posts === 0
                 ? 0
-                : summary.score / summary.posts
+                : roundToDecimalPlaces(summary.score / summary.posts, 1)
               ).toLocaleString()}
             </StatNumber>
           </Stat>
@@ -61,7 +62,7 @@ export function StatsSummaryStack(props: Props) {
             <StatNumber>
               {(summary.posts === 0
                 ? 0
-                : summary.comments / summary.posts
+                : roundToDecimalPlaces(summary.comments / summary.posts, 1)
               ).toLocaleString()}
             </StatNumber>
           </Stat>

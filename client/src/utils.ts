@@ -345,3 +345,8 @@ export function capitalize(value: string) {
 export function isBooleanString(value: string) {
   return ["true", "false"].includes(value.trim().toLowerCase());
 }
+
+export function roundToDecimalPlaces(value: number, decimalPlaces: number) {
+  let multiplier = Math.pow(10, decimalPlaces);
+  return Math.round(value * multiplier) / multiplier;
+}

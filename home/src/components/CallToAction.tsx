@@ -1,6 +1,6 @@
 import { Button } from "./Button";
 import { Container } from "./Container";
-import backgroundImage from "../images/background-call-to-action.jpg";
+import backgroundImage from "../images/background-call-to-action.webp";
 import { Paths } from "@/lib/paths";
 
 export function CallToAction() {

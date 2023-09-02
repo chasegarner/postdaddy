@@ -50,7 +50,11 @@ export function AccountMenuButton(props: Props) {
           transition="background .1s ease-out"
           userSelect="none"
         >
-          <Avatar boxSize="42px" name={user.email} src={user.profile_picture} />
+          <Avatar
+            boxSize="42px"
+            name={user.name !== "" ? user.name : user.email}
+            src={user.profile_picture}
+          />
         </Flex>
       </span>
     </Tooltip>

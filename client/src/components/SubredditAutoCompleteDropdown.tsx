@@ -76,11 +76,6 @@ export function SubredditAutoCompleteInput(props: Props) {
       onChange={(e) => {
         props.onChange?.(e);
       }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          props.onSubmit(props.value);
-        }
-      }}
       onSelect={(item) => {
         props.onSubmit(item.name);
       }}

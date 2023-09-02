@@ -178,7 +178,7 @@ export function PostAnalyticsView() {
   );
   return (
     <Container maxWidth="8xl" p="6">
-      <Heading mb={4} size={isDesktop ? "sm" : "xs"}>
+      <Heading mb={5} size={isDesktop ? "sm" : "xs"}>
         Post Analytics
       </Heading>
       <Stack spacing={8}>

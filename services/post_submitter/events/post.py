@@ -108,7 +108,7 @@ async def post_to_reddit(
             f"Post with keys ({body['entity_id']}, {body['sort_key']}) does not exist"
         )
 
-    if post["status"] != LifecycleStatus.SCHEDULED:
+    if post["lifecycle"] != LifecycleStatus.SCHEDULED:
         logger.error(
             "Post with keys (%s, %s) is not in the scheduled state",
             post["entity_id"],

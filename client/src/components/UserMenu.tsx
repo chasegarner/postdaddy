@@ -15,6 +15,7 @@ import {
 import { Paths } from "../routes";
 import { logout } from "../api/logout";
 import { useIsDesktop } from "../hooks/desktop";
+import { Crisp } from "crisp-sdk-web";
 
 interface Props {
   openSpooferWindow: () => void;
@@ -53,9 +54,14 @@ export function UserMenu(props: Props) {
         </MenuItem>
         <MenuDivider />
         {appContext.user.admin && (
-          <MenuItem onClick={() => navigate(Paths.AdminPanel)}>
-            Admin panel
-          </MenuItem>
+          <>
+            <MenuItem onClick={() => navigate(Paths.AdminPanel)}>
+              Admin panel
+            </MenuItem>
+            <MenuItem onClick={() => Crisp.chat.hide()}>
+              Hide chat bubble
+            </MenuItem>
+          </>
         )}
         {appContext.user.spoofer && (
           <MenuItem

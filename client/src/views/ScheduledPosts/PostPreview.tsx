@@ -67,6 +67,7 @@ export function PostPreview(props: Props) {
             />
           )}
           {contents.type === "link" && (
+            // TODO (PD-192)
             <ContentPreview
               content={contents.link}
               initialContentType={ContentType.Image}

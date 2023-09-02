@@ -3,36 +3,36 @@ import { Tab } from "@headlessui/react";
 import clsx from "clsx";
 
 import { Container } from "./Container";
-import backgroundImage from "../images/background-features.jpg";
-import screenshotExpenses from "../images/screenshots/expenses.png";
-import screenshotPayroll from "../images/screenshots/payroll.png";
-import screenshotReporting from "../images/screenshots/reporting.png";
-import screenshotVatReturns from "../images/screenshots/vat-returns.png";
+import backgroundImage from "../images/background-features.webp";
+import screenshotAnalytics from "../images/screenshots/analytics.webp";
+import screenshotCreatePost from "../images/screenshots/create-post.webp";
+import screenshotInspiration from "../images/screenshots/inspiration.webp";
+import screenshotMyContent from "../images/screenshots/my-content.webp";
 
 const features = [
   {
     title: "Schedule posts",
     description:
       "Schedule your posts ahead of time to save hours fumbling around on Reddit. Set submission dates on your posts, and PostDaddy will submit them when it's time.",
-    image: screenshotPayroll,
+    image: screenshotCreatePost,
   },
   {
     title: "Manage your content",
     description:
       "Upload images and videos to PostDaddy to effortlessly post them to multiple subreddits. Organize files with tags, and easily track where you've posted them before.",
-    image: screenshotReporting,
+    image: screenshotMyContent,
   },
   {
     title: "Track your progress",
     description:
       "Review your post engagement over time to help you evolve your content strategy.",
-    image: screenshotExpenses,
+    image: screenshotAnalytics,
   },
   {
     title: "Get inspired",
     description:
       "Quickly look up the most popular post times, keywords, titles, and more. See all of the latest trending content at a glance in an Instagram-style grid.",
-    image: screenshotVatReturns,
+    image: screenshotInspiration,
   },
 ];
 

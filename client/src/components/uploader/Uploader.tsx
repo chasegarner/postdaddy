@@ -185,10 +185,10 @@ export function Uploader(props: Props) {
   React.useEffect(() => {
     if (params !== "exceeded" && uploaderRef.current) {
       // @ts-expect-error
-      // uploaderRef.current.setUploadMetadata({
-      //   token: params?.token,
-      //   classification,
-      // });
+      uploaderRef.current.setUploadMetadata({
+        token: params?.token,
+        classification,
+      });
     }
   }, [params, classification]);
 
