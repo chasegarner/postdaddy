@@ -324,6 +324,7 @@ async def post_to_reddit(
     )
 
     if post["deletion_options"]:
+        karma_threshold = post["deletion_options"]["karma_threshold"]
         context.scheduler.schedule_post_deletion(
             post["entity_id"],
             post["sort_key"],
@@ -331,8 +332,8 @@ async def post_to_reddit(
             post["content"]["account"],
             submission.id,
             post_date,
-            post["deletion_options"]["interval_in_hours"],
-            post["deletion_options"]["karma_threshold"],
+            int(post["deletion_options"]["interval_in_hours"]),
+            None if karma_threshold is None else int(karma_threshold),
         )
 
 

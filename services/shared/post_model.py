@@ -26,8 +26,8 @@ class _CreatePostRequestPayload(TypedDict):
 
 
 class RedditDeletionOptions(TypedDict):
-    interval_in_hours: int
-    karma_threshold: int | None
+    interval_in_hours: int | Decimal
+    karma_threshold: int | Decimal | None
 
 
 class CreatePostRequest(TypedDict):

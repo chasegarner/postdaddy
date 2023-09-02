@@ -2,9 +2,9 @@ from collections.abc import Mapping
 import contextlib
 import logging
 
+import aiohttp
 from asyncpraw import exceptions as praw_exceptions
 from asyncprawcore import exceptions as prawcore_exceptions
-import requests
 
 from shared.metrics import Timer, use_async_metrics
 
@@ -61,11 +61,11 @@ async def run_praw_async_reddit_request(
             logger.exception(
                 "Encountered prawcore.ResponseException, Operation: %s", operation_name
             )
-            response: requests.Response = err.response
-            metrics.set_property("StatusCode", response.status_code)
+            response: aiohttp.ClientResponse = err.response
+            metrics.set_property("StatusCode", response.status)
             logger.error(
                 "Status code: %s, response body: %s",
-                response.status_code,
+                response.status,
                 response.text,
             )
             raise

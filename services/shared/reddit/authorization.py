@@ -22,7 +22,7 @@ _ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "settings_reddit_"
 _ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_reddit_"
 _SERVICE_IDENTIFIER = "PostDaddy"
 
-_SCOPES = "submit identity flair read edit privatemessages mysubreddits"
+_SCOPES = "submit identity flair read edit privatemessages modposts mysubreddits"
 
 logger = logging.getLogger(__name__)
 
