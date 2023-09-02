@@ -6,10 +6,10 @@ import {
   makeApiResponse,
 } from "./base";
 
-export async function updateUserAttributes(
+export async function updateUserName(
   name: string,
 ): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(getApiEndpoint("user"), {
+  const response = await runPutRequest(getApiEndpoint("user/name"), {
     name,
   });
   return makeApiResponse(response);

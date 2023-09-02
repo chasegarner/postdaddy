@@ -1085,8 +1085,11 @@ class Controller(metaclass=abc.ABCMeta):
     def get_file_upload_status_codes(self, principal: Principal, file_ids: list[str]):
         return self._content_manager.get_upload_status_codes(principal.id, file_ids)
 
-    def update_user_attributes(self, principal: Principal, attributes: dict[str, str]):
-        return self._user_pool.update_user_attributes(principal.auth_token, attributes)
+    def update_user_name(self, principal: Principal, name: str):
+        self._user_manager.update_name(principal.user_id, name.strip())
+        return self._user_pool.update_user_attributes(
+            principal.auth_token, {"name": name.strip()}
+        )
 
     def request_update_email_address(
         self,

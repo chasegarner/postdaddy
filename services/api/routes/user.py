@@ -1,19 +1,26 @@
 from http import HTTPStatus
+from typing import TypedDict
 
-from api.router import get_controller, router, user_manager
+from api.router import get_controller, router
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
+from shared.tc import trycast
 
 
-@router.authorized_route("/user", method=HttpMethod.PUT)
-def update_account_information(context: RequestContext, principal: Principal):
-    attributes: dict[str, str] = {}
-    if name := context.body.get("name"):
-        attributes["name"] = name
+class _UpdateNameRequest(TypedDict):
+    name: str
+
+
+@router.authorized_route("/user/name", method=HttpMethod.PUT)
+def update_name_on_account(context: RequestContext, principal: Principal):
+    request = trycast(_UpdateNameRequest, context.body)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Name required")
+
     controller = get_controller(principal)
-    controller.update_user_attributes(principal, attributes)
-    if name:
-        user_manager.update_name(principal.entity_id, name)
+    controller.update_user_name(principal, request["name"])
+
     return success()
 
 

@@ -26,7 +26,7 @@ import {
 import { WarningTwoIcon } from "@chakra-ui/icons";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { EditableField } from "../../components/EditableField";
-import { updateEmailAddress, updateUserAttributes } from "../../api/user";
+import { updateEmailAddress, updateUserName } from "../../api/user";
 
 export function PersonalDetails(props: StackProps) {
   return (
@@ -59,7 +59,7 @@ function EditUserForm() {
   }, [user]);
 
   async function updateNameField(name: string) {
-    const [success, response] = await updateUserAttributes(name);
+    const [success, response] = await updateUserName(name);
     if (success) {
       generateNotification(
         {

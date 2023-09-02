@@ -259,6 +259,14 @@ def _sanitize_attributes(attributes: dict[str, str], accessor: str):
         logger.critical(
             'For token/username "%s" an attempt was made to set uid', accessor
         )
+    try:
+        del new_attributes[ADMIN_ATTRIBUTE_NAME]
+    except KeyError:
+        pass
+    else:
+        logger.critical(
+            'For token/username "%s" an attempt was made to set spoofer', accessor
+        )
     return new_attributes
 
 
