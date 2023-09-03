@@ -35,6 +35,7 @@ import { sleep } from "../../../utils";
 
 interface OwnProps {
   onSelect: (file: ContentFile, uuid: string) => void;
+  onUploadComplete: () => void;
   onUploadFailure: (error: ApiErrorType) => void;
 }
 
@@ -82,7 +83,9 @@ export function ChooseFileModal(props: Props) {
                   onClose={props.onClose}
                   onUploadComplete={async (_files, uuids) => {
                     setUploaderStatus("completed");
+                    props.onUploadComplete();
                     if (uuids[0] !== undefined) {
+                      await sleep(5000);
                       const [success, response] = await getContentFile(
                         uuids[0],
                       );

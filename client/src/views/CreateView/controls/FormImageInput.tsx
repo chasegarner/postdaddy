@@ -29,7 +29,7 @@ export function FormImageInput(props: Props) {
   const toast = useToast();
   const { pushModal } = useActionModal();
   const [selectedFile, setSelectedFile] = React.useState<
-    ContentFile | "unknown" | undefined
+    ContentFile | "loading" | "unknown" | undefined
   >();
 
   const loadFile = async (fileId: string) => {
@@ -52,6 +52,9 @@ export function FormImageInput(props: Props) {
   const fileIsUnknown =
     props.formik.values.fileId !== "" && selectedFile === "unknown";
 
+  const fileIsProcessing =
+    props.formik.values.fileId === "" && selectedFile === "loading";
+
   return (
     <FormControl
       isInvalid={
@@ -68,7 +71,8 @@ export function FormImageInput(props: Props) {
       )}
       {props.formik.values.fileId !== "" &&
         selectedFile !== undefined &&
-        selectedFile !== "unknown" && (
+        selectedFile !== "unknown" &&
+        selectedFile !== "loading" && (
           <HStack>
             <ContentPreview
               content={selectedFile.url}
@@ -85,6 +89,7 @@ export function FormImageInput(props: Props) {
             </Button>
           </HStack>
         )}
+      {fileIsProcessing && <Spinner size={"sm"} />}
       {fileIsUnknown && (
         <HStack spacing={3}>
           <Flex
@@ -107,10 +112,13 @@ export function FormImageInput(props: Props) {
           </Button>
         </HStack>
       )}
-      {props.formik.values.fileId === "" && (
+      {!fileIsProcessing && props.formik.values.fileId === "" && (
         <Button
           onClick={() =>
             pushModal(ChooseFileModal, {
+              onUploadComplete: () => {
+                setSelectedFile("loading");
+              },
               onSelect: (file, uuid) => {
                 props.formik.setFieldValue("fileId", uuid);
                 setSelectedFile(file);
