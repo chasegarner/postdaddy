@@ -6,6 +6,10 @@ import "@/styles/globals.css";
 import "@fontsource-variable/georama";
 import "@fontsource-variable/inter";
 
+import { IS_PROD } from "@/scripts/config";
+
+import GoogleAnalytics from "@/components/GoogleAnalytics.astro";
+
 export interface Props {
   title: string | undefined;
   description: string;
@@ -65,3 +69,5 @@ const normalizedTitle =
 <meta property="twitter:title" content={title} />
 <meta property="twitter:description" content={description} />
 <meta property="twitter:image" content={new URL(image, Astro.url)} /> -->
+
+{IS_PROD && <GoogleAnalytics />}
