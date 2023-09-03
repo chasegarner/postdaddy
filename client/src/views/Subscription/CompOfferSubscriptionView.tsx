@@ -7,8 +7,8 @@ import {
   getUserFacingPlanDescription,
   getUserFacingPlanName,
 } from "./components/common";
-import { Price } from "../../api/context";
 import {
+  GetComplimentarySubscriptionDetailsResponse,
   acceptComplimentarySubscription,
   declineComplimentarySubscription,
   getComplimentarySubscriptionDetails,
@@ -23,23 +23,23 @@ import {
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 import { sleep } from "../../utils";
 
-export function CompOfferView() {
+export function CompOfferSubscriptionView() {
   const isDesktop = useIsDesktop();
   const toast = useToast();
   const { showModal } = useActionModal();
   const userInfo = useUserInfo();
 
-  const [offerDetails, setOfferDetails] = React.useState<
-    CompedSubscription | "error" | undefined
+  const [offerResponse, setOfferResoibse] = React.useState<
+    GetComplimentarySubscriptionDetailsResponse | "error" | undefined
   >();
 
   async function getOfferDetails() {
     const [success, response] = await getComplimentarySubscriptionDetails();
 
     if (success) {
-      setOfferDetails(response.subscription);
+      setOfferResoibse(response);
     } else {
-      setOfferDetails("error");
+      setOfferResoibse("error");
     }
   }
 
@@ -47,7 +47,7 @@ export function CompOfferView() {
     getOfferDetails();
   }, []);
 
-  if (offerDetails === undefined) {
+  if (offerResponse === undefined) {
     return (
       <Stack align="center" justify="center">
         <Spinner size="xl" />
@@ -55,13 +55,16 @@ export function CompOfferView() {
     );
   }
 
-  if (offerDetails === "error") {
+  if (offerResponse === "error") {
     return (
       <Text color="red">
         Error loading offer details. Please try again later.
       </Text>
     );
   }
+
+  const offerDetails = offerResponse.subscription;
+  const normalPrice = offerResponse.normal_price;
 
   return (
     <Stack align="center" spacing={10}>
@@ -122,7 +125,7 @@ export function CompOfferView() {
         monthly={offerDetails.period === "monthly"}
         name={getUserFacingPlanName(offerDetails.plan)}
         plan={offerDetails.plan}
-        price={{ amount: 1000, currency: "usd" }}
+        price={normalPrice}
         salePrice="Free"
         selectAction={() =>
           showModal({

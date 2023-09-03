@@ -279,13 +279,22 @@ def get_complimentary_subscription(
     ):
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
 
+    price = _pricing_manager.get_price_for_product_type_and_tier(
+        pricing_config=_app_config["pricing"],
+        pricing_category="personal",
+        subscription_plan=comp["plan"],
+        period=comp["period"],
+        tier=None,
+    )
+
     return success(
         {
             "subscription": {
                 "plan": comp["plan"],
                 "period": comp["period"],
                 "features": _app_config["limits"]["personal"][comp["plan"]],
-            }
+            },
+            "normal_price": price,
         }
     )
 

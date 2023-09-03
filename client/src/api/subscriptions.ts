@@ -240,9 +240,10 @@ export async function adminRevokeCompOffer(
   return makeApiResponse(response);
 }
 
-interface GetComplimentarySubscriptionDetailsResponse
+export interface GetComplimentarySubscriptionDetailsResponse
   extends GenericSuccessResponse {
   subscription: CompedSubscription;
+  normal_price: Price;
 }
 
 export async function getComplimentarySubscriptionDetails(): AsyncApiResponse<GetComplimentarySubscriptionDetailsResponse> {

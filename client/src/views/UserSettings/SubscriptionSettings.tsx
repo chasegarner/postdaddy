@@ -5,7 +5,7 @@ import { useApplicationContext } from "../../context/UserInfoContext";
 import { ManageSubscriptionsView } from "../Subscription/ManageSubscriptionsView";
 import { PickSubscriptionView } from "../Subscription/PickSubscriptionView";
 import { HeadingGroup } from "./HeadingGroup";
-import { CompOfferView } from "../Subscription/CompOfferView";
+import { CompOfferSubscriptionView } from "../Subscription/CompOfferSubscriptionView";
 import { useSearchParams } from "react-router-dom";
 import {
   NotificationType,
@@ -37,7 +37,7 @@ export function SubscriptionSettings(props: StackProps) {
     appContext.subscription.current === null &&
     appContext.subscription.comp
   ) {
-    return <CompOfferView />;
+    return <CompOfferSubscriptionView />;
   }
 
   if (appContext.subscription.current === null) {
