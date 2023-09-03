@@ -49,6 +49,7 @@ interface Props extends StackProps {
   usersTable: Table;
   ucSecret: ISecret;
   cursorEncSecret: ISecret;
+  stripeSecret: ISecret;
   imgurClientId: string;
   filterTrackerTable: Table;
   crispSecret: ISecret;
@@ -108,6 +109,7 @@ export class ApiServiceStack extends Stack {
         CRISP_SECRET_NAME: props.crispSecret.secretName,
         IMGVAULT_SECRET_NAME: props.imgvaultSecret.secretName,
         REDGIFS_SECRET_NAME: props.redgifsSecret.secretName,
+        STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         DATE_INDEX_NAME: props.fireDateIndexName,
         THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME:
           props.thirdPartyUploadTrackerTable.tableName,
@@ -303,6 +305,7 @@ export class ApiServiceStack extends Stack {
     props.crispSecret.grantRead(lambda);
     props.redgifsSecret.grantRead(lambda);
     props.imgvaultSecret.grantRead(lambda);
+    props.stripeSecret.grantRead(lambda);
 
     props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:UpdateItem");
 

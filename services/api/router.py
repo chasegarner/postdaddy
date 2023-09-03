@@ -39,6 +39,7 @@ from shared.scheduler import PostScheduler
 from shared.secret import get_secret, get_typed_secret
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
+from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
 from shared.thirdparty.imgur import ImgurClient
@@ -89,6 +90,7 @@ _CRISP_SECRET_NAME = require("CRISP_SECRET_NAME")
 _DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 _REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
 _IMGVAULT_SECRET_NAME = require("IMGVAULT_SECRET_NAME")
+_STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 _THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require(
     "THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME"
@@ -141,7 +143,8 @@ _reddit_post_importer = RedditPostImporter(
 _settings_table_adapter = DynamoAdapter(_SETTINGS_TABLE_NAME)
 _settings_accessor = SettingsAccessor(_settings_table_adapter)
 _flag_accessor = FlagAccessor(_settings_table_adapter)
-_subscription_manager = SubscriptionManager(DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
+_subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
+_subscription_manager = SubscriptionManager(_subscription_table_adapter)
 _team_manager = TeamManager(
     DynamoAdapter(_TEAM_TABLE_NAME),
     user_pool,
@@ -150,12 +153,15 @@ _team_manager = TeamManager(
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 _users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
 user_manager = UserManager(_users_table_adapter)
+_stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
+_stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
 _email_updater = EmailUpdater(
     _pending_authorizations_table_adapter,
     user_pool,
     DOMAIN_NAME,
     EmailSender(DOMAIN_NAME),
     user_manager,
+    _stripe_manager,
     _event_manager,
 )
 _indexing_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)

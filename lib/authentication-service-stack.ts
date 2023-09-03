@@ -4,7 +4,7 @@ import { Duration, RemovalPolicy, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
-import { Table } from "aws-cdk-lib/aws-dynamodb";
+import { ITable, Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
@@ -44,7 +44,9 @@ interface AuthenticationServiceStackProps extends StackProps {
   alarmTopic: ITopic;
   miscAuthTable: Table;
   usersTable: Table;
+  subscriptionTable: ITable;
   appSecretKey: ISecret;
+  stripeSecret: ISecret;
   countryWhitelist: string[];
   originVerifyToken: string;
   authorizerServiceStack: AuthorizerServiceStack;
@@ -78,6 +80,8 @@ export class AuthenticationServiceStack extends Stack {
         MISC_AUTH_TABLE_NAME: props.miscAuthTable.tableName,
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
         USERS_TABLE_NAME: props.usersTable.tableName,
+        SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
+        STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "AuthenticationService",
       },
@@ -132,6 +136,7 @@ export class AuthenticationServiceStack extends Stack {
     );
 
     props.appSecretKey.grantRead(lambda);
+    props.stripeSecret.grantRead(lambda);
 
     props.pendingAuthorizationsTable.grant(
       lambda,
@@ -152,6 +157,7 @@ export class AuthenticationServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
     );
+    props.subscriptionTable.grant(lambda, "dynamodb:GetItem");
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "RPAuthLambdaIntegration",

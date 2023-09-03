@@ -230,6 +230,8 @@ export class ApplicationStage extends Stage {
         countryWhitelist,
         originVerifyToken,
         authorizerServiceStack,
+        stripeSecret: sharedResourceStack.stripeSecret,
+        subscriptionTable: sharedResourceStack.subscriptionsTable,
         crossRegionReferences: true,
       },
     );
@@ -318,6 +320,7 @@ export class ApplicationStage extends Stage {
       imgvaultSecret: sharedResourceStack.imgvaultSecret,
       thirdPartyUploadTrackerTable:
         sharedResourceStack.thirdPartyUploadTrackerTable,
+      stripeSecret: sharedResourceStack.stripeSecret,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(

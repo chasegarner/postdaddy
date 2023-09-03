@@ -24,8 +24,9 @@ from shared.routing import (
     respond_with_cookies,
     success,
 )
-from shared.secret import get_secret
+from shared.secret import get_secret, get_typed_secret
 from shared.simple_hmac import generate_hmac
+from shared.stripe import StripeKeys, StripeManager
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent
 from shared.user import UserManager, UserPool
@@ -66,6 +67,8 @@ USER_POOL_ID = require("USER_POOL_ID")
 EMAIL_VERIFICATION_TABLE_NAME = require("EMAIL_VERIFICATION_TABLE_NAME")
 MISC_AUTH_TABLE_NAME = require("MISC_AUTH_TABLE_NAME")
 APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
+_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+_STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 EMPTY_COOKIES = {
     **Tokens.empty().as_cookies(DOMAIN_NAME, True),
     LOGGED_IN_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
@@ -98,6 +101,8 @@ _password_updater = PasswordUpdater(
     EmailSender(DOMAIN_NAME),
 )
 _id_builder = VerifiedUniqueUuidBuilder(DynamoAdapter(MISC_AUTH_TABLE_NAME))
+_stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
+_stripe_manager = StripeManager(_stripe_secret, DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
 router = Router(development=IN_DEV_STAGE, handle_exceptions=False)
 
 
@@ -195,6 +200,7 @@ def sign_up(context: RequestContext):
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),
         _user_manager,
+        _stripe_manager,
         None,
     )
 

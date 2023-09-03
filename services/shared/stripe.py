@@ -101,6 +101,21 @@ class StripeManager:
         )
         return cast(_CustomerRow | None, data)
 
+    def update_customer_email_address(
+        self, user_id: str, email_address: str, billing_category: PricingCategories
+    ):
+        customer_row = self._get_stripe_info_for_user(user_id, billing_category)
+        if customer_row is None:
+            return
+        try:
+            stripe.Customer.modify(
+                customer_row["stripe_id"],
+                email=email_address,
+                api_key=self._keys["secret_key"],
+            )
+        except:
+            pass
+
     def delete_stripe_customer(self, customer_id: str):
         customer_row = self._get_customer_row_from_stripe_id(customer_id)
         self._table_adapter.delete(

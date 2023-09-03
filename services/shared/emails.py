@@ -10,6 +10,7 @@ from shared.dynamo import DynamoAdapter
 from shared.error import ConflictError, InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
 from shared.events.model import EventCore, EventType
+from shared.stripe import StripeManager
 from shared.user import UserManager, UserPool
 from shared.util import (
     get_iso_time_string,
@@ -97,6 +98,7 @@ class EmailUpdater:
         domain_name: str,
         sender: EmailSender,
         user_manager: UserManager,
+        stripe_manager: StripeManager,
         event_manager: EventManager | None,
     ):
         self._user_pool = user_pool
@@ -104,6 +106,7 @@ class EmailUpdater:
         self._table_adapter = table_adapter
         self._sender = sender
         self._user_manager = user_manager
+        self._stripe_manager = stripe_manager
         self._event_manager = event_manager
 
     def send_confirm_email_message(self, user_id: str, email_address: str):
@@ -184,6 +187,9 @@ class EmailUpdater:
             )
             self._user_manager.update_email_address(
                 user_id, record["new_email"], verified=True
+            )
+            self._stripe_manager.update_customer_email_address(
+                user_id, record["new_email"], "personal"
             )
             self._delete_email_record(user_id)
         else:
