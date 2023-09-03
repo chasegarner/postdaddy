@@ -119,6 +119,11 @@ export class PaymentServiceStack extends Stack {
             resources: [props.userPoolArn],
             effect: Effect.ALLOW,
           }),
+          new PolicyStatement({
+            actions: ["ses:SendEmail"],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
         ],
       }),
     );

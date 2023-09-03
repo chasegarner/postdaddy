@@ -19,6 +19,7 @@ from shared.config import (
     is_personal_subscription_downgrade,
 )
 from shared.dynamo import DynamoAdapter
+from shared.emails import EmailSender
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import (
     ErrorResponse,
@@ -60,6 +61,7 @@ logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PaymentService")
 
 _app_config: RootConfig = get_main_configuration()
+_email_sender = EmailSender(DOMAIN_NAME)
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
 _stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
@@ -227,6 +229,12 @@ def grant_complimentary_subscription_offer(
 
     _subscription_manager.write_complimentary_subscription_offer(
         user.id, request["plan"], request["period"]
+    )
+    _email_sender.send_email(
+        "Notification",
+        principal.user.email,
+        "Complimentary Subscription Offer",
+        f"You've received a free subscription offer for PostDaddy! Accept or deny the offer here: https://app.{DOMAIN_NAME}/settings/subscription",
     )
 
     return success()
