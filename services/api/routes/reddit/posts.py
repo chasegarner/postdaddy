@@ -99,6 +99,7 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
     post = controller.edit_standalone_post(
         principal,
         post_request,
+        get_app_config()["limits"],
         context.query_params["id"],
         use_guardrails=post_request.get("guardrails", True),
     )

@@ -209,7 +209,7 @@ class Controller(metaclass=abc.ABCMeta):
             )
         else:
             raise LimitError(
-                "Post limit exceeded. You must upgrade your account to increase your post limit.",
+                "You cannot schedule anymore posts in this period. Schedule your post in another period, or upgrade your subscription to increase your post limit.",
             )
         return full_post
 
@@ -234,6 +234,7 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
         post_request: CreatePostRequest,
+        limits_config: LimitsModel,
         existing_post_id: str,
         *,
         use_guardrails: bool = True,
@@ -247,6 +248,12 @@ class Controller(metaclass=abc.ABCMeta):
                 self._validation_pipeline.validate_single_post_without_guardrails(
                     principal, post_request
                 )
+            )
+        if not self.can_schedule_post(
+            principal, post_request["scheduled_date"], limits_config
+        ):
+            raise LimitError(
+                "You cannot schedule anymore posts in this period. Schedule your post in another period, or upgrade your subscription to increase your post limit.",
             )
         return self._post_scheduler.update_post_as_user(
             principal, (post_request, computed_info), existing_post_id
