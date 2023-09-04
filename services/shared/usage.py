@@ -64,7 +64,7 @@ class UsageManager:
         self, entity_id: str, date_to_query: datetime
     ):
         period_data = _get_usage_period_dates_and_offset(
-            self._get_entity_start_date(entity_id), date_to_query
+            self.get_entity_start_date(entity_id), date_to_query
         )
         return self._get_cumulative_posts_for_period(
             entity_id, period_data["offset"], "scheduled"
@@ -74,7 +74,7 @@ class UsageManager:
         self, entity_id: str
     ) -> tuple[int, UsagePeriodBoundaries]:
         period_data = _get_usage_period_dates_and_offset(
-            self._get_entity_start_date(entity_id), now()
+            self.get_entity_start_date(entity_id), now()
         )
         return self._get_cumulative_posts_for_period(
             entity_id, period_data["offset"], "scheduled"
@@ -87,7 +87,7 @@ class UsageManager:
         self, entity_id: str, date_to_query: datetime
     ):
         period_data = _get_usage_period_dates_and_offset(
-            self._get_entity_start_date(entity_id), date_to_query
+            self.get_entity_start_date(entity_id), date_to_query
         )
         return self._get_cumulative_posts_for_period(
             entity_id, period_data["offset"], "completed"
@@ -112,7 +112,7 @@ class UsageManager:
             else row.get(_COMPLETED_POST_COUNT_COLUMN_NAME, 0)
         )
 
-    def _get_entity_start_date(self, entity_id: str):
+    def get_entity_start_date(self, entity_id: str):
         raw_record = self._data_handle.read(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": _START_DATE_SORT_KEY_VALUE},
@@ -134,7 +134,7 @@ class UsageManager:
         return get_datetime_from_iso_string(date)
 
     def add_scheduled_post(self, entity_id: str, scheduled_date: str):
-        entity_start_date = self._get_entity_start_date(entity_id)
+        entity_start_date = self.get_entity_start_date(entity_id)
         self._add_scheduled_post(entity_id, scheduled_date, entity_start_date)
 
     def _add_scheduled_post(
@@ -150,7 +150,7 @@ class UsageManager:
         )
 
     def delete_scheduled_post(self, entity_id: str, scheduled_date: str):
-        entity_start_date = self._get_entity_start_date(entity_id)
+        entity_start_date = self.get_entity_start_date(entity_id)
         self._delete_scheduled_post(entity_id, scheduled_date, entity_start_date)
 
     def _delete_scheduled_post(
@@ -168,7 +168,7 @@ class UsageManager:
     def update_scheduled_post(
         self, entity_id: str, old_scheduled_date: str, new_scheduled_date: str
     ):
-        entity_start_date = self._get_entity_start_date(entity_id)
+        entity_start_date = self.get_entity_start_date(entity_id)
         if not _is_same_period(
             entity_start_date, old_scheduled_date, new_scheduled_date
         ):
@@ -178,7 +178,7 @@ class UsageManager:
             )
 
     def record_post(self, entity_id: str, scheduled_date: str):
-        entity_start_date = self._get_entity_start_date(entity_id)
+        entity_start_date = self.get_entity_start_date(entity_id)
         period_offset = _determine_usage_period_as_offset(
             entity_start_date, get_datetime_from_iso_string(scheduled_date)
         )
@@ -451,3 +451,37 @@ class UsageReaggregator:
                 for period_number, count in periods_and_counts.items()
             ]
         )
+
+
+class UsageLimitTracker:
+    def __init__(
+        self, usage_manager: UsageManager, entity_id: str, entity_post_limit: int | None
+    ):
+        self._usage_manager = usage_manager
+        self._entity_id = entity_id
+        self._entity_post_limit = entity_post_limit
+        self._entity_start_date = self._usage_manager.get_entity_start_date(entity_id)
+        self._windows: dict[int, int] = {}
+
+    def push_post(self, scheduled_date: str):
+        # TODO: Could be an optimization here where you get the upper and lower limit dates and query_all in between
+        # to prevent all of the individual database reads
+        if self._entity_post_limit is None:
+            return
+        scheduled_datetime = get_datetime_from_iso_string(scheduled_date)
+        window_offset = _determine_usage_period_as_offset(
+            self._entity_start_date, scheduled_datetime
+        )
+        if window_offset not in self._windows:
+            self._windows[
+                window_offset
+            ] = self._usage_manager.get_cumulative_scheduled_posts_for_period(
+                self._entity_id, scheduled_datetime
+            )
+        if self._windows[window_offset] >= self._entity_post_limit:
+            raise LimitExceededError
+        self._windows[window_offset] += 1
+
+
+class LimitExceededError(Exception):
+    pass

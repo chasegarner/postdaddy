@@ -74,7 +74,7 @@ from shared.thirdparty.imgvault.uploader import DeletionInfo
 from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
 from shared.types import DateRange
 from shared.uploads import UploadHandler
-from shared.usage import UsageManager
+from shared.usage import LimitExceededError, UsageLimitTracker, UsageManager
 from shared.user import User, UserManager, UserPool
 from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time_string
 
@@ -317,11 +317,10 @@ class Controller(metaclass=abc.ABCMeta):
         scheduled_date: str | datetime,
         limits_config: LimitsModel,
     ):
-        subscription = self.subscription(principal)
-        subscription_limits = self.get_subscription_limits(
-            principal, subscription, limits_config
+        monthly_post_limit = self._get_monthly_post_limit_for_user(
+            principal, limits_config
         )
-        if (post_limit := subscription_limits["monthly_posts"]) is None:
+        if monthly_post_limit is None:
             return True
         if isinstance(scheduled_date, str):
             dt = get_datetime_from_iso_string(scheduled_date)
@@ -331,8 +330,17 @@ class Controller(metaclass=abc.ABCMeta):
             self._usage_manager.get_cumulative_scheduled_posts_for_period(
                 principal.entity_id, dt
             )
-            < post_limit
+            < monthly_post_limit
         )
+
+    def _get_monthly_post_limit_for_user(
+        self, principal: Principal, limits_config: LimitsModel
+    ):
+        subscription = self.subscription(principal)
+        subscription_limits = self.get_subscription_limits(
+            principal, subscription, limits_config
+        )
+        return subscription_limits["monthly_posts"]
 
     def get_post_analytics(
         self,
@@ -732,6 +740,13 @@ class Controller(metaclass=abc.ABCMeta):
         to_schedule: list[
             tuple[CsvCreatePostRequest, ComputedPostRequestInfoForScheduler]
         ] = []
+
+        limit_checker = UsageLimitTracker(
+            self._usage_manager,
+            principal.entity_id,
+            self._get_monthly_post_limit_for_user(principal, limits_config),
+        )
+
         errors: dict[int, list[str]] = {}
         all_posts = [
             post
@@ -755,11 +770,11 @@ class Controller(metaclass=abc.ABCMeta):
             post["scheduled_date"] = self._compute_scheduled_date_for_import(
                 post["scheduled_date"], target_timezone
             )
-            if not self.can_schedule_post(
-                principal, post["scheduled_date"], limits_config
-            ):
+            try:
+                limit_checker.push_post(post["scheduled_date"])
+            except LimitExceededError:
                 errors[csv_index] = [
-                    "Could not schedule post. Exceeds the post limit of your subscription."
+                    "Could not schedule post. Exceeds the post limit of your subscription for the current period."
                 ]
                 continue
             computed_data = post_stub["display"]
