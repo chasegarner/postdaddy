@@ -49,7 +49,7 @@ export function ChangePasswordDialog(props: Props) {
               props.onClose();
               formik.resetForm();
             } else {
-              showError("error", response);
+              showError("Password Change Error", response);
             }
             setAwaiting(false);
           }}

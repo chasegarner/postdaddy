@@ -7,7 +7,7 @@ from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import EqExpression
 from shared.error import PreconditionError
 from shared.post_model import CreatePostRequest, CsvCreatePostRequest
-from shared.principal import Principal
+from shared.principal import Principal, SimplePrincipal
 from shared.util import get_iso_time_string
 
 _PARTITION_KEY_NAME = "principal_id"
@@ -57,7 +57,7 @@ class RedditPostImporter:
 
     def get_all_active_import_sessions(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
     ) -> list[_UserVisibleSessionRecord]:
         query = QueryArgsBuilder(_build_principal_id_key(principal)).begins_with(
             _SORT_KEY_NAME, _IMPORT_SESSION_KEY_PREFIX
@@ -79,7 +79,7 @@ class RedditPostImporter:
             return None
         return _make_user_facing_session_data(record)
 
-    def _get_session_record(self, principal: Principal, import_session_id: str):
+    def _get_session_record(self, principal: SimplePrincipal, import_session_id: str):
         keys: _ImportTableKeys = {
             _PARTITION_KEY_NAME: _build_principal_id_string(principal),
             _SORT_KEY_NAME: _build_import_session_string(import_session_id),
@@ -93,7 +93,7 @@ class RedditPostImporter:
         return _remove_table_keys_from_post_stubs(posts)
 
     def _get_imported_posts_from_session(
-        self, principal: Principal, import_session_id: str
+        self, principal: SimplePrincipal, import_session_id: str
     ) -> list[CsvCreatePostRequestWithKeys]:
         session_info = self._get_session_record(principal, import_session_id)
         if not session_info:
@@ -175,7 +175,7 @@ class RedditPostImporter:
             _PARTITION_KEY_NAME: _build_principal_id_string(principal),
             _SORT_KEY_NAME: _build_import_session_string(import_session_id),
             "upload_date": upload_date,
-            "uploaded_by": principal.user_id,
+            "uploaded_by": principal.user.id,
             "last_modified": upload_date,
             "last_edited_by": None,
             "filename": filename,
@@ -184,7 +184,7 @@ class RedditPostImporter:
         }
         self._handle.write(record)
 
-    def delete_import_session(self, principal: Principal, import_session_id: str):
+    def delete_import_session(self, principal: SimplePrincipal, import_session_id: str):
         logger.debug("Getting all posts from session %s", import_session_id)
         posts = self._get_imported_posts_from_session(principal, import_session_id)
         logger.debug("Done getting posts from session %s", import_session_id)
@@ -282,7 +282,7 @@ class RedditPostImporter:
             _build_import_session_key(import_session_id),
             {
                 "last_modified": get_iso_time_string(),
-                "last_edited_by": principal.user_id,
+                "last_edited_by": principal.user.id,
             },
             strict_update=True,
         )
@@ -313,14 +313,14 @@ def _remove_table_keys_from_post_stubs(posts: Iterable[CsvCreatePostRequestWithK
     return cast(list[CsvCreatePostRequest], casted_posts)
 
 
-def _build_principal_id_key(principal: Principal) -> DynamoKey:
+def _build_principal_id_key(principal: SimplePrincipal) -> DynamoKey:
     return {
         "name": _PARTITION_KEY_NAME,
         "value": _build_principal_id_string(principal),
     }
 
 
-def _build_principal_id_string(principal: Principal):
+def _build_principal_id_string(principal: SimplePrincipal):
     return f"{principal.entity_id}_{principal.context_id}"
 
 

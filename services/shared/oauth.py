@@ -3,6 +3,7 @@ from typing import Any, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter
 from shared.principal import Principal, ProxyPrincipal
+from shared.user import UserManager
 from shared.util import make_short_uuid
 
 
@@ -22,8 +23,11 @@ _USER_ID_KEY_NAME = "user_id"
 
 
 class OauthAccountConnectionAdapter:
-    def __init__(self, authorization_table_adapter: DynamoAdapter):
+    def __init__(
+        self, authorization_table_adapter: DynamoAdapter, user_manager: UserManager
+    ):
         self._adapter = authorization_table_adapter
+        self._user_manager = user_manager
 
     def write_auth_id_for_principal(self, principal: Principal):
         auth_id = _generate_temporary_auth_id()
@@ -31,7 +35,7 @@ class OauthAccountConnectionAdapter:
             _AUTH_ID_KEY_NAME: auth_id,
             _ENTITY_ID_KEY_NAME: principal.entity_id,
             _CONTEXT_ID_KEY_NAME: principal.context_id,
-            _USER_ID_KEY_NAME: principal.user_id,
+            _USER_ID_KEY_NAME: principal.user.id,
             "ttl": int(time()) + _SECONDS_IN_AN_HOUR,
         }
         self._adapter.write(record)
@@ -49,7 +53,7 @@ class OauthAccountConnectionAdapter:
         return ProxyPrincipal(
             record[_ENTITY_ID_KEY_NAME],
             record[_CONTEXT_ID_KEY_NAME],
-            record[_USER_ID_KEY_NAME],
+            self._user_manager.get_user(record[_USER_ID_KEY_NAME]),
         )
 
 

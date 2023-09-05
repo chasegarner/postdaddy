@@ -4,7 +4,6 @@ import { Button } from "./ui/button";
 import { Stack } from "./ui/Stack";
 import { Label } from "./ui/label";
 import { Paths } from "@/lib/paths";
-import { Center } from "./ui/Center";
 import { Alert } from "./controls/Alert";
 import {
   type AuthenticationError,

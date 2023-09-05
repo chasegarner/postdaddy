@@ -286,6 +286,7 @@ export async function getAllTags(): AsyncApiResponse<GetAllTagsResponse> {
 
 type UploadErrorCode =
   | "bad_token"
+  | "bad_user"
   | "bad_type"
   | "disallowed_mime"
   | "infected"

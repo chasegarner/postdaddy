@@ -20,7 +20,7 @@ from shared.error import (
 from shared.event_manager import EventManager
 from shared.events.model import EventCore, EventType
 from shared.principal import Principal
-from shared.user import UserPool
+from shared.user import NativeUserManager
 from shared.util import get_iso_time_string, make_short_uuid
 
 # TODO (PD-10): Limit how many teams a user can join to 10.
@@ -246,11 +246,11 @@ class TeamManager:
     def __init__(
         self,
         team_table_adapter: DynamoAdapter,
-        user_pool: UserPool,
+        user_manager: NativeUserManager,
         event_manager: EventManager,
     ):
         self._adapter = team_table_adapter
-        self._user_pool = user_pool
+        self._user_manager = user_manager
         self._event_manager = event_manager
 
     def create_new_team(self, user_id: str, metadata: TeamMetadata):
@@ -362,7 +362,7 @@ class TeamManager:
 
     def _get_user_info_for_team(self, row: TeamMembershipRow):
         if "@" not in row[_SORT_KEY_NAME]:
-            user = self._user_pool.get_user_via_username(row[_SORT_KEY_NAME][1:])
+            user = self._user_manager.get_user(row[_SORT_KEY_NAME][1:])
             if not user:
                 raise ResourceNotFoundError("User not found")
             name = user.name or ""
@@ -497,7 +497,7 @@ class TeamManager:
 
     def _get_user_uuid_if_applicable(self, email_address: str):
         # TODO (PD-10): "u" and check raise if user does not exist
-        user = self._user_pool.get_user_via_username(email_address)
+        user = self._user_manager.get_user_by_email_address(email_address)
         if not user:
             return None
         return user.id
@@ -560,11 +560,13 @@ class TeamManager:
         team_id = invite[_PARTITION_KEY_NAME].split("_")[-1]
         metadata = self.get_team_metadata(team_id)
         name = metadata.name if metadata else "(error)"
-        requestor = self._user_pool.get_user_via_username(invite["invited_by"][1:])
+        requestor = self._user_manager.get_user_by_email_address(
+            invite["invited_by"][1:]
+        )
         if not requestor:
             raise ResourceNotFoundError("Requestor user not found")
         if "@" not in invite[_SORT_KEY_NAME]:
-            target_user = self._user_pool.get_user_via_username(
+            target_user = self._user_manager.get_user_by_email_address(
                 invite[_SORT_KEY_NAME][1:]
             )
             if not target_user:

@@ -1,7 +1,12 @@
 import { HttpApi, HttpNoneAuthorizer } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
-import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
+import {
+  AttributeType,
+  BillingMode,
+  ITable,
+  Table,
+} from "aws-cdk-lib/aws-dynamodb";
 import { HttpMethod } from "aws-cdk-lib/aws-events";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
@@ -26,6 +31,7 @@ interface PaymentServiceStackProps extends StackProps {
   stripeSecret: ISecret;
   mainApi: HttpApi;
   hooksApi: HttpApi;
+  usersTable: ITable;
 }
 
 export class PaymentServiceStack extends Stack {
@@ -65,6 +71,7 @@ export class PaymentServiceStack extends Stack {
         USER_POOL_ID: props.userPoolId,
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
+        USERS_TABLE_NAME: props.usersTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "PaymentsApi",
       },
@@ -133,6 +140,8 @@ export class PaymentServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:PutItem",
     );
+
+    props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
 
     props.stripeSecret.grantRead(lambda);
     stripeEventsQueue.grantSendMessages(lambda);

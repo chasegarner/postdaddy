@@ -86,7 +86,7 @@ function EditUserForm() {
         {
           title: "Email update initiated",
           description: previouslyVerified
-            ? `Click on the link sent to "${newEmail}" within the next 24 hours to apply the email address change.`
+            ? `Click on the link sent to "${newEmail}" within the next 24 hours to confirm the email address change.`
             : `Click on the link sent to "${newEmail}" to verify your email address.`,
           type: NotificationType.Informational,
           hasClose: true,

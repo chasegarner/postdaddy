@@ -126,7 +126,7 @@ export class UcHookServiceStack extends Stack {
 
     props.usageTrackingTable.grant(lambda, "dynamodb:GetItem");
     props.subscriptionTable.grant(lambda, "dynamodb:GetItem");
-    props.usersTable.grant(lambda, "dynamodb:GetItem");
+    props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
 
     props.ucSecret.grantRead(lambda);
 

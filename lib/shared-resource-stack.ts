@@ -329,6 +329,12 @@ export class SharedResourceStack extends Stack {
       deletionProtection: true,
     });
 
+    this.usersTable.addGlobalSecondaryIndex({
+      indexName: "ByEmailAddress",
+      partitionKey: { name: "email", type: AttributeType.STRING },
+      sortKey: { name: "sk", type: AttributeType.STRING },
+    });
+
     this.thirdPartyUploadTrackerTable = new Table(
       this,
       "ThirdPartyUploadTrackerTable",

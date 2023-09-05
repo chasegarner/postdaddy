@@ -11,7 +11,7 @@ from shared.post_model import DynamoPostDeletion, DynamoStandalonePost
 from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
-from shared.user import UserManager
+from shared.user import NativeUserManager
 from shared.util import default_type_error_handler, get_datetime_from_iso_string
 
 from .model import ConditionalDeletePostPayload, NewPostPayload, UpdateStatsPayload
@@ -28,7 +28,7 @@ class PostEnqueuer:
         queue_url: str,
         usage_manager: UsageManager,
         subscription_manager: SubscriptionManager,
-        user_manager: UserManager,
+        user_manager: NativeUserManager,
     ):
         self._scheduler = scheduler
         self._sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
@@ -75,7 +75,7 @@ class PostEnqueuer:
         entity_post_limit = self._subscription_manager.get_limits(
             subscription,
             limits_config,
-            self._user_manager.is_email_verified(item[_ENTITY_ID_LITERAL]),
+            self._user_manager.get_user(item[_ENTITY_ID_LITERAL]).email_verified,
         )["monthly_posts"]
 
         if entity_post_limit is not None:

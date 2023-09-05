@@ -116,6 +116,7 @@ function ErrorUpload(props: ErrorUploadProps) {
 const userReadableErrors: Record<UploadError["code"], string> = {
   bad_metadata: "Application error. Try refreshing the app, then try again.",
   bad_token: "Application error. Try refreshing the app, then try again.",
+  bad_user: "Application error. Try refreshing the app, then try again.",
   bad_type:
     "Not an accepted file type. Files must be images, animations, or videos.",
   disallowed_mime:

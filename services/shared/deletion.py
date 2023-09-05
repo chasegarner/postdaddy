@@ -35,7 +35,7 @@ def run_delete_all_scheduled_posts_event(
 ):
     payload: DeleteAllScheduledPostsEvent = {
         "event_type": EventType.DELETE_SCHEDULED_POSTS,
-        "payload": {"initiated_by": principal.user_id, "context": principal.context_id},
+        "payload": {"initiated_by": principal.user.id, "context": principal.context_id},
     }
     event_manager.run_event(principal.entity_id, payload)
 

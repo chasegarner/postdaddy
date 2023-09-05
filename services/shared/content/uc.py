@@ -50,7 +50,7 @@ class UcAuthorizer:
         return signature == f"v1={calculated_signature}"
 
     def _make_user_id_token(self, principal: Principal):
-        token = f"{self._stage}{_USER_TOKEN_SEPARATOR}{principal.id}{_USER_TOKEN_SEPARATOR}{principal.user_id}{_USER_TOKEN_SEPARATOR}{get_iso_time_string()}"
+        token = f"{self._stage}{_USER_TOKEN_SEPARATOR}{principal.id}{_USER_TOKEN_SEPARATOR}{principal.user.id}{_USER_TOKEN_SEPARATOR}{get_iso_time_string()}"
         return encrypt_and_b64_str(token, self._keys["stage_shared_enc_key"].encode())
 
     def get_id_key_and_uid_from_user_token(self, user_token: str):

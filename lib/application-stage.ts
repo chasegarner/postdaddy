@@ -263,6 +263,7 @@ export class ApplicationStage extends Stage {
       subredditManagerTable: sharedResourceStack.subredditManagementTable,
       filterTrackerTable: sharedResourceStack.filterTrackerTable,
       usageTable: sharedResourceStack.usageTrackingTable,
+      usersTable: sharedResourceStack.usersTable,
     });
 
     new EventLoaderServiceStack(this, "EventLoaderService", {
@@ -407,6 +408,7 @@ export class ApplicationStage extends Stage {
       alarmTopic: sharedResourceStack.alarmTopic,
       redditSecret: sharedResourceStack.redditApplicationSecret,
       socialAccountsTable: sharedResourceStack.socialAccountsTable,
+      usersTable: sharedResourceStack.usersTable,
     });
 
     const hooksApiStack = new HooksApiStack(this, "HooksApiStack", {
@@ -454,6 +456,7 @@ export class ApplicationStage extends Stage {
         stripeSecret: sharedResourceStack.stripeSecret,
         mainApi: baseApiStack.api,
         hooksApi: hooksApiStack.api,
+        usersTable: sharedResourceStack.usersTable,
       },
     );
 

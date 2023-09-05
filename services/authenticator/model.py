@@ -39,7 +39,9 @@ class Credentials:
             validated_data = cast(dict[str, str], _SignUpSchema().load(body))
         except MValidationError as e:
             raise ValidationError(e.messages)  # type: ignore
-        return cls(validated_data["username"], validated_data["password"])
+        return cls(
+            validated_data["username"].strip().lower(), validated_data["password"]
+        )
 
     @classmethod
     def from_sign_in(cls, body: Mapping[str, Any]):
@@ -47,7 +49,9 @@ class Credentials:
             validated_data = cast(dict[str, str], _SignInSchema().load(body))
         except MValidationError as e:
             raise ValidationError(e.messages)  # type: ignore
-        return cls(validated_data["username"], validated_data["password"])
+        return cls(
+            validated_data["username"].strip().lower(), validated_data["password"]
+        )
 
     @classmethod
     def from_password_reset(cls, body: Mapping[str, Any]):
@@ -55,7 +59,7 @@ class Credentials:
             validated_data = cast(dict[str, str], _EmailSchema().load(body))
         except MValidationError as e:
             raise ValidationError(e.messages)  # type: ignore
-        return cls(validated_data["username"], "")
+        return cls(validated_data["username"].strip().lower(), "")
 
 
 @dataclass

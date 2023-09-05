@@ -18,7 +18,7 @@ from shared.thirdparty.redgifs.authorizer import (
     RedgifsSecret,
 )
 from shared.usage import UsageReaggregator
-from shared.user import UserPool
+from shared.user import NativeUserManager
 
 
 @dataclass(frozen=True)
@@ -29,7 +29,7 @@ class RunnerContext:
     post_table_name: str
     post_table_index_name: str
     team_table_name: str
-    user_pool_id: str
+    users_table_name: str
     email_sender: EmailSender
     event_manager: EventManager
     import_reddit_post_table_name: str
@@ -65,7 +65,7 @@ class RunnerContext:
     def team_manager(self):
         return TeamManager(
             DynamoAdapter(self.team_table_name),
-            UserPool(self.user_pool_id),
+            NativeUserManager(DynamoAdapter(self.users_table_name)),
             self.event_manager,
         )
 

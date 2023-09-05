@@ -5,7 +5,7 @@ from typing import Any, Literal, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
-from shared.principal import Principal, ProxyPrincipal
+from shared.principal import POSTDADDY_USER, Principal, ProxyPrincipal
 from shared.reddit.client import (
     RedditClient,
     RedditIdentityResponse,
@@ -216,7 +216,7 @@ class RedditConnectionsAccessor:
         if not self._account_connection_adapter:
             raise InitiateConnectionError
         authorization_id = self._account_connection_adapter.write_auth_id_for_principal(
-            ProxyPrincipal(_SERVICE_IDENTIFIER, account_identifier, account_identifier)
+            ProxyPrincipal(_SERVICE_IDENTIFIER, account_identifier, POSTDADDY_USER)
         )
         return f"https://www.reddit.com/api/v1/authorize?client_id={self._reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._base_api_endpoint)}&duration=permanent&scope={_SCOPES}"
 

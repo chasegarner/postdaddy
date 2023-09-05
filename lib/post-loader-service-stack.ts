@@ -88,7 +88,7 @@ export class PostLoaderServiceStack extends Stack {
       "dynamodb:PutItem",
       "dynamodb:Query",
     );
-    props.usersTable.grant(lambda, "dynamodb:GetItem");
+    props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
 
     props.redditPostQueue.grantSendMessages(lambda);
 

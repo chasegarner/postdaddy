@@ -11,6 +11,7 @@ import boto3
 from mypy_boto3_sqs import SQSClient
 
 from shared.alerts import send_notification
+from shared.cognito import HighLevelCognitoClient
 from shared.common_routing import make_user_principal_builder
 from shared.config import (
     RootConfig,
@@ -34,7 +35,7 @@ from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager, SubscriptionPeriod
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent, LambdaContext
-from shared.user import UserPool
+from shared.user import NativeUserManager, UserManager
 from shared.util import require
 
 from .price import PricingManager
@@ -53,6 +54,7 @@ STRIPE_EVENT_QUEUE_URL = require("STRIPE_EVENT_QUEUE_URL")
 UNAUTHORIZED_PATHS = frozenset(["/process-event"])
 _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _USER_POOL_ID = require("USER_POOL_ID")
+_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 
 
@@ -69,9 +71,12 @@ _pricing_manager = PricingManager(_stripe_manager)
 _subscription_manager = SubscriptionManager(
     _subscription_table_adapter,
 )
-_user_pool = UserPool(_USER_POOL_ID)
+_user_manager = UserManager(
+    NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME)),
+    HighLevelCognitoClient(_USER_POOL_ID),
+)
 router = PrincipalRouter(
-    make_user_principal_builder(_user_pool), development=IN_DEV_STAGE
+    make_user_principal_builder(_user_manager), development=IN_DEV_STAGE
 )
 
 
@@ -109,7 +114,7 @@ def get_prices(_context: RequestContext):
 
 @router.authorized_route("/subscription/update/prices", method=HttpMethod.GET)
 def get_prices_for_user(_context: RequestContext, principal: Principal):
-    subscription = _subscription_manager.get_subscription(principal.user_id)
+    subscription = _subscription_manager.get_subscription(principal.user.id)
     if subscription is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User does not have a subscription")
     price_info, buyable_caveat = _pricing_manager.get_personal_user_upgrade_pricing(
@@ -147,7 +152,7 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     ):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
 
-    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
     if existing_subscription is not None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
@@ -169,7 +174,7 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     subscription_info = _stripe_manager.create_subscription(
         customer_id,
         normal_price["id"] if not sale_price else sale_price["id"],
-        metadata={"user_id": principal.user_id, "email_address": principal.user.email},
+        metadata={"user_id": principal.user.id, "email_address": principal.user.email},
     )
 
     data: dict[str, Any] = {
@@ -213,7 +218,8 @@ def grant_complimentary_subscription_offer(
     if request["email"].strip() == "":
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
 
-    user = _user_pool.get_user_via_username(request["email"])
+    # TODO: Need ability to index on email address on users table
+    user = _user_manager.get_user_by_email_address(request["email"])
 
     if not user:
         raise ErrorResponse(
@@ -258,7 +264,7 @@ def revoke_complimentary_subscription_offer(
     if request["email"].strip() == "":
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
 
-    user = _user_pool.get_user_via_username(request["email"])
+    user = _user_manager.get_user_by_email_address(request["email"])
 
     if not user:
         raise ErrorResponse(
@@ -276,13 +282,13 @@ def revoke_complimentary_subscription_offer(
 def get_complimentary_subscription(
     _context: RequestContext, principal: AuthenticatedPrincipal
 ):
-    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
     if existing_subscription is not None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
     if not (
         comp := _subscription_manager.get_complimentary_subscription_offer(
-            principal.user_id
+            principal.user.id
         )
     ):
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
@@ -311,13 +317,13 @@ def get_complimentary_subscription(
 def accept_complimentary_subscription(
     _context: RequestContext, principal: AuthenticatedPrincipal
 ):
-    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
     if existing_subscription is not None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
     if not (
         comp := _subscription_manager.get_complimentary_subscription_offer(
-            principal.user_id
+            principal.user.id
         )
     ):
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
@@ -338,10 +344,10 @@ def accept_complimentary_subscription(
     _stripe_manager.create_subscription(
         customer_id,
         price["id"],
-        metadata={"user_id": principal.user_id, "email_address": principal.user.email},
+        metadata={"user_id": principal.user.id, "email_address": principal.user.email},
     )
 
-    _subscription_manager.revoke_complimentary_subscription_offer(principal.user_id)
+    _subscription_manager.revoke_complimentary_subscription_offer(principal.user.id)
 
     return success()
 
@@ -350,16 +356,16 @@ def accept_complimentary_subscription(
 def deny_complimentary_subscription(
     _context: RequestContext, principal: AuthenticatedPrincipal
 ):
-    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
     if existing_subscription is not None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
     if not _subscription_manager.get_complimentary_subscription_offer(
-        principal.user_id
+        principal.user.id
     ):
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
 
-    _subscription_manager.revoke_complimentary_subscription_offer(principal.user_id)
+    _subscription_manager.revoke_complimentary_subscription_offer(principal.user.id)
 
     return success()
 
@@ -367,7 +373,7 @@ def deny_complimentary_subscription(
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
 def cancel_subscription(_context: RequestContext, principal: AuthenticatedPrincipal):
     subscription_id = _subscription_manager.get_stripe_subscription_id(
-        principal.user_id
+        principal.user.id
     )
 
     if not subscription_id:
@@ -376,7 +382,7 @@ def cancel_subscription(_context: RequestContext, principal: AuthenticatedPrinci
     try:
         _stripe_manager.cancel_subscription_at_period_end(subscription_id)
     except:
-        logger.exception("Error cancelling subscription for user %s", principal.user_id)
+        logger.exception("Error cancelling subscription for user %s", principal.user.id)
         raise ErrorResponse(
             HTTPStatus.INTERNAL_SERVER_ERROR, "Error cancelling subscription"
         )
@@ -395,7 +401,7 @@ def undo_cancel_subscription(
     _context: RequestContext, principal: AuthenticatedPrincipal
 ):
     subscription_id = _subscription_manager.get_stripe_subscription_id(
-        principal.user_id
+        principal.user.id
     )
 
     if not subscription_id:
@@ -410,7 +416,7 @@ def _restore_subscription(subscription_id: str, principal: AuthenticatedPrincipa
     try:
         _stripe_manager.undo_subscription_cancellation(subscription_id)
     except:
-        logger.exception("Error restoring subscription for user %s", principal.user_id)
+        logger.exception("Error restoring subscription for user %s", principal.user.id)
         raise ErrorResponse(
             HTTPStatus.INTERNAL_SERVER_ERROR, "Error restoring subscription"
         )
@@ -436,7 +442,7 @@ def initiate_change_payment_method(
         user.id, user.email, "personal"
     )
     subscription_id = _subscription_manager.get_stripe_subscription_id(
-        principal.user_id
+        principal.user.id
     )
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
@@ -451,7 +457,7 @@ def initiate_change_payment_method(
 
 @router.authorized_route("/subscription/payment/next", method=HttpMethod.GET)
 def get_next_payment(_context: RequestContext, principal: Principal):
-    subscription = _subscription_manager.get_subscription(principal.user_id)
+    subscription = _subscription_manager.get_subscription(principal.user.id)
     if not subscription:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
     if (next_update := subscription.next) is None:
@@ -487,7 +493,7 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
     ):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
 
-    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
 
     if not existing_subscription:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
@@ -501,7 +507,7 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
             "Selected subscription already has the same plan and period",
         )
 
-    if _subscription_manager.get_subscription_card_info(principal.user_id) is None:
+    if _subscription_manager.get_subscription_card_info(principal.user.id) is None:
         return respond(HTTPStatus.PAYMENT_REQUIRED, {"type": "payment-method-required"})
 
     is_downgrade = False
@@ -518,7 +524,7 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
         plan_downgrade = True
 
     subscription_id = _subscription_manager.get_stripe_subscription_id(
-        principal.user_id
+        principal.user.id
     )
 
     if not subscription_id:
@@ -654,7 +660,7 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
 
 @router.authorized_route("/subscription/payment", method=HttpMethod.GET)
 def get_payment_method(_context: RequestContext, principal: Principal):
-    card_info = _subscription_manager.get_subscription_card_info(principal.user_id)
+    card_info = _subscription_manager.get_subscription_card_info(principal.user.id)
     if not card_info:
         return success({"card": None})
     return success({"card": card_info})
@@ -662,7 +668,7 @@ def get_payment_method(_context: RequestContext, principal: Principal):
 
 @router.authorized_route("/subscription/confirm", method=HttpMethod.GET)
 def confirm_subscription(_context: RequestContext, principal: Principal):
-    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
     return success({"confirmed": existing_subscription is not None})
 
 

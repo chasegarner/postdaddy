@@ -40,7 +40,7 @@ class Principal(SimplePrincipal, metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def user_id(self) -> str:
+    def user(self) -> User:
         raise NotImplementedError
 
 
@@ -63,14 +63,10 @@ class AuthenticatedPrincipal(Principal):
     def user(self):
         return self._user
 
-    @property
-    def user_id(self):
-        return self._user.id
-
 
 @dataclass(frozen=True)
 class ProxyPrincipal(Principal):
-    _user_id: str
+    _user: User
 
     @property
     def spoofed(self):
@@ -81,8 +77,26 @@ class ProxyPrincipal(Principal):
         raise PreconditionError("No auth token available for proxy user")
 
     @property
+    def user(self):
+        return self._user
+
+
+@dataclass(frozen=True)
+class UserIdPrincipal(SimplePrincipal):
+    _user_id: str
+
+    @property
     def user_id(self):
         return self._user_id
 
 
-POSTDADDY_PRINCIPAL = ProxyPrincipal("postdaddy", "postdaddy", "postdaddy")
+POSTDADDY_USER = User(
+    "postdaddy", "support@postdaddy.com", True, "", "PostDaddy Internal"
+)
+
+
+POSTDADDY_PRINCIPAL = ProxyPrincipal(
+    "postdaddy",
+    "postdaddy",
+    User("postdaddy", "support@postdaddy.com", True, "", "PostDaddy Internal"),
+)

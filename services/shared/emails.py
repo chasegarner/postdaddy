@@ -11,7 +11,7 @@ from shared.error import ConflictError, InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
 from shared.events.model import EventCore, EventType
 from shared.stripe import StripeManager
-from shared.user import UserManager, UserPool
+from shared.user import User, UserManager
 from shared.util import (
     get_iso_time_string,
     make_short_uuid,
@@ -94,14 +94,12 @@ class EmailUpdater:
     def __init__(
         self,
         table_adapter: DynamoAdapter,
-        user_pool: UserPool,
+        user_manager: UserManager,
         domain_name: str,
         sender: EmailSender,
-        user_manager: UserManager,
         stripe_manager: StripeManager,
         event_manager: EventManager | None,
     ):
-        self._user_pool = user_pool
         self._domain_name = domain_name
         self._table_adapter = table_adapter
         self._sender = sender
@@ -110,21 +108,28 @@ class EmailUpdater:
         self._event_manager = event_manager
 
     def send_confirm_email_message(self, user_id: str, email_address: str):
+        email_address = email_address.strip().lower()
+        confirmation_id = make_short_uuid()
         record: EmailConfirmRecord = {
             "auth_id": user_id,
-            "confirmation_id": make_short_uuid(),
+            "confirmation_id": confirmation_id,
             "time_last_sent": get_iso_time_string(),
             "email_address": email_address,
         }
         self._table_adapter.write(record)
-        self._sender.send_email(
-            "ConfirmEmailAddress",
-            email_address,
-            "Verify Email Address",
-            f"Click this link to verify your email address: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
-        )
+        try:
+            self._sender.send_email(
+                "ConfirmEmailAddress",
+                email_address,
+                "Verify Email Address",
+                f"Click this link to verify your email address: https://app.{self._domain_name}/email/confirm?code={confirmation_id}",
+            )
+        except PreconditionError:
+            self._delete_email_record(user_id)
+            raise
 
     def resend_confirm_email_message(self, user_id: str, email: str):
+        email = email.strip().lower()
         current_record = self._get_email_verification_record(user_id)
         if not current_record:
             return
@@ -133,26 +138,23 @@ class EmailUpdater:
 
     def update_email_address(
         self,
-        user_id: str,
-        user_sub: str,
+        user: User,
         updated_email: str,
         last_email: str,
         previous_email_verified: bool,
     ):
+        updated_email = updated_email.lower().strip()
         if updated_email == last_email:
             return
-        if not self._user_pool.is_email_available(updated_email):
+        if not self._user_manager.is_email_address_available(updated_email):
             raise ConflictError("Cannot update to specified email address")
         if previous_email_verified:
-            return self._write_temporary_change_record(user_id, updated_email)
-        return self._update_email_unverified(user_id, user_sub, updated_email)
+            return self._write_temporary_change_record(user.id, updated_email)
+        return self._update_email_unverified(user, updated_email)
 
-    def _update_email_unverified(self, user_id: str, user_sub: str, updated_email: str):
-        self.send_confirm_email_message(user_id, updated_email)
-        self._update_registered_email_address(
-            user_id, user_sub, updated_email, verified=False
-        )
-        self._user_manager.update_email_address(user_id, updated_email, verified=False)
+    def _update_email_unverified(self, user: User, updated_email: str):
+        self.send_confirm_email_message(user.id, updated_email)
+        self._update_registered_email_address(user, updated_email, verified=False)
 
     def _write_temporary_change_record(self, user_id: str, new_email: str):
         record: EmailChangeRecord = {
@@ -171,36 +173,32 @@ class EmailUpdater:
 
     def confirm_change_record(
         self,
-        user_id: str,
-        user_sub: str,
+        user: User,
         confirmation_id: str,
         previouly_verified: bool,
     ):
         if previouly_verified:
-            record = self._get_temporary_change_record(user_id)
+            record = self._get_temporary_change_record(user.id)
             if not record or record["confirmation_id"] != confirmation_id:
                 return False
-            if not self._user_pool.is_email_available(record["new_email"]):
+            if not self._user_manager.is_email_address_available(record["new_email"]):
                 raise ConflictError("Cannot update to specified email address")
             self._update_registered_email_address(
-                record["auth_id"], user_sub, record["new_email"], verified=True
-            )
-            self._user_manager.update_email_address(
-                user_id, record["new_email"], verified=True
+                user, record["new_email"], verified=True
             )
             self._stripe_manager.update_customer_email_address(
-                user_id, record["new_email"], "personal"
+                user.id, record["new_email"], "personal"
             )
-            self._delete_email_record(user_id)
+            self._delete_email_record(user.id)
         else:
-            record = self._get_email_verification_record(user_id)
+            record = self._get_email_verification_record(user.id)
             if not record or record["confirmation_id"] != confirmation_id:
                 return False
-            self._verify_email_address(
-                record["auth_id"], user_sub, record["email_address"]
+            self._verify_email_address(user, record["email_address"])
+            self._stripe_manager.update_customer_email_address(
+                user.id, record["email_address"], "personal"
             )
-            self._user_manager.mark_email_as_verified(user_id)
-            self._delete_email_record(user_id)
+            self._delete_email_record(user.id)
         return True
 
     def _get_temporary_change_record(self, user_id: str):
@@ -218,29 +216,22 @@ class EmailUpdater:
         )
 
     def _update_registered_email_address(
-        self, user_id: str, user_sub: str, updated_email: str, *, verified: bool
+        self, user: User, updated_email: str, *, verified: bool
     ):
         logger.warning(
             'Updated email for user "%s" to "%s"; verified?: %s',
-            user_id,
+            user,
             updated_email,
             verified,
         )
-        self._user_pool.update_user_attributes_via_username(
-            user_sub, {"email": updated_email, "email_verified": str(verified).lower()}
-        )
-        self._user_manager.update_email_address(user_id, updated_email, verified=True)
+        self._user_manager.update_email_address(user, updated_email, verified=verified)
 
-    def _verify_email_address(self, user_id: str, user_sub: str, email_address: str):
-        logger.warning('Updated email verified status for user "%s"', user_id)
-        self._user_pool.update_user_attributes_via_username(
-            user_sub,
-            {"email_verified": "true"},
-        )
-        self._user_manager.update_email_address(user_id, email_address, verified=True)
+    def _verify_email_address(self, user: User, email_address: str):
+        logger.warning('Updated email verified status for user "%s"', user.id)
+        self._user_manager.update_email_address(user, email_address, verified=True)
         if self._event_manager:
             event: EmailVerifiedEvent = {
                 "event_type": EventType.CONFIRM_EMAIL,
                 "payload": {"email_address": email_address},
             }
-            self._event_manager.run_event(user_id, event)
+            self._event_manager.run_event(user.id, event)

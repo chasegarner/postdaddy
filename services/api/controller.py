@@ -75,7 +75,7 @@ from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
 from shared.types import DateRange
 from shared.uploads import UploadHandler
 from shared.usage import LimitExceededError, UsageLimitTracker, UsageManager
-from shared.user import User, UserManager, UserPool
+from shared.user import User, UserManager
 from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time_string
 
 logger = logging.getLogger(__name__)
@@ -107,7 +107,6 @@ class Controller(metaclass=abc.ABCMeta):
         email_updater: EmailUpdater,
         analytics_manager: AnalyticsManager,
         subreddit_manager: SubredditManager,
-        user_pool: UserPool,
         uc_authorizer: UcAuthorizer,
         content_manager: ContentFilesystem,
         reddit_metadata_manager: RedditMetadataManager,
@@ -139,7 +138,6 @@ class Controller(metaclass=abc.ABCMeta):
         self._email_updater = email_updater
         self._analytics_manager = analytics_manager
         self._subreddit_manager = subreddit_manager
-        self._user_pool = user_pool
         self._uc_authorizer = uc_authorizer
         self._content_manager = content_manager
         self._reddit_metadata_manager = reddit_metadata_manager
@@ -175,9 +173,8 @@ class Controller(metaclass=abc.ABCMeta):
         subscription: Subscription | None,
         limits_config: LimitsModel,
     ):
-        is_email_verified = self._user_manager.is_email_verified(principal.user_id)
         return self._subscription_manager.get_limits(
-            subscription, limits_config, is_email_verified
+            subscription, limits_config, principal.user.email_verified
         )
 
     @require(Permission.SCHEDULE_POSTS)
@@ -413,7 +410,7 @@ class Controller(metaclass=abc.ABCMeta):
         )
         return self._reddit_accessor.create_connection(
             principal.entity_id,
-            principal.user_id,
+            principal.user.id,
             authorization_response,
             blacklist=blacklist,
             relink_only=relink_only,
@@ -511,13 +508,13 @@ class Controller(metaclass=abc.ABCMeta):
         return self._usage_manager.get_file_quota_info(principal.id)
 
     def get_base_settings(self, principal: Principal):
-        return self._settings_accessor.get_settings(principal.user_id)
+        return self._settings_accessor.get_settings(principal.user.id)
 
     def update_base_settings(self, principal: Principal, settings: dict[str, Any]):
-        return self._settings_accessor.set_settings(principal.user_id, settings)
+        return self._settings_accessor.set_settings(principal.user.id, settings)
 
     def get_user_flags(self, principal: Principal):
-        return self._flag_accessor.get_flags(principal.user_id)
+        return self._flag_accessor.get_flags(principal.user.id)
 
     def set_user_flags(
         self,
@@ -527,7 +524,7 @@ class Controller(metaclass=abc.ABCMeta):
         unset_flags: UserFlag | None = None,
     ):
         return self._flag_accessor.set_flags(
-            principal.user_id, set_flags=set_flags, unset_flags=unset_flags
+            principal.user.id, set_flags=set_flags, unset_flags=unset_flags
         )
 
     @contextmanager
@@ -535,7 +532,7 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
     ):
-        with self._flag_accessor.update_user_flags(principal.user_id) as current_flags:
+        with self._flag_accessor.update_user_flags(principal.user.id) as current_flags:
             yield current_flags
 
     def _get_reddit_session(self, principal: Principal, reddit_account_name: str):
@@ -1112,9 +1109,8 @@ class Controller(metaclass=abc.ABCMeta):
         return self._content_manager.get_upload_status_codes(principal.id, file_ids)
 
     def update_user_name(self, principal: Principal, name: str):
-        self._user_manager.update_name(principal.user_id, name.strip())
-        return self._user_pool.update_user_attributes(
-            principal.auth_token, {"name": name.strip()}
+        self._user_manager.update_name(
+            principal.user, name.strip(), principal.auth_token
         )
 
     def request_update_email_address(
@@ -1123,29 +1119,27 @@ class Controller(metaclass=abc.ABCMeta):
         new_email: str,
     ):
         return self._email_updater.update_email_address(
-            user.id,
-            user.sub,
+            user,
             new_email,
             user.email,
-            user.cognito_email_verified,
+            user.email_verified,
         )
 
     def resend_confirm_email_update_email(self, user: User):
-        if not user.cognito_email_verified:
+        if not user.email_verified:
             self._email_updater.resend_confirm_email_message(user.id, user.email)
 
     def confirm_update_email_address(self, user: User, confirmation_id: str):
         return self._email_updater.confirm_change_record(
-            user.id,
-            user.sub,
+            user,
             confirmation_id,
-            user.cognito_email_verified,
+            user.email_verified,
         )
 
     def update_user_password(
         self, principal: Principal, previous_password: str, new_password: str
     ):
-        return self._user_pool.update_user_password(
+        return self._user_manager.update_password(
             principal.auth_token, previous_password, new_password
         )
 
@@ -1153,7 +1147,7 @@ class Controller(metaclass=abc.ABCMeta):
         self, principal: Principal, override_id: str | None
     ):
         all_associations = self._team_manager.get_memberships_and_invites_for_user(
-            override_id if override_id else principal.user_id
+            override_id if override_id else principal.user.id
         )
         memberships = all_associations["teams"]
         invites = all_associations["invites"]
@@ -1267,7 +1261,7 @@ class Controller(metaclass=abc.ABCMeta):
 class UserController(Controller):
     def can_access_reddit_account(self, principal: Principal, account_name: str):
         try:
-            self._reddit_accessor.get_account_info(principal.user_id, account_name)
+            self._reddit_accessor.get_account_info(principal.user.id, account_name)
         except NonExistentConnectionError:
             return False
         else:
@@ -1281,7 +1275,7 @@ class UserController(Controller):
         if not self._can_create_team():
             raise LimitError("User cannot create a new team", False)
         return self._team_manager.create_new_team(
-            principal.user_id, TeamMetadata(name, description)
+            principal.user.id, TeamMetadata(name, description)
         )
 
     def update_team(
@@ -1292,11 +1286,11 @@ class UserController(Controller):
         description: str | None,
     ):
         self._team_manager.update_team_metadata(
-            principal.user_id, team_id, name, description
+            principal.user.id, team_id, name, description
         )
 
     def get_users_in_team(self, principal: Principal, team_id: str):
-        records = self._team_manager.get_team_users(team_id, principal.user_id)
+        records = self._team_manager.get_team_users(team_id, principal.user.id)
         return [
             {
                 "name": record.name if not record.pending else "",
@@ -1310,7 +1304,7 @@ class UserController(Controller):
         ]
 
     def delete_team(self, principal: Principal, team_id: str):
-        return self._team_manager.delete_team(principal.user_id, team_id)
+        return self._team_manager.delete_team(principal.user.id, team_id)
 
     def invite_users_to_team(
         self,
@@ -1320,38 +1314,38 @@ class UserController(Controller):
         contexts: list[str],
     ):
         return self._team_manager.invite_users_to_team(
-            principal.entity_id, email_addresses, team_id, contexts, principal.user_id
+            principal.entity_id, email_addresses, team_id, contexts, principal.user.id
         )
 
     def delete_users_from_team(
         self, principal: Principal, emails: list[str], team_id: str
     ):
         return self._team_manager.delete_users_from_team(
-            emails, team_id, principal.user_id
+            emails, team_id, principal.user.id
         )
 
     def promote_user_to_admin(
         self, principal: Principal, team_id: str, promotee_user_id: str
     ):
         return self._team_manager.promote_user_to_admin(
-            team_id=team_id, promoter_id=principal.user_id, promotee_id=promotee_user_id
+            team_id=team_id, promoter_id=principal.user.id, promotee_id=promotee_user_id
         )
 
     def demote_user_to_member(
         self, principal: Principal, team_id: str, demotee_user_id: str
     ):
         return self._team_manager.demote_user_to_member(
-            team_id=team_id, demoter_id=principal.user_id, demotee_id=demotee_user_id
+            team_id=team_id, demoter_id=principal.user.id, demotee_id=demotee_user_id
         )
 
     def accept_team_invite(self, principal: Principal, team_id: str):
-        self._team_manager.accept_invite(principal.user_id, team_id)
+        self._team_manager.accept_invite(principal.user.id, team_id)
 
     def deny_team_invite(self, principal: Principal, team_id: str):
-        self._team_manager.deny_invite(principal.user_id, team_id)
+        self._team_manager.deny_invite(principal.user.id, team_id)
 
     def leave_team(self, principal: Principal, team_id: str):
-        self._team_manager.leave_team(principal.user_id, team_id)
+        self._team_manager.leave_team(principal.user.id, team_id)
 
 
 class TeamController(Controller):

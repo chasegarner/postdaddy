@@ -307,7 +307,12 @@ export class ApiServiceStack extends Stack {
     props.imgvaultSecret.grantRead(lambda);
     props.stripeSecret.grantRead(lambda);
 
-    props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:UpdateItem");
+    props.usersTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:Query",
+    );
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

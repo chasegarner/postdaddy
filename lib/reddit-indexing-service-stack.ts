@@ -40,6 +40,7 @@ interface Props extends StackProps {
   alarmTopic: ITopic;
   redditSecret: ISecret;
   socialAccountsTable: ITable;
+  usersTable: ITable;
 }
 
 export class RedditIndexingServiceStack extends Stack {
@@ -68,6 +69,7 @@ export class RedditIndexingServiceStack extends Stack {
           SETTINGS_TABLE_NAME: props.settingsTable.tableName,
           SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
           REDDIT_SECRET_NAME: props.redditSecret.secretName,
+          USERS_TABLE_NAME: props.usersTable.tableName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "IndexingApi",
         },
@@ -160,6 +162,8 @@ export class RedditIndexingServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:BatchGetItem",
     );
+
+    props.usersTable.grant(apiLambda, "dynamodb:Query", "dynamodb:GetItem");
 
     props.redditIndexingQueue.grantSendMessages(apiLambda);
     props.redditSecret.grantRead(apiLambda);

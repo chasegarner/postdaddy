@@ -8,7 +8,7 @@ from shared import dynamo_expression
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import PreconditionError
 from shared.post_model import DeletionCause, RedditPostAnalyticsRow
-from shared.principal import Principal, SimplePrincipal
+from shared.principal import Principal, SimplePrincipal, UserIdPrincipal
 from shared.scheduler import PostScheduler
 from shared.util import (
     compute_rounded_date_with_offset,
@@ -91,7 +91,7 @@ class AnalyticsManager:
 
     def write_analytics_row_for_post(
         self,
-        principal: Principal,
+        principal: UserIdPrincipal,
         post_sort_key: str,
         post_id: str,
         post_composite_key: str,

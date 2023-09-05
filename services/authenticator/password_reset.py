@@ -5,7 +5,7 @@ from typing import TypedDict, cast
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
 from shared.error import ResourceNotFoundError
-from shared.user import UserPool
+from shared.user import UserManager
 from shared.util import (
     get_iso_time_string,
     make_short_uuid,
@@ -33,18 +33,18 @@ class PasswordUpdater:
         self,
         reset_table_adapter: DynamoAdapter,
         metadata_table_adapter: DynamoAdapter,
-        user_pool: UserPool,
+        user_manager: UserManager,
         domain_name: str,
         email_sender: EmailSender,
     ):
-        self._user_pool = user_pool
+        self._user_manager = user_manager
         self._domain_name = domain_name
         self._reset_table_adapter = reset_table_adapter
         self._metadata_table_adapter = metadata_table_adapter
         self._email_sender = email_sender
 
     def initiate_password_reset(self, email_address: str):
-        user = self._user_pool.get_user_via_username(email_address)
+        user = self._user_manager.get_user_by_email_address(email_address)
         if not user:
             return
         if not self._is_within_reset_email_rate_limit(email_address):
@@ -80,7 +80,7 @@ class PasswordUpdater:
 
     def update_user_password_from_reset(self, confirmation_id: str, new_password: str):
         reset_record = self.get_password_reset_record(confirmation_id)
-        self._user_pool.update_user_password_via_username(
+        self._user_manager.update_password_by_email_address(
             reset_record["email_address"], new_password
         )
         self._remove_password_reset_record(confirmation_id)

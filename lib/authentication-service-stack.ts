@@ -153,6 +153,7 @@ export class AuthenticationServiceStack extends Stack {
     props.usersTable.grant(
       lambda,
       "dynamodb:GetItem",
+      "dynamodb:Query",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",

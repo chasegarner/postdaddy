@@ -33,6 +33,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   baseApiEndpoint: string;
   userPoolArn: string;
   userPoolId: string;
+  usersTable: ITable;
   teamTable: Table;
   eventTable: Table;
   redditPostImportTable: Table;
@@ -91,6 +92,7 @@ export class EventRunnerServiceStack extends Stack {
         SUBREDDIT_MANAGER_TABLE_NAME: props.subredditManagerTable.tableName,
         FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
         USAGE_TABLE_NAME: props.usageTable.tableName,
+        USERS_TABLE_NAME: props.usersTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "EventRunner",
       },
@@ -165,6 +167,8 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:Query",
       "dynamodb:UpdateItem",
     );
+
+    props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
 
     props.subredditManagerTable.grant(lambda, "dynamodb:UpdateItem");
     props.filterTrackerTable.grant(lambda, "dynamodb:UpdateItem");

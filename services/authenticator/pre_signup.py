@@ -3,12 +3,10 @@ import logging
 import os
 from typing import Any, NotRequired, TypedDict, cast
 
-from authenticator.client import HighLevelCognitoClient
 from authenticator.model import LinkageRequest
+from shared.cognito import HighLevelCognitoClient
 from shared.config import get_access_checker
-from shared.dynamo import DynamoAdapter
 from shared.sqs import SqsAdapter
-from shared.user import UserManager
 from shared.util import require
 
 
@@ -58,7 +56,6 @@ logging.getLogger().setLevel(logging.INFO)
 
 
 _sqs_queue = SqsAdapter(_LINKAGE_QUEUE_URL)
-_user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
 
 
 def handler(event: CognitoPreSignUpEvent, _context: Any):
@@ -92,10 +89,6 @@ def _handler(event: CognitoPreSignUpEvent):
     if event["triggerSource"] == _EXTERNAL_PROVIDER_TRIGGER_SOURCE:
         client = HighLevelCognitoClient(
             pool_id=user_pool_id,
-            client_id="",
-            client_secret="",
-            cognito_domain="",
-            user_manager=_user_manager,
         )
         if not client.get_user_with_email_address(user_email):
             return _start_proxy_sign_up(user_pool_id, user_email, username)

@@ -11,6 +11,7 @@ from indexing.handlers.subreddits.handler import (
     SubredditMetadataHandler,
     SubredditPostsHandler,
 )
+from shared.cognito import HighLevelCognitoClient
 from shared.common_routing import make_user_principal_builder, resolve_timezone
 from shared.config import (
     RootConfig,
@@ -41,7 +42,7 @@ from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent, LambdaContext
-from shared.user import UserPool
+from shared.user import NativeUserManager, UserManager
 from shared.util import require
 
 _STAGE = require("STAGE")
@@ -52,17 +53,21 @@ _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _SETTINGS_TABLE_NAME = require("SETTINGS_TABLE_NAME")
 _SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
 _REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
+_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
 tracer = Tracer(service="IndexingService")
-_user_pool = UserPool(_USER_POOL_ID)
+_user_manager = UserManager(
+    NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME)),
+    HighLevelCognitoClient(_USER_POOL_ID),
+)
 
 
 _app_config: RootConfig = get_main_configuration()
 router = PrincipalRouter[Principal](
-    make_user_principal_builder(_user_pool), development=_IS_DEV
+    make_user_principal_builder(_user_manager), development=_IS_DEV
 )
 _index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _event_queue_adapter = SqsAdapter(_EVENT_QUEUE_URL)
@@ -230,7 +235,7 @@ def get_subreddit_times(context: RequestContext, principal: Principal):
     request = trycast(GetBestTimesRequest, context.query_params)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
-    settings = _settings_accessor.get_settings(principal.user_id)
+    settings = _settings_accessor.get_settings(principal.user.id)
     timezone = resolve_timezone(request["localzone"], settings)
     return _subreddit_handler.get_all_best_time_data(
         request["name"], ContentPeriod("year"), timezone

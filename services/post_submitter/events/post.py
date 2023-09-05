@@ -27,7 +27,7 @@ from shared.post_model import (
     PostCaveats,
     PostContentUploadInfo,
 )
-from shared.principal import ProxyPrincipal, SimplePrincipal
+from shared.principal import SimplePrincipal, UserIdPrincipal
 from shared.reddit.authorization import RedditAccountSettings
 from shared.util import get_iso_time_string_from_epoch
 
@@ -100,7 +100,7 @@ async def post_to_reddit(
     reddit_account_settings: RedditAccountSettings,
     is_user_paid: bool,
 ):
-    principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
+    principal = UserIdPrincipal(body["entity_id"], body["context_id"], body["user_id"])
     post = context.scheduler.get_raw_post(principal, body["sort_key"])
 
     if not post:
@@ -526,7 +526,7 @@ class _ThirdPartyMediaUploadFailedError(Exception):
 
 
 def cancel_post(body: NewPostPayload, context: SubmissionContext):
-    principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
+    principal = UserIdPrincipal(body["entity_id"], body["context_id"], body["user_id"])
     context.scheduler.mark_post_id_as_failed(
         principal,
         body["sort_key"],

@@ -10,7 +10,7 @@ from shared.types import (
     verify_running_in_eventbridge,
 )
 from shared.usage import UsageManager
-from shared.user import UserManager
+from shared.user import NativeUserManager
 from shared.util import require
 
 from .enqueue import PostEnqueuer
@@ -34,7 +34,7 @@ logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
 _app_config: RootConfig = get_main_configuration()
-_user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
+_user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 _post_scheduler = PostScheduler(DynamoAdapter(POST_TABLE_NAME), DATE_INDEX_NAME)
 
 

@@ -3,13 +3,13 @@ import logging
 import os
 import time
 
-from authenticator.client import HighLevelCognitoClient
 from authenticator.model import LinkageRequest
+from shared.cognito import AuthSpecificHighLevelCognitoClient
 from shared.dynamo import DynamoAdapter
 from shared.events.model import generate_batch_item_failures
 from shared.id_builder import VerifiedUniqueUuidBuilder
 from shared.types import LambdaContext, LambdaSqsEvent
-from shared.user import UserManager
+from shared.user import NativeUserManager, UserSignUpManager
 from shared.util import require
 
 _STAGE = os.environ.get("STAGE", "prod")
@@ -31,7 +31,7 @@ logging.getLogger().setLevel(logging.INFO)
 
 _dynamo_adapter = DynamoAdapter(_TEMPORARY_AUTHORIZATION_TABLE_NAME)
 _id_builder = VerifiedUniqueUuidBuilder(DynamoAdapter(_MISC_AUTH_TABLE_NAME))
-_user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
+_native_user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 
 
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
@@ -42,14 +42,16 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     for record in records:
         body: LinkageRequest = json.loads(record["body"])
 
-        client = HighLevelCognitoClient(
-            pool_id=body["user_pool_id"],
-            client_id=_CLIENT_ID,
-            client_secret=_CLIENT_SECRET,
-            cognito_domain="",
-            user_manager=_user_manager,
+        user_manager = UserSignUpManager(
+            _native_user_manager,
+            AuthSpecificHighLevelCognitoClient(
+                pool_id=body["user_pool_id"],
+                client_id=_CLIENT_ID,
+                client_secret=_CLIENT_SECRET,
+                cognito_domain="",
+            ),
         )
-        tokens = client.create_native_user_and_link_social_account(
+        tokens = user_manager.sign_up_with_socials(
             body["email_address"], body["federated_username"], _id_builder
         )
 

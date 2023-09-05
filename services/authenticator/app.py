@@ -9,6 +9,14 @@ from urllib.parse import quote_plus
 
 from aws_lambda_powertools import Tracer
 
+from shared.cognito import (
+    AuthorizationError,
+    AuthSpecificHighLevelCognitoClient,
+    BadInputError,
+    SimplePasswordError,
+    UsernameAlreadyExistsError,
+    ValidationLambdaError,
+)
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
@@ -29,17 +37,9 @@ from shared.simple_hmac import generate_hmac
 from shared.stripe import StripeKeys, StripeManager
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent
-from shared.user import UserManager, UserPool
+from shared.user import NativeUserManager, UserSignUpManager
 from shared.util import require
 
-from .client import (
-    AuthorizationError,
-    BadInputError,
-    HighLevelCognitoClient,
-    SimplePasswordError,
-    UsernameAlreadyExistsError,
-    ValidationLambdaError,
-)
 from .model import SECONDS_IN_A_MONTH, Credentials, ErrorCodes, Tokens
 from .password_reset import PasswordUpdater
 from .validations import validate_reset_password_request
@@ -85,18 +85,17 @@ _secret_key = get_secret(APP_SECRET_KEY_NAME)["key"]
 
 _users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
 _email_verification_table_adapter = DynamoAdapter(EMAIL_VERIFICATION_TABLE_NAME)
-_user_manager = UserManager(_users_table_adapter)
-_client = HighLevelCognitoClient(
+_client = AuthSpecificHighLevelCognitoClient(
     pool_id=USER_POOL_ID,
     client_id=CLIENT_ID,
     client_secret=CLIENT_SECRET,
     cognito_domain=COGNITO_DOMAIN_NAME,
-    user_manager=_user_manager,
 )
+_user_manager = UserSignUpManager(NativeUserManager(_users_table_adapter), _client)
 _password_updater = PasswordUpdater(
     DynamoAdapter(MISC_AUTH_TABLE_NAME),
     DynamoAdapter(EMAIL_VERIFICATION_TABLE_NAME),
-    UserPool(USER_POOL_ID),
+    _user_manager,
     DOMAIN_NAME,
     EmailSender(DOMAIN_NAME),
 )
@@ -184,7 +183,7 @@ def sign_up(context: RequestContext):
         )
 
     try:
-        unique_user_id = _client.sign_up(credentials, _id_builder)
+        unique_user_id = _user_manager.sign_up(credentials, _id_builder)
     except UsernameAlreadyExistsError:
         raise ErrorResponse(HTTPStatus.CONFLICT, ErrorCodes.USERNAME_TAKEN)
     except SimplePasswordError:
@@ -196,10 +195,9 @@ def sign_up(context: RequestContext):
 
     email_client = EmailUpdater(
         _email_verification_table_adapter,
-        UserPool(USER_POOL_ID),
+        _user_manager,
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),
-        _user_manager,
         _stripe_manager,
         None,
     )
@@ -207,7 +205,9 @@ def sign_up(context: RequestContext):
     try:
         email_client.send_confirm_email_message(unique_user_id, credentials.username)
     except PreconditionError:
-        _client.delete_user(credentials.username, unique_user_id)
+        _user_manager.delete_user_by_id_and_email_address(
+            unique_user_id, credentials.username
+        )
         raise
 
     return _attempt_login(_client, credentials)
@@ -228,7 +228,7 @@ def login(context: RequestContext):
 
 
 def _attempt_login(
-    client: HighLevelCognitoClient,
+    client: AuthSpecificHighLevelCognitoClient,
     credentials: Credentials,
 ):
     try:

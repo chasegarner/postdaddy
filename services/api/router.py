@@ -9,6 +9,7 @@ from indexing.handlers.subreddits.handler import (
     SubredditPostsHandler,
 )
 from shared.analytics import AnalyticsManager
+from shared.cognito import HighLevelCognitoClient
 from shared.common_routing import make_principal_builder
 from shared.config import (
     RootConfig,
@@ -57,7 +58,7 @@ from shared.thirdparty.redgifs.authorizer import (
 from shared.thirdparty.redgifs.uploader import RedgifsUploader
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
-from shared.user import UserManager, UserPool
+from shared.user import NativeUserManager, UserManager
 from shared.util import require
 
 _STAGE = require("STAGE")
@@ -98,7 +99,6 @@ _THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require(
 
 logger = logging.getLogger(__name__)
 
-user_pool = UserPool(_USER_POOL_ID)
 _app_secrets = get_secret(_CURSOR_ENC_KEY_NAME)
 _enc_key = _app_secrets["key"].encode("ascii")
 _hmac_secret = _app_secrets["hmac"]
@@ -114,8 +114,11 @@ _post_scheduler = PostScheduler(
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _reddit_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
 _pending_authorizations_table_adapter = DynamoAdapter(PENDING_AUTHORIZATIONS_TABLE_NAME)
+_users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
+_native_user_manager = NativeUserManager(_users_table_adapter)
+_user_manager = UserManager(_native_user_manager, HighLevelCognitoClient(_USER_POOL_ID))
 _oauth_account_connection_adapter = OauthAccountConnectionAdapter(
-    _pending_authorizations_table_adapter
+    _pending_authorizations_table_adapter, _user_manager
 )
 _reddit_client = RedditClient(_reddit_secret)
 _reddit_connections_accessor = RedditConnectionsAccessor(
@@ -147,20 +150,17 @@ _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
 _subscription_manager = SubscriptionManager(_subscription_table_adapter)
 _team_manager = TeamManager(
     DynamoAdapter(_TEAM_TABLE_NAME),
-    user_pool,
+    _native_user_manager,
     _event_manager,
 )
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
-_users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
-user_manager = UserManager(_users_table_adapter)
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
 _email_updater = EmailUpdater(
     _pending_authorizations_table_adapter,
-    user_pool,
+    _user_manager,
     DOMAIN_NAME,
     EmailSender(DOMAIN_NAME),
-    user_manager,
     _stripe_manager,
     _event_manager,
 )
@@ -289,7 +289,6 @@ def _build_user_controller():
         email_updater=_email_updater,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
-        user_pool=user_pool,
         uc_authorizer=_uc_authorizer,
         content_manager=_content_manager,
         reddit_metadata_manager=_reddit_metadata_manager,
@@ -298,7 +297,7 @@ def _build_user_controller():
         validation_pipeline=_validation_pipeline,
         account_filter_tracker=_reddit_account_filter_tracker,
         subreddit_filter_tracker=_subreddit_filter_tracker,
-        user_manager=user_manager,
+        user_manager=_user_manager,
         flag_accessor=_flag_accessor,
         redgifs_connections_accessor=_redgifs_connections_accessor,
         imgur_uploader=_imgur_uploader,
@@ -323,7 +322,6 @@ def _build_team_controller():
         email_updater=_email_updater,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
-        user_pool=user_pool,
         uc_authorizer=_uc_authorizer,
         content_manager=_content_manager,
         reddit_metadata_manager=_reddit_metadata_manager,
@@ -332,7 +330,7 @@ def _build_team_controller():
         validation_pipeline=_validation_pipeline,
         account_filter_tracker=_reddit_account_filter_tracker,
         subreddit_filter_tracker=_subreddit_filter_tracker,
-        user_manager=user_manager,
+        user_manager=_user_manager,
         flag_accessor=_flag_accessor,
         redgifs_connections_accessor=_redgifs_connections_accessor,
         imgur_uploader=_imgur_uploader,
@@ -346,5 +344,5 @@ def _build_team_controller():
 user_controller = _build_user_controller()
 team_controller = _build_team_controller()
 router = PrincipalRouter(
-    make_principal_builder(user_pool, _team_manager), development=IN_DEV_STAGE
+    make_principal_builder(_user_manager, _team_manager), development=IN_DEV_STAGE
 )

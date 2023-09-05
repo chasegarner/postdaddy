@@ -6,11 +6,12 @@ from typing import Any, Literal, TypedDict
 from aws_lambda_powertools import Tracer
 import pytz
 
+from shared.cognito import UserNotAuthorizedError, UserRateLimitedError
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, RequestContext, RouteHandler
 from shared.settings import UserSettings
 from shared.teams import TeamManager
-from shared.user import User, UserNotAuthorizedError, UserPool, UserRateLimitedError
+from shared.user import User, UserDoesNotExistError, UserManager
 
 _PERSONAL_CONTEXT_UUID_STRING = "00000000-0000-0000-0000-000000000000"
 
@@ -34,10 +35,12 @@ AuthorizedUser = _SpoofedUser | _NonSpoofedUser
 
 
 def _build_authorized_user(
-    user_pool: UserPool, auth_token: str, context: RequestContext
+    user_manager: UserManager, auth_token: str, context: RequestContext
 ) -> AuthorizedUser:
     try:
-        user = user_pool.get_user(auth_token)
+        user = user_manager.get_interactive_user(auth_token)
+    except UserDoesNotExistError:
+        raise ErrorResponse(HTTPStatus.FORBIDDEN, "User not found")
     except UserRateLimitedError:
         raise ErrorResponse(
             HTTPStatus.TOO_MANY_REQUESTS,
@@ -46,11 +49,10 @@ def _build_authorized_user(
     except UserNotAuthorizedError:
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Token invalid or expired")
 
-    if user is None:
-        raise ErrorResponse(HTTPStatus.FORBIDDEN, "User not found")
-
     if context.headers.get("x-spoof") and user.can_spoof():
-        spoofed_user = user_pool.get_user_via_username(context.headers["x-spoof"])
+        spoofed_user = user_manager.get_user_by_email_address(
+            context.headers["x-spoof"]
+        )
         if not spoofed_user:
             raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found.")
         return {"spoofed": True, "user": spoofed_user, "spoofing_user": user}
@@ -58,13 +60,13 @@ def _build_authorized_user(
 
 
 def _build_principal(
-    user_pool: UserPool,
+    user_manager: UserManager,
     _team_manager: TeamManager,
     context: RequestContext,
 ):
     if not (auth_token := context.cookies.get("auth")):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
-    authorized_user = _build_authorized_user(user_pool, auth_token, context)
+    authorized_user = _build_authorized_user(user_manager, auth_token, context)
 
     assumed_entity = authorized_user["user"].id
     context_id = _PERSONAL_CONTEXT_UUID_STRING
@@ -74,10 +76,10 @@ def _build_principal(
     )
 
 
-def _build_user_principal(user_pool: UserPool, context: RequestContext):
+def _build_user_principal(user_manager: UserManager, context: RequestContext):
     if not (auth_token := context.cookies.get("auth")):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
-    authorized_user = _build_authorized_user(user_pool, auth_token, context)
+    authorized_user = _build_authorized_user(user_manager, auth_token, context)
 
     return _build_traced_principal(
         authorized_user["user"].id,
@@ -110,19 +112,18 @@ def _build_traced_principal(
         )
         tracer.put_metadata("spoofed", False)
 
-    tracer.put_annotation("user", principal.user_id)
+    tracer.put_annotation("user", principal.user.id)
     tracer.put_annotation("principal", principal.id)
-    tracer.put_metadata("cognito_sub", principal.user.sub)
 
     return principal
 
 
-def make_user_principal_builder(user_pool: UserPool):
-    return functools.partial(_build_user_principal, user_pool)
+def make_user_principal_builder(user_manager: UserManager):
+    return functools.partial(_build_user_principal, user_manager)
 
 
-def make_principal_builder(user_pool: UserPool, team_manager: TeamManager):
-    return functools.partial(_build_principal, user_pool, team_manager)
+def make_principal_builder(user_manager: UserManager, team_manager: TeamManager):
+    return functools.partial(_build_principal, user_manager, team_manager)
 
 
 def disallow_spoofer(func: RouteHandler[Principal]):
@@ -141,7 +142,7 @@ def require_verified_email(
 ):
     @functools.wraps(function_to_wrap)
     def wrapper(context: RequestContext, principal: AuthenticatedPrincipal):
-        if not principal.user.cognito_email_verified:
+        if not principal.user.email_verified:
             raise ErrorResponse(
                 HTTPStatus.FORBIDDEN, "You must verify your email address to do that."
             )

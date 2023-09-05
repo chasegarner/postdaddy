@@ -24,7 +24,7 @@ from shared.subscription import SubscriptionManager
 from shared.tc import trycast
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.usage import UsageManager
-from shared.user import UserManager
+from shared.user import NativeUserManager, UserDoesNotExistError
 from shared.util import require
 
 if require("STAGE") == "localstack":
@@ -77,7 +77,7 @@ _content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None
 _uc_deleter = UcDeleter(_uc_keys)
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 _subscription_manager = SubscriptionManager(DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
-_user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
+_user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 
 
 class ExpectedMetadata(TypedDict):
@@ -216,7 +216,13 @@ def handle_file_uploaded(message: Message):
     file_attributes = _get_file_attributes_from_uc_file(user_id, hook_data, metadata)
 
     subscription = _subscription_manager.get_subscription(principal.entity_id)
-    is_user_email_verified = _user_manager.is_email_verified(user_id)
+    try:
+        is_user_email_verified = _user_manager.get_user(user_id).email_verified
+    except UserDoesNotExistError:
+        _uc_deleter.delete_file(file_uuid)
+        tracer.put_metadata("upload_status", "bad_user")
+        _content_manager.record_file_upload_status(file_id, filename, "bad_user")
+        return True
     limits = _subscription_manager.get_limits(
         subscription, _app_config["limits"], is_user_email_verified
     )

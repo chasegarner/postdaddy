@@ -1,5 +1,5 @@
 import {
-  AuthenticationError,
+  type AuthenticationError,
   loginFailedMessagesEnUs,
   sendPasswordResetEmail,
 } from "@/scripts/auth";

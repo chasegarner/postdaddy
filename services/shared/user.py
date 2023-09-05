@@ -1,208 +1,29 @@
-from collections.abc import Callable
-from contextlib import contextmanager
 from dataclasses import dataclass
-import json
 import logging
 from typing import Any, Literal, TypedDict, cast
 
-import boto3
-from botocore import exceptions
-from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
-from mypy_boto3_cognito_idp.type_defs import (
-    AdminGetUserResponseTypeDef,
-    AttributeTypeTypeDef,
-    GetUserResponseTypeDef,
-)
-
-from shared.dynamo import DynamoAdapter, DynamoKey
-from shared.error import InvalidInputError, PreconditionError, RateLimitError
-
-ADMIN_ATTRIBUTE_NAME = "custom:admin"
-USER_ID_ATTRIBUTE_NAME = "custom:uid"
-SPOOFER_ATTRIBUTE_NAME = "custom:spoofer"
+from authenticator.model import Credentials
+from shared.alerts import send_notification
+from shared.cognito import AuthSpecificHighLevelCognitoClient, HighLevelCognitoClient
+from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.id_builder import IdBuilder
 
 logger = logging.getLogger(__name__)
 
 
-class _KnownUserAttributesBase(
-    TypedDict(
-        "_DifficultAttributeNames",
-        {"custom:admin": str, "custom:spoofer": str, "custom:uid": str},
-    ),
-    total=False,
-):
-    name: str
-    email_verified: str
-    identities: str
-
-
-class KnownUserAttributes(_KnownUserAttributesBase):
+class _UserRecord(TypedDict):
+    id: str
+    sk: Literal["user"]
     email: str
-    sub: str
-
-
-class UserPool:
-    def __init__(self, user_pool_id: str):
-        self._client: CognitoIdentityProviderClient = boto3.client("cognito-idp")  # type: ignore
-        self._user_pool_id = user_pool_id
-
-    def update_user_attributes(self, auth_token: str, attributes: dict[str, str]):
-        return self._client.update_user_attributes(
-            AccessToken=auth_token,
-            UserAttributes=_prepare_attributes_for_insertion(attributes, auth_token),
-        )
-
-    # This should not be used for a new use case. It's only here because the only way
-    # to verify an email address is via the AdminUpdateUserAttributes operation.
-    # UpdateUserAttributes fails with the error: "Cannot modify the non-mutable attribute email_verified"
-    def update_user_attributes_via_username(
-        self, username: str, attributes: dict[str, str]
-    ):
-        return self._client.admin_update_user_attributes(
-            UserPoolId=self._user_pool_id,
-            Username=username,
-            UserAttributes=_prepare_attributes_for_insertion(attributes, username),
-        )
-
-    def update_user_password(
-        self, auth_token: str, previous_password: str, new_password: str
-    ):
-        with self._handle_password_change_exceptions(
-            old_password_is_empty=previous_password == "",
-            password_is_empty=new_password == "",
-        ):
-            return self._client.change_password(
-                PreviousPassword=previous_password,
-                ProposedPassword=new_password,
-                AccessToken=auth_token,
-            )
-
-    def update_user_password_via_username(self, username: str, new_password: str):
-        with self._handle_password_change_exceptions(
-            old_password_is_empty=False, password_is_empty=new_password == ""
-        ):
-            return self._client.admin_set_user_password(
-                UserPoolId=self._user_pool_id,
-                Username=username,
-                Password=new_password,
-                Permanent=True,
-            )
-
-    @contextmanager
-    def _handle_password_change_exceptions(
-        self, *, old_password_is_empty: bool, password_is_empty: bool
-    ):
-        try:
-            yield
-        except (
-            self._client.exceptions.InvalidPasswordException,
-            exceptions.ParamValidationError,
-        ):
-            if old_password_is_empty and password_is_empty:
-                raise InvalidInputError("Old password and new password cannot be empty")
-            elif old_password_is_empty:
-                raise InvalidInputError("Old password cannot be empty")
-            elif password_is_empty:
-                raise InvalidInputError("Password cannot be empty")
-            raise InvalidInputError("Password too simple")
-        except self._client.exceptions.NotAuthorizedException:
-            raise InvalidInputError("Old password is incorrect")
-        except self._client.exceptions.LimitExceededException:
-            raise RateLimitError(
-                "Too many password change requests in too short a period of time",
-            )
-        except Exception:
-            logger.exception(
-                "An unhandled error occurred while updating a user's password"
-            )
-            raise
-
-    def get_user(self, auth_token: str):
-        user_attributes = self._get_user_attributes(auth_token)
-        if user_attributes is None:
-            return None
-        return self._make_user(user_attributes)
-
-    def get_user_via_username(self, username: str):
-        user_attributes = self._get_user_attributes_via_username(username)
-        if user_attributes is None:
-            return None
-        return self._make_user(user_attributes)
-
-    def _make_user(self, flattened_attributes: KnownUserAttributes):
-        try:
-            return User(
-                id=flattened_attributes[USER_ID_ATTRIBUTE_NAME],
-                sub=flattened_attributes["sub"],
-                email=flattened_attributes["email"],
-                cognito_email_verified=flattened_attributes.get("email_verified")
-                == "true",
-                provider=_get_provider(flattened_attributes),
-                name=flattened_attributes.get("name"),
-                admin=flattened_attributes.get(ADMIN_ATTRIBUTE_NAME, "false") == "true",
-                spoofer=flattened_attributes.get(SPOOFER_ATTRIBUTE_NAME, "false")
-                == "true",
-            )
-        except KeyError:
-            # If the UID isn't assigned by the time the application is loaded, it ends up here...
-            raise PreconditionError(
-                "Failed to resolve attributes for the current user",
-            )
-
-    def _get_user_attributes(self, auth_token: str) -> KnownUserAttributes | None:
-        return self._handle_get_attributes(
-            lambda: self._client.get_user(AccessToken=auth_token)
-        )
-
-    def _get_user_attributes_via_username(
-        self, sub_or_username: str
-    ) -> KnownUserAttributes | None:
-        return self._handle_get_attributes(
-            lambda: self._client.admin_get_user(
-                UserPoolId=self._user_pool_id, Username=sub_or_username
-            )
-        )
-
-    def _handle_get_attributes(
-        self,
-        cb: Callable[[], AdminGetUserResponseTypeDef | GetUserResponseTypeDef],
-    ):
-        try:
-            response = cb()
-        except self._client.exceptions.UserNotFoundException:
-            return None
-        except self._client.exceptions.NotAuthorizedException:
-            raise UserNotAuthorizedError
-        except self._client.exceptions.TooManyRequestsException:
-            raise UserRateLimitedError
-        except Exception:
-            logger.exception("Failed to lookup user")
-            raise
-        attributes = response["UserAttributes"]
-        return _make_short_form_attributes(attributes)
-
-    def is_email_available(self, username: str):
-        response = self._client.list_users(
-            UserPoolId=self._user_pool_id, Limit=1, Filter=f'email = "{username}"'
-        )
-        return len(response["Users"]) == 0
-
-    def does_user_exist(self, username: str):
-        try:
-            self._client.admin_get_user(
-                UserPoolId=self._user_pool_id, Username=username
-            )
-        except self._client.exceptions.UserNotFoundException:
-            return False
-        return True
+    verified: bool
+    name: str
 
 
 @dataclass(frozen=True)
 class User:
     id: str
-    sub: str
     email: str
-    cognito_email_verified: bool
+    email_verified: bool
     provider: str
     name: str | None = None
     admin: bool = False
@@ -211,125 +32,92 @@ class User:
     def can_spoof(self):
         return self.spoofer
 
-    def is_federated(self):
-        return self.provider != "native"
 
-
-def _get_provider(flattened_attributes: KnownUserAttributes):
-    identities = flattened_attributes.get("identities", "")
-    if not identities or len(identities) == 0 or identities == "[]":
-        return "native"
-    identities_list = json.loads(identities)
-    return identities_list[0]["providerName"]
-
-
-def _make_short_form_attributes(long_form_attributes: list[AttributeTypeTypeDef]):
-    return cast(
-        KnownUserAttributes,
-        {item["Name"]: item.get("Value", "") for item in long_form_attributes},
-    )
-
-
-def _prepare_attributes_for_insertion(attributes: dict[str, str], accessor: str):
-    sanitized_attributes = _sanitize_attributes(attributes, accessor)
-    return _make_long_form_attributes(sanitized_attributes)
-
-
-def _make_long_form_attributes(
-    normal_dict: dict[str, str]
-) -> list[AttributeTypeTypeDef]:
-    return [{"Name": key, "Value": value} for key, value in normal_dict.items()]
-
-
-def _sanitize_attributes(attributes: dict[str, str], accessor: str):
-    new_attributes = dict(attributes)
-    try:
-        del new_attributes[SPOOFER_ATTRIBUTE_NAME]
-    except KeyError:
-        pass
-    else:
-        logger.critical(
-            'For token/username "%s" an attempt was made to set spoofer', accessor
-        )
-    try:
-        del new_attributes[USER_ID_ATTRIBUTE_NAME]
-    except KeyError:
-        pass
-    else:
-        logger.critical(
-            'For token/username "%s" an attempt was made to set uid', accessor
-        )
-    try:
-        del new_attributes[ADMIN_ATTRIBUTE_NAME]
-    except KeyError:
-        pass
-    else:
-        logger.critical(
-            'For token/username "%s" an attempt was made to set spoofer', accessor
-        )
-    return new_attributes
-
-
-class UserRecord(TypedDict):
-    id: str
-    sk: Literal["user"]
-    email: str
-    verified: bool
-    name: str
-
-
-class UserManager:
+class NativeUserManager:
     def __init__(self, table_adapter: DynamoAdapter):
         self._adapter = table_adapter
 
-    def add_user(
+    def UNSAFE_add_user(
         self, user_id: str, *, name: str, email_address: str, email_verified: bool
     ):
-        new_user: UserRecord = {
+        new_user: _UserRecord = {
             "id": user_id,
             "sk": "user",
-            "email": email_address,
+            "email": email_address.lower(),
             "verified": email_verified,
             "name": name,
         }
         self._adapter.write(new_user)
 
-    def delete_user(self, user_id: str):
+    def get_user(self, user_id: str):
+        user_record = self._get_user(user_id)
+        if not user_record:
+            raise UserDoesNotExistError(user_id)
+        return User(
+            user_record["id"],
+            user_record["email"],
+            user_record["verified"],
+            user_record["name"],
+        )
+
+    def get_user_by_email_address(self, email_address: str):
+        user_record = self._get_user_by_email_address(email_address)
+        if not user_record:
+            raise UserDoesNotExistError(email_address)
+        return User(
+            user_record["id"],
+            user_record["email"],
+            user_record["verified"],
+            "",
+            user_record["name"],
+        )
+
+    def UNSAFE_delete_user(self, user_id: str):
         self._adapter.delete(
             _make_user_record_partition_key(user_id), _make_user_record_sort_key()
         )
-
-    def is_email_verified(self, user_id: str):
-        user = self._get_user(user_id)
-        if not user:
-            raise UserDoesNotExistError(user_id)
-        return user["verified"]
 
     def _get_user(self, user_id: str):
         user = self._adapter.read(
             _make_user_record_partition_key(user_id), _make_user_record_sort_key()
         )
-        return cast(UserRecord | None, user)
+        return cast(_UserRecord | None, user)
 
-    def update_name(self, user_id: str, name: str):
+    def _get_user_by_email_address(self, email_address: str):
+        args = QueryArgsBuilder(
+            {"name": "email", "value": email_address.lower()},
+            index_name="ByEmailAddress",
+        )
+        response = self._adapter.query(args.all())
+        user_items = cast(list[_UserRecord], response["Items"])
+        try:
+            return user_items[0]
+        except IndexError:
+            return None
+
+    def UNSAFE_update_name(self, user: User, name: str):
+        cleaned_name = name.strip()
         self._adapter.update(
-            _make_user_record_partition_key(user_id),
+            _make_user_record_partition_key(user.id),
             _make_user_record_sort_key(),
-            {"name": name},
+            {"name": cleaned_name},
             strict_update=True,
         )
 
-    def update_email_address(self, user_id: str, email_address: str, *, verified: bool):
+    def UNSAFE_update_email_address(
+        self, user: User, email_address: str, *, verified: bool
+    ):
+        cleaned_email = email_address.lower().strip()
         self._adapter.update(
-            _make_user_record_partition_key(user_id),
+            _make_user_record_partition_key(user.id),
             _make_user_record_sort_key(),
-            {"email": email_address, "verified": verified},
+            {"email": cleaned_email, "verified": verified},
             strict_update=True,
         )
 
-    def mark_email_as_verified(self, user_id: str):
+    def UNSAFE_mark_email_address_as_verified(self, user: User):
         self._adapter.update(
-            _make_user_record_partition_key(user_id),
+            _make_user_record_partition_key(user.id),
             _make_user_record_sort_key(),
             {"verified": True},
             strict_update=True,
@@ -350,13 +138,123 @@ class UserDoesNotExistError(Exception):
         self.user_id = user_id
 
 
-class UserPoolError(Exception):
-    pass
+class UserManager:
+    def __init__(
+        self,
+        native_user_manager: NativeUserManager,
+        cognito_client: HighLevelCognitoClient,
+    ):
+        self._native_user_manager = native_user_manager
+        self._cognito_client = cognito_client
+
+    def get_interactive_user(self, auth_token: str):
+        cognito_user = self._cognito_client.get_user(auth_token)
+        if not cognito_user:
+            # TODO
+            raise UserDoesNotExistError("internal")
+        native_user = self._native_user_manager.get_user(cognito_user.id)
+        return User(
+            native_user.id,
+            native_user.email,
+            native_user.email_verified,
+            cognito_user.provider,
+            native_user.name,
+            cognito_user.admin,
+            cognito_user.spoofer,
+        )
+
+    def get_user(self, user_id: str):
+        return self._native_user_manager.get_user(user_id)
+
+    def get_user_by_email_address(self, email_address: str):
+        return self._native_user_manager.get_user_by_email_address(email_address)
+
+    def is_email_address_available(self, email: str):
+        return self._cognito_client.is_email_available(email)
+
+    def delete_user(self, user: User):
+        self._cognito_client.delete_user(user.email, user.id)
+        self._native_user_manager.UNSAFE_delete_user(user.id)
+
+    def delete_user_by_id_and_email_address(self, id_: str, email: str):
+        self._cognito_client.delete_user(email, id_)
+        self._native_user_manager.UNSAFE_delete_user(id_)
+
+    def update_name(self, user: User, name: str, auth_token: str):
+        self._cognito_client.update_user_attributes(auth_token, {"name": name.strip()})
+        self._native_user_manager.UNSAFE_update_name(user, name)
+
+    def update_email_address(self, user: User, email_address: str, *, verified: bool):
+        self._cognito_client.update_user_attributes_via_username(
+            user.email,
+            {
+                "email": email_address.strip().lower(),
+                "email_verified": str(verified).lower(),
+            },
+        )
+        self._native_user_manager.UNSAFE_update_email_address(
+            user, email_address, verified=verified
+        )
+
+    def mark_email_address_as_verified(self, user: User):
+        self._cognito_client.update_user_attributes_via_username(
+            user.email,
+            {"email_verified": "true"},
+        )
+        self._native_user_manager.UNSAFE_mark_email_address_as_verified(user)
+
+    def update_password(
+        self, auth_token: str, previous_password: str, new_password: str
+    ):
+        self._cognito_client.update_user_password(
+            auth_token, previous_password, new_password
+        )
+
+    def update_password_by_email_address(self, email_address: str, new_password: str):
+        self._cognito_client.update_user_password_via_username(
+            email_address, new_password
+        )
 
 
-class UserNotAuthorizedError(UserPoolError):
-    pass
+class UserSignUpManager(UserManager):
+    def __init__(
+        self,
+        native_user_manager: NativeUserManager,
+        cognito_client: AuthSpecificHighLevelCognitoClient,
+    ):
+        self._native_user_manager = native_user_manager
+        self._cognito_client = cognito_client
+
+    def sign_up(self, credentials: Credentials, id_builder: IdBuilder):
+        user_id = self._cognito_client.sign_up(credentials, id_builder)
+        self._native_user_manager.UNSAFE_add_user(
+            user_id,
+            name="",
+            email_address=credentials.username.lower(),
+            email_verified=False,
+        )
+        _send_signup_alert(credentials.username)
+        return user_id
+
+    def sign_up_with_socials(
+        self, email_address: str, provider_username: str, id_builder: IdBuilder
+    ):
+        email_address = email_address.lower().strip()
+        (
+            tokens,
+            unique_user_id,
+        ) = self._cognito_client.create_native_user_and_link_social_account(
+            email_address, provider_username, id_builder
+        )
+        self._native_user_manager.UNSAFE_add_user(
+            unique_user_id,
+            name="",
+            email_address=email_address.lower(),
+            email_verified=True,
+        )
+        _send_signup_alert(email_address)
+        return tokens
 
 
-class UserRateLimitedError(UserPoolError):
-    pass
+def _send_signup_alert(email: str):
+    send_notification(f"New PostDaddy signup: {email}")
