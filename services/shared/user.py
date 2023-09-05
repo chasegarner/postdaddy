@@ -2,11 +2,8 @@ from dataclasses import dataclass
 import logging
 from typing import Any, Literal, TypedDict, cast
 
-from authenticator.model import Credentials
-from shared.alerts import send_notification
-from shared.cognito import AuthSpecificHighLevelCognitoClient, HighLevelCognitoClient
+from shared.cognito import HighLevelCognitoClient
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.id_builder import IdBuilder
 
 logger = logging.getLogger(__name__)
 
@@ -214,47 +211,3 @@ class UserManager:
         self._cognito_client.update_user_password_via_username(
             email_address, new_password
         )
-
-
-class UserSignUpManager(UserManager):
-    def __init__(
-        self,
-        native_user_manager: NativeUserManager,
-        cognito_client: AuthSpecificHighLevelCognitoClient,
-    ):
-        self._native_user_manager = native_user_manager
-        self._cognito_client = cognito_client
-
-    def sign_up(self, credentials: Credentials, id_builder: IdBuilder):
-        user_id = self._cognito_client.sign_up(credentials, id_builder)
-        self._native_user_manager.UNSAFE_add_user(
-            user_id,
-            name="",
-            email_address=credentials.username.lower(),
-            email_verified=False,
-        )
-        _send_signup_alert(credentials.username)
-        return user_id
-
-    def sign_up_with_socials(
-        self, email_address: str, provider_username: str, id_builder: IdBuilder
-    ):
-        email_address = email_address.lower().strip()
-        (
-            tokens,
-            unique_user_id,
-        ) = self._cognito_client.create_native_user_and_link_social_account(
-            email_address, provider_username, id_builder
-        )
-        self._native_user_manager.UNSAFE_add_user(
-            unique_user_id,
-            name="",
-            email_address=email_address.lower(),
-            email_verified=True,
-        )
-        _send_signup_alert(email_address)
-        return tokens
-
-
-def _send_signup_alert(email: str):
-    send_notification(f"New PostDaddy signup: {email}")

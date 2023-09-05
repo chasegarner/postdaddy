@@ -9,14 +9,18 @@ from urllib.parse import quote_plus
 
 from aws_lambda_powertools import Tracer
 
-from shared.cognito import (
+from authenticator.auth import (
     AuthorizationError,
     AuthSpecificHighLevelCognitoClient,
     BadInputError,
     SimplePasswordError,
     UsernameAlreadyExistsError,
+    UserSignUpManager,
     ValidationLambdaError,
 )
+from authenticator.model import SECONDS_IN_A_MONTH, Credentials, ErrorCodes, Tokens
+from authenticator.password_reset import PasswordUpdater
+from authenticator.validations import validate_reset_password_request
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
@@ -37,12 +41,8 @@ from shared.simple_hmac import generate_hmac
 from shared.stripe import StripeKeys, StripeManager
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent
-from shared.user import NativeUserManager, UserSignUpManager
+from shared.user import NativeUserManager
 from shared.util import require
-
-from .model import SECONDS_IN_A_MONTH, Credentials, ErrorCodes, Tokens
-from .password_reset import PasswordUpdater
-from .validations import validate_reset_password_request
 
 STAGE = os.environ.get("STAGE", "prod")
 
