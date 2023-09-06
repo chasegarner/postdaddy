@@ -60,8 +60,6 @@ class TagManager:
             _make_pkey(principal_id),
             _make_sk(),
             {
-                _PARTITION_KEY_NAME: principal_id,
-                _SORT_KEY_NAME: _make_sk_string(),
                 "data": {},
             },
         )

@@ -1,6 +1,5 @@
 from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from concurrent import futures
-import contextlib
 from dataclasses import dataclass
 from decimal import Decimal
 import itertools
@@ -508,6 +507,8 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         formatted_item: Mapping[str, Any],
+        *,
+        raise_error: bool = False,
     ):
         sort_key_eq = (
             f" AND attribute_not_exists({sort_key['name']})" if sort_key else ""
@@ -515,12 +516,19 @@ class DynamoAdapter:
         condition_expression = (
             f"attribute_not_exists({partition_key['name']}){sort_key_eq}"
         )
-        with contextlib.suppress(
-            self._client.exceptions.ConditionalCheckFailedException
-        ):
+        full_item = {
+            **formatted_item,
+            partition_key["name"]: partition_key["value"],
+        }
+        if sort_key:
+            full_item[sort_key["name"]] = sort_key["value"]
+        try:
             self._table.put_item(
-                Item=formatted_item, ConditionExpression=condition_expression
+                Item=full_item, ConditionExpression=condition_expression
             )
+        except self._client.exceptions.ConditionalCheckFailedException:
+            if raise_error:
+                raise ConditionError
 
     def batch_write(self, items: Iterable[Mapping[str, Any]]):
         with self._table.batch_writer() as writer:
@@ -994,6 +1002,10 @@ class LogicError(Exception):
 
 
 class TransactionError(Exception):
+    pass
+
+
+class ConditionError(Exception):
     pass
 
 

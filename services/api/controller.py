@@ -25,7 +25,7 @@ from shared.content.filesystem import (
 )
 from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
-from shared.deletion import run_delete_all_scheduled_posts_event
+from shared.deletion import ContentDeleter, EventAlreadyRunningError
 from shared.dynamo import QueryOpArgs
 from shared.emails import EmailUpdater
 from shared.error import (
@@ -125,6 +125,7 @@ class Controller(metaclass=abc.ABCMeta):
             [ImgvaultKey], UploadHandler[ImgvaultKey, DeletionInfo]
         ],
         cursor_manager: CursorManager,
+        content_deleter: ContentDeleter,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -154,6 +155,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._redgifs_uploader_builder = redgifs_uploader_builder
         self._imgvault_uploader_builder = imgvault_uploader_builder
         self._cursor_manager = cursor_manager
+        self._content_deleter = content_deleter
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -266,7 +268,7 @@ class Controller(metaclass=abc.ABCMeta):
     def get_all_posts(
         self,
         principal: Principal,
-        status: str | None,
+        status: LifecycleStatus | None,
         accounts: list[str],
         subreddits: list[str],
         file_id: str | None,
@@ -277,7 +279,7 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         posts = self._post_scheduler.get_posts(
             principal,
-            status=status,
+            lifecycle=status,
             accounts=accounts,
             subreddits=subreddits,
             file_id=file_id,
@@ -802,10 +804,12 @@ class Controller(metaclass=abc.ABCMeta):
 
     @require(Permission.ADMIN)
     def request_delete_all_scheduled_posts(self, principal: Principal):
-        run_delete_all_scheduled_posts_event(
-            principal,
-            self._event_manager,
-        )
+        try:
+            self._content_deleter.schedule_delete_all_scheduled_posts_event(
+                principal.entity_id, principal.context_id
+            )
+        except EventAlreadyRunningError:
+            raise ConflictError("Posts are already being deleted")
 
     def get_scheduled_post_count_for_account(
         self, principal: Principal, account_name: str

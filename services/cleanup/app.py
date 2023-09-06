@@ -1,0 +1,89 @@
+from dataclasses import dataclass
+import logging
+
+from aws_lambda_powertools import Tracer
+from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
+
+from shared.deletion import (
+    DELETE_ALL_SCHEDULED_POSTS_OPERATION_NAME,
+    ContentDeleter,
+    DeleteAllScheduledPostsMessage,
+)
+from shared.dynamo import DynamoAdapter
+from shared.principal import SimplePrincipal
+from shared.scheduler import PostScheduler
+from shared.sqs import SqsAdapter
+from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
+from shared.tc import trycast
+from shared.types import LambdaContext, LambdaSqsEvent
+from shared.util import require
+
+_EVENT_TYPE_ATTRIBUTE_NAME = "event"
+
+_POST_TABLE_NAME = require("POST_TABLE_NAME")
+_POST_TABLE_INDEX_NAME = require("POST_TABLE_INDEX_NAME")
+_OPERATION_LOCK_TABLE_NAME = require("OPERATION_LOCK_TABLE_NAME")
+_CLEANUP_QUEUE_URL = require("CLEANUP_QUEUE_URL")
+
+logging.getLogger().setLevel(logging.INFO)
+logger = logging.getLogger(__name__)
+tracer = Tracer(service="CleanupService")
+
+
+@dataclass(frozen=True)
+class _CleanupContext:
+    deleter: ContentDeleter
+    scheduler: PostScheduler
+
+
+def _resolve_route(message: Message):
+    try:
+        target: str = message.json_body[_EVENT_TYPE_ATTRIBUTE_NAME]
+    except KeyError:
+        logger.info("Could not find target in message payload")
+        return None
+
+    resolved_path = f"/{target}"
+
+    tracer.put_annotation("operation", f"{resolved_path}")
+
+    return resolved_path
+
+
+route_resolver = StringDictionaryRouteResolver(_resolve_route)
+router = SqsRouter(route_resolver)
+_context = _CleanupContext(
+    ContentDeleter(
+        DynamoAdapter(_OPERATION_LOCK_TABLE_NAME), SqsAdapter(_CLEANUP_QUEUE_URL)
+    ),
+    PostScheduler(DynamoAdapter(_POST_TABLE_NAME), _POST_TABLE_INDEX_NAME),
+)
+
+
+@tracer.capture_lambda_handler  # type: ignore
+@with_lambda_profiler("CleanupService")
+def handler(event: LambdaSqsEvent, _context: LambdaContext):
+    return router.run(event)
+
+
+@router.route(f"/{DELETE_ALL_SCHEDULED_POSTS_OPERATION_NAME}")
+def delete_posts_user_requested(message: Message):
+    typed_message = message.get_body_as(DeleteAllScheduledPostsMessage)
+
+    if not typed_message:
+        logger.error(
+            "Message doesn't match the expected body format: %s", message.json_body
+        )
+        return False
+
+    principal = SimplePrincipal(typed_message["entity_id"], typed_message["context_id"])
+
+    _context.scheduler.delete_all_scheduled_posts(
+        principal, typed_message["created_before"]
+    )
+
+    _context.deleter.complete_delete_all_scheduled_posts_event(
+        principal.entity_id, principal.context_id
+    )
+
+    return True

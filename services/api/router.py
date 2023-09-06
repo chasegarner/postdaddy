@@ -21,6 +21,7 @@ from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.content.uc_types import UcKeys
+from shared.deletion import ContentDeleter
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailUpdater
 from shared.event_manager import EventManager
@@ -96,6 +97,8 @@ _IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 _THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require(
     "THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME"
 )
+_OPERATION_LOCK_TABLE_NAME = require("OPERATION_LOCK_TABLE_NAME")
+_CLEANUP_QUEUE_URL = require("CLEANUP_QUEUE_URL")
 
 logger = logging.getLogger(__name__)
 
@@ -224,6 +227,10 @@ _imgur_uploader = UploadHandler(
 )
 _redgifs_uploader = RedgifsUploader()
 _cursor_manager = CursorManager(_enc_key, _hmac_secret)
+_content_deleter = ContentDeleter(
+    DynamoAdapter(_OPERATION_LOCK_TABLE_NAME),
+    SqsAdapter(_CLEANUP_QUEUE_URL),
+)
 _app_config: RootConfig = get_main_configuration()
 
 
@@ -305,6 +312,7 @@ def _build_user_controller():
         imgvault_connections_accessor=_imgvault_connecitons_accessor,
         imgvault_uploader_builder=_imgvault_uploader_builder,
         cursor_manager=_cursor_manager,
+        content_deleter=_content_deleter,
     )
 
 
@@ -338,6 +346,7 @@ def _build_team_controller():
         imgvault_connections_accessor=_imgvault_connecitons_accessor,
         imgvault_uploader_builder=_imgvault_uploader_builder,
         cursor_manager=_cursor_manager,
+        content_deleter=_content_deleter,
     )
 
 

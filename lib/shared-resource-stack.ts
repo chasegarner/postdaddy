@@ -40,12 +40,15 @@ export class SharedResourceStack extends Stack {
   usersTable: Table;
   filterTrackerTable: Table;
   thirdPartyUploadTrackerTable: Table;
+  operationLockTable: Table;
 
   eventsQueue: Queue;
   eventsDlq: Queue;
   redditIndexingFifoQueue: Queue;
   redditIndexingFifoDlq: Queue;
   // emailQueue: Queue;
+  cleanupQueue: Queue;
+  cleanupDlq: Queue;
 
   redditApplicationSecret: ISecret;
   stripeSecret: ISecret;
@@ -348,6 +351,16 @@ export class SharedResourceStack extends Stack {
       },
     );
 
+    this.operationLockTable = new Table(this, "OperationLockTable", {
+      partitionKey: { name: "id", type: AttributeType.STRING },
+      sortKey: { name: "sk", type: AttributeType.STRING },
+      timeToLiveAttribute: "ttl",
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      deletionProtection: true,
+    });
+
     this.notificationTopic = new Topic(this, "NotificationTopic");
 
     this.alertTopic = new Topic(this, "AlertTopic");
@@ -401,6 +414,16 @@ export class SharedResourceStack extends Stack {
       visibilityTimeout: Duration.minutes(1),
       deadLetterQueue: {
         queue: this.eventsDlq,
+        maxReceiveCount: 3,
+      },
+    });
+
+    this.cleanupDlq = new Queue(this, "CleanupDlq", { fifo: true });
+    this.cleanupQueue = new Queue(this, "CleanupQueue", {
+      fifo: true,
+      visibilityTimeout: Duration.minutes(20),
+      deadLetterQueue: {
+        queue: this.cleanupDlq,
         maxReceiveCount: 3,
       },
     });

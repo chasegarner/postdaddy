@@ -18,7 +18,7 @@ import {
 import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic } from "aws-cdk-lib/aws-sns";
-import { Queue } from "aws-cdk-lib/aws-sqs";
+import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
@@ -58,6 +58,8 @@ interface Props extends StackProps {
   redgifsSecret: ISecret;
   thirdPartyUploadTrackerTable: ITable;
   imgvaultSecret: ISecret;
+  operationLockTable: ITable;
+  cleanupQueue: IQueue;
 }
 
 export class ApiServiceStack extends Stack {
@@ -113,6 +115,8 @@ export class ApiServiceStack extends Stack {
         DATE_INDEX_NAME: props.fireDateIndexName,
         THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME:
           props.thirdPartyUploadTrackerTable.tableName,
+        OPERATION_LOCK_TABLE_NAME: props.operationLockTable.tableName,
+        CLEANUP_QUEUE_URL: props.cleanupQueue.queueUrl,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "MainApi",
       },
@@ -271,6 +275,7 @@ export class ApiServiceStack extends Stack {
     );
 
     props.eventsQueue.grantSendMessages(lambda);
+    props.cleanupQueue.grantSendMessages(lambda);
 
     props.redditIndexingQueue.grantSendMessages(lambda);
     props.redditIndexTable.grant(
@@ -313,6 +318,8 @@ export class ApiServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:Query",
     );
+
+    props.operationLockTable.grant(lambda, "dynamodb:PutItem");
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

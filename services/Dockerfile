@@ -18,6 +18,7 @@ COPY api ./api
 COPY authenticator ./authenticator
 COPY authorizer ./authorizer
 COPY bounce ./bounce
+COPY cleanup ./cleanup
 COPY config ./config
 COPY events ./events
 COPY indexing ./indexing

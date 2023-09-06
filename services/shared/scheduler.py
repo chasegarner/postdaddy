@@ -192,7 +192,7 @@ class PostScheduler:
         self,
         principal: SimplePrincipal,
         *,
-        status: str | None,
+        lifecycle: LifecycleStatus | None,
         accounts: list[str],
         subreddits: list[str],
         file_id: str | None,
@@ -201,7 +201,7 @@ class PostScheduler:
         range_: DateRange | None,
         all_: bool,
     ):
-        status = f"{status.lower()}_" if status else ""
+        status = f"{lifecycle}_" if lifecycle is not None else ""
         base_key = f"post_{status}{principal.context_id}_"
 
         filters: list[dynamo_expression.Expression] = []
@@ -355,7 +355,7 @@ class PostScheduler:
     def get_failure_count(self, principal: SimplePrincipal):
         results = self.get_posts(
             principal,
-            status=LifecycleStatus.ATTENTION,
+            lifecycle=LifecycleStatus.ATTENTION,
             accounts=[],
             subreddits=[],
             file_id=None,
@@ -378,17 +378,33 @@ class PostScheduler:
             },
         )
 
-    # def delete_all_scheduled_posts(self, entity_id: str, context: str):
-    #     posts = self.get_posts(
-    #         entity_id, context, "scheduled", [], [], 50, "ascending", None, True
-    #     )
-    #     logger.warning("Posts to delete: %s", posts)
-    #     self._engine.batch_delete(
-    #         [
-    #             {"entity_id": post["entity_id"], _SORT_KEY_NAME: post[_SORT_KEY_NAME]}
-    #             for post in posts["posts"]
-    #         ]
-    #     )
+    def delete_all_scheduled_posts(
+        self, principal: SimplePrincipal, created_before: str
+    ):
+        # TODO: Chunk this instead of requesting all at once
+        created_before_datetime = get_datetime_from_iso_string(created_before)
+        posts = self.get_posts(
+            principal,
+            lifecycle=LifecycleStatus.SCHEDULED,
+            accounts=[],
+            subreddits=[],
+            file_id=None,
+            limit=50,
+            order="ascending",
+            range_=None,
+            all_=True,
+        )
+        self._engine.batch_delete(
+            [
+                {
+                    _PARTITION_KEY_NAME: principal.entity_id,
+                    _SORT_KEY_NAME: _decode_post_id(post["id"]),
+                }
+                for post in posts["posts"]
+                if get_datetime_from_iso_string(post["date_created"])
+                < created_before_datetime
+            ]
+        )
 
     def mark_post_as_pending(self, post: DynamoStandalonePost):
         return self._update_post_status(

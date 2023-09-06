@@ -21,7 +21,6 @@ class User:
     id: str
     email: str
     email_verified: bool
-    provider: str
     name: str | None = None
     admin: bool = False
     spoofer: bool = False
@@ -65,7 +64,6 @@ class NativeUserManager:
             user_record["id"],
             user_record["email"],
             user_record["verified"],
-            "",
             user_record["name"],
         )
 
@@ -154,7 +152,6 @@ class UserManager:
             native_user.id,
             native_user.email,
             native_user.email_verified,
-            cognito_user.provider,
             native_user.name,
             cognito_user.admin,
             cognito_user.spoofer,

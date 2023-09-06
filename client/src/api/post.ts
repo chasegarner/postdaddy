@@ -117,7 +117,7 @@ export async function deletePost(
   return makeApiResponse(response);
 }
 
-export async function deleteScheduledPosts(): AsyncApiResponse<DeleteScheduledPostsResponse> {
+export async function deleteAllScheduledPosts(): AsyncApiResponse<DeleteScheduledPostsResponse> {
   const response = await runDeleteRequest(
     getApiEndpoint("reddit/posts/all"),
     {},

@@ -90,13 +90,11 @@ class UserIdPrincipal(SimplePrincipal):
         return self._user_id
 
 
-POSTDADDY_USER = User(
-    "postdaddy", "support@postdaddy.com", True, "", "PostDaddy Internal"
-)
+POSTDADDY_USER = User("postdaddy", "support@postdaddy.com", True, "PostDaddy Internal")
 
 
 POSTDADDY_PRINCIPAL = ProxyPrincipal(
     "postdaddy",
     "postdaddy",
-    User("postdaddy", "support@postdaddy.com", True, "", "PostDaddy Internal"),
+    User("postdaddy", "support@postdaddy.com", True, "PostDaddy Internal"),
 )

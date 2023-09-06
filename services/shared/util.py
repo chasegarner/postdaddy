@@ -146,8 +146,10 @@ def get_gravitar(email_address: str):
     return f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200"
 
 
-def get_epoch_with_offset(delta: timedelta):
-    return int((now() + delta).timestamp())
+def get_epoch_with_offset(delta: timedelta, *, reference_date: datetime | None = None):
+    if not reference_date:
+        reference_date = now()
+    return int((reference_date + delta).timestamp())
 
 
 def convert_simple_date_to_datetime(date_string: str, zone: tzinfo | None = None):

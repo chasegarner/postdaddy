@@ -28,6 +28,7 @@ import { CognitoCertificateStack } from "./cognito-certificate-stack";
 import { EmailConfigStack } from "./email-config-stack";
 import { AlertListenerStack } from "./alert-listener-stack";
 import { AccountConnectionTokenRotationServiceStack } from "./account-connection-token-rotation-service";
+import { CleanupServiceStack } from "./cleanup-service-stack";
 
 interface ApplicationStageProps extends StageProps {
   stage: string;
@@ -274,6 +275,16 @@ export class ApplicationStage extends Stage {
       alarmTopic: sharedResourceStack.alarmTopic,
     });
 
+    new CleanupServiceStack(this, "CleanupService", {
+      stage: props.stage,
+      cleanupQueue: sharedResourceStack.cleanupQueue,
+      cleanupDlq: sharedResourceStack.cleanupDlq,
+      postTable: sharedResourceStack.postTable,
+      postTableIndexName: sharedResourceStack.fireDateIndexName,
+      alarmTopic: sharedResourceStack.alarmTopic,
+      operationLockTable: sharedResourceStack.operationLockTable,
+    });
+
     const baseApiStack = new BaseApiStack(this, "BaseApiStack", {
       webDomainName,
       certificate: cloudfrontCertificateStack.cloudfrontCertificate,
@@ -322,6 +333,8 @@ export class ApplicationStage extends Stage {
       thirdPartyUploadTrackerTable:
         sharedResourceStack.thirdPartyUploadTrackerTable,
       stripeSecret: sharedResourceStack.stripeSecret,
+      operationLockTable: sharedResourceStack.operationLockTable,
+      cleanupQueue: sharedResourceStack.cleanupQueue,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(
