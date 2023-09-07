@@ -90,7 +90,6 @@ export function usePostsPaginator(
     hasNext: paginator.hasNext,
     isLoading: loading,
     paginator: paginator.paginator,
-    reloadPosts: () => paginator.paginator.reload(initialCursor),
   };
 }
 

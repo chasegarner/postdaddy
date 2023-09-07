@@ -69,7 +69,6 @@ export function ActionOptionStack(props: Props) {
               minWidth={40}
               onClick={option.onClick}
               size="sm"
-              width="100%"
             >
               {option.actionLabel}
             </Button>

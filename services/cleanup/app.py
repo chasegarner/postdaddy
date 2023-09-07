@@ -5,7 +5,7 @@ from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
 from shared.deletion import (
-    DELETE_ALL_SCHEDULED_POSTS_OPERATION_NAME,
+    DELETE_ALL_SCHEDULED_REDDIT_POSTS_OPERATION_NAME,
     ContentDeleter,
     DeleteAllScheduledPostsMessage,
 )
@@ -14,7 +14,6 @@ from shared.principal import SimplePrincipal
 from shared.scheduler import PostScheduler
 from shared.sqs import SqsAdapter
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
-from shared.tc import trycast
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
 
@@ -66,7 +65,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     return router.run(event)
 
 
-@router.route(f"/{DELETE_ALL_SCHEDULED_POSTS_OPERATION_NAME}")
+@router.route(f"/{DELETE_ALL_SCHEDULED_REDDIT_POSTS_OPERATION_NAME}")
 def delete_posts_user_requested(message: Message):
     typed_message = message.get_body_as(DeleteAllScheduledPostsMessage)
 
@@ -82,7 +81,7 @@ def delete_posts_user_requested(message: Message):
         principal, typed_message["created_before"]
     )
 
-    _context.deleter.complete_delete_all_scheduled_posts_event(
+    _context.deleter.complete_delete_all_scheduled_reddit_posts_event(
         principal.entity_id, principal.context_id
     )
 

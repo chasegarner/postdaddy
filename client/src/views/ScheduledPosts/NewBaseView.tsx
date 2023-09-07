@@ -46,7 +46,6 @@ import {
 import { sleep } from "../../utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { Query } from "../../query";
-import { OtherOptionsMenu } from "./components/OtherOptionsMenu";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -243,8 +242,10 @@ export function _BaseView(props: InnerProps) {
     };
   }
 
-  const { posts, hasNext, paginator, isLoading, reloadPosts } =
-    usePostsPaginator(makeInitialCursor(), onError);
+  const { posts, hasNext, paginator, isLoading } = usePostsPaginator(
+    makeInitialCursor(),
+    onError,
+  );
 
   const [redditAccountFilters, setRedditAccountFilters] = React.useState<
     string[] | "error" | undefined
@@ -389,7 +390,7 @@ export function _BaseView(props: InnerProps) {
             >
               {isDesktop ? "Filter" : undefined}
             </ToggleButton>
-            <OtherOptionsMenu reloadPosts={reloadPosts} />
+            {/* <OtherOptionsMenu /> */}
           </HStack>
         )}
       </HStack>

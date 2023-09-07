@@ -6,20 +6,29 @@ import {
 } from "../../../components/ActionOptionStack";
 import { Card } from "../../../components/Card";
 import { HeadingGroup } from "../HeadingGroup";
+import { useActionModal } from "../../../components/ActionDialog";
+import { DeleteAllScheduledPostsModal } from "./DeleteAllScheduledPostsModal";
 
-export function buildOptions(): ActionOption[] {
+export function buildOptions(
+  pushModal: ReturnType<typeof useActionModal>["pushModal"],
+): ActionOption[] {
   return [
+    {
+      name: "Delete all scheduled posts",
+      description:
+        "Deletes all currently scheduled posts from the queue. Does not delete completed or failed posts.",
+      actionLabel: "Delete posts",
+      buttonColorScheme: "red",
+      onClick: () => pushModal(DeleteAllScheduledPostsModal, {}),
+      implemented: true,
+    },
     // {
-    //   name: "Delete all scheduled posts",
-    //   description:
-    //     "Deletes all currently scheduled posts from the queue. Does not delete content or records of completed posts.",
-    //   actionLabel: "Delete posts",
-    //   buttonColorScheme: "blue",
-    //   onClick: async () => {
-    //     const [result, response, code] = await deleteScheduledPosts();
-    //     alert(code);
-    //   },
-    //   implemented: true,
+    //   name: "Delete all files",
+    //   description: "Deletes all of your files on the \"My Content\" page.",
+    //   actionLabel: "Delete files",
+    //   buttonColorScheme: "red",
+    //   onClick: () => {},
+    //   implemented: true
     // },
     {
       name: "Delete PostDaddy account",
@@ -31,12 +40,13 @@ export function buildOptions(): ActionOption[] {
       onClick: () => {},
       implemented: false,
       notImplementedTooltip:
-        "Automated deletion not yet available. Please use chat or email support@postdaddy.com to request account deletion.",
+        "Automated account deletion is not available yet. Please use chat or email support@postdaddy.com to request account deletion.",
     },
   ];
 }
 
 export function DangerZoneSettings(props: StackProps) {
+  const { pushModal } = useActionModal();
   return (
     <Stack as="section" spacing="6" {...props}>
       <HeadingGroup
@@ -45,7 +55,7 @@ export function DangerZoneSettings(props: StackProps) {
         title="Danger Zone"
       />
       <Card>
-        <ActionOptionStack actions={buildOptions()} />
+        <ActionOptionStack actions={buildOptions(pushModal)} />
       </Card>
     </Stack>
   );

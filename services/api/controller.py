@@ -805,7 +805,7 @@ class Controller(metaclass=abc.ABCMeta):
     @require(Permission.ADMIN)
     def request_delete_all_scheduled_posts(self, principal: Principal):
         try:
-            self._content_deleter.schedule_delete_all_scheduled_posts_event(
+            self._content_deleter.schedule_delete_all_scheduled_reddit_posts_event(
                 principal.entity_id, principal.context_id
             )
         except EventAlreadyRunningError:

@@ -418,9 +418,8 @@ export class SharedResourceStack extends Stack {
       },
     });
 
-    this.cleanupDlq = new Queue(this, "CleanupDlq", { fifo: true });
+    this.cleanupDlq = new Queue(this, "CleanupDlq");
     this.cleanupQueue = new Queue(this, "CleanupQueue", {
-      fifo: true,
       visibilityTimeout: Duration.minutes(20),
       deadLetterQueue: {
         queue: this.cleanupDlq,

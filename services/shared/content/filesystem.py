@@ -709,6 +709,17 @@ class ContentFilesystem:
             ]
         )
 
+    def delete_all_files(self, principal_id: str):
+        while True:
+            results = self.get_files(principal_id, "upload_date", True, {}, {})
+
+            files = results["files"]
+            self.delete_files(principal_id, [file["id"] for file in files])
+
+            next_args = results["next_args"]
+            if next_args is None:
+                break
+
     def delete_all_file_data(self, principal_id: str, file_id: str, filename: str):
         self._table_adapter.delete(
             _make_pkey(principal_id), _make_unique_filename_skey(filename)

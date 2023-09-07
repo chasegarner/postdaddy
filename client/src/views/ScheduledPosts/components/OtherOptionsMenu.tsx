@@ -15,24 +15,23 @@ import { useIsDesktop } from "../../../hooks/desktop";
 import { SortOrder } from "../PostTableView";
 import { FaEllipsis } from "react-icons/fa6";
 import { useActionModal } from "../../../components/ActionDialog";
-import { DeleteAllScheduledPostsModal } from "./DeleteAllScheduledPostsModal";
+import { DeleteAllScheduledPostsModal } from "../../UserSettings/Privacy/DeleteAllScheduledPostsModal";
 
 export type ContentSortBy = "name" | "upload_date" | "last_posted";
 export type ContentSortOrder = "ascending" | "descending";
 
 interface Props {
-  reloadPosts: () => void;
   size?: ButtonProps["size"];
 }
 
 export function OtherOptionsMenu(props: Props) {
-  const { reloadPosts, size } = props;
+  const { size } = props;
   const isDesktop = useIsDesktop();
 
   const { pushModal } = useActionModal();
 
   return (
-    <Menu>
+    <Menu placement="bottom-end">
       <MenuButton
         aria-label="Other options"
         as={IconButton}
@@ -41,11 +40,7 @@ export function OtherOptionsMenu(props: Props) {
       />
       <Portal>
         <MenuList>
-          <MenuItem
-            onClick={() =>
-              pushModal(DeleteAllScheduledPostsModal, { reloadPosts })
-            }
-          >
+          <MenuItem onClick={() => pushModal(DeleteAllScheduledPostsModal, {})}>
             Delete all scheduled posts...
           </MenuItem>
         </MenuList>

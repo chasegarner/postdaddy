@@ -9,14 +9,12 @@ import {
   showApiError,
 } from "../../../context/NotificationContext";
 
-interface OwnProps {
-  reloadPosts: () => void;
-}
+interface OwnProps {}
 
 type Props = ManagableDialogProps & OwnProps;
 
 export function DeleteAllScheduledPostsModal(props: Props) {
-  const { reloadPosts, isOpen, onClose, onCloseComplete } = props;
+  const { isOpen, onClose, onCloseComplete } = props;
   const toast = useToast();
 
   const [decisionAcknowledged, setDecisionAcknowledged] = React.useState(false);
@@ -37,16 +35,15 @@ export function DeleteAllScheduledPostsModal(props: Props) {
         if (success) {
           generateNotification(
             {
-              title: "Posts Deleted",
+              title: "Post Deletion Confirmed",
               description:
-                "All scheduled posts have been successfully deleted.",
+                "All scheduled posts have been queued for deletion. If you have a lot of posts scheduled, it may a minute to see the changes.",
               type: NotificationType.Success,
               hasClose: true,
             },
             toast,
           );
           onClose();
-          reloadPosts();
         } else {
           showApiError(toast, "Failed to delete posts", response);
         }
@@ -76,7 +73,7 @@ export function DeleteAllScheduledPostsModal(props: Props) {
           isChecked={decisionAcknowledged}
           onChange={(e) => setDecisionAcknowledged(e.target.checked)}
         >
-          I acknowledge that posts cannot be recovered.
+          I acknowledge that deleted posts cannot be recovered.
         </Checkbox>
       </Stack>
     </DialogBox>
