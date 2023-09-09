@@ -7,11 +7,18 @@ interface LinkSidebarButtonProps extends Omit<SidebarButtonProps, "active"> {
   hoverText: string;
   location?: string;
   matchLocation?: string;
+  className?: string;
 }
 
 export function LinkSidebarButton(props: LinkSidebarButtonProps) {
-  const { hoverText, location, matchLocation, onClick, ...sidebarButtonProps } =
-    props;
+  const {
+    hoverText,
+    location,
+    matchLocation,
+    onClick,
+    className,
+    ...sidebarButtonProps
+  } = props;
 
   const currentLocation = useLocation();
   const navigate = useNavigate();
@@ -37,6 +44,7 @@ export function LinkSidebarButton(props: LinkSidebarButtonProps) {
             }
             onClick?.();
           }}
+          className={className}
           {...sidebarButtonProps}
         />
       </span>

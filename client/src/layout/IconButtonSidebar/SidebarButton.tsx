@@ -14,11 +14,13 @@ export interface SidebarButtonProps {
   badge?: string;
   isDisabled?: boolean;
   onClick?: () => void;
+  className?: string;
 }
 
 export const SidebarButton = forwardRef<SidebarButtonProps, "div">(
   (props, ref) => {
-    const { icon, badge, accentColor, active, isDisabled, onClick } = props;
+    const { icon, badge, accentColor, active, isDisabled, onClick, className } =
+      props;
 
     const accentColors = accentColor ?? ["blue.700", "gray.600"];
     const badgeColor = useColorModeValue("red.500", "red.600");
@@ -43,6 +45,7 @@ export const SidebarButton = forwardRef<SidebarButtonProps, "div">(
         size="xl"
         transition="background .1s ease-out"
         variant="ghost-on-accent"
+        className={className}
         {...activeProps}
       >
         {badge !== undefined && (

@@ -17,6 +17,7 @@ interface SidebarLinkProps extends ButtonProps {
   location?: string;
   matchLocation?: string;
   badge?: string;
+  className?: string;
 }
 
 export function SidebarLink(props: SidebarLinkProps) {
@@ -26,6 +27,7 @@ export function SidebarLink(props: SidebarLinkProps) {
     location,
     matchLocation,
     badge,
+    className,
     ...buttonProps
   } = props;
   const activeStyle = { color: "white", bg: mode("blue.700", "gray.600") };
@@ -57,6 +59,7 @@ export function SidebarLink(props: SidebarLinkProps) {
         to={location}
         transition="background .1s ease-out"
         variant="ghost-on-accent"
+        className={className}
         {...activeProps}
         {...buttonProps}
       >

@@ -16,6 +16,8 @@ import { Paths } from "../routes";
 import { logout } from "../api/logout";
 import { useIsDesktop } from "../hooks/desktop";
 import { Crisp } from "crisp-sdk-web";
+import { useActionModal } from "./ActionDialog";
+import { SwitchColorModeModal } from "./SwitchColorModeModal";
 
 interface Props {
   openSpooferWindow: () => void;
@@ -28,6 +30,8 @@ export function UserMenu(props: Props) {
   const isDesktop = useIsDesktop();
   const navigate = useNavigate();
   const { logoutUi } = useLoggedIn();
+
+  const { pushModal } = useActionModal();
 
   return (
     <Menu
@@ -52,6 +56,14 @@ export function UserMenu(props: Props) {
         <MenuItem as={Link} to={Paths.Subscription}>
           {hasSubscription(appContext) ? "Manage subscription" : "Upgrade plan"}
         </MenuItem>
+        {!isDesktop && (
+          <>
+            <MenuDivider />
+            <MenuItem onClick={() => pushModal(SwitchColorModeModal, {})}>
+              Change color mode
+            </MenuItem>
+          </>
+        )}
         <MenuDivider />
         {appContext.user.admin && (
           <>

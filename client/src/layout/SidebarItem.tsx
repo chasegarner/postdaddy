@@ -13,6 +13,7 @@ interface Props {
   matchLocation?: string;
   isDesktop: boolean;
   onClick: () => void;
+  className?: string;
 }
 
 export function SidebarItem(props: Props) {
@@ -26,6 +27,7 @@ export function SidebarItem(props: Props) {
     matchLocation,
     isDesktop,
     onClick,
+    className,
   } = props;
 
   if (isDesktop) {
@@ -39,6 +41,7 @@ export function SidebarItem(props: Props) {
         location={location}
         matchLocation={matchLocation}
         onClick={onClick}
+        className={className}
       />
     );
   }

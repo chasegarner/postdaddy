@@ -21,6 +21,7 @@ import { useActionModal } from "../components/ActionDialog";
 import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
 import { useApplicationContext } from "../context/UserInfoContext";
 import { FaMoon, FaSun } from "react-icons/fa";
+import { NavbarFrillWidget } from "../components/frill/NavbarFrillWidget";
 
 interface Props {
   openSpooferWindow: () => void;
@@ -68,17 +69,8 @@ export function Navbar(props: Props) {
           </Heading>
         </GridItem>
         <GridItem justifySelf="right">
-          <HStack spacing={3}>
-            <IconButton
-              _hover={{ backgroundColor: highlightColor }}
-              aria-label="Change color mode"
-              borderRadius="full"
-              color="white"
-              fontSize="1.1rem"
-              icon={colorMode.colorMode === "light" ? <FaMoon /> : <FaSun />}
-              onClick={() => pushModal(SwitchColorModeModal, {})}
-              variant="ghost"
-            />
+          <HStack spacing={2}>
+            <NavbarFrillWidget highlightColor={highlightColor} />
             <UserMenu
               openSpooferWindow={props.openSpooferWindow}
               position="navbar"
