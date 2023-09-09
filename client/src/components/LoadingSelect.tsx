@@ -12,7 +12,7 @@ export interface LoadingSelectProps<T> {
   onChangeCallback: (value: string) => void;
   value: string | undefined;
   additionalValues?: ActionItem[];
-  selectProps?: SelectProps;
+  selectProps?: Omit<SelectProps, "value" | "onChange">;
 }
 
 export function LoadingSelect<T>(props: LoadingSelectProps<T>) {

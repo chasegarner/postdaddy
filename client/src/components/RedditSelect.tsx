@@ -11,19 +11,30 @@ import { LoadingSelect } from "./LoadingSelect";
 interface Props {
   onChangeCallback: (value: string) => void;
   value: string | undefined;
-  selectProps?: Omit<SelectProps, "onChange">;
+  selectProps?: Omit<SelectProps, "onChange" | "value">;
   showAddNewAccount: boolean;
 }
 
 export function RedditAccountSelect(props: Props) {
+  const { value, onChangeCallback, selectProps, showAddNewAccount } = props;
+
   const appContext = useApplicationContext();
   const navigate = useNavigate();
   const { accountsMaxed } = hasUserMaxxedRedditConnections(appContext);
+
+  const accountIsConnected =
+    value === "" ||
+    appContext.context.reddit.accounts.find(
+      (item) => item.username.toLowerCase() === value?.toLowerCase(),
+    );
+
   return (
     <LoadingSelect
-      {...props}
+      selectProps={selectProps}
+      value={value}
+      onChangeCallback={onChangeCallback}
       additionalValues={
-        props.showAddNewAccount && !accountsMaxed
+        showAddNewAccount && !accountsMaxed
           ? [
               {
                 value: "Add a new Reddit account...",
@@ -33,10 +44,22 @@ export function RedditAccountSelect(props: Props) {
           : undefined
       }
       renderer={(account) => (
-        <option key={account.username}>{account.username}</option>
+        <option key={account.username} value={account.username}>
+          {account.username}
+          {account.linked ? "" : " (Not Connected)"}
+        </option>
       )}
-      value={props.value}
-      values={appContext.context.reddit.accounts}
+      values={
+        accountIsConnected
+          ? appContext.context.reddit.accounts
+          : [
+              ...appContext.context.reddit.accounts,
+              {
+                username: value,
+                linked: false,
+              },
+            ]
+      }
     />
   );
 }

@@ -116,6 +116,15 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
       return;
     }
 
+    // If the account is set to a recently disconnected account, set the account string to empty to use
+    // another account's credentials to verify post parameters.
+    const isAccountConnected = accounts.find(
+      (knownAccount) => knownAccount.toLowerCase() === account.toLowerCase(),
+    );
+    if (!isAccountConnected) {
+      account = "";
+    }
+
     setSubredditLoading(true);
 
     const subredditRulesCall = getSubredditRules(subreddit, account);

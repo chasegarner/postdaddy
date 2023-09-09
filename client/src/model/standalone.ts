@@ -343,7 +343,12 @@ export const createStandalonePostSchema = (
         "The Original Content tag is required for this subreddit.",
       ),
     repliesToInbox: Yup.boolean().required(),
-    account: Yup.string().oneOf(accounts).required(),
+    account: Yup.string()
+      .oneOf(
+        accounts,
+        "Account is not connected to PostDaddy. Select a connected account.",
+      )
+      .required("Select an account."),
     day: Yup.date()
       .min(getToday(timezone).toJSDate(), "Day must be today or in the future.")
       .required("A valid date is required."),
