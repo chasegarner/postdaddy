@@ -1,20 +1,11 @@
-import { Button, Heading, Stack, Text, useToast } from "@chakra-ui/react";
+import { Button, Heading, Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { FaRegTimesCircle } from "react-icons/fa";
-import {
-  cancelSubscription,
-  getSubscriptionUpdatePrices,
-} from "../../api/subscriptions";
+import { getSubscriptionUpdatePrices } from "../../api/subscriptions";
 import { useActionModal } from "../../components/ActionDialog";
+import { showApiError } from "../../context/NotificationContext";
 import {
-  generateNotification,
-  NotificationType,
-  showApiError,
-} from "../../context/NotificationContext";
-import {
-  useContextDispatch,
-  reloadUserInfo,
   useApplicationContext,
   useDatePreferences,
 } from "../../context/UserInfoContext";
@@ -25,14 +16,14 @@ import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 import { ConfirmSubscriptionChangeModal } from "./components/ConfirmSubscriptionChangeModal";
 import { formatBillingDate } from "../../utilities/date";
 import { useIsDesktop } from "../../hooks/desktop";
+import { CancelSubscriptionModal } from "./components/CancelSubscriptionModal";
 
 export function ChangeSubscriptionView() {
   const { subscription } = useApplicationContext();
-  const contextDispatch = useContextDispatch();
   const toast = useToast();
   const [prices, setPrices] = React.useState<SubscriptionPrices | undefined>();
   const navigate = useNavigate();
-  const { pushModal, showModal } = useActionModal();
+  const { pushModal } = useActionModal();
 
   const { timezone, use24HourTime } = useDatePreferences();
   const isDesktop = useIsDesktop();
@@ -76,43 +67,9 @@ export function ChangeSubscriptionView() {
           colorScheme="red"
           leftIcon={<FaRegTimesCircle />}
           onClick={() =>
-            showModal({
-              title: "Cancel Subscription?",
-              children: (
-                <Text>
-                  You will lose access to paid features on {nextSubDate}.
-                </Text>
-              ),
-              action: async (close, setLoading) => {
-                setLoading(true);
-                const [success, response] = await cancelSubscription();
-                if (success) {
-                  await reloadUserInfo(contextDispatch);
-                  generateNotification(
-                    {
-                      title: "Subscription canceled",
-                      description: `Your subscription will end on ${nextSubDate}. Thanks for using PostDaddy!`,
-                      type: NotificationType.Success,
-                      hasClose: true,
-                    },
-                    toast,
-                  );
-                  close();
-                  returnToSubscriptionSettings();
-                } else {
-                  showApiError(
-                    toast,
-                    "Could not cancel subscription, please reach out to support",
-                    response,
-                  );
-                }
-                setLoading(false);
-              },
-              actionButtonText: "Cancel Subscription",
-              actionButtonProps: {
-                colorScheme: "red",
-              },
-              cancelButtonText: "Keep Subscription",
+            pushModal(CancelSubscriptionModal, {
+              endDate: nextSubDate,
+              returnToSubscriptionSettings,
             })
           }
           size={isDesktop ? "md" : "sm"}

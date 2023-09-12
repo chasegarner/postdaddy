@@ -9,10 +9,16 @@ import {
   useId,
   useRadio,
   useRadioGroup,
-  UseRadioProps,
   useStyleConfig,
 } from "@chakra-ui/react";
 import React from "react";
+
+const RadioContext = React.createContext<
+  | {
+      getRadioProps: ReturnType<typeof useRadioGroup>["getRadioProps"];
+    }
+  | undefined
+>(undefined);
 
 interface RadioCardGroupProps<T> extends Omit<StackProps, "onChange"> {
   name?: string;
@@ -32,39 +38,34 @@ export function RadioCardGroup<T extends string>(
     onChange,
   });
 
-  const cards = React.useMemo(
-    () =>
-      React.Children.toArray(children)
-        .filter<React.ReactElement<RadioCardProps>>(
-          (child): child is React.ReactElement => React.isValidElement(child),
-        )
-        .map((card) =>
-          React.cloneElement(card, {
-            radioProps: getRadioProps({
-              value: card.props.value,
-            }),
-          }),
-        ),
-    [children, getRadioProps],
+  return (
+    <RadioContext.Provider value={{ getRadioProps }}>
+      <Stack {...getRootProps(rest)}>{children}</Stack>
+    </RadioContext.Provider>
   );
-
-  return <Stack {...getRootProps(rest)}>{cards}</Stack>;
 }
 
 interface RadioCardProps extends BoxProps {
   value: string;
-  radioProps?: UseRadioProps;
 }
 
 export function RadioCard(props: RadioCardProps) {
-  const { radioProps, children, ...rest } = props;
-  const { getInputProps, getCheckboxProps, getLabelProps, state } =
-    useRadio(radioProps);
+  const context = React.useContext(RadioContext);
+
+  if (!context) {
+    throw new Error("RadioCard must be within RadioCardGroup");
+  }
+
+  const { getRadioProps } = context;
+  const radioProps = getRadioProps({ value: props.value });
+
+  const { children, ...rest } = props;
+  const { getInputProps, getLabelProps, state } = useRadio(radioProps);
   const id = useId(undefined, "radio-button");
 
   const styles = useStyleConfig("RadioCard", props);
   const inputProps = getInputProps();
-  const checkboxProps = getCheckboxProps();
+  const checkboxProps = getRadioProps();
   const labelProps = getLabelProps();
   return (
     <Box

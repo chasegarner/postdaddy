@@ -41,6 +41,7 @@ export class SharedResourceStack extends Stack {
   filterTrackerTable: Table;
   thirdPartyUploadTrackerTable: Table;
   operationLockTable: Table;
+  churnTable: Table;
 
   eventsQueue: Queue;
   eventsDlq: Queue;
@@ -502,6 +503,11 @@ export class SharedResourceStack extends Stack {
       indexName: "Recents",
       partitionKey: { name: "id", type: AttributeType.STRING },
       sortKey: { name: "last_touched", type: AttributeType.STRING },
+    });
+
+    this.churnTable = new Table(this, "SubscriptionChurnTable", {
+      partitionKey: { name: "id", type: AttributeType.STRING },
+      sortKey: { name: "sk", type: AttributeType.STRING },
     });
 
     // const emailDlq = new Queue(this, "NotificationEmailDLQ");

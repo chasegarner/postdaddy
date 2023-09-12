@@ -10,6 +10,7 @@ from aws_lambda_powertools import Tracer
 import boto3
 from mypy_boto3_sqs import SQSClient
 
+from payment.churn import ChurnCode, ChurnTracker
 from shared.alerts import send_notification
 from shared.cognito import HighLevelCognitoClient
 from shared.common_routing import make_user_principal_builder
@@ -56,6 +57,7 @@ _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _USER_POOL_ID = require("USER_POOL_ID")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+_CHURN_TABLE_NAME = require("CHURN_TABLE_NAME")
 
 
 logger = logging.getLogger(__name__)
@@ -75,6 +77,7 @@ _user_manager = UserManager(
     NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME)),
     HighLevelCognitoClient(_USER_POOL_ID),
 )
+_churn_tracker = ChurnTracker(DynamoAdapter(_CHURN_TABLE_NAME), _subscription_manager)
 router = PrincipalRouter(
     make_user_principal_builder(_user_manager), development=IN_DEV_STAGE
 )
@@ -370,14 +373,29 @@ def deny_complimentary_subscription(
     return success()
 
 
+class _CancelSubscriptionRequest(TypedDict):
+    code: str
+    feedback: str
+
+
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
-def cancel_subscription(_context: RequestContext, principal: AuthenticatedPrincipal):
+def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
     subscription_id = _subscription_manager.get_stripe_subscription_id(
         principal.user.id
     )
 
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+
+    request = trycast(_CancelSubscriptionRequest, context.body)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing feedback data")
+
+    try:
+        churn_code = ChurnCode(request["code"])
+    except ValueError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad churn code")
 
     try:
         _stripe_manager.cancel_subscription_at_period_end(subscription_id)
@@ -388,6 +406,9 @@ def cancel_subscription(_context: RequestContext, principal: AuthenticatedPrinci
         )
 
     _subscription_manager.cancel_subscription(subscription_id)
+    _churn_tracker.record_churn_record(
+        principal.entity_id, "personal", churn_code, request["feedback"]
+    )
 
     send_notification(
         f"User {principal.user.email} ({principal.entity_id}) canceled their subscription"
@@ -422,6 +443,7 @@ def _restore_subscription(subscription_id: str, principal: AuthenticatedPrincipa
         )
 
     _subscription_manager.restore_subscription(subscription_id)
+    _churn_tracker.nullify_churn_record(principal.entity_id)
 
     send_notification(
         f"User {principal.user.email} ({principal.entity_id}) restored their subscription"

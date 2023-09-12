@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Any, Literal, NotRequired, TypedDict, cast
 
 from dateutil.relativedelta import relativedelta
@@ -94,63 +95,25 @@ class RawComplimentarySubscriptionRow(TypedDict):
     period: SubscriptionPeriod
 
 
+@dataclass(frozen=True)
 class Subscription:
-    def __init__(
-        self,
-        *,
-        entity_id: str,
-        plan: SubscriptionTypeLiteral,
-        next_billing_date: str,
-        expiry_date: str,
-        personal: bool,
-        period: SubscriptionPeriod,
-        pricing_tier: str | None,
-        next_update: SubscriptionTerms | None,
-        comp: bool,
-    ):
-        self._owner = entity_id
-        self._plan: SubscriptionTypeLiteral = plan
-        self._next_billing_date = next_billing_date
-        self._expiry_date = expiry_date
-        self._personal = personal
-        self._period: SubscriptionPeriod = period
-        self._pricing_tier = pricing_tier
-        self._next_update = next_update
-        self._comp = comp
-
-    @property
-    def plan(self):
-        return self._plan
-
-    @property
-    def next(self):
-        return self._next_update
-
-    @property
-    def pricing_tier(self):
-        return self._pricing_tier
-
-    @property
-    def billing_date(self):
-        return self._next_billing_date
-
-    @property
-    def expiry_date(self):
-        return self._expiry_date
-
-    @property
-    def period(self):
-        return self._period
-
-    @property
-    def comp(self):
-        return self._comp
+    owner: str
+    id: str
+    plan: SubscriptionTypeLiteral
+    start_date: str
+    billing_date: str
+    expiry_date: str
+    _personal: bool
+    period: SubscriptionPeriod
+    pricing_tier: str | None
+    next: SubscriptionTerms | None
+    comp: bool
 
     def is_personal(self):
         return self._personal
 
     def is_canceled(self):
-        return self._next_update is None
+        return self.next is None
 
     # Unused, since I'm letting Stripe events track subscriptions. If a subscription isn't paid up for 5 days,
     # it's canceled automatically.
@@ -285,14 +248,16 @@ class SubscriptionManager:
         next_sub = _compute_next_from_pending_update(subscription_row)
 
         return Subscription(
-            entity_id=entity_id,
+            owner=entity_id,
+            id=subscription_row["stripe_id"],
             plan=subscription_row["plan"],
-            next_billing_date=subscription_row["next_billing_date"],
+            start_date=subscription_row["start_date"],
+            billing_date=subscription_row["next_billing_date"],
             expiry_date=subscription_row["expiry_date"],
-            personal=not is_team,
+            _personal=not is_team,
             period=subscription_row["period"],
             pricing_tier=subscription_row["pricing_tier"],
-            next_update=next_sub,
+            next=next_sub,
             comp=subscription_row["comp"],
         )
 

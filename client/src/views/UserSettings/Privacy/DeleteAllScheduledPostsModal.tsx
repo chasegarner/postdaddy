@@ -23,9 +23,6 @@ export function DeleteAllScheduledPostsModal(props: Props) {
   return (
     <DialogBox
       awaiting={deleting}
-      // cancelButtonProps={{
-      //   isDisabled: uploadData === undefined,
-      // }}
       cancelButtonTitle="Go Back"
       isOpen={isOpen}
       okButtonAction={async () => {

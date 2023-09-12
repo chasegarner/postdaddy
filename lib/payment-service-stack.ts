@@ -32,6 +32,7 @@ interface PaymentServiceStackProps extends StackProps {
   mainApi: HttpApi;
   hooksApi: HttpApi;
   usersTable: ITable;
+  churnTable: ITable;
 }
 
 export class PaymentServiceStack extends Stack {
@@ -72,6 +73,7 @@ export class PaymentServiceStack extends Stack {
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
+        CHURN_TABLE_NAME: props.churnTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "PaymentsApi",
       },
@@ -139,6 +141,13 @@ export class PaymentServiceStack extends Stack {
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
+    );
+
+    props.churnTable.grant(
+      lambda,
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:Query",
     );
 
     props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");

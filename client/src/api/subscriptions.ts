@@ -69,8 +69,27 @@ export async function initiatePayment(
   return makeApiResponse(response);
 }
 
-export async function cancelSubscription(): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(getApiEndpoint("subscription/cancel"));
+const CHURN_CODES = [
+  "no_longer_needed",
+  "missing_features",
+  "difficult_to_use",
+  "too_expensive",
+  "reliability_issues",
+  "support_issues",
+  "switched_to_competitor",
+  "other",
+] as const;
+
+export type ChurnCode = (typeof CHURN_CODES)[number];
+
+export async function cancelSubscription(
+  code: ChurnCode,
+  feedback: string,
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPutRequest(getApiEndpoint("subscription/cancel"), {
+    code,
+    feedback,
+  });
   return makeApiResponse(response);
 }
 
