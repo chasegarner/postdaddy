@@ -7,7 +7,7 @@ from typing import Any, Literal, TypedDict, cast
 
 import httpx
 
-from shared.metrics import Timer, use_metrics
+from shared.metrics import MetricConstants, Timer, use_metrics
 from shared.reddit import MAIN_APP_USER_AGENT
 
 _REDDIT_API_URL_BASE = "https://oauth.reddit.com"
@@ -354,7 +354,7 @@ class RedditClient:
         with use_metrics() as metrics:
             metrics.put_dimensions(
                 {
-                    "ExternalService": "Reddit",
+                    MetricConstants.EXTERNAL_DEPENDENCY: "Reddit",
                     "Endpoint": endpoint_for_metric,
                     "HttpMethod": request.method,
                 }
@@ -364,27 +364,27 @@ class RedditClient:
                     response = self._client.send(request)
             except httpx.TimeoutException:
                 metrics.put_metric("Timeout", 1)
-                metrics.put_metric("Failure", 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
                 logger.exception("Timeout error occurred, endpoint: %s", request.url)
                 raise
             except httpx.TransportError:
                 metrics.put_metric("TransportError", 1)
-                metrics.put_metric("Failure", 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
                 logger.exception("Connection error occurred, endpoint: %s", request.url)
                 raise
             except httpx.HTTPError:
                 metrics.put_metric("HttpError", 1)
-                metrics.put_metric("Failure", 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
                 logger.exception("HTTP error occurred, endpoint: %s", request.url)
                 raise
             except Exception:
                 metrics.put_metric("OtherError", 1)
-                metrics.put_metric("Failure", 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
                 logger.exception("Other error occurred, endpoint: %s", request.url)
                 raise
             else:
-                metrics.put_metric("Success", 1)
-                metrics.put_metric("StatusCode", response.status_code)
+                metrics.put_metric(MetricConstants.SUCCESS, 1)
+                metrics.put_metric(MetricConstants.STATUS_CODE, response.status_code)
                 metrics.put_metric("ResponseSize", len(response.content))
                 if response.status_code >= 200 and response.status_code < 300:
                     metrics.put_metric("2xxResponse", 1)
@@ -395,7 +395,9 @@ class RedditClient:
                 elif response.status_code >= 500:
                     metrics.put_metric("5xxError", 1)
                 metrics.put_metric(
-                    "Latency", timer.elapsed_time_in_milliseconds, "Milliseconds"
+                    MetricConstants.DURATION,
+                    timer.elapsed_time_in_milliseconds,
+                    MetricConstants.MILLISECONDS,
                 )
             finally:
                 metrics.put_metric("RequestCount", 1)

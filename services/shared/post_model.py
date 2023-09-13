@@ -347,7 +347,13 @@ UserVisiblePost = (
 )
 
 
-PostCaveats = Literal["missing_flair", "comment_failed", "oc_failed"]
+PostCaveats = Literal[
+    "missing_flair",
+    "comment_failed",
+    "oc_failed",
+    "analytics_failed",
+    "deletion_schedule_failed",
+]
 
 
 class _BasePostAnalyicsRow(TypedDict):

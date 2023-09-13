@@ -1,5 +1,6 @@
 import asyncio
 from contextlib import asynccontextmanager, contextmanager
+from dataclasses import dataclass
 from time import perf_counter_ns
 from types import TracebackType
 
@@ -45,3 +46,23 @@ class Timer:
         self.elapsed_time_in_milliseconds = (
             self.end_time - self._start_time
         ) * 1_000_000
+
+
+@dataclass(frozen=True)
+class MetricConstants:
+    SUCCESS: str = "Success"
+    FAILURE: str = "Failure"
+    COUNT: str = "Count"
+    OPERATION: str = "Operation"
+    DURATION: str = "Duration"
+    MILLISECONDS: str = "Milliseconds"
+
+    EXTERNAL_DEPENDENCY: str = "ExternalDependency"
+    STATUS_CODE: str = "StatusCode"
+
+    PRINCIPAL_ID: str = "PrincipalId"
+    POST_ID: str = "PostId"
+    SERVICE_ACCOUNT_NAME: str = "ServiceAccountName"
+
+    PIPELINE_NAME: str = "PipelineName"
+    APPLICATION_NAME: str = "PostDaddy"

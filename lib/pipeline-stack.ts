@@ -191,8 +191,8 @@ export class PipelineStack extends Stack {
       alarmName: "CodePipelineFailureAlarm",
       alarmDescription: "Alarm when the CodePipeline execution fails",
       metric: new Metric({
-        namespace: "Custom/CodePipeline",
-        metricName: "FailedPipelineExecutions",
+        namespace: "PostDaddy",
+        metricName: "Failure",
         dimensionsMap: {
           PipelineName: pipelineName,
         },

@@ -10,7 +10,7 @@ from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
 from shared.events.model import generate_batch_item_failures
-from shared.metrics import Timer, use_async_metrics
+from shared.metrics import MetricConstants, Timer, use_async_metrics
 from shared.reddit.accessor import get_async_praw_with_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor
 from shared.reddit.client import RedditClient, RedditSecret
@@ -178,13 +178,12 @@ async def _run_event(
                 )
             raise
     async with use_async_metrics() as metrics:
-        metrics.set_property("PrincipalId", entity_id)
-        metrics.set_property("AccountName", account_name)
+        metrics.set_property(MetricConstants.PRINCIPAL_ID, entity_id)
+        metrics.set_property(MetricConstants.SERVICE_ACCOUNT_NAME, account_name)
         try:
             if event_body["event_type"] == "post":
-                metrics.put_dimensions({"Operation": "PostToReddit"})
-                metrics.put_metric("Count", 1)
-                metrics.set_property("PostUuid", event_body["id"])
+                metrics.put_dimensions({MetricConstants.OPERATION: "PostToReddit"})
+                metrics.set_property(MetricConstants.POST_ID, event_body["id"])
                 is_user_paid = (
                     context.subscription_manager.get_subscription(
                         event_body["entity_id"]
@@ -200,37 +199,47 @@ async def _run_event(
                         is_user_paid,
                     )
                 metrics.put_metric(
-                    "Duration", timer.elapsed_time_in_milliseconds, "Milliseconds"
+                    MetricConstants.DURATION,
+                    timer.elapsed_time_in_milliseconds,
+                    MetricConstants.MILLISECONDS,
                 )
-                metrics.put_metric("Success", 1)
+                metrics.put_metric(MetricConstants.SUCCESS, 1)
             elif event_body["event_type"] == "deletion":
                 metrics.put_dimensions(
-                    {"Operation": "DeletePostFromRedditIfApplicable"}
+                    {MetricConstants.OPERATION: "DeletePostFromRedditIfApplicable"}
                 )
-                metrics.put_metric("Count", 1)
                 with Timer() as timer:
                     await delete_if_necessary(client, event_body, context)
                 metrics.put_metric(
-                    "Duration", timer.elapsed_time_in_milliseconds, "Milliseconds"
+                    MetricConstants.DURATION,
+                    timer.elapsed_time_in_milliseconds,
+                    MetricConstants.MILLISECONDS,
                 )
-                metrics.put_metric("Success", 1)
+                metrics.put_metric(MetricConstants.SUCCESS, 1)
             elif event_body["event_type"] == "update-stats":
-                metrics.put_dimensions({"Operation": "UpdatePostStats"})
-                metrics.put_metric("Count", 1)
+                metrics.put_dimensions({MetricConstants.OPERATION: "UpdatePostStats"})
                 with Timer() as timer:
                     result = await update_post_stats(client, event_body, context)
                 metrics.put_metric(
-                    "Duration", timer.elapsed_time_in_milliseconds, "Milliseconds"
+                    MetricConstants.DURATION,
+                    timer.elapsed_time_in_milliseconds,
+                    MetricConstants.MILLISECONDS,
                 )
-                metrics.put_metric("Success" if result else "Failure", 1)
+                metrics.put_metric(
+                    MetricConstants.SUCCESS if result else MetricConstants.FAILURE, 1
+                )
             else:
-                metrics.put_dimensions({"Operation": "UnknownPostSubmitterOperation"})
-                metrics.put_metric("Count", 1)
+                metrics.put_dimensions(
+                    {MetricConstants.OPERATION: "UnknownPostSubmitterOperation"}
+                )
+                metrics.put_metric(MetricConstants.COUNT, 1)
                 logger.error('Event type "%s" unrecognized')
-                metrics.put_metric("Success", 1)
+                metrics.put_metric(MetricConstants.SUCCESS, 1)
         except Exception:
-            metrics.put_metric("Failure", 1)
+            metrics.put_metric(MetricConstants.FAILURE, 1)
             raise
+        finally:
+            metrics.put_metric(MetricConstants.COUNT, 1)
 
 
 def _handle_praw_failure(

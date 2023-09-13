@@ -30,7 +30,7 @@ from shared.events.model import (
     RawScheduledEvent,
     generate_batch_item_failures,
 )
-from shared.metrics import Timer, use_metrics
+from shared.metrics import MetricConstants, Timer, use_metrics
 from shared.reddit.client import RedditSecret
 from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
@@ -165,12 +165,12 @@ def _is_scheduled_event(event: RawEvents) -> RawScheduledEvent | None:
 def _run_event(context: RunnerContext, event: RawEvent, handler: EventHandler):
     with use_metrics() as metrics:
         metrics.put_dimensions(
-            {"Operation": "RunEvent", "EventType": event["event_type"]}
+            {MetricConstants.OPERATION: "RunEvent", "EventType": event["event_type"]}
         )
-        metrics.set_property("PrincipalId", event["principal_id"])
+        metrics.set_property(MetricConstants.PRINCIPAL_ID, event["principal_id"])
         metrics.set_property("TraceUuid", event["uuid"])
         metrics.set_property("MethodName", handler.__name__)
-        metrics.put_metric("Count", 1)
+        metrics.put_metric(MetricConstants.COUNT, 1)
 
         start_time = get_iso_time_string()
 
@@ -183,13 +183,15 @@ def _run_event(context: RunnerContext, event: RawEvent, handler: EventHandler):
             raise
         else:
             metrics.put_metric(
-                "Runtime", timer.elapsed_time_in_milliseconds, "Milliseconds"
+                MetricConstants.DURATION,
+                timer.elapsed_time_in_milliseconds,
+                MetricConstants.MILLISECONDS,
             )
             end_time = get_iso_time_string()
             if success:
-                metrics.put_metric("Success", 1)
+                metrics.put_metric(MetricConstants.SUCCESS, 1)
             else:
-                metrics.put_metric("Failure", 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
 
         return EventResult(
             success,

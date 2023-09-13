@@ -1,6 +1,6 @@
 from typing import cast
 
-from shared.metrics import use_metrics
+from shared.metrics import MetricConstants, use_metrics
 from shared.types import LambdaContext, LambdaEventBridgeEvent
 
 
@@ -15,6 +15,6 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext) -> None:
 
 def put_failed_pipeline_executions_metric(pipeline_name: str) -> None:
     with use_metrics() as metrics:
-        metrics.set_namespace("Custom/CodePipeline")
-        metrics.set_dimensions({"Name": "PipelineName", "Value": pipeline_name})
-        metrics.put_metric("FailedPipelineExecutions", 1, "Count")
+        metrics.set_namespace(MetricConstants.APPLICATION_NAME)
+        metrics.set_dimensions({MetricConstants.PIPELINE_NAME: pipeline_name})
+        metrics.put_metric(MetricConstants.FAILURE, 1)

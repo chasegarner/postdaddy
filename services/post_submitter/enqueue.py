@@ -7,7 +7,7 @@ from mypy_boto3_sqs import SQSClient
 from shared.analytics import RedditPostAnalyticsRow
 from shared.config import LimitsModel
 from shared.dynamo import DynamoItemType
-from shared.post_model import DynamoPostDeletion, DynamoStandalonePost
+from shared.post_model import DynamoPostDeletion, DynamoStandalonePost, LifecycleStatus
 from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
@@ -88,6 +88,10 @@ class PostEnqueuer:
             ):
                 self._cancel_post(item)
                 return
+
+        if item["lifecycle"] != LifecycleStatus.SCHEDULED:
+            # TODO: Precondition failed alarm
+            pass
 
         self._enqueue_post(item)
 

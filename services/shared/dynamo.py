@@ -17,7 +17,7 @@ from shared.dynamo_expression import (
     ExpressionData,
     build_expression,
 )
-from shared.metrics import use_metrics
+from shared.metrics import MetricConstants, use_metrics
 from shared.tc import trycast
 from shared.util import make_short_uuid
 
@@ -495,7 +495,10 @@ class DynamoAdapter:
             # TODO: Add an alarm for performance monitoring.
             with use_metrics() as metrics:
                 metrics.put_dimensions(
-                    {"Operation": "DynamoQueryAllParallel", "EventType": task_name}
+                    {
+                        MetricConstants.OPERATION: "DynamoQueryAllParallel",
+                        "TaskName": task_name,
+                    }
                 )
                 metrics.put_metric("NestingLevel", query_count)
 

@@ -21,6 +21,7 @@ from post_submitter.model import NewPostPayload, RetryableError
 from post_submitter.prawwrap import run_praw_async_reddit_request
 from shared.alerts import send_alarm, send_alert
 from shared.analytics import PostDetails
+from shared.metrics import MetricConstants, use_async_metrics
 from shared.post_model import (
     DynamoStandalonePost,
     LifecycleStatus,
@@ -104,11 +105,19 @@ async def post_to_reddit(
     post = context.scheduler.get_raw_post(principal, body["sort_key"])
 
     if not post:
-        raise RuntimeError(
-            f"Post with keys ({body['entity_id']}, {body['sort_key']}) does not exist"
+        # The only time this should happen is if a user deletes a post between the time it is
+        # enqueued and posted.
+        # TODO: Add a metric to represent this
+        logger.error(
+            "Post with keys (%s, %s) does not exist",
+            body["entity_id"],
+            body["sort_key"],
         )
+        return
 
     if post["lifecycle"] != LifecycleStatus.SCHEDULED:
+        # This should never happen
+        # TODO: Add a metric and an alarm to represent this, since it breaks a precondition
         logger.error(
             "Post with keys (%s, %s) is not in the scheduled state",
             post["entity_id"],
@@ -119,11 +128,19 @@ async def post_to_reddit(
     logger.info("Preparing to submit a %s post", post["content"]["body"]["type"])
 
     async with run_praw_async_reddit_request("Reddit.subreddit"):
-        subreddit: praw_models.Subreddit = cast(
-            Any, await client.subreddit(post["content"]["subreddit"])
-        )
+        try:
+            subreddit: praw_models.Subreddit = cast(
+                Any, await client.subreddit(post["content"]["subreddit"])
+            )
+        except:
+            # TODO: Reschedule the post if it's a Reddit-side error
+            pass
     async with run_praw_async_reddit_request("Subreddit.load"):
-        await subreddit.load()
+        try:
+            await subreddit.load()
+        except:
+            # TODO: Reschedule the post if it's a Reddit-side error
+            pass
 
     caveats: list[PostCaveats] = []
 
@@ -247,19 +264,33 @@ async def post_to_reddit(
         return
 
     submission = cast(praw_models.Submission, submission)
-    async with run_praw_async_reddit_request("Submission.load"):
-        await submission.load()
+    try:
+        async with run_praw_async_reddit_request("Submission.load"):
+            await submission.load()
+    except:
+        # TODO: May have to abandon everything else past this since submission will not be populated
+        # Should retry on a Reddit-side error, maybe async sleep for a few seconds?
+        # Need to set all caveats here
+        # This is the only thing we can't really recover from
+        # Definitely a metric/alarm worthy edge case
+        # Need to figure out which fields submission won't contain if the load fails
+        submission = None
+        pass
     post_date = get_iso_time_string_from_epoch(submission.created_utc)
 
     try:
         if post["content"]["original_content"]:
             sub_moderation: SubmissionModeration = submission.mod
             async with run_praw_async_reddit_request(
-                "SubmissionModeration.set_original_content"
+                "SubmissionModeration.set_original_content",
+                properties={
+                    MetricConstants.PRINCIPAL_ID: principal.id,
+                    MetricConstants.SERVICE_ACCOUNT_NAME: post["content"]["account"],
+                    MetricConstants.POST_ID: post["id"],
+                },
             ):
                 await sub_moderation.set_original_content()
     except:
-        # TODO: Check log files for this...
         logger.exception(
             "Setting original content flag failed for entity %s, post %s (Reddit submission %s)",
             post["entity_id"],
@@ -276,6 +307,8 @@ async def post_to_reddit(
         upload_info,
     )
 
+    more_caveats: list[PostCaveats] = []
+
     if comments := post["content"]["comments"]:
         for comment in comments:
             account = comment.get("account")
@@ -287,7 +320,7 @@ async def post_to_reddit(
                     await submission.reply(comment["body"])  # type: ignore
             except Exception:
                 logger.exception("Posting a comment failed")
-                caveats.append("comment_failed")
+                more_caveats.append("comment_failed")
 
     try:
         details = PostDetails(
@@ -301,6 +334,7 @@ async def post_to_reddit(
             url=submission.permalink,
         )
     except Exception:
+        # TODO: Alarm/metric here
         logger.exception(
             "Failed to get the first stats for a post, using a fallback; post info: %s",
             post,
@@ -316,27 +350,59 @@ async def post_to_reddit(
             url="",
         )
 
-    analytics_sort_key = context.analytics.write_analytics_row_for_post(
-        principal,
-        post["sort_key"],
-        post["id"],
-        post["composite_key"],
-        details,
-    )
-
-    if post["deletion_options"]:
-        karma_threshold = post["deletion_options"]["karma_threshold"]
-        context.scheduler.schedule_post_deletion(
-            post["entity_id"],
-            post["sort_key"],
-            post["composite_key"],
-            analytics_sort_key,
-            post["content"]["account"],
-            submission.id,
-            post_date,
-            int(post["deletion_options"]["interval_in_hours"]),
-            None if karma_threshold is None else int(karma_threshold),
+    async with use_async_metrics() as analytics_write_metrics:
+        analytics_write_metrics.put_dimensions(
+            {MetricConstants.OPERATION: "WritePostAnalyticsRow"}
         )
+        analytics_write_metrics.set_property(MetricConstants.PRINCIPAL_ID, principal.id)
+        analytics_write_metrics.set_property(
+            MetricConstants.SERVICE_ACCOUNT_NAME, post["content"]["account"]
+        )
+        analytics_write_metrics.set_property(MetricConstants.POST_ID, post["id"])
+        try:
+            analytics_sort_key = context.analytics.write_analytics_row_for_post(
+                principal,
+                post["sort_key"],
+                post["id"],
+                post["composite_key"],
+                details,
+            )
+        except Exception:
+            analytics_sort_key = None
+            analytics_write_metrics.put_metric(MetricConstants.FAILURE, 1)
+            more_caveats.append("analytics_failed")
+            more_caveats.append("deletion_schedule_failed")
+            logger.exception(
+                "Failed to write an analytics row for post %s, entity %s (Reddit submission %s)",
+                post["id"],
+                post["entity_id"],
+                submission.id,
+            )
+        else:
+            analytics_write_metrics.put_metric(MetricConstants.SUCCESS, 1)
+        finally:
+            analytics_write_metrics.put_metric(MetricConstants.COUNT, 1)
+
+    try:
+        if analytics_sort_key is not None and post["deletion_options"]:
+            karma_threshold = post["deletion_options"]["karma_threshold"]
+            context.scheduler.schedule_post_deletion(
+                post["entity_id"],
+                post["sort_key"],
+                post["composite_key"],
+                analytics_sort_key,
+                post["content"]["account"],
+                submission.id,
+                post_date,
+                int(post["deletion_options"]["interval_in_hours"]),
+                None if karma_threshold is None else int(karma_threshold),
+            )
+    except:
+        # TODO
+        more_caveats.append("deletion_schedule_failed")
+
+    if more_caveats:
+        context.scheduler.replace_post_caveats(post, [*caveats, *more_caveats])
 
 
 async def _prepare_post_for_praw(

@@ -445,6 +445,9 @@ class PostScheduler:
             },
         )
 
+    def replace_post_caveats(self, post: DynamoStandalonePost, caveats: list[str]):
+        self._update_post_internal(post, {"caveats": caveats})
+
     def update_post_analytics(
         self,
         entity_id: str,
