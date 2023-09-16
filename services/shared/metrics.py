@@ -45,23 +45,30 @@ class Timer:
         self.end_time = perf_counter_ns()
         self.elapsed_time_in_milliseconds = (
             self.end_time - self._start_time
-        ) * 1_000_000
+        ) / 1_000_000
 
 
 @dataclass(frozen=True)
 class MetricConstants:
     SUCCESS: str = "Success"
+    TRANSIENT_FAILURE: str = "TransientFailure"
     FAILURE: str = "Failure"
     COUNT: str = "Count"
     OPERATION: str = "Operation"
+    METHOD_NAME: str = "MethodName"
+    EVENT: str = "EVENT"
     DURATION: str = "Duration"
+
     MILLISECONDS: str = "Milliseconds"
 
     EXTERNAL_DEPENDENCY: str = "ExternalDependency"
+    DEPENDENCY_REDDIT: str = "Reddit"
     STATUS_CODE: str = "StatusCode"
 
     PRINCIPAL_ID: str = "PrincipalId"
+    ENTITY_ID: str = "EntityId"
     POST_ID: str = "PostId"
+    REDDIT_CONTENT_ID: str = "RedditContentId"
     SERVICE_ACCOUNT_NAME: str = "ServiceAccountName"
 
     PIPELINE_NAME: str = "PipelineName"

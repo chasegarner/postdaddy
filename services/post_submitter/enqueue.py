@@ -4,6 +4,7 @@ import logging
 import boto3
 from mypy_boto3_sqs import SQSClient
 
+from shared.alerts import send_alarm
 from shared.analytics import RedditPostAnalyticsRow
 from shared.config import LimitsModel
 from shared.dynamo import DynamoItemType
@@ -90,8 +91,14 @@ class PostEnqueuer:
                 return
 
         if item["lifecycle"] != LifecycleStatus.SCHEDULED:
-            # TODO: Precondition failed alarm
-            pass
+            logger.error(
+                "Precondition error: PostLoaderServce received a post to enqueue that's not in the SCHEDULED lifecycle status, post: %s",
+                item,
+            )
+            send_alarm(
+                f"Precondition error: PostLoaderServce received a post (keys: {item['entity_id']}, {item['sort_key']}) to enqueue that's not in the SCHEDULED lifecycle status, see logs for more details"
+            )
+            return
 
         self._enqueue_post(item)
 

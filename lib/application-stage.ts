@@ -376,16 +376,20 @@ export class ApplicationStage extends Stage {
         },
       );
 
-    new PostLoaderServiceStack(this, "PostLoaderService", {
-      stage: props.stage,
-      postTable: sharedResourceStack.postTable,
-      fireDateIndexName: sharedResourceStack.fireDateIndexName,
-      redditPostQueue: redditPostSubmissionServiceStack.queue,
-      alarmTopic: sharedResourceStack.alarmTopic,
-      subscriptionTable: sharedResourceStack.subscriptionsTable,
-      usageTrackingTable: sharedResourceStack.usageTrackingTable,
-      usersTable: sharedResourceStack.usersTable,
-    });
+    const postLoaderServiceStack = new PostLoaderServiceStack(
+      this,
+      "PostLoaderService",
+      {
+        stage: props.stage,
+        postTable: sharedResourceStack.postTable,
+        fireDateIndexName: sharedResourceStack.fireDateIndexName,
+        redditPostQueue: redditPostSubmissionServiceStack.queue,
+        alarmTopic: sharedResourceStack.alarmTopic,
+        subscriptionTable: sharedResourceStack.subscriptionsTable,
+        usageTrackingTable: sharedResourceStack.usageTrackingTable,
+        usersTable: sharedResourceStack.usersTable,
+      },
+    );
 
     const pipelineName = "PostDaddyConfiguration";
     const appConfig = new ApplicationConfigStack(
@@ -487,6 +491,7 @@ export class ApplicationStage extends Stage {
         redditPostSubmissionServiceStack.logGroup,
         usageTrackerServiceStack.logGroup,
         userPoolStack.socialLinkageLambdaLogGroup,
+        postLoaderServiceStack.logGroup,
       ],
     });
   }

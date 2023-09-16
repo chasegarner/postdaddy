@@ -6,7 +6,7 @@ from shared.content.filesystem import ContentClassification, ContentType
 from shared.reddit.flair import UserVisibleLinkFlair
 
 
-class _Comment(TypedDict):
+class Comment(TypedDict):
     body: str
     account: NotRequired[str]
 
@@ -21,7 +21,7 @@ class _CreatePostRequestPayload(TypedDict):
     text: str | None
     link: str | None
     file_id: str | None
-    comments: list[_Comment] | None
+    comments: list[Comment] | None
     flair: str | None
 
 
@@ -173,14 +173,14 @@ class DynamoPostContent(_PerSubredditPostOptions, _DefaultablePerSubredditPostOp
     account: str
     normalized_account: str
     body: RawPostContent
-    comments: list[_Comment]
+    comments: list[Comment]
 
 
 class UserVisiblePostContent(
     _PerSubredditPostOptions, _DefaultablePerSubredditPostOptions
 ):
     body: DisplayPostContent
-    comments: list[_Comment]
+    comments: list[Comment]
 
 
 class _DynamoPostParameters(TypedDict):
@@ -215,7 +215,6 @@ class _DynamoPostBaseAllTypes(TypedDict):
     type: PostType
     service: Literal["reddit"]
     url: str | None
-    failure_reason: str | None
     caveats: list[str]
     upload: PostContentUploadInfo | None
 
@@ -249,6 +248,7 @@ class OptionalRedditSummarizedPostAnalytics(TypedDict, total=False):
 class AutoPostDeletionInfo(TypedDict):
     canceled: bool
     fire_date: str
+    failed: NotRequired[bool]
 
 
 class _CompletedDynamoPostBase(_DynamoPostBaseAllTypes):
@@ -257,10 +257,13 @@ class _CompletedDynamoPostBase(_DynamoPostBaseAllTypes):
     autodelete: NotRequired[AutoPostDeletionInfo]
 
 
+class _AttentionDynamoPostBase(_DynamoPostBaseAllTypes):
+    lifecycle: Literal[LifecycleStatus.ATTENTION]
+    failure_codes: list[str]
+
+
 class _OtherDynamoPostBase(_DynamoPostBaseAllTypes):
-    lifecycle: Literal[
-        LifecycleStatus.ATTENTION, LifecycleStatus.DRAFT, LifecycleStatus.SCHEDULED
-    ]
+    lifecycle: Literal[LifecycleStatus.DRAFT, LifecycleStatus.SCHEDULED]
 
 
 class UserEditableFieldsDynamoStandalonePost(_DynamoPostParameters):
@@ -273,13 +276,23 @@ class CompletedDynamoStandalonePost(
     from_csv: bool
 
 
+class FailedDynamoStandalonePost(
+    _AttentionDynamoPostBase, UserEditableFieldsDynamoStandalonePost
+):
+    from_csv: bool
+
+
 class IncompleteDynamoStandalonePost(
     _OtherDynamoPostBase, UserEditableFieldsDynamoStandalonePost
 ):
     from_csv: bool
 
 
-DynamoStandalonePost = CompletedDynamoStandalonePost | IncompleteDynamoStandalonePost
+DynamoStandalonePost = (
+    CompletedDynamoStandalonePost
+    | IncompleteDynamoStandalonePost
+    | FailedDynamoStandalonePost
+)
 
 
 class _PostDeletionBase(TypedDict):
@@ -339,7 +352,7 @@ class FailedUserVisiblePost(UserVisiblePostBase):
     lifecycle: Literal[LifecycleStatus.ATTENTION]
     status: Literal[PostStatus.CANCELED, PostStatus.FAILED]
     date_attempted: str
-    failure_reason: str
+    failure_codes: list[str]
 
 
 UserVisiblePost = (

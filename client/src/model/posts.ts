@@ -130,7 +130,7 @@ export interface FailedPostRow extends PostRowBase {
   lifecycle: "attention";
   status: "canceled" | "failed";
   date_attempted: string;
-  failure_reason: string;
+  failure_codes: string[];
 }
 
 export type PostRow = ScheduledPostRow | CompletedPostRow | FailedPostRow;

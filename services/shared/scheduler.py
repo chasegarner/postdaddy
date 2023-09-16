@@ -461,23 +461,23 @@ class PostScheduler:
             merge_maps=True,
         )
 
-    def mark_post_as_failed(self, post: DynamoStandalonePost, reason: str):
+    def mark_post_as_failed(self, post: DynamoStandalonePost, reasons: list[str]):
         return self._update_post_status(
             post,
             LifecycleStatus.ATTENTION,
             PostStatus.FAILED,
-            {"failure_reason": reason},
+            {"failure_codes": reasons},
         )
 
     def mark_post_id_as_failed(
-        self, principal: SimplePrincipal, sort_key: str, reason: str
+        self, principal: SimplePrincipal, sort_key: str, reasons: list[str]
     ):
         return self._get_and_update_post_status(
             principal,
             sort_key,
             LifecycleStatus.ATTENTION,
             PostStatus.FAILED,
-            {"failure_reason": reason},
+            {"failure_codes": reasons},
         )
 
     def mark_upload_as_deleted(
@@ -559,6 +559,14 @@ class PostScheduler:
             {"autodelete": post_autodelete_info},
         )
 
+    def mark_delete_as_failed(self, entity_id: str, post_sort_key: str):
+        self._engine.update(
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": post_sort_key},
+            {"autodelete": {"failed": True}},
+            merge_maps=True,
+        )
+
     # TODO: Unused/unfinished
     def cancel_post_deletion(self, entity_id: str, post_id: str):
         sort_key = f"deletion_{post_id}"
@@ -622,7 +630,6 @@ def _create_post_from_request(
         "type": post_type,
         "service": "reddit",
         "url": None,
-        "failure_reason": None,
         "deletion_options": None,
         "content": {
             "account": request["account"],
@@ -676,7 +683,7 @@ def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
             "deletion_options": post["deletion_options"],
             "account": post["content"]["account"],
             "date_attempted": post["fire_date"],
-            "failure_reason": cast(str, post["failure_reason"]),
+            "failure_codes": post["failure_codes"],
         }
     elif post["lifecycle"] == LifecycleStatus.COMPLETED:
         return _make_user_visible_completed_post(post)

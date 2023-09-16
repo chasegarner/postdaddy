@@ -1,28 +1,30 @@
-import contextlib
 import logging
 import mimetypes
 import pathlib
 import traceback
-from typing import Any, NotRequired, TypedDict, cast
+from typing import Any
 
 import asyncpraw
-from asyncpraw import exceptions, models as praw_models
-from asyncpraw.models.reddit.submission import SubmissionModeration
-from asyncpraw.models.reddit.subreddit import (
-    SubredditFlair,
-    SubredditLinkFlairTemplates,
-)
-from asyncprawcore import exceptions as pc_exceptions
+from asyncpraw import models as praw_models
 import httpx
-import requests
 
 from post_submitter.context import SubmissionContext
-from post_submitter.model import NewPostPayload, RetryableError
-from post_submitter.prawwrap import run_praw_async_reddit_request
+from post_submitter.events.common import (
+    PrawSubmitArguments,
+    PrawSubmitArgumentsBase,
+    get_post_flair,
+    load_submission,
+    load_subreddit,
+    post_comment_on_submission,
+    set_oc_flag_on_post,
+    submit_post,
+)
+from post_submitter.model import NewPostPayload
 from shared.alerts import send_alarm, send_alert
 from shared.analytics import PostDetails
 from shared.metrics import MetricConstants, use_async_metrics
 from shared.post_model import (
+    Comment,
     DynamoStandalonePost,
     LifecycleStatus,
     PostCaveats,
@@ -32,64 +34,46 @@ from shared.principal import SimplePrincipal, UserIdPrincipal
 from shared.reddit.authorization import RedditAccountSettings
 from shared.util import get_iso_time_string_from_epoch
 
-
-class PrawSubmitArgumentsBase(TypedDict):
-    title: str
-    send_replies: bool
-    nsfw: bool
-    spoiler: bool
-    flair_id: NotRequired[str]
-
-
-class PrawSubmitTextContentArguments(PrawSubmitArgumentsBase):
-    selftext: str
-
-
-class PrawSubmitLinkContentArguments(PrawSubmitArgumentsBase):
-    url: str
-
-
-class PrawSubmitImageArguments(PrawSubmitArgumentsBase):
-    image_path: str
-
-
-class PrawSubmitVideoArguments(PrawSubmitArgumentsBase):
-    video_path: str
-    videogif: bool
-
-
-PrawSubmitArguments = (
-    PrawSubmitTextContentArguments
-    | PrawSubmitLinkContentArguments
-    | PrawSubmitImageArguments
-    | PrawSubmitVideoArguments
-)
-
-
 _RETRYABLE_REDDIT_ERRORS = {"RATELIMIT", "SUBREDDIT_RATELIMIT"}
 
 _NONRETRYABLE_REDDIT_ERRORS = {
+    "ALREADY_SUB",
+    "BAD_URL",
+    "BAD_SR_NAME",
+    "BANNED_FROM_SUBREDDIT",
+    "BANNED_IP",
+    "DOMAIN_BANNED",
+    "IMAGES_NOTALLOWED",
+    "IN_TIMEOUT",
+    "INVALID_CROSSPOST_THING",
+    "MUTED_FROM_SUBREDDIT",
+    "NO_IMAGES",
+    "NO_LINKS",
+    "NO_SELFS",
+    "NO_TEXT",
+    "NO_URL",
+    "NO_VIDEOS",
+    "OVER18_SUBREDDIT_CROSSPOST",
+    "SUBMIT_VALIDATION_BODY_BLACKLISTED_STRING",
+    "SUBMIT_VALIDATION_BODY_NOT_ALLOWED",
+    "SUBMIT_VALIDATION_BODY_REQUIRED",
+    "SUBMIT_VALIDATION_FLAIR_REQUIRED",
+    "SUBMIT_VALIDATION_MAX_LENGTH",
+    "SUBMIT_VALIDATION_MIN_LENGTH",
+    "SUBMIT_VALIDATION_LINK_BLACKLIST",
+    "SUBMIT_VALIDATION_LINK_WHITELIST",
+    "SUBMIT_VALIDATION_REPOST",
+    "SUBMIT_VALIDATION_TITLE_BLACKLISTED_STRING",
+    "SUBMIT_VALIDATION_TITLE_REGEX_REQUIREMENT",
+    "SUBMIT_VALIDATION_TITLE_REQUIREMENT",
+    "SUBREDDIT_NO_ACCESS",
     "SUBREDDIT_NOEXIST",
     "SUBREDDIT_NOTALLOWED",
-    "NO_SELFS",
-    "NO_LINKS",
-    "IN_TIMEOUT",
-    "BANNED_FROM_SUBREDDIT",
-    "MUTED_FROM_SUBREDDIT",
-    "DOMAIN_BANNED",
-    "ALREADY_SUB",
-    "BANNED_IP",
-    "NO_TEXT",
-    "VERIFIED_USER_REQUIRED",
-    "NO_URL",
-    "BAD_URL",
-    "SUBREDDIT_NO_ACCESS",
-    "BAD_SR_NAME",
-    "TOO_SHORT",
+    "THREAD_LOCKED",
     "TOO_LONG",
+    "TOO_SHORT",
+    "VERIFIED_USER_REQUIRED",
 }
-
-_KNOWN_REDDIT_ERRORS = _RETRYABLE_REDDIT_ERRORS.union(_NONRETRYABLE_REDDIT_ERRORS)
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +91,16 @@ async def post_to_reddit(
     if not post:
         # The only time this should happen is if a user deletes a post between the time it is
         # enqueued and posted.
-        # TODO: Add a metric to represent this
+        async with use_async_metrics() as missing_post_metric:
+            missing_post_metric.put_dimensions(
+                {MetricConstants.EVENT: "PostDeletedBetweenEnqueueAndPost"}
+            )
+            missing_post_metric.set_property(MetricConstants.PRINCIPAL_ID, principal.id)
+            missing_post_metric.set_property(
+                MetricConstants.SERVICE_ACCOUNT_NAME, body["account"]
+            )
+            missing_post_metric.set_property(MetricConstants.POST_ID, body["id"])
+            missing_post_metric.put_metric(MetricConstants.COUNT, 1)
         logger.error(
             "Post with keys (%s, %s) does not exist",
             body["entity_id"],
@@ -116,8 +109,22 @@ async def post_to_reddit(
         return
 
     if post["lifecycle"] != LifecycleStatus.SCHEDULED:
-        # This should never happen
-        # TODO: Add a metric and an alarm to represent this, since it breaks a precondition
+        # This should never happen since this is the only service that modifies a post's lifecycle.
+        # There's also a guard in the PostLoaderService that prevents these posts from being loaded.
+        # However, when I introduce draft posts, switching the post back to a draft from scheduled
+        # could cause this to trigger.
+        async with use_async_metrics() as bad_lifecycle_metric:
+            bad_lifecycle_metric.put_dimensions(
+                {MetricConstants.EVENT: "PostLifecycleNotScheduled"}
+            )
+            bad_lifecycle_metric.set_property(
+                MetricConstants.PRINCIPAL_ID, principal.id
+            )
+            bad_lifecycle_metric.set_property(
+                MetricConstants.SERVICE_ACCOUNT_NAME, post["content"]["account"]
+            )
+            bad_lifecycle_metric.set_property(MetricConstants.POST_ID, post["id"])
+            bad_lifecycle_metric.put_metric(MetricConstants.COUNT, 1)
         logger.error(
             "Post with keys (%s, %s) is not in the scheduled state",
             post["entity_id"],
@@ -127,20 +134,45 @@ async def post_to_reddit(
 
     logger.info("Preparing to submit a %s post", post["content"]["body"]["type"])
 
-    async with run_praw_async_reddit_request("Reddit.subreddit"):
-        try:
-            subreddit: praw_models.Subreddit = cast(
-                Any, await client.subreddit(post["content"]["subreddit"])
+    subreddit_result = await load_subreddit(
+        client,
+        post["content"]["subreddit"],
+        entity_id=principal.entity_id,
+        account_name=post["content"]["account"],
+    )
+
+    if subreddit_result["type"] == "error":
+        if subreddit_result["code"] == "failure":
+            context.scheduler.mark_post_as_failed(
+                post,
+                ["PD_SUBREDDIT_LOAD_FAILURE"],
             )
-        except:
-            # TODO: Reschedule the post if it's a Reddit-side error
-            pass
-    async with run_praw_async_reddit_request("Subreddit.load"):
-        try:
-            await subreddit.load()
-        except:
-            # TODO: Reschedule the post if it's a Reddit-side error
-            pass
+            return
+        elif subreddit_result["code"] == "subreddit_noexist":
+            context.scheduler.mark_post_as_failed(
+                post,
+                ["PD_SUBREDDIT_NOEXIST"],
+            )
+            return
+        elif subreddit_result["code"] == "user_not_authorized":
+            context.scheduler.mark_post_as_failed(
+                post,
+                ["PD_SUBREDDIT_USER_NOT_AUTHORIZED"],
+            )
+            return
+        elif subreddit_result["code"] == "transient_failure":
+            context.scheduler.reschedule_post(
+                principal, post["sort_key"], retry_interval_in_seconds=300
+            )
+            logger.warning(
+                "Subreddit info for r/%s failed to load. Post for entity %s, account %s has been rescheduled 5 minutes from now",
+                post["content"]["subreddit"],
+                principal.entity_id,
+                post["content"]["account"],
+            )
+            return
+
+    subreddit = subreddit_result["subreddit"]
 
     caveats: list[PostCaveats] = []
 
@@ -151,18 +183,18 @@ async def post_to_reddit(
     except _MediaNotFoundError:
         context.scheduler.mark_post_as_failed(
             post,
-            "Media content was removed from PostDaddy before the post was submitted",
+            ["PD_MEDIA_MISSING"],
         )
         return
     except _ThirdPartyMediaUploadFailedError as e:
         context.scheduler.mark_post_as_failed(
-            post, f"Failed to upload media to {e.service_name}"
+            post, [f"PD_{e.service_name.upper()}_UPLOAD_FAILURE"]
         )
         return
     except _RedgifsAccountNotLinkedError:
         context.scheduler.mark_post_as_failed(
             post,
-            f"Reddit account {post['content']['account']} could not post adult NSFW content; was missing associated RedGIFs account at the time of posting",
+            ["PD_REDGIFS_NOT_LINKED"],
         )
         return
     except Exception as e:
@@ -170,134 +202,93 @@ async def post_to_reddit(
         send_post_failed_alarm(post, e)
         context.scheduler.mark_post_as_failed(
             post,
-            "Failed to prepare the post; application error",
+            ["PD_APPLICATION_ERROR"],
         )
         return
 
-    logger.warning("Submitting post via PRAW: %s", submission_arguments)
-    try:
-        if "image_path" in submission_arguments:
-            async with run_praw_async_reddit_request("Subreddit.submit_image"):
-                submission = await subreddit.submit_image(**submission_arguments)  # type: ignore
-        elif "video_path" in submission_arguments:
-            async with run_praw_async_reddit_request("Subreddit.submit_video"):
-                submission = await subreddit.submit_video(**submission_arguments)  # type: ignore
-        else:
-            async with run_praw_async_reddit_request("Subreddit.submit"):
-                submission = await subreddit.submit(**submission_arguments)  # type: ignore
-    except pc_exceptions.ServerError:
-        logger.error(
-            "Got a 500 back from Reddit, rescheduling to run in 5 minutes; id: %s",
-            post["id"],
-        )
-        context.scheduler.reschedule_post(
-            principal, post["sort_key"], retry_interval_in_seconds=300
-        )
-        return
-    except exceptions.RedditAPIException as e:
-        # TODO: Handle differerently if it's determined to be a non-retryable error vs a retryable one
-        # TODO: Extract error description from exceptions
-        error_type = e.items[0].error_type
-        if error_type in _RETRYABLE_REDDIT_ERRORS:
-            # TODO: This should respect retry/rate limiting settings.
-            context.scheduler.reschedule_post(
-                principal, post["sort_key"], retry_interval_in_seconds=900
+    post_submission_result = await submit_post(subreddit, submission_arguments, {})
+
+    if post_submission_result["type"] == "error":
+        if post_submission_result["code"] == "failure-codes":
+            if all(
+                code in _RETRYABLE_REDDIT_ERRORS
+                for code in post_submission_result["codes"]
+            ):
+                # TODO: This should respect retry/rate limiting settings.
+                context.scheduler.reschedule_post(
+                    principal, post["sort_key"], retry_interval_in_seconds=900
+                )
+                return
+            unknown_codes = [
+                code
+                for code in post_submission_result["codes"]
+                if code not in _NONRETRYABLE_REDDIT_ERRORS
+            ]
+            if unknown_codes:
+                logger.critical(
+                    "Received a non-recognized error code(s) %s", unknown_codes
+                )
+                send_alert(
+                    f"Post submitted received an unrecognized Reddit error code(s) {unknown_codes}"
+                )
+            context.scheduler.mark_post_as_failed(
+                post, [f"REDDIT_{code}" for code in post_submission_result["codes"]]
+            )
+            send_post_failed_alarm(
+                post, post_submission_result["exception"], alarm=False
             )
             return
-        else:
-            logger.exception("Hit a non-retryable or unknown Reddit error")
-            if error_type in _NONRETRYABLE_REDDIT_ERRORS:
-                send_post_failed_alarm(post, e, alarm=False)
-                context.scheduler.mark_post_as_failed(post, str(e))
-                return
-            else:
-                # Unknown error type
-                send_post_failed_alarm(post, e, alarm=False, will_retry=True)
-                raise RetryableError(str(e))
-    except pc_exceptions.ResponseException as e:
-        response: requests.Response = e.response
-        if response.status_code >= 500:
+        elif post_submission_result["code"] == "failure":
+            send_post_failed_alarm(
+                post, post_submission_result["exception"], alarm=False
+            )
+            context.scheduler.mark_post_as_failed(
+                post,
+                ["PD_APPLICATION_ERROR"],
+            )
+            return
+        elif post_submission_result["code"] == "transient_failure":
             logger.error(
-                "Got a %s back from Reddit, rescheduling to run in 5 minutes; id: %s",
-                response.status_code,
+                "Got a 5xx response from Reddit, rescheduling to run in 5 minutes; id: %s",
                 post["id"],
             )
             context.scheduler.reschedule_post(
                 principal, post["sort_key"], retry_interval_in_seconds=300
             )
             return
-        logger.exception(
-            "PRAW got an exception, this is probably because of a token problem"
-        )
-        context.scheduler.mark_post_as_failed(
-            post,
-            f"Bad token; please relink Reddit account \"{post['content']['account']}\" and reschedule the post",
-        )
-        return
-    except (
-        exceptions.ClientException,
-        pc_exceptions.AsyncPrawcoreException,
-        TypeError,
-        ValueError,
-    ) as e:
-        # These are most likely application-level failures (ie: my problem)
-        logger.exception("An application level error occurred; %s", post["id"])
-        send_post_failed_alarm(post, e)
-        with contextlib.suppress(Exception):
-            logger.error("Response is %s", e.response.text)  # type: ignore
-        logger.error("Formatted post: %s", post)
-        logger.error("PRAW formatted post: %s", submission_arguments)
-        context.scheduler.mark_post_as_failed(
-            post,
-            f"Failed to submit post ({post['id']})",
-        )
-        return
-    except Exception as e:
-        logger.exception(
-            "Caught a completely unexpected exception; body %s", post["id"]
-        )
-        send_post_failed_alarm(post, e)
-        context.scheduler.mark_post_as_failed(
-            post,
-            f"Failed to submit post ({post['id']})",
-        )
-        return
 
-    submission = cast(praw_models.Submission, submission)
-    try:
-        async with run_praw_async_reddit_request("Submission.load"):
-            await submission.load()
-    except:
+    submission_skeleton = post_submission_result["submission"]
+
+    # We could do "await submission_request.load()" instead, but we're trying to reuse code from elsewhere
+    load_submission_result = await load_submission(
+        client,
+        principal.entity_id,
+        post["content"]["account"],
+        post["id"],
+        submission_skeleton.id,
+    )
+
+    if load_submission_result["type"] == "error":
         # TODO: May have to abandon everything else past this since submission will not be populated
         # Should retry on a Reddit-side error, maybe async sleep for a few seconds?
         # Need to set all caveats here
         # This is the only thing we can't really recover from
         # Definitely a metric/alarm worthy edge case
         # Need to figure out which fields submission won't contain if the load fails
-        submission = None
-        pass
+        # MAybe use a fallback submission class that has the same fields the PRAW uses!
+        return
+
+    submission = load_submission_result["submission"]
+
     post_date = get_iso_time_string_from_epoch(submission.created_utc)
 
-    try:
-        if post["content"]["original_content"]:
-            sub_moderation: SubmissionModeration = submission.mod
-            async with run_praw_async_reddit_request(
-                "SubmissionModeration.set_original_content",
-                properties={
-                    MetricConstants.PRINCIPAL_ID: principal.id,
-                    MetricConstants.SERVICE_ACCOUNT_NAME: post["content"]["account"],
-                    MetricConstants.POST_ID: post["id"],
-                },
-            ):
-                await sub_moderation.set_original_content()
-    except:
-        logger.exception(
-            "Setting original content flag failed for entity %s, post %s (Reddit submission %s)",
-            post["entity_id"],
-            post["id"],
-            submission.id,
+    if post["content"]["original_content"]:
+        set_oc_result = await set_oc_flag_on_post(
+            submission, principal.id, post["content"]["account"], post["id"]
         )
-        caveats.append("oc_failed")
+
+        if set_oc_result["type"] == "error":
+            caveats.append("oc_failed")
 
     post = context.scheduler.mark_post_as_succeeded(
         post,
@@ -309,80 +300,26 @@ async def post_to_reddit(
 
     more_caveats: list[PostCaveats] = []
 
-    if comments := post["content"]["comments"]:
-        for comment in comments:
-            account = comment.get("account")
-            if account and account.lower() != post["content"]["account"].lower():
-                logger.error("Posting comments as another account is not supported yet")
-                continue
-            try:
-                async with run_praw_async_reddit_request("Submission.reply"):
-                    await submission.reply(comment["body"])  # type: ignore
-            except Exception:
-                logger.exception("Posting a comment failed")
-                more_caveats.append("comment_failed")
+    if (comments := post["content"]["comments"]) and not await _post_comments_on_post(
+        submission,
+        comments,
+        entity_id=principal.entity_id,
+        posting_account_name=post["content"]["account"],
+        post_id=post["id"],
+    ):
+        more_caveats.append("comment_failed")
 
-    try:
-        details = PostDetails(
-            score=submission.score,
-            comment_count=submission.num_comments,
-            account=submission.author,
-            title=submission.title,
-            subreddit_name=submission.subreddit.display_name,
-            posted_date=post_date,
-            reddit_content_id=submission.id,
-            url=submission.permalink,
-        )
-    except Exception:
-        # TODO: Alarm/metric here
-        logger.exception(
-            "Failed to get the first stats for a post, using a fallback; post info: %s",
-            post,
-        )
-        details = PostDetails(
-            score=0,
-            comment_count=len(comments),
-            account=post["content"]["account"],
-            title=post["content"]["title"],
-            subreddit_name=post["content"]["subreddit"],
-            posted_date=post_date,
-            reddit_content_id=submission.id,
-            url="",
-        )
+    post_details = _load_post_details(submission.id, post_date, submission, post)
 
-    async with use_async_metrics() as analytics_write_metrics:
-        analytics_write_metrics.put_dimensions(
-            {MetricConstants.OPERATION: "WritePostAnalyticsRow"}
+    if (
+        analytics_sort_key := await _write_post_analytics_row(
+            context, principal, post, post_details
         )
-        analytics_write_metrics.set_property(MetricConstants.PRINCIPAL_ID, principal.id)
-        analytics_write_metrics.set_property(
-            MetricConstants.SERVICE_ACCOUNT_NAME, post["content"]["account"]
-        )
-        analytics_write_metrics.set_property(MetricConstants.POST_ID, post["id"])
-        try:
-            analytics_sort_key = context.analytics.write_analytics_row_for_post(
-                principal,
-                post["sort_key"],
-                post["id"],
-                post["composite_key"],
-                details,
-            )
-        except Exception:
-            analytics_sort_key = None
-            analytics_write_metrics.put_metric(MetricConstants.FAILURE, 1)
-            more_caveats.append("analytics_failed")
-            more_caveats.append("deletion_schedule_failed")
-            logger.exception(
-                "Failed to write an analytics row for post %s, entity %s (Reddit submission %s)",
-                post["id"],
-                post["entity_id"],
-                submission.id,
-            )
-        else:
-            analytics_write_metrics.put_metric(MetricConstants.SUCCESS, 1)
-        finally:
-            analytics_write_metrics.put_metric(MetricConstants.COUNT, 1)
+    ) is None:
+        more_caveats.append("analytics_failed")
+        more_caveats.append("deletion_schedule_failed")
 
+    # TODO: Metric this, as with the analytics write operation
     try:
         if analytics_sort_key is not None and post["deletion_options"]:
             karma_threshold = post["deletion_options"]["karma_threshold"]
@@ -398,11 +335,117 @@ async def post_to_reddit(
                 None if karma_threshold is None else int(karma_threshold),
             )
     except:
-        # TODO
+        logger.exception(
+            "Failed to write an deletion row for post %s, entity %s (Reddit submission %s)",
+            post["id"],
+            post["entity_id"],
+            submission.id,
+        )
         more_caveats.append("deletion_schedule_failed")
 
     if more_caveats:
         context.scheduler.replace_post_caveats(post, [*caveats, *more_caveats])
+
+
+async def _post_comments_on_post(
+    submission: praw_models.Submission,
+    comments: list[Comment],
+    *,
+    entity_id: str,
+    posting_account_name: str,
+    post_id: str,
+):
+    all_succeeded = True
+    for comment in comments:
+        account = comment.get("account")
+        if account and account.lower() != posting_account_name.lower():
+            logger.error("Posting comments as another account is not supported yet")
+            continue
+        post_comment_result = await post_comment_on_submission(
+            submission,
+            comment["body"],
+            entity_id=entity_id,
+            account_name=posting_account_name,
+            post_id=post_id,
+        )
+        if post_comment_result["type"] == "error":
+            all_succeeded = False
+    return all_succeeded
+
+
+def _load_post_details(
+    submission_id: str,
+    post_date: str,
+    submission: praw_models.Submission | None,
+    post: DynamoStandalonePost,
+):
+    if submission:
+        try:
+            return PostDetails(
+                score=submission.score,
+                comment_count=submission.num_comments,
+                account=submission.author,
+                title=submission.title,
+                subreddit_name=submission.subreddit.display_name,
+                posted_date=post_date,
+                reddit_content_id=submission_id,
+                url=submission.permalink,
+            )
+        except Exception:
+            # TODO: Alarm/metric here
+            logger.exception(
+                "Failed to get the first stats for a post, using a fallback; post info: %s",
+                post,
+            )
+    return PostDetails(
+        score=0,
+        comment_count=len(post["content"]["comments"]),
+        account=post["content"]["account"],
+        title=post["content"]["title"],
+        subreddit_name=post["content"]["subreddit"],
+        posted_date=post_date,
+        reddit_content_id=submission_id,
+        url="",
+    )
+
+
+async def _write_post_analytics_row(
+    context: SubmissionContext,
+    principal: UserIdPrincipal,
+    post: DynamoStandalonePost,
+    post_details: PostDetails,
+):
+    async with use_async_metrics() as analytics_write_metrics:
+        analytics_write_metrics.put_dimensions(
+            {MetricConstants.OPERATION: "WritePostAnalyticsRow"}
+        )
+        analytics_write_metrics.set_property(MetricConstants.PRINCIPAL_ID, principal.id)
+        analytics_write_metrics.set_property(
+            MetricConstants.SERVICE_ACCOUNT_NAME, post["content"]["account"]
+        )
+        analytics_write_metrics.set_property(MetricConstants.POST_ID, post["id"])
+        try:
+            analytics_sort_key = context.analytics.write_analytics_row_for_post(
+                principal,
+                post["sort_key"],
+                post["id"],
+                post["composite_key"],
+                post_details,
+            )
+        except Exception:
+            analytics_sort_key = None
+            analytics_write_metrics.put_metric(MetricConstants.FAILURE, 1)
+            logger.exception(
+                "Failed to write an analytics row for post %s, entity %s",
+                post["id"],
+                post["entity_id"],
+            )
+        else:
+            analytics_write_metrics.put_metric(MetricConstants.SUCCESS, 1)
+        finally:
+            analytics_write_metrics.put_metric(MetricConstants.COUNT, 1)
+
+    return analytics_sort_key
 
 
 async def _prepare_post_for_praw(
@@ -422,7 +465,12 @@ async def _prepare_post_for_praw(
     third_party_post_info: PostContentUploadInfo | None = None
 
     if flair_id := dynamo_formatted_post["content"].get("flair"):
-        if await _does_flair_exist(flair_id, subreddit):
+        if await _does_flair_exist(
+            flair_id,
+            subreddit,
+            dynamo_formatted_post["entity_id"],
+            dynamo_formatted_post["content"]["account"],
+        ):
             base_post_content["flair_id"] = flair_id
         else:
             caveats.append("missing_flair")
@@ -537,22 +585,15 @@ async def _prepare_post_for_praw(
     return post_content, third_party_post_info
 
 
-async def _does_flair_exist(flair_id: str, subreddit: praw_models.Subreddit):
-    flair: SubredditFlair = subreddit.flair
-    link_templates: SubredditLinkFlairTemplates = flair.link_templates
-    try:
-        async with run_praw_async_reddit_request(
-            "SubredditLinkFlairTemplates.user_selectable"
-        ):
-            choices = [
-                flair_obj async for flair_obj in link_templates.user_selectable()
-            ]
-    except (pc_exceptions.AsyncPrawcoreException, exceptions.PRAWException):
-        logger.exception(
-            "Could not resolve flair for subreddit %s", subreddit.display_name
-        )
+async def _does_flair_exist(
+    flair_id: str, subreddit: praw_models.Subreddit, entity_id: str, account_name: str
+):
+    flair_result = await get_post_flair(subreddit, entity_id, account_name)
+
+    if flair_result["type"] == "error":
         return False
-    return any(x["flair_template_id"] == flair_id for x in choices)
+
+    return any(x["flair_template_id"] == flair_id for x in flair_result["choices"])
 
 
 async def _get_file_path_or_download(file_id: str, file_url: str, file_mime_type: str):
@@ -596,7 +637,7 @@ def cancel_post(body: NewPostPayload, context: SubmissionContext):
     context.scheduler.mark_post_id_as_failed(
         principal,
         body["sort_key"],
-        f"Could not connect to Reddit as user {body['account']}",
+        ["PD_SOCIAL_TOKEN_REVOKED"],
     )
 
 

@@ -1,14 +1,12 @@
 import logging
-from typing import Any, cast
 
 import asyncpraw
-from asyncpraw import models as praw_models
 from asyncprawcore import exceptions as pc_exceptions
 import requests
 
 from post_submitter.context import SubmissionContext
+from post_submitter.events.common import load_submission
 from post_submitter.model import UpdateStatsPayload
-from post_submitter.prawwrap import run_praw_async_reddit_request
 from shared.analytics import DeletionCause, PostStats
 
 _KNOWN_ERROR_CODES = frozenset([503])
@@ -21,10 +19,25 @@ async def update_post_stats(
     body: UpdateStatsPayload,
     context: SubmissionContext,
 ):
-    async with run_praw_async_reddit_request(
-        "Reddit.submission", properties={"reddit_post_id": body["reddit_post_id"]}
-    ):
-        submission: praw_models.Submission = cast(Any, await client.submission(id=body["reddit_post_id"]))  # type: ignore
+    result = await load_submission(
+        client,
+        body["entity_id"],
+        body["account"],
+        body["post_sort_key"],
+        body["reddit_post_id"],
+    )
+
+    if result["type"] == "error":
+        logger.warning(
+            "Failed to update post analytics for post with keys (%s, %s), account: %s",
+            body["entity_id"],
+            body["post_sort_key"],
+            body["account"],
+        )
+        update_post_stats_no_op(body, context)
+        return
+
+    submission = result["submission"]
 
     try:
         post_details = PostStats(
@@ -36,13 +49,13 @@ async def update_post_stats(
         if status_code not in _KNOWN_ERROR_CODES:
             logger.exception("Unknown error from Reddit when updating analytics")
         update_post_stats_no_op(body, context)
-        return False
+        return
     except Exception:
         logger.exception(
             "Failed to update post details for Reddit submission; event info: %s", body
         )
         update_post_stats_no_op(body, context)
-        return False
+        return
     else:
         if not body["deleted"] and submission.removed_by_category:
             context.analytics.mark_as_deleted(
@@ -67,7 +80,7 @@ async def update_post_stats(
             post_details,
             deleted,
         )
-        return True
+        return
 
 
 def update_post_stats_no_op(

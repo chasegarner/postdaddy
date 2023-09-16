@@ -1,6 +1,7 @@
 # pyright: reportUnknownMemberType=false
 
 from collections.abc import Iterable
+import contextlib
 from datetime import timedelta
 import logging
 import time
@@ -107,14 +108,12 @@ class StripeManager:
         customer_row = self._get_stripe_info_for_user(user_id, billing_category)
         if customer_row is None:
             return
-        try:
+        with contextlib.suppress(Exception):
             stripe.Customer.modify(
                 customer_row["stripe_id"],
                 email=email_address,
                 api_key=self._keys["secret_key"],
             )
-        except:
-            pass
 
     def delete_stripe_customer(self, customer_id: str):
         customer_row = self._get_customer_row_from_stripe_id(customer_id)

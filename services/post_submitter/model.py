@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Any, Literal, TypedDict
+from typing import Literal, TypedDict
 
 
 class NewPostPayload(TypedDict):
@@ -37,9 +37,3 @@ class ConditionalDeletePostPayload(TypedDict):
 SubmissionServiceMessageTypes = (
     NewPostPayload | UpdateStatsPayload | ConditionalDeletePostPayload
 )
-
-
-class RetryableError(Exception):
-    def __init__(self, reason: str, *args: Any, **kwargs: Any):
-        super().__init__(*args, **kwargs)
-        self.reason = reason

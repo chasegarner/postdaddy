@@ -28,6 +28,7 @@ interface PostLoaderServiceStackProps extends StackProps {
 }
 
 export class PostLoaderServiceStack extends Stack {
+  logGroup: LogGroup;
   constructor(
     scope: Construct,
     id: string,
@@ -57,7 +58,7 @@ export class PostLoaderServiceStack extends Stack {
       },
       timeout: Duration.seconds(20),
     });
-    new LogGroup(this, "PostLoaderLambdaLogGroup", {
+    this.logGroup = new LogGroup(this, "PostLoaderLambdaLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,
       retention: RetentionDays.THREE_MONTHS,
       removalPolicy:

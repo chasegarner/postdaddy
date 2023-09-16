@@ -169,7 +169,7 @@ def _run_event(context: RunnerContext, event: RawEvent, handler: EventHandler):
         )
         metrics.set_property(MetricConstants.PRINCIPAL_ID, event["principal_id"])
         metrics.set_property("TraceUuid", event["uuid"])
-        metrics.set_property("MethodName", handler.__name__)
+        metrics.set_property(MetricConstants.METHOD_NAME, handler.__name__)
         metrics.put_metric(MetricConstants.COUNT, 1)
 
         start_time = get_iso_time_string()

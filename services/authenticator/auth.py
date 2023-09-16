@@ -228,7 +228,7 @@ class UserSignUpManager(UserManager):
 
     def sign_up(self, credentials: Credentials, id_builder: IdBuilder):
         user_id = self._cognito_client.sign_up(credentials, id_builder)
-        self._native_user_manager.UNSAFE_add_user(
+        self._native_user_manager.unsafe_add_user(
             user_id,
             name="",
             email_address=credentials.username.lower(),
@@ -247,7 +247,7 @@ class UserSignUpManager(UserManager):
         ) = self._cognito_client.create_native_user_and_link_social_account(
             email_address, provider_username, id_builder
         )
-        self._native_user_manager.UNSAFE_add_user(
+        self._native_user_manager.unsafe_add_user(
             unique_user_id,
             name="",
             email_address=email_address.lower(),

@@ -33,7 +33,7 @@ class NativeUserManager:
     def __init__(self, table_adapter: DynamoAdapter):
         self._adapter = table_adapter
 
-    def UNSAFE_add_user(
+    def unsafe_add_user(
         self, user_id: str, *, name: str, email_address: str, email_verified: bool
     ):
         new_user: _UserRecord = {
@@ -67,7 +67,7 @@ class NativeUserManager:
             user_record["name"],
         )
 
-    def UNSAFE_delete_user(self, user_id: str):
+    def unsafe_delete_user(self, user_id: str):
         self._adapter.delete(
             _make_user_record_partition_key(user_id), _make_user_record_sort_key()
         )
@@ -90,7 +90,7 @@ class NativeUserManager:
         except IndexError:
             return None
 
-    def UNSAFE_update_name(self, user: User, name: str):
+    def unsafe_update_name(self, user: User, name: str):
         cleaned_name = name.strip()
         self._adapter.update(
             _make_user_record_partition_key(user.id),
@@ -99,7 +99,7 @@ class NativeUserManager:
             strict_update=True,
         )
 
-    def UNSAFE_update_email_address(
+    def unsafe_update_email_address(
         self, user: User, email_address: str, *, verified: bool
     ):
         cleaned_email = email_address.lower().strip()
@@ -110,7 +110,7 @@ class NativeUserManager:
             strict_update=True,
         )
 
-    def UNSAFE_mark_email_address_as_verified(self, user: User):
+    def unsafe_mark_email_address_as_verified(self, user: User):
         self._adapter.update(
             _make_user_record_partition_key(user.id),
             _make_user_record_sort_key(),
@@ -168,15 +168,15 @@ class UserManager:
 
     def delete_user(self, user: User):
         self._cognito_client.delete_user(user.email, user.id)
-        self._native_user_manager.UNSAFE_delete_user(user.id)
+        self._native_user_manager.unsafe_delete_user(user.id)
 
     def delete_user_by_id_and_email_address(self, id_: str, email: str):
         self._cognito_client.delete_user(email, id_)
-        self._native_user_manager.UNSAFE_delete_user(id_)
+        self._native_user_manager.unsafe_delete_user(id_)
 
     def update_name(self, user: User, name: str, auth_token: str):
         self._cognito_client.update_user_attributes(auth_token, {"name": name.strip()})
-        self._native_user_manager.UNSAFE_update_name(user, name)
+        self._native_user_manager.unsafe_update_name(user, name)
 
     def update_email_address(self, user: User, email_address: str, *, verified: bool):
         self._cognito_client.update_user_attributes_via_username(
@@ -186,7 +186,7 @@ class UserManager:
                 "email_verified": str(verified).lower(),
             },
         )
-        self._native_user_manager.UNSAFE_update_email_address(
+        self._native_user_manager.unsafe_update_email_address(
             user, email_address, verified=verified
         )
 
@@ -195,7 +195,7 @@ class UserManager:
             user.email,
             {"email_verified": "true"},
         )
-        self._native_user_manager.UNSAFE_mark_email_address_as_verified(user)
+        self._native_user_manager.unsafe_mark_email_address_as_verified(user)
 
     def update_password(
         self, auth_token: str, previous_password: str, new_password: str

@@ -228,7 +228,8 @@ export function PostGridItem(props: PostGridItemProps) {
               <Text as="span" color="muted" fontSize="sm" fontWeight="bold">
                 Error:{" "}
               </Text>
-              {thePost.failure_reason}
+              {/* TODO: Failure code expansion */}
+              {thePost.failure_codes}
             </Text>
           </HStack>
         )}

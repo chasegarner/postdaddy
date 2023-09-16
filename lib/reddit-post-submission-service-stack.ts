@@ -1,5 +1,10 @@
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
-import { Alarm, TreatMissingData, Unit } from "aws-cdk-lib/aws-cloudwatch";
+import {
+  Alarm,
+  Metric,
+  TreatMissingData,
+  Unit,
+} from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import {
   ComputePlatform,
@@ -185,6 +190,46 @@ export class RedditPostSubmissionServiceStack extends Stack {
       evaluationPeriods: 1,
       alarmDescription: "Post failed. Stuck in DLQ.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "RedditPrawLoadSubmissionAlarm", {
+      alarmName: "RedditPrawLoadSubmissionAlarm",
+      alarmDescription:
+        "Fires when praw's Reddit.submission() [loading a post's info from Reddit for auto-delete and analytics] fails non-transiently.",
+      metric: new Metric({
+        namespace: "PostDaddy",
+        metricName: "Failure",
+        dimensionsMap: {
+          ExternalDependency: "Reddit",
+          MethodName: "Reddit.submission",
+          Operation: "LoadSubmission",
+        },
+        statistic: "Sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      datapointsToAlarm: 1,
+      treatMissingData: TreatMissingData.IGNORE,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "RedditPrawDeleteSubmissionAlarm", {
+      alarmName: "RedditPrawDeleteSubmissionAlarm",
+      alarmDescription:
+        "Fires when praw's Submission.delete() fails non-transiently.",
+      metric: new Metric({
+        namespace: "PostDaddy",
+        metricName: "Failure",
+        dimensionsMap: {
+          ExternalDependency: "Reddit",
+          MethodName: "Submission.delete",
+          Operation: "DeleteSubmission",
+        },
+        statistic: "Sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      datapointsToAlarm: 1,
+      treatMissingData: TreatMissingData.IGNORE,
     }).addAlarmAction(alarmAction);
   }
 }
