@@ -421,7 +421,6 @@ class PostScheduler:
         post: DynamoStandalonePost,
         posted_date: str,
         url: str,
-        caveats: list[PostCaveats],
         upload: PostContentUploadInfo | None,
     ):
         default_analytics_values: RedditSummarizedPostAnalytics = {
@@ -439,13 +438,15 @@ class PostScheduler:
             {
                 "posted_date": posted_date,
                 "url": url,
-                "caveats": caveats,
+                "caveats": [],
                 "upload": upload,
                 "analytics": default_analytics_values,
             },
         )
 
-    def replace_post_caveats(self, post: DynamoStandalonePost, caveats: list[str]):
+    def attach_post_caveats(
+        self, post: DynamoStandalonePost, caveats: list[PostCaveats]
+    ):
         self._update_post_internal(post, {"caveats": caveats})
 
     def update_post_analytics(

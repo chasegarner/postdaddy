@@ -34,7 +34,7 @@ from shared.util import require
 from .context import SubmissionContext
 from .events.common import initialize_client
 from .events.delete import delete_if_necessary, mark_deletion_as_failed
-from .events.post import cancel_post, post_to_reddit
+from .events.post import cancel_post, post_to_reddit, reschedule_post
 from .events.stats import update_post_stats, update_post_stats_no_op
 from .model import SubmissionServiceMessageTypes
 
@@ -169,9 +169,11 @@ async def _run_event(
 
         if initalize_client_result["type"] == "error":
             if initalize_client_result["code"] == "revoked_token":
-                return _handle_praw_authentication_failure(event_body, context)
+                return _handle_praw_authentication_failure(context, event_body)
+            elif initalize_client_result["code"] == "transient_failure":
+                return _handle_transient_praw_failure(context, event_body)
             else:
-                return _handle_other_praw_failure(event_body, context)
+                return _handle_other_praw_failure(context, event_body)
 
         if event_body["event_type"] == "post":
             is_user_paid = (
@@ -194,13 +196,16 @@ async def _run_event(
 
 
 def _handle_praw_authentication_failure(
-    event_body: SubmissionServiceMessageTypes, context: SubmissionContext
+    context: SubmissionContext, event_body: SubmissionServiceMessageTypes
 ):
-    # TODO
-    logger.warning("Authentication to PRAW failed for...")
+    logger.warning(
+        "Authentication for PRAW failed for entity %s, account %s",
+        event_body["entity_id"],
+        event_body["account"],
+    )
     if event_body["event_type"] == "post":
         # If we get here, it's likely that the user revoked their PostDaddy token, so just cancel it
-        cancel_post(event_body, context)
+        cancel_post(context, event_body)
     elif event_body["event_type"] == "deletion":
         mark_deletion_as_failed(
             context, event_body, "PRAW failed to authenticate (token probably revoked)"
@@ -209,17 +214,33 @@ def _handle_praw_authentication_failure(
         update_post_stats_no_op(event_body, context)
 
 
-def _handle_other_praw_failure(
-    event_body: SubmissionServiceMessageTypes, context: SubmissionContext
+def _handle_transient_praw_failure(
+    context: SubmissionContext, event_body: SubmissionServiceMessageTypes
 ):
-    # TODO
-    logger.exception("Failed to create a PRAW instance for...")
+    logger.warning(
+        "Failed to create a PRAW instance for entity %s, account %s",
+        event_body["entity_id"],
+        event_body["account"],
+    )
     if event_body["event_type"] == "post":
-        # TODO: Reschedule the post
-        pass
+        reschedule_post(context, event_body, time_in_minutes=5)
     elif event_body["event_type"] == "deletion":
-        mark_deletion_as_failed(
-            context, event_body, "PRAW (transiently?) failed to load"
-        )
+        mark_deletion_as_failed(context, event_body, "PRAW transiently failed to load")
+    elif event_body["event_type"] == "update-stats":
+        update_post_stats_no_op(event_body, context)
+
+
+def _handle_other_praw_failure(
+    context: SubmissionContext, event_body: SubmissionServiceMessageTypes
+):
+    logger.warning(
+        "Failed to create a PRAW instance for entity %s, account %s",
+        event_body["entity_id"],
+        event_body["account"],
+    )
+    if event_body["event_type"] == "post":
+        cancel_post(context, event_body)
+    elif event_body["event_type"] == "deletion":
+        mark_deletion_as_failed(context, event_body, "PRAW failed to load")
     elif event_body["event_type"] == "update-stats":
         update_post_stats_no_op(event_body, context)

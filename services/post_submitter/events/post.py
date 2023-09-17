@@ -1,6 +1,7 @@
 import logging
 import mimetypes
 import pathlib
+import time
 import traceback
 from typing import Any
 
@@ -19,7 +20,7 @@ from post_submitter.events.common import (
     set_oc_flag_on_post,
     submit_post,
 )
-from post_submitter.model import NewPostPayload
+from post_submitter.model import FallbackSubmission, FallbackSubreddit, NewPostPayload
 from shared.alerts import send_alarm, send_alert
 from shared.analytics import PostDetails
 from shared.metrics import MetricConstants, use_async_metrics
@@ -44,8 +45,10 @@ _NONRETRYABLE_REDDIT_ERRORS = {
     "BANNED_IP",
     "DOMAIN_BANNED",
     "IMAGES_NOTALLOWED",
-    "IN_TIMEOUT",
     "INVALID_CROSSPOST_THING",
+    "INVALID_OPTION",
+    "IN_TIMEOUT",
+    "MEDIA_UPLOADS_NOTALLOWED",
     "MUTED_FROM_SUBREDDIT",
     "NO_IMAGES",
     "NO_LINKS",
@@ -53,10 +56,15 @@ _NONRETRYABLE_REDDIT_ERRORS = {
     "NO_TEXT",
     "NO_URL",
     "NO_VIDEOS",
+    "ONLY_IMAGES_ALLOWED",
+    "ONLY_VIDEOS_ALLOWED",
     "OVER18_SUBREDDIT_CROSSPOST",
+    "QUARANTINE_REQUIRES_VERIFICATION",
     "SUBMIT_VALIDATION_BODY_BLACKLISTED_STRING",
     "SUBMIT_VALIDATION_BODY_NOT_ALLOWED",
+    "SUBMIT_VALIDATION_BODY_REGEX_REQUIREMENT",
     "SUBMIT_VALIDATION_BODY_REQUIRED",
+    "SUBMIT_VALIDATION_BODY_REQUIREMENT",
     "SUBMIT_VALIDATION_FLAIR_REQUIRED",
     "SUBMIT_VALIDATION_MAX_LENGTH",
     "SUBMIT_VALIDATION_MIN_LENGTH",
@@ -69,9 +77,12 @@ _NONRETRYABLE_REDDIT_ERRORS = {
     "SUBREDDIT_NO_ACCESS",
     "SUBREDDIT_NOEXIST",
     "SUBREDDIT_NOTALLOWED",
-    "THREAD_LOCKED",
+    "SUBREDDIT_OUTBOUND_MENTIONS_DISALLOWED",
+    "SUBREDDIT_REQUIRED",
+    # "THREAD_LOCKED",
     "TOO_LONG",
     "TOO_SHORT",
+    "USERNAME_OUTBOUND_MENTIONS_DISALLOWED",
     "VERIFIED_USER_REQUIRED",
 }
 
@@ -207,6 +218,7 @@ async def post_to_reddit(
         return
 
     post_submission_result = await submit_post(subreddit, submission_arguments, {})
+    fallback_created_utc = time.time()
 
     if post_submission_result["type"] == "error":
         if post_submission_result["code"] == "failure-codes":
@@ -269,82 +281,86 @@ async def post_to_reddit(
     )
 
     if load_submission_result["type"] == "error":
-        # TODO: May have to abandon everything else past this since submission will not be populated
-        # Should retry on a Reddit-side error, maybe async sleep for a few seconds?
-        # Need to set all caveats here
-        # This is the only thing we can't really recover from
-        # Definitely a metric/alarm worthy edge case
-        # Need to figure out which fields submission won't contain if the load fails
-        # MAybe use a fallback submission class that has the same fields the PRAW uses!
-        return
-
-    submission = load_submission_result["submission"]
+        # TODO: Attempt a few retries before falling back if the error is transient
+        submission = FallbackSubmission(
+            id=submission_skeleton.id,
+            created_utc=fallback_created_utc,
+            score=1,
+            num_comments=0,
+            author=post["content"]["account"],
+            title=post["content"]["title"],
+            subreddit=FallbackSubreddit(display_name=subreddit.display_name),
+            permalink=f"https://reddit.com/{submission_skeleton.id}",
+        )
+    else:
+        submission = load_submission_result["submission"]
 
     post_date = get_iso_time_string_from_epoch(submission.created_utc)
 
     if post["content"]["original_content"]:
-        set_oc_result = await set_oc_flag_on_post(
-            submission, principal.id, post["content"]["account"], post["id"]
-        )
-
-        if set_oc_result["type"] == "error":
+        if isinstance(submission, FallbackSubmission):
             caveats.append("oc_failed")
+        else:
+            set_oc_result = await set_oc_flag_on_post(
+                submission, principal.id, post["content"]["account"], post["id"]
+            )
+
+            if set_oc_result["type"] == "error":
+                caveats.append("oc_failed")
 
     post = context.scheduler.mark_post_as_succeeded(
         post,
         post_date,
         submission.permalink,
-        caveats,
         upload_info,
     )
 
-    more_caveats: list[PostCaveats] = []
-
-    if (comments := post["content"]["comments"]) and not await _post_comments_on_post(
-        submission,
-        comments,
-        entity_id=principal.entity_id,
-        posting_account_name=post["content"]["account"],
-        post_id=post["id"],
+    if (comments := post["content"]["comments"]) and (
+        isinstance(submission, FallbackSubmission)
+        or not await _post_comments_on_post(
+            submission,
+            comments,
+            entity_id=principal.entity_id,
+            posting_account_name=post["content"]["account"],
+            post_id=post["id"],
+        )
     ):
-        more_caveats.append("comment_failed")
+        caveats.append("comment_failed")
 
-    post_details = _load_post_details(submission.id, post_date, submission, post)
+    post_details = PostDetails(
+        score=submission.score,
+        comment_count=submission.num_comments,
+        account=submission.author,
+        title=submission.title,
+        subreddit_name=submission.subreddit.display_name,
+        posted_date=post_date,
+        reddit_content_id=submission.id,
+        url=submission.permalink,
+    )
 
     if (
         analytics_sort_key := await _write_post_analytics_row(
             context, principal, post, post_details
         )
     ) is None:
-        more_caveats.append("analytics_failed")
-        more_caveats.append("deletion_schedule_failed")
+        caveats.append("analytics_failed")
+        caveats.append("deletion_schedule_failed")
 
-    # TODO: Metric this, as with the analytics write operation
-    try:
-        if analytics_sort_key is not None and post["deletion_options"]:
-            karma_threshold = post["deletion_options"]["karma_threshold"]
-            context.scheduler.schedule_post_deletion(
-                post["entity_id"],
-                post["sort_key"],
-                post["composite_key"],
-                analytics_sort_key,
-                post["content"]["account"],
-                submission.id,
-                post_date,
-                int(post["deletion_options"]["interval_in_hours"]),
-                None if karma_threshold is None else int(karma_threshold),
-            )
-    except:
-        logger.exception(
-            "Failed to write an deletion row for post %s, entity %s (Reddit submission %s)",
-            post["id"],
-            post["entity_id"],
+    if (
+        analytics_sort_key is not None
+        and not await _write_post_deletion_row_if_necessary(
+            context,
+            principal.entity_id,
+            post,
+            analytics_sort_key,
             submission.id,
+            post_date,
         )
-        more_caveats.append("deletion_schedule_failed")
+    ):
+        caveats.append("deletion_schedule_failed")
 
-    if more_caveats:
-        context.scheduler.replace_post_caveats(post, [*caveats, *more_caveats])
+    if caveats:
+        context.scheduler.attach_post_caveats(post, caveats)
 
 
 async def _post_comments_on_post(
@@ -371,42 +387,6 @@ async def _post_comments_on_post(
         if post_comment_result["type"] == "error":
             all_succeeded = False
     return all_succeeded
-
-
-def _load_post_details(
-    submission_id: str,
-    post_date: str,
-    submission: praw_models.Submission | None,
-    post: DynamoStandalonePost,
-):
-    if submission:
-        try:
-            return PostDetails(
-                score=submission.score,
-                comment_count=submission.num_comments,
-                account=submission.author,
-                title=submission.title,
-                subreddit_name=submission.subreddit.display_name,
-                posted_date=post_date,
-                reddit_content_id=submission_id,
-                url=submission.permalink,
-            )
-        except Exception:
-            # TODO: Alarm/metric here
-            logger.exception(
-                "Failed to get the first stats for a post, using a fallback; post info: %s",
-                post,
-            )
-    return PostDetails(
-        score=0,
-        comment_count=len(post["content"]["comments"]),
-        account=post["content"]["account"],
-        title=post["content"]["title"],
-        subreddit_name=post["content"]["subreddit"],
-        posted_date=post_date,
-        reddit_content_id=submission_id,
-        url="",
-    )
 
 
 async def _write_post_analytics_row(
@@ -446,6 +426,54 @@ async def _write_post_analytics_row(
             analytics_write_metrics.put_metric(MetricConstants.COUNT, 1)
 
     return analytics_sort_key
+
+
+async def _write_post_deletion_row_if_necessary(
+    context: SubmissionContext,
+    entity_id: str,
+    post: DynamoStandalonePost,
+    analytics_sort_key: str,
+    reddit_submission_id: str,
+    post_date: str,
+):
+    if not post["deletion_options"]:
+        return True
+    karma_threshold = post["deletion_options"]["karma_threshold"]
+    async with use_async_metrics() as deletion_metrics:
+        deletion_metrics.put_dimensions(
+            {MetricConstants.OPERATION: "WritePostAnalyticsRow"}
+        )
+        deletion_metrics.set_property(MetricConstants.ENTITY_ID, entity_id)
+        deletion_metrics.set_property(
+            MetricConstants.SERVICE_ACCOUNT_NAME, post["content"]["account"]
+        )
+        deletion_metrics.set_property(MetricConstants.POST_ID, post["id"])
+        deletion_metrics.set_property(
+            MetricConstants.REDDIT_CONTENT_ID, reddit_submission_id
+        )
+        try:
+            context.scheduler.schedule_post_deletion(
+                post["entity_id"],
+                post["sort_key"],
+                post["composite_key"],
+                analytics_sort_key,
+                post["content"]["account"],
+                reddit_submission_id,
+                post_date,
+                int(post["deletion_options"]["interval_in_hours"]),
+                None if karma_threshold is None else int(karma_threshold),
+            )
+        except Exception:
+            logger.exception(
+                "Failed to write an deletion row for post %s, entity %s (Reddit submission %s)",
+                post["id"],
+                post["entity_id"],
+                reddit_submission_id,
+            )
+            return False
+        finally:
+            deletion_metrics.put_metric(MetricConstants.COUNT, 1)
+    return True
 
 
 async def _prepare_post_for_praw(
@@ -568,7 +596,7 @@ async def _prepare_post_for_praw(
                 post_content = {
                     **base_post_content,
                     "video_path": str(file_path),
-                    # TODO: Might need to make this true
+                    # TODO: Currently, this uploads videos with their audio, maybe rethink this
                     "videogif": False,
                 }
     elif inner_content["type"] == "text":
@@ -632,7 +660,14 @@ class _ThirdPartyMediaUploadFailedError(Exception):
         self.service_name = service_name.capitalize()
 
 
-def cancel_post(body: NewPostPayload, context: SubmissionContext):
+def reschedule_post(
+    context: SubmissionContext, body: NewPostPayload, *, time_in_minutes: int
+):
+    principal = UserIdPrincipal(body["entity_id"], body["context_id"], body["user_id"])
+    context.scheduler.reschedule_post(principal, body["sort_key"], time_in_minutes * 60)
+
+
+def cancel_post(context: SubmissionContext, body: NewPostPayload):
     principal = UserIdPrincipal(body["entity_id"], body["context_id"], body["user_id"])
     context.scheduler.mark_post_id_as_failed(
         principal,

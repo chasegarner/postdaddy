@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal, TypedDict
 
@@ -37,3 +38,20 @@ class ConditionalDeletePostPayload(TypedDict):
 SubmissionServiceMessageTypes = (
     NewPostPayload | UpdateStatsPayload | ConditionalDeletePostPayload
 )
+
+
+@dataclass(frozen=True)
+class FallbackSubreddit:
+    display_name: str
+
+
+@dataclass(frozen=True)
+class FallbackSubmission:
+    id: str
+    created_utc: float
+    score: int
+    num_comments: int
+    author: str
+    title: str
+    subreddit: FallbackSubreddit
+    permalink: str
