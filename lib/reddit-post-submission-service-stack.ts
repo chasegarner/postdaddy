@@ -1,6 +1,7 @@
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import {
   Alarm,
+  DimensionsMap,
   Metric,
   TreatMissingData,
   Unit,
@@ -89,7 +90,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
         THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME:
           props.thirdPartyUploadTrackerTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
-        AWS_EMF_SERVICE_NAME: "RedditPostSubmitter",
+        AWS_EMF_SERVICE_NAME: "RedditPostSubmissionService",
       },
       // This timeout tries to account for the worst case scenario (ie: 3 200MB videos to
       // download/upload in one go). When I have usage data to go off of, I can create
@@ -194,41 +195,14 @@ export class RedditPostSubmissionServiceStack extends Stack {
 
     // AuthorizeSession - When PRAW pulls scopes to pre-authorize the client
 
-    const authorizeSessionDimensions = {
-      ExternalDependency: "Reddit",
-      MethodName: "Reddit.auth.scopes",
-      Operation: "AuthorizeSession",
-    };
+    const authorizeSessionDimensions = makeMetricDimensions(
+      "AuthorizeSession",
+      "asyncpraw.Reddit.auth.scopes",
+      this.logGroup,
+    );
 
-    new Alarm(this, "RedditAuthorizeSessionFalureAlarm", {
-      alarmName: "RedditAuthorizeSessionFalureAlarm",
-      alarmDescription:
-        "Fires when praw's Reddit.auth.scopes() fails non-transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Failure",
-        dimensionsMap: authorizeSessionDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
-
-    new Alarm(this, "RedditAuthorizeSessionTransientFailureAlarm", {
-      alarmName: "RedditAuthorizeSessionTransientFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Reddit.auth.scopes() fails transiently too often.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "TransientFailure",
-        dimensionsMap: authorizeSessionDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    makeFailureAlarm(this, authorizeSessionDimensions, alarmAction);
+    makeTransientFailureAlarm(this, authorizeSessionDimensions, alarmAction);
 
     new Alarm(this, "RedditAuthorizeSessionRevokedTokenFailureAlarm", {
       alarmName: "RedditAuthorizeSessionRevokedTokenFailureAlarm",
@@ -247,41 +221,14 @@ export class RedditPostSubmissionServiceStack extends Stack {
 
     // LoadSubredditInfo - When a subreddit's data is loaded in preparation for submission
 
-    const loadSubredditInfoDimensions = {
-      ExternalDependency: "Reddit",
-      MethodName: "Subreddit.load",
-      Operation: "LoadSubredditInfo",
-    };
+    const loadSubredditInfoDimensions = makeMetricDimensions(
+      "LoadSubredditInfo",
+      "asyncpraw.Subreddit.load",
+      this.logGroup,
+    );
 
-    new Alarm(this, "RedditLoadSubredditInfoFailureAlarm", {
-      alarmName: "RedditLoadSubredditInfoFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.load() fails non-transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Failure",
-        dimensionsMap: loadSubredditInfoDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
-
-    new Alarm(this, "RedditLoadSubredditInfoTransientFailureAlarm", {
-      alarmName: "RedditLoadSubredditInfoTransientFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.load() fails transiently too often.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "TransientFailure",
-        dimensionsMap: loadSubredditInfoDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    makeFailureAlarm(this, loadSubredditInfoDimensions, alarmAction);
+    makeTransientFailureAlarm(this, loadSubredditInfoDimensions, alarmAction);
 
     new Alarm(this, "RedditLoadSubredditInfoUserNotAuthorizedAlarm", {
       alarmName: "RedditLoadSubredditInfoUserNotAuthorizedAlarm",
@@ -315,64 +262,25 @@ export class RedditPostSubmissionServiceStack extends Stack {
 
     // GetPostFlair - When a subreddit flair is loaded to attempt to match a flair ID
 
-    const getPostFlairDimensions = {
-      ExternalDependency: "Reddit",
-      MethodName: "SubredditLinkFlairTemplates.user_selectable",
-      Operation: "GetPostFlair",
-    };
+    const getPostFlairDimensions = makeMetricDimensions(
+      "GetPostFlair",
+      "asyncpraw.SubredditLinkFlairTemplates.user_selectable",
+      this.logGroup,
+    );
 
-    new Alarm(this, "RedditGetPostFlairFailureAlarm", {
-      alarmName: "RedditGetPostFlairFailureAlarm",
-      alarmDescription:
-        "Fires when praw's SubredditLinkFlairTemplates.user_selectable() fails non-transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Failure",
-        dimensionsMap: getPostFlairDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
-
-    new Alarm(this, "RedditLoadSubredditInfoTransientFailureAlarm", {
-      alarmName: "RedditLoadSubredditInfoTransientFailureAlarm",
-      alarmDescription:
-        "Fires when praw's SubredditLinkFlairTemplates.user_selectable() fails transiently too often.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "TransientFailure",
-        dimensionsMap: getPostFlairDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    makeFailureAlarm(this, getPostFlairDimensions, alarmAction);
+    makeTransientFailureAlarm(this, getPostFlairDimensions, alarmAction);
 
     // SubmitImage - An image is submitted to Reddit
 
-    const submitImageDimensions = {
-      ExternalDependency: "Reddit",
-      MethodName: "Subreddit.submit_image",
-      Operation: "SubmitImage",
-    };
+    const submitImageDimensions = makeMetricDimensions(
+      "SubmitImage",
+      "asyncpraw.Subreddit.submit_image",
+      this.logGroup,
+    );
 
-    new Alarm(this, "RedditSubmitImageFailureAlarm", {
-      alarmName: "RedditSubmitImageFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.submit_image() fails non-transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Failure",
-        dimensionsMap: submitImageDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    makeFailureAlarm(this, submitImageDimensions, alarmAction);
+    makeTransientFailureAlarm(this, submitImageDimensions, alarmAction);
 
     new Alarm(this, "RedditSubmitImagePostErrorAlarm", {
       alarmName: "RedditSubmitImagePostErrorAlarm",
@@ -389,43 +297,16 @@ export class RedditPostSubmissionServiceStack extends Stack {
       treatMissingData: TreatMissingData.IGNORE,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "RedditSubmitImageTransientFailureAlarm", {
-      alarmName: "RedditSubmitImageTransientFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.submit_image() fails transiently too often.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "TransientFailure",
-        dimensionsMap: submitImageDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
-
     // SubmitVideo - A video is submitted to Reddit
 
-    const submitVideoDimensions = {
-      ExternalDependency: "Reddit",
-      MethodName: "Subreddit.submit_video",
-      Operation: "SubmitVideo",
-    };
+    const submitVideoDimensions = makeMetricDimensions(
+      "SubmitVideo",
+      "asyncpraw.Subreddit.submit_video",
+      this.logGroup,
+    );
 
-    new Alarm(this, "RedditSubmitVideoFailureAlarm", {
-      alarmName: "RedditSubmitVideoFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.submit_video() fails non-transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Failure",
-        dimensionsMap: submitVideoDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    makeFailureAlarm(this, submitVideoDimensions, alarmAction);
+    makeTransientFailureAlarm(this, submitVideoDimensions, alarmAction);
 
     new Alarm(this, "RedditSubmitVideoPostErrorAlarm", {
       alarmName: "RedditSubmitVideoPostErrorAlarm",
@@ -442,43 +323,16 @@ export class RedditPostSubmissionServiceStack extends Stack {
       treatMissingData: TreatMissingData.IGNORE,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "RedditSubmitVideoTransientFailureAlarm", {
-      alarmName: "RedditSubmitVideoTransientFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.submit_video() fails transiently too often.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "TransientFailure",
-        dimensionsMap: submitVideoDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
-
     // SubmitTextOrLink - Text content or a link is submitted to Reddit
 
-    const submitTextOrLinkDimensions = {
-      ExternalDependency: "Reddit",
-      MethodName: "Subreddit.submit",
-      Operation: "SubmitTextOrLink",
-    };
+    const submitTextOrLinkDimensions = makeMetricDimensions(
+      "SubmitTextOrLink",
+      "asyncpraw.Subreddit.submit",
+      this.logGroup,
+    );
 
-    new Alarm(this, "RedditSubmitTextOrLinkFailureAlarm", {
-      alarmName: "RedditSubmitTextOrLinkFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.submit() fails non-transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Failure",
-        dimensionsMap: submitTextOrLinkDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    makeFailureAlarm(this, submitTextOrLinkDimensions, alarmAction);
+    makeTransientFailureAlarm(this, submitTextOrLinkDimensions, alarmAction);
 
     new Alarm(this, "RedditSubmitTextOrLinkPostErrorAlarm", {
       alarmName: "RedditSubmitTextOrLinkPostErrorAlarm",
@@ -495,58 +349,16 @@ export class RedditPostSubmissionServiceStack extends Stack {
       treatMissingData: TreatMissingData.IGNORE,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "RedditSubmitTextOrLinkTransientFailureAlarm", {
-      alarmName: "RedditSubmitTextOrLinkTransientFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.submit() fails transiently too often.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "TransientFailure",
-        dimensionsMap: submitTextOrLinkDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
-
     // SetOriginalContent - Original content is set on a post immeidately after posting, if applicable
 
-    const setOriginalContentDimensions = {
-      ExternalDependency: "Reddit",
-      MethodName: "SubmissionModeration.set_original_content",
-      Operation: "SetOriginalContent",
-    };
+    const setOriginalContentDimensions = makeMetricDimensions(
+      "SetOriginalContent",
+      "asyncpraw.SubmissionModeration.set_original_content",
+      this.logGroup,
+    );
 
-    new Alarm(this, "RedditSetOriginalContentFailureAlarm", {
-      alarmName: "RedditSetOriginalContentFailureAlarm",
-      alarmDescription:
-        "Fires when praw's SubmissionModeration.set_original_content() fails non-transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Failure",
-        dimensionsMap: setOriginalContentDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
-
-    new Alarm(this, "RedditSetOriginalContentTransientFailureAlarm", {
-      alarmName: "RedditSetOriginalContentTransientFailureAlarm",
-      alarmDescription:
-        "Fires when praw's SubmissionModeration.set_original_content() fails transiently too often.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "TransientFailure",
-        dimensionsMap: setOriginalContentDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    makeFailureAlarm(this, setOriginalContentDimensions, alarmAction);
+    makeTransientFailureAlarm(this, setOriginalContentDimensions, alarmAction);
 
     new Alarm(this, "RedditSetOriginalContentDisallowedAlarm", {
       alarmName: "RedditSetOriginalContentDisallowedAlarm",
@@ -566,116 +378,93 @@ export class RedditPostSubmissionServiceStack extends Stack {
     // LoadSubmission - Performed when loading submission info for inital stats,
     // deletions, and analytic stats updates
 
-    const loadSubmissionDimension = {
-      ExternalDependency: "Reddit",
-      MethodName: "Reddit.submission",
-      Operation: "LoadSubmission",
-    };
+    const loadSubmissionDimensions = makeMetricDimensions(
+      "LoadSubmission",
+      "asyncpraw.Reddit.submission",
+      this.logGroup,
+    );
 
-    new Alarm(this, "RedditPrawLoadSubmissionFailureAlarm", {
-      alarmName: "RedditPrawLoadSubmissionFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Reddit.submission() [loading a post's info from Reddit for auto-delete and analytics] fails non-transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Failure",
-        dimensionsMap: loadSubmissionDimension,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
-
-    new Alarm(this, "RedditPrawLoadSubmissionTransientFailureAlarm", {
-      alarmName: "RedditPrawLoadSubmissionTransientFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Reddit.submission() [loading a post's info from Reddit for auto-delete and analytics] fails transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "TransientFailure",
-        dimensionsMap: loadSubmissionDimension,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    makeFailureAlarm(this, loadSubmissionDimensions, alarmAction);
+    makeTransientFailureAlarm(this, loadSubmissionDimensions, alarmAction);
 
     // PostComment - When comments are posted after submitting a post
 
-    const postCommentDimensions = {
-      ExternalDependency: "Reddit",
-      MethodName: "Submission.reply",
-      Operation: "PostComment",
-    };
+    const postCommentDimensions = makeMetricDimensions(
+      "PostComment",
+      "asyncpraw.Submission.reply",
+      this.logGroup,
+    );
 
-    new Alarm(this, "RedditPostCommentFailureAlarm", {
-      alarmName: "RedditPostCommentFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Submission.reply() fails non-transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Failure",
-        dimensionsMap: postCommentDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
-
-    new Alarm(this, "RedditPostCommentTransientFailureAlarm", {
-      alarmName: "RedditPostCommentTransientFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Submission.reply() fails transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "TransientFailure",
-        dimensionsMap: postCommentDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    makeFailureAlarm(this, postCommentDimensions, alarmAction);
+    makeTransientFailureAlarm(this, postCommentDimensions, alarmAction);
 
     // DeleteSubmission - When a submission is deleted via auto-delete
 
-    const deleteSubmissionDimensions = {
-      ExternalDependency: "Reddit",
-      MethodName: "Submission.delete",
-      Operation: "DeleteSubmission",
-    };
+    const deleteSubmissionDimensions = makeMetricDimensions(
+      "DeleteSubmission",
+      "asyncpraw.Submission.delete",
+      this.logGroup,
+    );
 
-    new Alarm(this, "RedditPrawDeleteSubmissionFailureAlarm", {
-      alarmName: "RedditPrawDeleteSubmissionFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Submission.delete() fails non-transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Failure",
-        dimensionsMap: deleteSubmissionDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
-
-    new Alarm(this, "RedditPrawDeleteSubmissionTransientFailureAlarm", {
-      alarmName: "RedditPrawDeleteSubmissionTransientFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Submission.delete() fails transiently.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "TransientFailure",
-        dimensionsMap: deleteSubmissionDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    makeFailureAlarm(this, deleteSubmissionDimensions, alarmAction);
+    makeTransientFailureAlarm(this, deleteSubmissionDimensions, alarmAction);
   }
+}
+
+function makeMetricDimensions(
+  operation: string,
+  methodName: string,
+  logGroup: ILogGroup,
+) {
+  return {
+    ExternalDependency: "Reddit",
+    MethodName: methodName,
+    Operation: operation,
+    ServiceName: "RedditPostSubmissionService",
+    ServiceType: "AWS::Lambda::Function",
+    LogGroup: logGroup.logGroupPhysicalName().replace(/^\/aws\/lambda\//, ""),
+  };
+}
+
+function makeFailureAlarm(
+  construct: Construct,
+  dimensions: DimensionsMap,
+  alarmAction: SnsAction,
+) {
+  const alarmName = `Reddit${dimensions["Operation"]}FailureAlarm`;
+  return new Alarm(construct, alarmName, {
+    alarmName,
+    alarmDescription: `Fires when ${dimensions["MethodName"]}() fails non-transiently.`,
+    metric: new Metric({
+      namespace: "PostDaddy",
+      metricName: "Failure",
+      dimensionsMap: dimensions,
+      statistic: "Sum",
+      period: Duration.minutes(1),
+    }),
+    threshold: 1,
+    evaluationPeriods: 1,
+    treatMissingData: TreatMissingData.IGNORE,
+  }).addAlarmAction(alarmAction);
+}
+
+function makeTransientFailureAlarm(
+  construct: Construct,
+  dimensions: DimensionsMap,
+  alarmAction: SnsAction,
+) {
+  const alarmName = `Reddit${dimensions["Operation"]}TransientFailureAlarm`;
+  return new Alarm(construct, alarmName, {
+    alarmName,
+    alarmDescription: `Fires when ${dimensions["MethodName"]}() fails transiently too often.`,
+    metric: new Metric({
+      namespace: "PostDaddy",
+      metricName: "TransientFailure",
+      dimensionsMap: dimensions,
+      statistic: "Sum",
+    }),
+    threshold: 3,
+    evaluationPeriods: 3,
+    treatMissingData: TreatMissingData.IGNORE,
+  }).addAlarmAction(alarmAction);
 }

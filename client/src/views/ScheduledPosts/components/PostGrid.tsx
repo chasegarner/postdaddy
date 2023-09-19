@@ -15,6 +15,7 @@ import { useDatePreferences } from "../../../context/UserInfoContext";
 import { DateTime } from "luxon";
 import { capitalize } from "../../../utils";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { getFailedPostErrorStrings } from "../../../utilities/post-string";
 
 interface Props {
   posts: PostRow[] | undefined;
@@ -224,13 +225,16 @@ export function PostGridItem(props: PostGridItemProps) {
         </HStack>
         {thePost.lifecycle === "attention" && (
           <HStack mt="4" px={isDesktop ? 8 : 2}>
-            <Text color="muted" fontSize="sm" fontWeight="medium">
-              <Text as="span" color="muted" fontSize="sm" fontWeight="bold">
-                Error:{" "}
-              </Text>
-              {/* TODO: Failure code expansion */}
-              {thePost.failure_codes}
+            <Text as="span" color="muted" fontSize="sm" fontWeight="bold">
+              Error:
             </Text>
+            <Stack>
+              {getFailedPostErrorStrings(thePost).map((errorString) => (
+                <Text color="muted" fontSize="sm" fontWeight="medium">
+                  {errorString}
+                </Text>
+              ))}
+            </Stack>
           </HStack>
         )}
       </Box>

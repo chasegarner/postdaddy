@@ -294,7 +294,7 @@ async def _submit_video_post(
         properties=metric_properties,
     ) as metrics_operation:
         try:
-            submission = cast(praw_models.Submission, await subreddit.submit_image(**submission_arguments))  # type: ignore
+            submission = cast(praw_models.Submission, await subreddit.submit_video(**submission_arguments))  # type: ignore
         except praw_exceptions.RedditAPIException as e:
             return _handle_submission_reddit_api_exception(metrics_operation, e)
         except (
@@ -322,7 +322,7 @@ async def _submit_text_post(
         properties=metric_properties,
     ) as metrics_operation:
         try:
-            submission = cast(praw_models.Submission, await subreddit.submit_image(**submission_arguments))  # type: ignore
+            submission = cast(praw_models.Submission, await subreddit.submit(**submission_arguments))  # type: ignore
         except praw_exceptions.RedditAPIException as e:
             return _handle_submission_reddit_api_exception(metrics_operation, e)
         except (

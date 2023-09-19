@@ -46,7 +46,7 @@ async def get_reddit_operation_metrics(
         metrics.put_dimensions(
             {
                 MetricConstants.EXTERNAL_DEPENDENCY: MetricConstants.DEPENDENCY_REDDIT,
-                MetricConstants.METHOD_NAME: f"praw.{method_name}",
+                MetricConstants.METHOD_NAME: f"asyncpraw.{method_name}",
                 MetricConstants.OPERATION: operation_name,
             }
         )
