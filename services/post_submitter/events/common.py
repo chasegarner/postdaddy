@@ -160,7 +160,7 @@ async def load_subreddit(
                 match response.status:
                     case 403:
                         metrics_operation.put_metric(err.__class__.__name__, 1)
-                        metrics_operation.put_metric("NotAuthorizedForSubreddit", 1)
+                        metrics_operation.put_metric("UserNotAuthorizedForSubreddit", 1)
                         logger.warning(
                             "Reddit account %s (entity %s) is not authorized to post to subreddit r/%s",
                             account_name,
@@ -236,7 +236,7 @@ class _SubmissionCodesFailure(_Error):
     exception: praw_exceptions.RedditAPIException
 
 
-_SubmissionFailure = _Failure | _SubmissionCodesFailure | _Failure | _TransientFailure
+_SubmissionFailure = _SubmissionCodesFailure | _Failure | _TransientFailure
 _SubmissionResult = _SubmissionSuccess | _SubmissionFailure
 
 
