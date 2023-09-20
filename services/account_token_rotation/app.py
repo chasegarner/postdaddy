@@ -79,7 +79,11 @@ class AccountConnectionTokenRotationEnqueuer:
 
     def enqueue_rotate_token_events(self):
         start_date, end_date = _get_offset_iso_strings_for_day(timedelta(days=7))
+        logger.info(
+            "Looking for expiry date in-between %s and %s", start_date, end_date
+        )
         records = self._query_for_expiring_tokens(start_date, end_date)
+        logger.info("Found %s expiring token records", len(records))
         self._event_manager.batch_run_events(
             lambda event: event["payload"]["entity_id"],
             [_make_event(record) for record in records],
@@ -96,8 +100,15 @@ class AccountConnectionTokenRotationEnqueuer:
 
 
 def _get_offset_iso_strings_for_day(offset: timedelta):
-    today = now() + offset
-    return compute_local_date_bounds(0, today.year, today.month, today.day)
+    today = now()
+    today_start, _today_end = compute_local_date_bounds(
+        0, today.year, today.month, today.day
+    )
+    end_day = now() + offset
+    _end_day_start, end_day_end = compute_local_date_bounds(
+        0, end_day.year, end_day.month, end_day.day
+    )
+    return today_start, end_day_end
 
 
 def _make_event(record: SocialAccountTokenRotationRecord):
