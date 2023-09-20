@@ -2,6 +2,7 @@
 import { Toaster } from "@/components/ui/toaster";
 import BaseHead from "../components/BaseHead.astro";
 import { Logo } from "@/components/Logo";
+import { NoScriptWarning } from "@/components/NoScriptWarning";
 
 interface Props {
   title: string;
@@ -20,6 +21,7 @@ const showSidePanel = hidePanel === true;
     <BaseHead title={title} description={description} />
   </head>
   <body>
+    <NoScriptWarning />
     <main>
       <div class="flex min-h-screen flex-row">
         <div

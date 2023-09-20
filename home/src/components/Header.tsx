@@ -9,6 +9,7 @@ import { Paths } from "@/lib/paths";
 import { Logo } from "./Logo";
 import { cn, getCookie } from "@/lib/utils";
 import { redirectToMainApp } from "@/scripts/redirect";
+import { NoScriptWarning } from "./NoScriptWarning";
 
 function MobileNavLink({
   href,
@@ -126,12 +127,13 @@ export function Header() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-20 bg-white py-6",
+        "sticky top-0 z-20 bg-white",
         isInInitialPosition ? "" : "drop-shadow-md",
       )}
     >
+      <NoScriptWarning />
       <Container>
-        <nav className="relative z-50 flex justify-between">
+        <nav className="relative z-50 flex justify-between py-6">
           <div className="flex items-center md:gap-x-12">
             <Logo />
             <div className="hidden md:flex md:gap-x-6">
