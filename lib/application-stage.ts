@@ -450,6 +450,8 @@ export class ApplicationStage extends Stage {
       usageTrackingTable: sharedResourceStack.usageTrackingTable,
       subscriptionTable: sharedResourceStack.subscriptionsTable,
       usersTable: sharedResourceStack.usersTable,
+      eventsQueue: sharedResourceStack.eventsQueue,
+      eventTable: sharedResourceStack.scheduledEventsTable,
     });
 
     new TableWatcherServiceStack(this, "TableWatcherService", {

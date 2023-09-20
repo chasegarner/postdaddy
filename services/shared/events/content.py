@@ -33,6 +33,16 @@ class DeleteFileEvent(
     pass
 
 
+class DelayedDeleteFileEventPayload(TypedDict):
+    uuid: str
+
+
+class DelayedDeleteFileEvent(
+    EventCore[DelayedDeleteFileEventPayload, Literal[EventType.DELETE_FILE_DELAYED]]
+):
+    pass
+
+
 class UpdateFileEventPayload(TypedDict):
     previous_version: FileRecordData
     current_version: FileRecordData

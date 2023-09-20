@@ -17,8 +17,12 @@ from shared.content.uc import UcAuthorizer, UcDeleter
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError
+from shared.event_manager import EventManager
+from shared.events.content import DelayedDeleteFileEvent
+from shared.events.model import EventType
 from shared.principal import SimplePrincipal
 from shared.secret import get_typed_secret
+from shared.sqs import SqsAdapter
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.subscription import SubscriptionManager
 from shared.tc import trycast
@@ -45,6 +49,8 @@ _UC_SECRET_NAME = require("UC_SECRET_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
+_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 _ALLOWED_CONTENT_TYPES: frozenset[ContentType] = frozenset(
     ["image", "animation", "video"]
 )
@@ -78,6 +84,9 @@ _uc_deleter = UcDeleter(_uc_keys)
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 _subscription_manager = SubscriptionManager(DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
 _user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
+_event_manager = EventManager(
+    SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
+)
 
 
 class ExpectedMetadata(TypedDict):
@@ -205,7 +214,7 @@ def handle_file_uploaded(message: Message):
     try:
         metadata = _get_metadata_from_payload(hook_data)
     except RuntimeError:
-        _uc_deleter.delete_file(file_uuid)
+        _delete_file(principal_id, file_uuid)
         tracer.put_metadata("upload_status", "bad_metadata")
         _content_manager.record_file_upload_status(file_id, filename, "bad_metadata")
         return True
@@ -219,7 +228,7 @@ def handle_file_uploaded(message: Message):
     try:
         is_user_email_verified = _user_manager.get_user(user_id).email_verified
     except UserDoesNotExistError:
-        _uc_deleter.delete_file(file_uuid)
+        _delete_file(principal_id, file_uuid)
         tracer.put_metadata("upload_status", "bad_user")
         _content_manager.record_file_upload_status(file_id, filename, "bad_user")
         return True
@@ -232,7 +241,7 @@ def handle_file_uploaded(message: Message):
         current_usage = _usage_manager.get_file_quota_info(principal_id)["size"]
         if current_usage + file_attributes["size"] > allowed_limit:
             logger.info("Principal %s is over quota", principal_id)
-            _uc_deleter.delete_file(file_uuid)
+            _delete_file(principal_id, file_uuid)
             _content_manager.record_file_upload_status(
                 file_id, filename, "quota_exceeded"
             )
@@ -243,14 +252,14 @@ def handle_file_uploaded(message: Message):
         logger.info(
             "Deleting file since it's not an image or video; payload %s", hook_data
         )
-        _uc_deleter.delete_file(file_uuid)
+        _delete_file(principal_id, file_uuid)
         _content_manager.record_file_upload_status(file_id, filename, "bad_type")
         tracer.put_metadata("upload_status", "invalid_type")
         return True
 
     if file_attributes["mime"] not in _ALLOWED_MIME_TYPES:
         logger.info("Deleting file since it's not an allowed MIME type: %s", hook_data)
-        _uc_deleter.delete_file(file_uuid)
+        _delete_file(principal_id, file_uuid)
         _content_manager.record_file_upload_status(file_id, filename, "disallowed_mime")
         tracer.put_metadata("upload_status", "invalid_type")
         return True
@@ -260,7 +269,7 @@ def handle_file_uploaded(message: Message):
         and file_attributes["size"] > _TWENTY_MEGABYTES_IN_BYTES
     ):
         logger.info("Deleting image file since it's larger than 20MB: %s", hook_data)
-        _uc_deleter.delete_file(file_uuid)
+        _delete_file(principal_id, file_uuid)
         _content_manager.record_file_upload_status(
             file_id, filename, "max_size_exceeded"
         )
@@ -275,7 +284,7 @@ def handle_file_uploaded(message: Message):
         logger.info(
             "Deleting file since it's a video longer than 15 minutes: %s", hook_data
         )
-        _uc_deleter.delete_file(file_uuid)
+        _delete_file(principal_id, file_uuid)
         _content_manager.record_file_upload_status(
             file_id, filename, "max_duration_exceeded"
         )
@@ -290,7 +299,7 @@ def handle_file_uploaded(message: Message):
         )
     except InvalidInputError:
         logger.exception("Bad filename")
-        _uc_deleter.delete_file(file_uuid)
+        _delete_file(principal_id, file_uuid)
         _content_manager.record_file_upload_status(
             file_id, filename, "invalid_filename"
         )
@@ -298,7 +307,7 @@ def handle_file_uploaded(message: Message):
         return True
     except FilenameInUseError:
         logger.exception("Filename conflict")
-        _uc_deleter.delete_file(file_uuid)
+        _delete_file(principal_id, file_uuid)
         _content_manager.record_file_upload_status(file_id, filename, "filename_taken")
         tracer.put_metadata("upload_status", "filename_taken")
         return True
@@ -407,3 +416,11 @@ def _get_file_attributes_from_uc_file(
         attributes: NewFileAttributes = {**attributes_base, "type": "other"}
 
     return attributes
+
+
+def _delete_file(principal_id: str, uuid: str):
+    delete_event: DelayedDeleteFileEvent = {
+        "event_type": EventType.DELETE_FILE_DELAYED,
+        "payload": {"uuid": uuid},
+    }
+    _event_manager.run_event(principal_id, delete_event, delay_in_seconds=900)

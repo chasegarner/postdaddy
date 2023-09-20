@@ -25,6 +25,7 @@ class EventType(StrEnum):
     CREATE_FILE = "create-file"
     UPDATE_FILE = "update-file"
     DELETE_FILE = "delete-file"
+    DELETE_FILE_DELAYED = "delete-file-delayed"
 
     # Used to update content filesystem metadata if using media posts
     REDDIT_POST_CREATED = "reddit-post-created"

@@ -30,8 +30,14 @@ class EventManager:
         self._queue_adapter = queue_adapter
         self._table_adapter = table_adapter
 
-    def run_event(self, principal_id: str, event: EventCore[_AnyDict, EventType]):
-        self._run_event(principal_id, event)
+    def run_event(
+        self,
+        principal_id: str,
+        event: EventCore[_AnyDict, EventType],
+        *,
+        delay_in_seconds: int = 0,
+    ):
+        self._run_event(principal_id, event, delay_in_seconds)
 
     def batch_run_events(
         self,
@@ -49,11 +55,11 @@ class EventManager:
     #     self._run_event(_SYSTEM_PRINCIPAL_ID, event)
 
     def _run_event(
-        self,
-        principal_id: str,
-        event: EventCore[_AnyDict, Any],
+        self, principal_id: str, event: EventCore[_AnyDict, Any], delay_in_seconds: int
     ):
-        self._queue_adapter.enqueue(_make_raw_event(principal_id, event))
+        self._queue_adapter.enqueue(
+            _make_raw_event(principal_id, event), delay_in_seconds=delay_in_seconds
+        )
 
     def schedule_event(
         self,

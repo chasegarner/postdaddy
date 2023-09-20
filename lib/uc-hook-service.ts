@@ -2,7 +2,7 @@ import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
-import { Table } from "aws-cdk-lib/aws-dynamodb";
+import { ITable, Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
@@ -14,7 +14,7 @@ import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
-import { Queue } from "aws-cdk-lib/aws-sqs";
+import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 import { SqsSendMessageIntegration } from "./sqs-http-integration";
@@ -30,6 +30,8 @@ interface UcHookServiceStackProps extends StackProps {
   usageTrackingTable: Table;
   subscriptionTable: Table;
   usersTable: Table;
+  eventsQueue: IQueue;
+  eventTable: ITable;
 }
 
 export class UcHookServiceStack extends Stack {
@@ -53,6 +55,8 @@ export class UcHookServiceStack extends Stack {
         USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
+        EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
+        EVENT_TABLE_NAME: props.eventTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "UploadcareListener",
       },
@@ -123,6 +127,8 @@ export class UcHookServiceStack extends Stack {
       "dynamodb:PutItem",
       "dynamodb:TransactWriteItems",
     );
+
+    props.eventsQueue.grantSendMessages(lambda);
 
     props.usageTrackingTable.grant(lambda, "dynamodb:GetItem");
     props.subscriptionTable.grant(lambda, "dynamodb:GetItem");
