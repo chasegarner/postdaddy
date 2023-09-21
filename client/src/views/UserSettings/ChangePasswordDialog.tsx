@@ -9,6 +9,7 @@ import { Formik, FormikProps } from "formik";
 import * as Yup from "yup";
 import { updatePassword } from "../../api/user";
 import { useActionModal } from "../../components/ActionDialog";
+import { useApplicationContext } from "../../context/UserInfoContext";
 
 interface Props {
   isOpen: boolean;
@@ -18,6 +19,7 @@ interface Props {
 export function ChangePasswordDialog(props: Props) {
   const toast = useToast();
   const [awaiting, setAwaiting] = React.useState(false);
+  const applicationContext = useApplicationContext();
   const { showError } = useActionModal();
 
   return (
@@ -49,7 +51,7 @@ export function ChangePasswordDialog(props: Props) {
               props.onClose();
               formik.resetForm();
             } else {
-              showError("Password Change Error", response);
+              showError("Password Change Error", response, applicationContext);
             }
             setAwaiting(false);
           }}

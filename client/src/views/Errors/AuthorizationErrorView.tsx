@@ -8,12 +8,12 @@ import {
 import React from "react";
 import { FaRedo } from "react-icons/fa";
 import { FiLogOut } from "react-icons/fi";
-import { ApiErrorType } from "../../api/base";
+import { GeneralApiErrorType } from "../../api/base";
 import { logout } from "../../api/logout";
 import { FullScreenErrorLayout } from "../../layout/FullScreenErrorLayout";
 
 interface Props {
-  problem: ApiErrorType;
+  problem: GeneralApiErrorType;
 }
 
 export function AuthorizationErrorView(props: Props) {

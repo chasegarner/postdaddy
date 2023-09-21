@@ -2,7 +2,8 @@ import { ButtonProps, ModalProps, useDisclosure } from "@chakra-ui/react";
 import React from "react";
 import { actionStackStore } from "../utilities/ActionStack/action-stack.store";
 import { DialogBox } from "./DialogBox";
-import { ApiErrorType, getApiErrorMessage } from "../api/base";
+import { ApplicationContext } from "../api/context";
+import { TypedApiErrorType, getTypedApiErrorMessage } from "../api/error";
 
 interface ModalOptions {
   title: string;
@@ -52,8 +53,12 @@ function showAlert(title: string, message: string) {
   });
 }
 
-function showError(title: string, error: ApiErrorType) {
-  return showAlert(title, getApiErrorMessage(error));
+function showError(
+  title: string,
+  error: TypedApiErrorType,
+  applicationContext: ApplicationContext,
+) {
+  return showAlert(title, getTypedApiErrorMessage(applicationContext, error));
 }
 
 function pushModal<OwnProps>(

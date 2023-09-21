@@ -16,7 +16,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { ApiErrorType } from "../../../api/base";
+import { GeneralApiErrorType } from "../../../api/base";
 import { ContentFile, getContentFile } from "../../../api/content";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
 import { FilesTableView } from "../../../components/content/FilesTableView";
@@ -35,7 +35,7 @@ import { sleep } from "../../../utilities/async";
 interface OwnProps {
   onSelect: (file: ContentFile, uuid: string) => void;
   onUploadComplete: () => void;
-  onUploadFailure: (error: ApiErrorType) => void;
+  onUploadFailure: (error: GeneralApiErrorType) => void;
 }
 
 type Props = ManagableDialogProps & OwnProps;
@@ -121,7 +121,7 @@ function FileView(props: FileViewProps) {
   const isDesktop = useIsDesktop();
 
   const onLoadFilesError = React.useCallback(
-    (error: ApiErrorType) => {
+    (error: GeneralApiErrorType) => {
       showApiError(toast, "Failed to load files", error);
       return true;
     },
@@ -129,7 +129,7 @@ function FileView(props: FileViewProps) {
   );
 
   const onLoadTagsError = React.useCallback(
-    (error: ApiErrorType) => {
+    (error: GeneralApiErrorType) => {
       showApiError(toast, "Failed to load file tags", error);
     },
     [toast],

@@ -1,6 +1,6 @@
 import React from "react";
 import update from "immutability-helper";
-import { ApiErrorType } from "../../api/base";
+import { GeneralApiErrorType } from "../../api/base";
 import {
   deleteImportSession,
   deletePendingPost,
@@ -16,8 +16,8 @@ import { useInterval } from "@chakra-ui/react";
 interface UsePendingPostArguments {
   importId: string;
   normalizedTimezone: string;
-  onLoadError: (response: ApiErrorType) => void;
-  onBestTimesLoadError: (response: ApiErrorType) => void;
+  onLoadError: (response: GeneralApiErrorType) => void;
+  onBestTimesLoadError: (response: GeneralApiErrorType) => void;
 }
 
 export function usePendingPosts(args: UsePendingPostArguments) {

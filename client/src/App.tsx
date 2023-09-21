@@ -10,14 +10,16 @@ import { useColorMode } from "@chakra-ui/react";
 import { loadStripeContext, useStripeContext } from "./context/StripeContext";
 import { clearAllSpoofing } from "./team";
 import { AuthorizationErrorView } from "./views/Errors/AuthorizationErrorView";
-import { ApiErrorType } from "./api/base";
+import { GeneralApiErrorType } from "./api/base";
 import { OnboardingModal } from "./views/Onboarding/OnboardingModal";
 import { RedditMessageLoader } from "./components/RedditMessageLoader";
 import { SubscriptionConfettiView } from "./components/SubscriptionConfettiView";
 import { Crisp } from "crisp-sdk-web";
 
 export function App() {
-  const [problem, setProblem] = React.useState<ApiErrorType | undefined>();
+  const [problem, setProblem] = React.useState<
+    GeneralApiErrorType | undefined
+  >();
   const { loggedIn } = useLoggedIn();
 
   const userInfo = useUserInfo();

@@ -1,6 +1,6 @@
 import { Button, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import { ApiErrorType } from "../../api/base";
+import { GeneralApiErrorType } from "../../api/base";
 import {
   getSubredditMedia,
   GetSubredditMediaFailedResponse,
@@ -78,7 +78,7 @@ export function ContentView(props: Props) {
 
   function onError(
     error:
-      | ApiErrorType
+      | GeneralApiErrorType
       | GetSubredditMediaPendingResponse
       | GetSubredditMediaFailedResponse
       | GetSubredditMediaUnavailableResponse,
@@ -222,7 +222,7 @@ async function requestMaker(
   | [
       false,
       (
-        | ApiErrorType
+        | GeneralApiErrorType
         | GetSubredditMediaPendingResponse
         | GetSubredditMediaFailedResponse
         | GetSubredditMediaUnavailableResponse

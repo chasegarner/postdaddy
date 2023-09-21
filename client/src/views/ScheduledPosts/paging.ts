@@ -1,5 +1,5 @@
 import React from "react";
-import { ApiErrorType } from "../../api/base";
+import { GeneralApiErrorType } from "../../api/base";
 import { getPosts, GetPostsResponse } from "../../api/post";
 import { LifecycleStatus } from "../../model/posts";
 import { DateRange } from "../../utilities/date";
@@ -19,7 +19,7 @@ interface PostCursor {
 
 async function requestMaker(
   cursor: PostCursor,
-): Promise<[true, GetPostsResponse] | [false, ApiErrorType]> {
+): Promise<[true, GetPostsResponse] | [false, GeneralApiErrorType]> {
   const [success, response] = await getPosts(
     cursor.cursor
       ? { cursor: cursor.cursor }
@@ -64,7 +64,7 @@ function cursorBuilder(
 
 export function usePostsPaginator(
   initialCursor: PostCursor,
-  onError: (error: ApiErrorType) => boolean,
+  onError: (error: GeneralApiErrorType) => boolean,
 ) {
   const [loading, setLoading] = React.useState(false);
 

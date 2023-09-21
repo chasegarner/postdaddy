@@ -13,7 +13,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { ApiErrorType } from "../../api/base";
+import { GeneralApiErrorType } from "../../api/base";
 import { useActionModal } from "../../components/ActionDialog";
 import { FilesTableView } from "../../components/content/FilesTableView";
 import {
@@ -59,7 +59,7 @@ export function MyContentView() {
   }, []);
 
   const onLoadFilesError = React.useCallback(
-    (error: ApiErrorType) => {
+    (error: GeneralApiErrorType) => {
       showApiError(toast, "Failed to load files", error);
       return true;
     },
@@ -67,21 +67,21 @@ export function MyContentView() {
   );
 
   const onLoadTagsError = React.useCallback(
-    (error: ApiErrorType) => {
+    (error: GeneralApiErrorType) => {
       showApiError(toast, "Failed to load file tags", error);
     },
     [toast],
   );
 
   const onAddTagError = React.useCallback(
-    (error: ApiErrorType) => {
+    (error: GeneralApiErrorType) => {
       showApiError(toast, "Failed to add tag", error);
     },
     [toast],
   );
 
   const onDeleteTagError = React.useCallback(
-    (error: ApiErrorType) => {
+    (error: GeneralApiErrorType) => {
       showApiError(toast, "Failed to delete tag", error);
     },
     [toast],

@@ -16,6 +16,8 @@ import {
   getApiEndpoint,
   makeApiResponse,
 } from "./base";
+import { makeVeryShortFormatDate } from "../utilities/date";
+import { ApplicationContext } from "./context";
 
 export interface CreateStandalonePostPayload {
   account: string;
@@ -124,3 +126,34 @@ export async function deleteAllScheduledPosts(): AsyncApiResponse<DeleteSchedule
   );
   return makeApiResponse(response);
 }
+
+interface SubscriptionPostLimitError {
+  status: "error";
+  type: "post-limit";
+  date_range: {
+    start: string;
+    end: string;
+  };
+  limit: number;
+}
+
+function buildSubscriptionPostLimitErrorString(
+  applicationContext: ApplicationContext,
+  error: SubscriptionPostLimitError,
+) {
+  const timezone = applicationContext.user.settings.timezone ?? undefined;
+  return `You've hit your post limit of ${error.limit.toLocaleString()} for the selected period (${makeVeryShortFormatDate(
+    error.date_range.start,
+    timezone,
+    true,
+  )} - ${makeVeryShortFormatDate(
+    error.date_range.end,
+    timezone,
+    true,
+  )}). Upgrade your subscription to post more often.`;
+}
+
+export type PostErrorType = SubscriptionPostLimitError;
+export const postErrorStringBuilders = {
+  "post-limit": buildSubscriptionPostLimitErrorString,
+};

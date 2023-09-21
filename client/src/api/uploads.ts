@@ -1,7 +1,7 @@
 import { ThirdPartyUploadProvider } from "../model/app-context";
 import { runDeleteRequest, runGetRequest } from "../client";
 import {
-  ApiErrorType,
+  GeneralApiErrorType,
   AsyncApiResponse,
   GenericSuccessResponse,
   getApiEndpoint,
@@ -27,7 +27,7 @@ export async function getUploadedContentData(
   username?: string,
 ): AsyncApiResponse<
   GetUploadedContentDataResponse,
-  ApiErrorType | GetUploadedContentDataNotFoundError
+  GeneralApiErrorType | GetUploadedContentDataNotFoundError
 > {
   const response = await runGetRequest(getApiEndpoint("upload/data"), {
     service,

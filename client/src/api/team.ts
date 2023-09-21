@@ -83,7 +83,7 @@ export async function updateTeam(
   teamId: string,
   name?: string,
   description?: string,
-) {
+): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(getApiEndpoint("team"), {
     team_id: teamId,
     name,

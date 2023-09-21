@@ -8,7 +8,7 @@ import {
   deleteTagFromContent,
   getAllTags,
 } from "../api/content";
-import { ApiErrorType } from "../api/base";
+import { GeneralApiErrorType } from "../api/base";
 import {
   CONTENT_SORT_BY_VALUES,
   ContentSortBy,
@@ -30,10 +30,10 @@ interface Props {
   tagFilter: string | undefined;
   fileTypeFilter: ContentFile["type"] | undefined;
   redditSubmissionFilter: RedditSubmissionFilter | undefined;
-  onLoadFilesError: (error: ApiErrorType) => boolean;
-  onLoadTagsError: (error: ApiErrorType) => void;
-  onAddTagError?: (error: ApiErrorType) => void;
-  onDeleteTagError?: (error: ApiErrorType) => void;
+  onLoadFilesError: (error: GeneralApiErrorType) => boolean;
+  onLoadTagsError: (error: GeneralApiErrorType) => void;
+  onAddTagError?: (error: GeneralApiErrorType) => void;
+  onDeleteTagError?: (error: GeneralApiErrorType) => void;
 }
 
 export function useFiles(props: Props) {

@@ -1,5 +1,5 @@
 import React from "react";
-import { ApiErrorType } from "../../api/base";
+import { GeneralApiErrorType } from "../../api/base";
 import {
   ContentClassification,
   ContentFile,
@@ -40,7 +40,7 @@ const initialCursor: FileCursor = {
 
 async function requestMaker(
   cursor: FileCursor,
-): Promise<[true, GetAllContentResponse] | [false, ApiErrorType]> {
+): Promise<[true, GetAllContentResponse] | [false, GeneralApiErrorType]> {
   const [success, response] =
     cursor.cursor === undefined
       ? await getAllContent(
@@ -80,7 +80,9 @@ function cursorBuilder(
   };
 }
 
-export function useFilePaginator(onError: (error: ApiErrorType) => boolean) {
+export function useFilePaginator(
+  onError: (error: GeneralApiErrorType) => boolean,
+) {
   const [loading, setLoading] = React.useState(false);
 
   const paginator = usePaginator(

@@ -31,7 +31,7 @@ import { deletePost } from "../../api/post";
 import { FaFilter } from "react-icons/fa";
 import { ToggleButton } from "../../components/ToggleButton";
 import { useActionModal } from "../../components/ActionDialog";
-import { ApiErrorType } from "../../api/base";
+import { GeneralApiErrorType } from "../../api/base";
 import { SwitchViewLabel } from "./components/SwitchViewDropdown";
 import { usePostsPaginator } from "./paging";
 import { useIsDesktop } from "../../hooks/desktop";
@@ -224,7 +224,7 @@ export function _BaseView(props: InnerProps) {
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  function onError(error: ApiErrorType) {
+  function onError(error: GeneralApiErrorType) {
     showApiError(toast, "Failed to load posts", error);
     return true;
   }

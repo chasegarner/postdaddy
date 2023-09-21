@@ -6,8 +6,10 @@ import {
   FiCheckCircle,
   FiInfo,
 } from "react-icons/fi";
-import { ApiErrorType, getApiErrorMessage } from "../api/base";
 import { Notification } from "../components/Notification";
+import { ApplicationContext } from "../api/context";
+import { getApiErrorMessage, getTypedApiErrorMessage } from "../api/error";
+import { GeneralApiErrorType } from "../api/base";
 
 export enum NotificationType {
   Informational,
@@ -53,10 +55,30 @@ export function generateNotification(
 export function showApiError(
   toast: ReturnType<typeof useToast>,
   title: string,
-  error: ApiErrorType,
+  error: GeneralApiErrorType,
   autoclose: boolean = true,
 ) {
   const description = getApiErrorMessage(error);
+  return generateNotification(
+    {
+      title,
+      description,
+      type: NotificationType.Error,
+      hasClose: true,
+    },
+    toast,
+    autoclose,
+  );
+}
+
+export function showTypedApiError(
+  toast: ReturnType<typeof useToast>,
+  applicationContext: ApplicationContext,
+  title: string,
+  error: GeneralApiErrorType,
+  autoclose: boolean = true,
+) {
+  const description = getTypedApiErrorMessage(applicationContext, error);
   return generateNotification(
     {
       title,
