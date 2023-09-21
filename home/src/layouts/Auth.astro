@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import BaseHead from "../components/BaseHead.astro";
 import { Logo } from "@/components/Logo";
 import { NoScriptWarning } from "@/components/NoScriptWarning";
+import { IS_PROD } from "@/scripts/config";
 
 interface Props {
   title: string;
@@ -21,6 +22,20 @@ const showSidePanel = hidePanel === true;
     <BaseHead title={title} description={description} />
   </head>
   <body>
+    <!-- Google Tag Manager (noscript) -->
+    {
+      IS_PROD && (
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-WXH8WNB4"
+            height="0"
+            width="0"
+            style="display:none;visibility:hidden"
+          />
+        </noscript>
+      )
+    }
+    <!-- End Google Tag Manager (noscript) -->
     <NoScriptWarning />
     <main>
       <div class="flex min-h-screen flex-row">

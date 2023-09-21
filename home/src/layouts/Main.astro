@@ -1,4 +1,5 @@
 ---
+import { IS_PROD } from "@/scripts/config";
 import BaseHead from "../components/BaseHead.astro";
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
@@ -17,6 +18,18 @@ const { title, description } = Astro.props;
     <BaseHead title={title} description={description} />
   </head>
   <body>
+    {
+      IS_PROD && (
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-WXH8WNB4"
+            height="0"
+            width="0"
+            style="display:none;visibility:hidden"
+          />
+        </noscript>
+      )
+    }
     <Header client:load />
     <main>
       <slot />
