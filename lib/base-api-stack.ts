@@ -26,6 +26,7 @@ interface BaseApiStackProps extends StackProps {
   hostedZone: IHostedZone;
   countryWhitelist: string[];
   originVerifyToken: string;
+  webAclId: string | undefined;
 }
 
 export class BaseApiStack extends Stack {
@@ -98,6 +99,7 @@ export class BaseApiStack extends Stack {
       minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2018,
       domainNames: [`api.${props.webDomainName}`],
       geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
+      webAclId: props.webAclId,
     });
 
     if (props.stage !== "localstack") {

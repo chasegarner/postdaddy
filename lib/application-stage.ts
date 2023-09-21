@@ -29,6 +29,7 @@ import { EmailConfigStack } from "./email-config-stack";
 import { AlertListenerStack } from "./alert-listener-stack";
 import { AccountConnectionTokenRotationServiceStack } from "./account-connection-token-rotation-service";
 import { CleanupServiceStack } from "./cleanup-service-stack";
+import { WafStack } from "./waf-stack";
 
 interface ApplicationStageProps extends StageProps {
   stage: string;
@@ -104,6 +105,20 @@ export class ApplicationStage extends Stage {
         defaultRegion: props.stageConfig.region,
       },
     );
+
+    let webAclId = undefined;
+
+    if (props.stage === "prod") {
+      // Only deploy the WAF stack in production since it costs extra $$$
+      const wafStack = new WafStack(this, "WafRules", {
+        stage: props.stage,
+        env: {
+          region: "us-east-1",
+        },
+        crossRegionReferences: true,
+      });
+      webAclId = wafStack.webAclId;
+    }
 
     if (props.publishWebsites) {
       const homepageAppStack = new HomepageAppStack(this, "HomepageApp", {
@@ -234,6 +249,7 @@ export class ApplicationStage extends Stage {
         stripeSecret: sharedResourceStack.stripeSecret,
         subscriptionTable: sharedResourceStack.subscriptionsTable,
         crossRegionReferences: true,
+        webAclId,
       },
     );
 
@@ -293,6 +309,7 @@ export class ApplicationStage extends Stage {
       hostedZone: certificateStack.hostedZone,
       countryWhitelist,
       originVerifyToken,
+      webAclId,
       crossRegionReferences: true,
     });
 

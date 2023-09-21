@@ -50,6 +50,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   countryWhitelist: string[];
   originVerifyToken: string;
   authorizerServiceStack: AuthorizerServiceStack;
+  webAclId: string | undefined;
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -226,6 +227,7 @@ export class AuthenticationServiceStack extends Stack {
       minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2018,
       domainNames: [`auth.${props.webDomainName}`],
       geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
+      webAclId: props.webAclId,
     });
 
     // Must also add an A alias record pointing to API endpoint
