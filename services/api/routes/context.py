@@ -8,7 +8,7 @@ from shared.flags import UserFlag
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.simple_hmac import generate_hmac
-from shared.util import get_gravitar
+from shared.util import get_gravitar, now
 
 
 @router.authorized_route("/context", method=HttpMethod.GET)
@@ -31,9 +31,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     (
         scheduled_count,
         period_boundaries,
-    ) = controller.get_current_month_scheduled_post_count_and_period_boundaries(
-        principal
-    )
+    ) = controller.get_scheduled_post_count_with_period(principal, now())
     body: ApplicationContextResponse = {
         "user": {
             "name": user.name or "",
@@ -114,11 +112,9 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
 @router.authorized_route("/context/reddit/post_stats", method=HttpMethod.GET)
 def get_reddit_post_stats(_context: RequestContext, principal: AuthenticatedPrincipal):
     controller = get_controller(principal)
-    (
-        scheduled_count,
-        _period_boundaries,
-    ) = controller.get_current_month_scheduled_post_count_and_period_boundaries(
-        principal
+    scheduled_count = controller.get_scheduled_post_count_for_period(
+        principal,
+        now(),
     )
     return success(
         {

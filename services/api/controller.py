@@ -91,6 +91,23 @@ class _FilesCursor(TypedDict):
     cursor: str | None
 
 
+class _UsageImportPostFailure(TypedDict):
+    title: str
+    subreddit: str
+    error: Literal["usage"]
+    period_start: str
+    period_end: str
+
+
+class _ValidationImportPostFailure(TypedDict):
+    title: str
+    subreddit: str
+    error: Literal["validation"]
+
+
+_ImportPostFailure = _UsageImportPostFailure | _ValidationImportPostFailure
+
+
 class Controller(metaclass=abc.ABCMeta):
     def __init__(
         self,
@@ -200,17 +217,12 @@ class Controller(metaclass=abc.ABCMeta):
                     principal, post_request
                 )
             )
-        if self.can_schedule_post(
+        self.vaidate_can_schedule_post(
             principal, post_request["scheduled_date"], limits_config
-        ):
-            full_post = self._post_scheduler.schedule_posts(
-                principal, [(post_request, computed_info)]
-            )
-        else:
-            raise LimitError(
-                "You cannot schedule anymore posts in this period. Schedule your post in another period, or upgrade your subscription to increase your post limit.",
-            )
-        return full_post
+        )
+        return self._post_scheduler.schedule_posts(
+            principal, [(post_request, computed_info)]
+        )
 
     def _get_post_warnings(self, principal: Principal, post: CreatePostRequest):
         warnings: list[str] = []
@@ -248,12 +260,15 @@ class Controller(metaclass=abc.ABCMeta):
                     principal, post_request
                 )
             )
-        if not self.can_schedule_post(
-            principal, post_request["scheduled_date"], limits_config
-        ):
-            raise LimitError(
-                "You cannot schedule anymore posts in this period. Schedule your post in another period, or upgrade your subscription to increase your post limit.",
-            )
+        existing_post = self.get_standalone_post(principal, existing_post_id)
+        if not existing_post:
+            raise InvalidInputError("Post with update request does not exist")
+        self.validate_can_edit_post(
+            principal,
+            existing_post["date_scheduled"],
+            post_request["scheduled_date"],
+            limits_config,
+        )
         return self._post_scheduler.update_post_as_user(
             principal, (post_request, computed_info), existing_post_id
         )
@@ -310,27 +325,36 @@ class Controller(metaclass=abc.ABCMeta):
     def get_failed_post_count(self, principal: Principal):
         return self._post_scheduler.get_failure_count(principal)
 
-    def can_schedule_post(
+    def vaidate_can_schedule_post(
         self,
         principal: Principal,
-        scheduled_date: str | datetime,
+        scheduled_date: str,
         limits_config: LimitsModel,
     ):
         monthly_post_limit = self._get_monthly_post_limit_for_user(
             principal, limits_config
         )
         if monthly_post_limit is None:
-            return True
-        if isinstance(scheduled_date, str):
-            dt = get_datetime_from_iso_string(scheduled_date)
-        else:
-            dt = scheduled_date
-        return (
-            self._usage_manager.get_cumulative_scheduled_posts_for_period(
-                principal.entity_id, dt
-            )
-            < monthly_post_limit
+            return
+        UsageLimitTracker(
+            self._usage_manager, principal.entity_id, monthly_post_limit
+        ).validate_can_schedule_post(scheduled_date)
+
+    def validate_can_edit_post(
+        self,
+        principal: Principal,
+        old_scheduled_date: str,
+        new_scheduled_date: str,
+        limits_config: LimitsModel,
+    ):
+        monthly_post_limit = self._get_monthly_post_limit_for_user(
+            principal, limits_config
         )
+        if monthly_post_limit is None:
+            return
+        UsageLimitTracker(
+            self._usage_manager, principal.entity_id, monthly_post_limit
+        ).validate_can_edit_post(old_scheduled_date, new_scheduled_date)
 
     def _get_monthly_post_limit_for_user(
         self, principal: Principal, limits_config: LimitsModel
@@ -499,11 +523,20 @@ class Controller(metaclass=abc.ABCMeta):
 
         return self._redgifs_connections_accessor.delete_connection(principal, username)
 
-    def get_current_month_scheduled_post_count_and_period_boundaries(
-        self, principal: Principal
+    def get_scheduled_post_count_with_period(
+        self,
+        principal: Principal,
+        date_to_query: datetime,
     ):
-        return self._usage_manager.get_cumulative_scheduled_posts_and_boundaries_for_this_period(
-            principal.entity_id
+        return self._usage_manager.get_post_count_with_period(
+            principal.entity_id, date_to_query, "scheduled"
+        )
+
+    def get_scheduled_post_count_for_period(
+        self, principal: Principal, date_to_query: datetime
+    ):
+        return self._usage_manager.get_post_count_for_period(
+            principal.entity_id, date_to_query, "scheduled"
         )
 
     def get_file_usage_stats(self, principal: Principal):
@@ -740,13 +773,19 @@ class Controller(metaclass=abc.ABCMeta):
             tuple[CsvCreatePostRequest, ComputedPostRequestInfoForScheduler]
         ] = []
 
-        limit_checker = UsageLimitTracker(
-            self._usage_manager,
-            principal.entity_id,
-            self._get_monthly_post_limit_for_user(principal, limits_config),
+        post_limit = self._get_monthly_post_limit_for_user(principal, limits_config)
+
+        limit_checker = (
+            UsageLimitTracker(
+                self._usage_manager,
+                principal.entity_id,
+                post_limit,
+            )
+            if post_limit is not None
+            else None
         )
 
-        errors: dict[int, list[str]] = {}
+        errors: dict[int, _ImportPostFailure] = {}
         all_posts = [
             post
             for post in self._importer.get_imported_posts_from_session(
@@ -764,18 +803,27 @@ class Controller(metaclass=abc.ABCMeta):
             post = post_stub["data"]
             csv_index = int(post["csv_index"])
             if post.get("errors"):
-                errors[csv_index] = ["Cannot import a post that contains errors."]
+                errors[csv_index] = {
+                    "title": post["content"]["title"],
+                    "subreddit": post["content"]["subreddit"],
+                    "error": "validation",
+                }
                 continue
             post["scheduled_date"] = self._compute_scheduled_date_for_import(
                 post["scheduled_date"], target_timezone
             )
-            try:
-                limit_checker.push_post(post["scheduled_date"])
-            except LimitExceededError:
-                errors[csv_index] = [
-                    "Could not schedule post. Exceeds the post limit of your subscription for the current period."
-                ]
-                continue
+            if limit_checker:
+                try:
+                    limit_checker.push_post(post["scheduled_date"])
+                except LimitExceededError as e:
+                    errors[csv_index] = {
+                        "title": post["content"]["title"],
+                        "subreddit": post["content"]["subreddit"],
+                        "error": "usage",
+                        "period_start": e.period_start,
+                        "period_end": e.period_end,
+                    }
+                    continue
             computed_data = post_stub["display"]
             if not computed_data:
                 continue

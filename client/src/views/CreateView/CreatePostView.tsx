@@ -13,6 +13,7 @@ import {
   NotificationType,
   generateNotification,
   showApiError,
+  showTypedApiError,
 } from "../../context/NotificationContext";
 import { setPageTitle } from "../../utilities/title";
 import { sleep } from "../../utilities/async";
@@ -93,7 +94,7 @@ export function CreatePostView() {
           );
           return true;
         }
-        showApiError(toast, "Failed to schedule post.", response);
+        showTypedApiError(toast, appContext, "Post Failed", response, false);
         return false;
       }}
       showCancelButton={false}

@@ -177,10 +177,11 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
 
     if errors:
         return respond(
-            HTTPStatus.MULTI_STATUS, {"accepted": accepted, "errors": errors}
+            HTTPStatus.MULTI_STATUS,
+            {"status": "success", "succeeded": len(accepted), "errors": errors},
         )
 
-    return success()
+    return success({"succeeded": len(accepted)})
 
 
 @router.authorized_route("/reddit/posts/import/delete", method=HttpMethod.PUT)

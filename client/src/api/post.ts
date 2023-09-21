@@ -18,6 +18,7 @@ import {
 } from "./base";
 import { makeVeryShortFormatDate } from "../utilities/date";
 import { ApplicationContext } from "./context";
+import { TypedApiErrorType } from "./error";
 
 export interface CreateStandalonePostPayload {
   account: string;
@@ -34,7 +35,7 @@ export interface CreateStandalonePostResponse extends GenericSuccessResponse {
 
 export async function createStandalonePost(
   payload: CreateStandalonePostPayload,
-): AsyncApiResponse<CreateStandalonePostResponse> {
+): AsyncApiResponse<CreateStandalonePostResponse, TypedApiErrorType> {
   const response = await runPostRequest(
     getApiEndpoint("reddit/posts"),
     payload,
@@ -49,7 +50,7 @@ export interface EditStandalonePostResponse extends GenericSuccessResponse {
 export async function editStandalonePost(
   id: string,
   payload: CreateStandalonePostPayload,
-): AsyncApiResponse<EditStandalonePostResponse> {
+): AsyncApiResponse<EditStandalonePostResponse, TypedApiErrorType> {
   const response = await runPutRequest(
     getApiEndpoint("reddit/posts"),
     payload,
@@ -129,12 +130,14 @@ export async function deleteAllScheduledPosts(): AsyncApiResponse<DeleteSchedule
 
 interface SubscriptionPostLimitError {
   status: "error";
-  type: "post-limit";
-  date_range: {
-    start: string;
-    end: string;
+  type: "post-limit-exceeded";
+  error: {
+    date_range: {
+      start: string;
+      end: string;
+    };
+    limit: number;
   };
-  limit: number;
 }
 
 function buildSubscriptionPostLimitErrorString(
@@ -142,18 +145,21 @@ function buildSubscriptionPostLimitErrorString(
   error: SubscriptionPostLimitError,
 ) {
   const timezone = applicationContext.user.settings.timezone ?? undefined;
-  return `You've hit your post limit of ${error.limit.toLocaleString()} for the selected period (${makeVeryShortFormatDate(
-    error.date_range.start,
+  return `You've hit your post limit of ${error.error.limit.toLocaleString()} for the selected period (${makeVeryShortFormatDate(
+    error.error.date_range.start,
     timezone,
     true,
   )} - ${makeVeryShortFormatDate(
-    error.date_range.end,
+    error.error.date_range.end,
     timezone,
     true,
   )}). Upgrade your subscription to post more often.`;
 }
 
 export type PostErrorType = SubscriptionPostLimitError;
-export const postErrorStringBuilders = {
-  "post-limit": buildSubscriptionPostLimitErrorString,
+export const postErrorStringBuilders: Record<
+  PostErrorType["type"],
+  (applicationContext: ApplicationContext, error: any) => string
+> = {
+  "post-limit-exceeded": buildSubscriptionPostLimitErrorString,
 };

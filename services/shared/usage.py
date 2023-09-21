@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal, NotRequired, TypedDict, cast
+from typing import Any, Literal, NotRequired, TypedDict, cast
 
 from dateutil.relativedelta import relativedelta
 
@@ -8,7 +8,7 @@ from shared.alerts import send_alert
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.principal import SimplePrincipal
 from shared.scheduler import PostScheduler
-from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
+from shared.util import get_datetime_from_iso_string, get_iso_time_string
 
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "usage_type"
@@ -60,40 +60,31 @@ class UsageManager:
     def __init__(self, usage_table_adapter: DynamoAdapter):
         self._data_handle = usage_table_adapter
 
-    def get_cumulative_scheduled_posts_for_period(
-        self, entity_id: str, date_to_query: datetime
-    ):
+    def get_post_count_with_period(
+        self,
+        entity_id: str,
+        date_to_query: datetime,
+        post_status: Literal["scheduled", "completed"],
+    ) -> tuple[int, UsagePeriodBoundaries]:
         period_data = _get_usage_period_dates_and_offset(
             self.get_entity_start_date(entity_id), date_to_query
         )
-        return self._get_cumulative_posts_for_period(
-            entity_id, period_data["offset"], "scheduled"
-        )
-
-    def get_cumulative_scheduled_posts_and_boundaries_for_this_period(
-        self, entity_id: str
-    ) -> tuple[int, UsagePeriodBoundaries]:
-        period_data = _get_usage_period_dates_and_offset(
-            self.get_entity_start_date(entity_id), now()
-        )
-        return self._get_cumulative_posts_for_period(
-            entity_id, period_data["offset"], "scheduled"
+        return self._get_post_count_for_period(
+            entity_id, period_data["offset"], post_status
         ), {
             "start_date": period_data["start_date"],
             "end_date": period_data["end_date"],
         }
 
-    def get_cumulative_monthly_completed_posts_for_period(
-        self, entity_id: str, date_to_query: datetime
+    def get_post_count_for_period(
+        self,
+        entity_id: str,
+        date_to_query: datetime,
+        post_status: Literal["scheduled", "completed"],
     ):
-        period_data = _get_usage_period_dates_and_offset(
-            self.get_entity_start_date(entity_id), date_to_query
-        )
-        return self._get_cumulative_posts_for_period(
-            entity_id, period_data["offset"], "completed"
-        )
+        return self.get_post_count_with_period(entity_id, date_to_query, post_status)[0]
 
-    def _get_cumulative_posts_for_period(
+    def _get_post_count_for_period(
         self,
         entity_id: str,
         period_offset: int,
@@ -455,7 +446,7 @@ class UsageReaggregator:
 
 class UsageLimitTracker:
     def __init__(
-        self, usage_manager: UsageManager, entity_id: str, entity_post_limit: int | None
+        self, usage_manager: UsageManager, entity_id: str, entity_post_limit: int
     ):
         self._usage_manager = usage_manager
         self._entity_id = entity_id
@@ -463,11 +454,9 @@ class UsageLimitTracker:
         self._entity_start_date = self._usage_manager.get_entity_start_date(entity_id)
         self._windows: dict[int, int] = {}
 
-    def push_post(self, scheduled_date: str):
+    def validate_can_schedule_post(self, scheduled_date: str):
         # TODO: Could be an optimization here where you get the upper and lower limit dates and query_all in between
         # to prevent all of the individual database reads
-        if self._entity_post_limit is None:
-            return
         scheduled_datetime = get_datetime_from_iso_string(scheduled_date)
         window_offset = _determine_usage_period_as_offset(
             self._entity_start_date, scheduled_datetime
@@ -475,13 +464,62 @@ class UsageLimitTracker:
         if window_offset not in self._windows:
             self._windows[
                 window_offset
-            ] = self._usage_manager.get_cumulative_scheduled_posts_for_period(
-                self._entity_id, scheduled_datetime
+            ] = self._usage_manager.get_post_count_for_period(
+                self._entity_id, scheduled_datetime, "scheduled"
             )
         if self._windows[window_offset] >= self._entity_post_limit:
-            raise LimitExceededError
+            error_data = _get_usage_period_dates_and_offset(
+                self._entity_start_date, scheduled_datetime
+            )
+            raise LimitExceededError(
+                error_data["start_date"],
+                error_data["end_date"],
+                self._entity_post_limit,
+            )
+        return window_offset
+
+    def validate_can_edit_post(self, old_scheduled_date: str, new_scheduled_date: str):
+        old_datetime = get_datetime_from_iso_string(old_scheduled_date)
+        new_datetime = get_datetime_from_iso_string(new_scheduled_date)
+        old_period = _determine_usage_period_as_offset(
+            self._entity_start_date, old_datetime
+        )
+        new_period = _determine_usage_period_as_offset(
+            self._entity_start_date, new_datetime
+        )
+        if old_period == new_period:
+            return
+        return self.validate_can_schedule_post(new_scheduled_date)
+
+    def push_post(self, scheduled_date: str):
+        # TODO: Could be an optimization here where you get the upper and lower limit dates and query_all in between
+        # to prevent all of the individual database reads
+        window_offset = self.validate_can_schedule_post(scheduled_date)
         self._windows[window_offset] += 1
 
 
 class LimitExceededError(Exception):
-    pass
+    def __init__(
+        self,
+        period_start: str,
+        period_end: str,
+        post_limit: int,
+        *args: Any,
+        **kwargs: Any,
+    ):
+        super().__init__(*args, **kwargs)
+        self._period_start = period_start
+        self._period_end = period_end
+        self._post_limit = post_limit
+
+    @property
+    def period_start(self):
+        return self._period_start
+
+    @property
+    def period_end(self):
+        return self._period_end
+
+    @property
+    def post_limit(self):
+        return self._post_limit

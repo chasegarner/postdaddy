@@ -17,6 +17,7 @@ import {
   useContextDispatch,
   useDatePreferences,
   reloadRedditPostContext,
+  useApplicationContext,
 } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
@@ -26,6 +27,7 @@ import {
   NotificationType,
   generateNotification,
   showApiError,
+  showTypedApiError,
 } from "../../context/NotificationContext";
 import { setPageTitle } from "../../utilities/title";
 import { sleep } from "../../utilities/async";
@@ -38,6 +40,7 @@ export function EditPostView() {
   );
 
   const { timezone } = useDatePreferences();
+  const applicationContext = useApplicationContext();
   const contextDispatch = useContextDispatch();
 
   const toast = useToast();
@@ -203,7 +206,12 @@ export function EditPostView() {
           );
           return true;
         }
-        showApiError(toast, "Failed to update post.", response);
+        showTypedApiError(
+          toast,
+          applicationContext,
+          "Failed to update post.",
+          response,
+        );
         return false;
       }}
       showCancelButton

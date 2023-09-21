@@ -8,8 +8,16 @@ from api.router import get_app_config, get_controller, router
 from shared.dynamo import LogicError
 from shared.post_model import LifecycleStatus
 from shared.principal import Principal
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
+from shared.routing import (
+    ErrorResponse,
+    HttpMethod,
+    RequestContext,
+    TypedErrorResponse,
+    respond,
+    success,
+)
 from shared.tc import trycast
+from shared.usage import LimitExceededError
 
 logger = logging.getLogger(__name__)
 
@@ -80,12 +88,22 @@ def schedule_new_post(context: RequestContext, principal: Principal):
     post_request = create_standalone_post.validate_standalone_post_request(context)
     controller = get_controller(principal)
 
-    post = controller.schedule_standalone_post(
-        principal,
-        post_request,
-        get_app_config()["limits"],
-        use_guardrails=post_request.get("guardrails", True),
-    )
+    try:
+        post = controller.schedule_standalone_post(
+            principal,
+            post_request,
+            get_app_config()["limits"],
+            use_guardrails=post_request.get("guardrails", True),
+        )
+    except LimitExceededError as e:
+        raise TypedErrorResponse(
+            HTTPStatus.FORBIDDEN,
+            "post-limit-exceeded",
+            {
+                "date_range": {"start": e.period_start, "end": e.period_end},
+                "limit": e.post_limit,
+            },
+        )
 
     return success({"created": post})
 
@@ -96,13 +114,23 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
 
-    post = controller.edit_standalone_post(
-        principal,
-        post_request,
-        get_app_config()["limits"],
-        context.query_params["id"],
-        use_guardrails=post_request.get("guardrails", True),
-    )
+    try:
+        post = controller.edit_standalone_post(
+            principal,
+            post_request,
+            get_app_config()["limits"],
+            context.query_params["id"],
+            use_guardrails=post_request.get("guardrails", True),
+        )
+    except LimitExceededError as e:
+        raise TypedErrorResponse(
+            HTTPStatus.FORBIDDEN,
+            "post-limit-exceeded",
+            {
+                "date_range": {"start": e.period_start, "end": e.period_end},
+                "limit": e.post_limit,
+            },
+        )
 
     # ignore_warnings = request.get("ignore_warnings", False)
 

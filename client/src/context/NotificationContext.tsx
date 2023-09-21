@@ -8,7 +8,11 @@ import {
 } from "react-icons/fi";
 import { Notification } from "../components/Notification";
 import { ApplicationContext } from "../api/context";
-import { getApiErrorMessage, getTypedApiErrorMessage } from "../api/error";
+import {
+  TypedApiErrorType,
+  getApiErrorMessage,
+  getTypedApiErrorMessage,
+} from "../api/error";
 import { GeneralApiErrorType } from "../api/base";
 
 export enum NotificationType {
@@ -75,7 +79,7 @@ export function showTypedApiError(
   toast: ReturnType<typeof useToast>,
   applicationContext: ApplicationContext,
   title: string,
-  error: GeneralApiErrorType,
+  error: TypedApiErrorType,
   autoclose: boolean = true,
 ) {
   const description = getTypedApiErrorMessage(applicationContext, error);
