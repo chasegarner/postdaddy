@@ -23,9 +23,10 @@ import {
 import { PaymentPeriod } from "../../../model/subscriptions";
 import { Paths } from "../../../routes";
 import { formatBillingDate } from "../../../utilities/date";
-import { formatCurrency, sleep } from "../../../utils";
 import { getUserFacingPlanName } from "./common";
 import { StripeElementsWrapper } from "./StripeElementsWrapper";
+import { sleep } from "../../../utilities/async";
+import { formatCurrency } from "../../../utilities/string";
 
 interface OwnConfirmSubscriptionChangeModalProps {
   newSubscription: {

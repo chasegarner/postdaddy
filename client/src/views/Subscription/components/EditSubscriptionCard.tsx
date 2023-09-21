@@ -29,9 +29,9 @@ import {
 } from "../../../context/UserInfoContext";
 import { Paths } from "../../../routes";
 import { formatBillingDate } from "../../../utilities/date";
-import { formatCurrency } from "../../../utils";
 import { getUserFacingPlanName, getPricingTierString } from "./common";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { formatCurrency } from "../../../utilities/string";
 
 interface Props extends BoxProps {}
 

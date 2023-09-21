@@ -13,7 +13,7 @@ import {
   generateNotification,
   showApiError,
 } from "../../../context/NotificationContext";
-import { truncateStringWithEllipsis } from "../../../utils";
+import { truncateStringWithEllipsis } from "../../../utilities/string";
 
 interface OwnProps {
   file: ContentFile;

@@ -9,7 +9,7 @@ import {
   NotificationType,
 } from "../../../context/NotificationContext";
 import { Paths } from "../../../routes";
-import { makeGrammaticalList } from "../../../utils";
+import { makeGrammaticalList } from "../../../utilities/string";
 import { useIsDesktop } from "../../../hooks/desktop";
 import { InstructionsList } from "./InstructionsList";
 import { TemplateDownloadButton } from "./TemplateDownloadButton";

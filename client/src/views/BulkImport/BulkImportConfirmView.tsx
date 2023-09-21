@@ -27,7 +27,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Paths } from "../../routes";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { LoadingView } from "../LoadingView";
-import { setPageTitle, truncateStringWithEllipsis } from "../../utils";
 import { convertPostStubToYupFormat } from "./schema";
 import { usePendingPosts, usePendingPostsSuccess } from "./hooks";
 import {
@@ -37,6 +36,8 @@ import {
 } from "./import-table";
 import { PaginationButtonGroup } from "./components/PaginationButtonGroup";
 import { useIsDesktop } from "../../hooks/desktop";
+import { setPageTitle } from "../../utilities/title";
+import { truncateStringWithEllipsis } from "../../utilities/string";
 
 export function BulkImportConfirmView() {
   const navigate = useNavigate();

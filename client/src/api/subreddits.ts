@@ -8,7 +8,7 @@ import {
   RedditPostValidationRules,
   SubredditAccessError,
 } from "../model/validation";
-import { runGetRequest, runPutRequest } from "../utils";
+import { runGetRequest, runPutRequest } from "../client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

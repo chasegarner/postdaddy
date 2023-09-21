@@ -1,4 +1,4 @@
-import { runPostRequest, runPutRequest } from "../utils";
+import { runPostRequest, runPutRequest } from "../client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

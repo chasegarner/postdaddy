@@ -3,9 +3,9 @@ import React from "react";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { NotFoundView } from "../../components/NotFoundView";
 import { ServiceRedditAccountSettings } from "./ServiceRedditAccountSettings";
-import { setPageTitle } from "../../utils";
 import { GrantCompOfferView } from "./GrantCompOfferView";
 import { RevokeCompOfferView } from "./RevokeCompOfferView";
+import { setPageTitle } from "../../utilities/title";
 
 export function AdminView() {
   const { user } = useApplicationContext();

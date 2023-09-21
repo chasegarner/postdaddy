@@ -9,7 +9,7 @@ import {
   runGetRequest,
   runPostRequest,
   runPutRequest,
-} from "../utils";
+} from "../client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

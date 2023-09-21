@@ -25,13 +25,12 @@ import {
   UploaderStatus,
 } from "../../../components/uploader/Uploader";
 import { showApiError } from "../../../context/NotificationContext";
-import { useContextDispatch } from "../../../context/UserInfoContext";
 import { useFileSearchState, useFiles } from "../../../hooks/files";
 import { SmallSortFilter } from "../../MyContent/ContentToolbar";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../../routes";
 import { useIsDesktop } from "../../../hooks/desktop";
-import { sleep } from "../../../utils";
+import { sleep } from "../../../utilities/async";
 
 interface OwnProps {
   onSelect: (file: ContentFile, uuid: string) => void;

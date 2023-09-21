@@ -3,7 +3,7 @@ import React from "react";
 import { FiArrowLeft } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { Paths } from "../routes";
-import { setPageTitle } from "../utils";
+import { setPageTitle } from "../utilities/title";
 
 export function NotFoundView() {
   React.useEffect(() => {

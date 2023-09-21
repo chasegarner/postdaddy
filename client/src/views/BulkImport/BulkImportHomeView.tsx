@@ -13,7 +13,6 @@ import {
 import React from "react";
 import { Card } from "../../components/Card";
 import { PostingWarnings } from "../../components/PostingWarnings";
-import { setPageTitle } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { ImportHistoryCard } from "./components/ImportHistoryCard";
 import { UploadPostsCard } from "./components/UploadPostsCard";
@@ -28,6 +27,7 @@ import { FaClipboardCheck } from "react-icons/fa";
 import { useManagedDrawer } from "../../components/ManagedDrawer";
 import { InstructionsList } from "./components/InstructionsList";
 import { TemplateDownloadButton } from "./components/TemplateDownloadButton";
+import { setPageTitle } from "../../utilities/title";
 
 export function BulkImportHomeView() {
   const isDesktop = useIsDesktop();

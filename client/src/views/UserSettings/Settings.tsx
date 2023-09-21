@@ -15,8 +15,8 @@ import { AccountPreferences } from "./AccountPreferences";
 import { SubscriptionSettings } from "./SubscriptionSettings";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
-import { setPageTitle } from "../../utils";
 import { DangerZoneSettings } from "./Privacy/DangerZoneSettings";
+import { setPageTitle } from "../../utilities/title";
 
 const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,

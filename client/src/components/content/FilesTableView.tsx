@@ -22,7 +22,6 @@ import {
 import React from "react";
 import { ContentFile } from "../../api/content";
 import { useDatePreferences } from "../../context/UserInfoContext";
-import { formatBytes, truncateStringWithEllipsis } from "../../utils";
 import { ContentPreview, typeToContentType } from "../ContentPreview";
 import { TanChakraTable } from "../TanChakraTable";
 import { NoFilesView } from "./NoFilesView";
@@ -32,6 +31,10 @@ import {
 } from "../../utilities/date";
 import { useIsDesktop } from "../../hooks/desktop";
 import { FaExclamationTriangle } from "react-icons/fa";
+import {
+  formatBytes,
+  truncateStringWithEllipsis,
+} from "../../utilities/string";
 
 interface HideColumns {
   size?: boolean;

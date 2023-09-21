@@ -21,7 +21,6 @@ import {
   generateNotification,
   showApiError,
 } from "../../context/NotificationContext";
-import { setPageTitle, sleep } from "../../utils";
 import { AppContextFileStatusBar } from "./components/FileStatusBar";
 import { FileUploadModal } from "./components/FileUploadModal";
 import { ContentToolbar } from "./ContentToolbar";
@@ -32,6 +31,8 @@ import { useFileSearchParams, useFiles } from "../../hooks/files";
 import { ContentFile, getUploadStatus } from "../../api/content";
 import { useSearchParams } from "react-router-dom";
 import { FileUploadReportModal } from "./components/FileUploadReportModal";
+import { setPageTitle } from "../../utilities/title";
+import { sleep } from "../../utilities/async";
 
 export function MyContentView() {
   const toast = useToast();

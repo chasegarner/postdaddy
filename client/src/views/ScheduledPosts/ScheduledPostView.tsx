@@ -2,9 +2,9 @@ import React from "react";
 import { BaseView } from "./NewBaseView";
 import { Button, HStack, IconButton, Stack } from "@chakra-ui/react";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
-import { setPageTitle } from "../../utils";
 import { PostGrid } from "./components/PostGrid";
 import { NoPostsView } from "./components/NoPostsView";
+import { setPageTitle } from "../../utilities/title";
 
 export function ScheduledPostView() {
   React.useEffect(() => {

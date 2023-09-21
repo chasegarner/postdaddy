@@ -14,9 +14,9 @@ import React from "react";
 import { FileStats, getFileStats } from "../api/context";
 import { useApplicationContext } from "../context/UserInfoContext";
 import { makeVeryShortFormatDate } from "../utilities/date";
-import { formatBytes } from "../utils";
 import { Card } from "./Card";
 import { useIsDesktop } from "../hooks/desktop";
+import { formatBytes } from "../utilities/string";
 
 export function UsageCard() {
   const appContext = useApplicationContext();

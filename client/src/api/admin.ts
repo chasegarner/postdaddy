@@ -1,4 +1,4 @@
-import { runDeleteRequest, runGetRequest, runPostRequest } from "../utils";
+import { runDeleteRequest, runGetRequest, runPostRequest } from "../client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

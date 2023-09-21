@@ -5,7 +5,7 @@ import { CalendarMainView } from "./CalendarMainView";
 import { DateTime } from "luxon";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { getMonthDateRange } from "../../utilities/date";
-import { setPageTitle } from "../../utils";
+import { setPageTitle } from "../../utilities/title";
 
 export function CalendarView() {
   const navigate = useNavigate();

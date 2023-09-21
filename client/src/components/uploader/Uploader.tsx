@@ -21,7 +21,6 @@ import * as LR from "@uploadcare/blocks";
 import { Paths } from "../../routes";
 import { useNavigate } from "react-router-dom";
 import { FaArrowUp } from "react-icons/fa";
-import { sleep } from "../../utils";
 import { FiX } from "react-icons/fi";
 import { useIsDesktop } from "../../hooks/desktop";
 import fileUploaderRegularCssSrc from "@uploadcare/blocks/web/lr-file-uploader-inline.min.css?url";

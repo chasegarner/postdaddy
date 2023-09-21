@@ -1,5 +1,5 @@
 import { TopTitleDataWithAuthor, WordFrequency } from "../model/insights";
-import { runGetRequest } from "../utils";
+import { runGetRequest } from "../client";
 import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
 
 interface CountBySubreddit {

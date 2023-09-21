@@ -13,7 +13,6 @@ import {
   declineComplimentarySubscription,
   getComplimentarySubscriptionDetails,
 } from "../../api/subscriptions";
-import { CompedSubscription } from "../../model/subscriptions";
 import { useActionModal } from "../../components/ActionDialog";
 import {
   NotificationType,
@@ -21,7 +20,7 @@ import {
   showApiError,
 } from "../../context/NotificationContext";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
-import { sleep } from "../../utils";
+import { sleep } from "../../utilities/async";
 
 export function CompOfferSubscriptionView() {
   const isDesktop = useIsDesktop();

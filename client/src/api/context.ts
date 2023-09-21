@@ -6,7 +6,7 @@ import {
   Team,
 } from "../model/app-context";
 import { PaymentPeriod } from "../model/subscriptions";
-import { runGetRequest } from "../utils";
+import { runGetRequest } from "../client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

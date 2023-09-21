@@ -13,9 +13,9 @@ import { PostRow, ScheduledPostRow } from "../../../model/posts";
 import { PostPreview } from "../PostPreview";
 import { useDatePreferences } from "../../../context/UserInfoContext";
 import { DateTime } from "luxon";
-import { capitalize } from "../../../utils";
 import { useIsDesktop } from "../../../hooks/desktop";
 import { getFailedPostErrorStrings } from "../../../utilities/post-string";
+import { capitalize } from "../../../utilities/string";
 
 interface Props {
   posts: PostRow[] | undefined;

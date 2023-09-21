@@ -20,7 +20,6 @@ import {
 } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
-import { setPageTitle, sleep } from "../../utils";
 import { submitForm } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
@@ -28,6 +27,8 @@ import {
   generateNotification,
   showApiError,
 } from "../../context/NotificationContext";
+import { setPageTitle } from "../../utilities/title";
+import { sleep } from "../../utilities/async";
 
 export function EditPostView() {
   const params = useParams<{ postId: string }>();

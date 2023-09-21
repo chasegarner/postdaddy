@@ -1,6 +1,6 @@
 import { useContextDispatch, reloadUserInfo } from "../context/UserInfoContext";
 import { AllSettings } from "../model/app-context";
-import { runPutRequest } from "../utils";
+import { runPutRequest } from "../client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

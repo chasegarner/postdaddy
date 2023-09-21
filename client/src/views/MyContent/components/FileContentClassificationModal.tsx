@@ -9,7 +9,7 @@ import { ManagableDialogProps } from "../../../components/ActionDialog";
 import DialogBox from "../../../components/DialogBox";
 import { FileContentClassificationSelect } from "./FileContentClassificationSelect";
 import { showApiError } from "../../../context/NotificationContext";
-import { truncateStringWithEllipsis } from "../../../utils";
+import { truncateStringWithEllipsis } from "../../../utilities/string";
 
 interface OwnProps {
   file: ContentFile;

@@ -1,5 +1,5 @@
 import { ThirdPartyUploadProvider } from "../model/app-context";
-import { runDeleteRequest, runGetRequest } from "../utils";
+import { runDeleteRequest, runGetRequest } from "../client";
 import {
   ApiErrorType,
   AsyncApiResponse,

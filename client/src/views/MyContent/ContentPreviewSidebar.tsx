@@ -13,7 +13,6 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import { NsfwAwareImage } from "../../components/NsfwAwareImage";
-import { formatBytes } from "../../utils";
 import {
   FaEdit,
   FaExclamationTriangle,
@@ -34,6 +33,7 @@ import { useIsDesktop } from "../../hooks/desktop";
 import { BsPencilSquare } from "react-icons/bs";
 import { Paths } from "../../routes";
 import { useNavigate } from "react-router-dom";
+import { formatBytes } from "../../utilities/string";
 
 interface Props {
   files: ContentFile[];

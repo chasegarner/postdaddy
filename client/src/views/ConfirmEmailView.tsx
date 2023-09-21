@@ -7,8 +7,8 @@ import {
   NotificationType,
 } from "../context/NotificationContext";
 import { useContextDispatch, reloadUserInfo } from "../context/UserInfoContext";
-import { resetPageTitle } from "../utils";
 import { LoadingView } from "./LoadingView";
+import { resetPageTitle } from "../utilities/title";
 
 export function ConfirmEmailView() {
   const navigate = useNavigate();

@@ -12,7 +12,7 @@ import React from "react";
 import { ContentFile } from "../../api/content";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiSelect";
-import { truncateStringWithEllipsis } from "../../utils";
+import { truncateStringWithEllipsis } from "../../utilities/string";
 
 interface OwnEditFileTagsModalProps {
   file: ContentFile;

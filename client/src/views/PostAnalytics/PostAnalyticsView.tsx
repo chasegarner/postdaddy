@@ -21,7 +21,6 @@ import {
   getSimpleDateFromString,
   makeIsoStringDateRange,
 } from "../../utilities/date";
-import { setPageTitle } from "../../utils";
 import { LoadingView } from "../LoadingView";
 import { EnagagementChart } from "./components/EngagementChart";
 import { StatsSummaryStack } from "./components/StatsSummaryStack";
@@ -30,6 +29,7 @@ import { SubredditSearchableSingleSelectFilterButton } from "../../components/su
 import { useIsDesktop } from "../../hooks/desktop";
 import { ToggleButton } from "../../components/ToggleButton";
 import { SingleSelectFilterButton } from "../../components/filter/button/SingleSelectFilterButton";
+import { setPageTitle } from "../../utilities/title";
 
 export function PostAnalyticsView() {
   const { timezone } = useDatePreferences();

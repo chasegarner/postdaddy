@@ -36,7 +36,6 @@ import { Card } from "../../components/Card";
 import { NGramTable } from "./components/NGramTable";
 import { IndexLoader } from "../../components/IndexLoader";
 import { Paths } from "../../routes";
-import { setPageTitle } from "../../utils";
 import { TopScoringCreators } from "./components/TopScoringCreators";
 import { MostConsistentCreators } from "./components/MostConsistentCreators";
 import { BestDateCard } from "./components/BestDateCard";
@@ -50,6 +49,7 @@ import { BasicSubredditInfoCard } from "./components/BasicSubredditInfoCard";
 import { TimedOutView } from "../Access/TimedOutView";
 import { ApiErrorView } from "../Access/ApiErrorView";
 import { useIsDesktop } from "../../hooks/desktop";
+import { setPageTitle } from "../../utilities/title";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "AskReddit";

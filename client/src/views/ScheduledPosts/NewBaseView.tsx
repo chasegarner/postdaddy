@@ -43,9 +43,9 @@ import {
   useApplicationContext,
   useContextDispatch,
 } from "../../context/UserInfoContext";
-import { sleep } from "../../utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { Query } from "../../query";
+import { sleep } from "../../utilities/async";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;

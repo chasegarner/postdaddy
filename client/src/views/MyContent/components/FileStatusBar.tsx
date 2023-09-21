@@ -8,7 +8,7 @@ import {
 import React from "react";
 import { FileStats } from "../../../api/context";
 import { useApplicationContext } from "../../../context/UserInfoContext";
-import { formatBytes } from "../../../utils";
+import { formatBytes } from "../../../utilities/string";
 
 interface AppContextFileStatusBarProps {
   stats: FileStats | "error" | undefined;

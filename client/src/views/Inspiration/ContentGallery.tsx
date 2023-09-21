@@ -2,7 +2,7 @@ import React from "react";
 import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
 import { ContentGridItem } from "./ContentGridItem";
 import { SubredditMediaData } from "../../model/insights";
-import { runSimpleGetRequest } from "../../utils";
+import { runSimpleGetRequest } from "../../client";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { LoadingView } from "../LoadingView";
 

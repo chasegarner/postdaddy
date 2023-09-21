@@ -3,7 +3,7 @@ import React from "react";
 import { BaseAnalytics } from "../../../api/analytics";
 import { Card } from "../../../components/Card";
 import { useIsDesktop } from "../../../hooks/desktop";
-import { roundToDecimalPlaces } from "../../../utils";
+import { roundToDecimalPlaces } from "../../../utilities/number";
 
 interface Props {
   summary: BaseAnalytics;

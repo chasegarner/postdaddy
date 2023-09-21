@@ -16,8 +16,8 @@ import {
 import React from "react";
 import { ContentFile, UploadError } from "../../../api/content";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
-import { truncateStringWithEllipsis } from "../../../utils";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { truncateStringWithEllipsis } from "../../../utilities/string";
 
 interface OwnProps {
   items: (ContentFile | UploadError | null)[];

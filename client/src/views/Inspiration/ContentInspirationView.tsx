@@ -22,7 +22,6 @@ import {
 } from "../../api/subreddits";
 import { showApiError } from "../../context/NotificationContext";
 import { useApplicationContext } from "../../context/UserInfoContext";
-import { setPageTitle } from "../../utils";
 import { SubredditSelectionInput } from "../../components/subreddit/SubredditSelectionInput";
 import { ContentView } from "./ContentView";
 import { StarButton } from "./StarButton";
@@ -33,6 +32,7 @@ import {
 import { FlexLoadingView } from "../LoadingView";
 import { useIsDesktop } from "../../hooks/desktop";
 import { AgainstTermsView } from "./components/AgainstTermsView";
+import { setPageTitle } from "../../utilities/title";
 
 interface Props {
   subreddit: string;

@@ -66,7 +66,7 @@ import {
 } from "../../api/team";
 import { Team } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
-import { setPageTitle } from "../../utils";
+import { setPageTitle } from "../../utilities/title";
 
 export function ManageTeam() {
   const appContext = useApplicationContext();

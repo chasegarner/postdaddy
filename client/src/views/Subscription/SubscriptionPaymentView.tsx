@@ -24,7 +24,6 @@ import { useStripeContext } from "../../context/StripeContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { Paths } from "../../routes";
-import { formatCurrency, setPageTitle } from "../../utils";
 import { StripeElementsWrapper } from "./components/StripeElementsWrapper";
 import { useStripePayment } from "./hooks";
 import { useApplicationContext } from "../../context/UserInfoContext";
@@ -36,6 +35,8 @@ import {
 } from "./components/common";
 import { useIsDesktop } from "../../hooks/desktop";
 import { useActionModal } from "../../components/ActionDialog";
+import { setPageTitle } from "../../utilities/title";
+import { formatCurrency } from "../../utilities/string";
 
 export function HighLevelSubscriptionPaymentView() {
   const [queryParams] = useSearchParams();

@@ -30,8 +30,8 @@ import { FaCheckCircle } from "react-icons/fa";
 import { useActionModal } from "../../../components/ActionDialog";
 import { DateTime } from "luxon";
 import { useDatePreferences } from "../../../context/UserInfoContext";
-import { truncateStringWithEllipsis } from "../../../utils";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { truncateStringWithEllipsis } from "../../../utilities/string";
 
 export function ImportHistoryCard() {
   const { showModal } = useActionModal();

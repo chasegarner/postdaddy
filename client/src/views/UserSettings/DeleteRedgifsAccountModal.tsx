@@ -17,7 +17,7 @@ import {
   deleteRedgifsAccount,
   getRedgifsAccountSettings,
 } from "../../api/redgifs";
-import { makeGrammaticalList } from "../../utils";
+import { makeGrammaticalList } from "../../utilities/string";
 
 interface OwnProps {
   account: RedgifsAccount;

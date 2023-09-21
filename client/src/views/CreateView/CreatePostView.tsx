@@ -7,7 +7,6 @@ import {
   useContextDispatch,
 } from "../../context/UserInfoContext";
 import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
-import { setPageTitle, sleep } from "../../utils";
 import { submitForm } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
@@ -15,6 +14,8 @@ import {
   generateNotification,
   showApiError,
 } from "../../context/NotificationContext";
+import { setPageTitle } from "../../utilities/title";
+import { sleep } from "../../utilities/async";
 
 export function CreatePostView() {
   const appContext = useApplicationContext();

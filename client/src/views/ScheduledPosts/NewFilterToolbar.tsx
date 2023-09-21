@@ -17,7 +17,7 @@ import {
   makeIsoStringDateRange,
 } from "../../utilities/date";
 import { useDatePreferences } from "../../context/UserInfoContext";
-import { truncateStringWithEllipsis } from "../../utils";
+import { truncateStringWithEllipsis } from "../../utilities/string";
 
 interface Props {
   rows?: PostRow[];

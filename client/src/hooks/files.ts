@@ -16,7 +16,7 @@ import {
   useFilePaginator,
 } from "../views/MyContent/paging";
 import { useSearchParams } from "react-router-dom";
-import { isBooleanString } from "../utils";
+import { isBooleanString } from "../utilities/string";
 
 export interface RedditSubmissionFilter {
   used: boolean;
