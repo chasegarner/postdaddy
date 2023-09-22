@@ -8,11 +8,12 @@ from typing import Literal, NotRequired, TypedDict
 from exceptions import (
     ContactNotFoundError,
     DuplicateContactError,
+    ForbiddenError,
     InvalidEmailError,
     OtherCreateContactError,
     PreconditionError,
     RequestError,
-    TimeoutError,
+    RequestTimeoutError,
 )
 import httpx
 
@@ -138,6 +139,78 @@ class _UpdateContactResponse(TypedDict):
     fieldValues: list[_ResponseFieldValue]
 
 
+class _ListLinks(TypedDict):
+    contactGoalLists: str
+    user: str
+    addressLists: str
+
+
+class _List(TypedDict):
+    stringid: str
+    userid: str
+    name: str
+    cdate: str
+    p_use_tracking: str
+    p_use_analytics_read: str
+    p_use_analytics_link: str
+    p_use_twitter: str
+    p_use_facebook: str
+    p_embed_image: str
+    p_use_captcha: str
+    send_last_broadcast: str
+    private: str
+    analytics_domains: str
+    analytics_source: str
+    analytics_ua: str
+    twitter_token: str
+    twitter_token_secret: str
+    facebook_session: str
+    carboncopy: str
+    subscription_notify: str
+    unsubscription_notify: str
+    require_name: str
+    get_unsubscribe_reason: str
+    to_name: str
+    optinoptout: str
+    sender_name: str
+    sender_addr1: str
+    sender_addr2: str
+    sender_city: str
+    sender_state: str
+    sender_zip: str
+    sender_country: str
+    sender_phone: str
+    sender_url: str
+    sender_reminder: str
+    fulladdress: str
+    optinmessageid: str
+    optoutconf: str
+    deletestamp: str
+    udate: str
+    links: _ListLinks
+    id: str
+    user: str
+
+
+class _ListMeta(TypedDict):
+    total: str
+
+
+class _GetListsResponse(TypedDict):
+    lists: list[_List]
+    meta: _ListMeta
+
+
+class _ForbiddenSingleError(TypedDict):
+    status: int
+    title: str
+    detail: str
+
+
+class _ForbiddenError(TypedDict):
+    errors: list[_ForbiddenSingleError]
+
+
 class _NotFoundError(TypedDict):
     message: str
 
@@ -196,7 +269,7 @@ class ActiveCampaignAdapter:
                 timeout=5,
             )
         except httpx.TimeoutException:
-            raise TimeoutError
+            raise RequestTimeoutError
         except httpx.RequestError:
             raise RequestError
 
@@ -283,7 +356,7 @@ class ActiveCampaignAdapter:
                 timeout=5,
             )
         except httpx.TimeoutException:
-            raise TimeoutError
+            raise RequestTimeoutError
         except httpx.RequestError:
             raise RequestError
 
@@ -328,7 +401,7 @@ class ActiveCampaignAdapter:
                 timeout=5,
             )
         except httpx.TimeoutException:
-            raise TimeoutError
+            raise RequestTimeoutError
         except httpx.RequestError:
             raise RequestError
 
@@ -362,6 +435,50 @@ class ActiveCampaignAdapter:
 
     def unsubscribe_contact_from_list(self, *, contact_id: int, list_id: int):
         pass
+
+    def get_lists(self):
+        try:
+            response = httpx.get(
+                f"https://{self._account_name}.api-us1.com/api/3/lists",
+                headers={
+                    "accept": "application/json",
+                    "api-token": self._api_key,
+                },
+                timeout=5,
+            )
+        except httpx.TimeoutException:
+            raise RequestTimeoutError
+        except httpx.RequestError:
+            raise RequestError
+
+        try:
+            data = response.json()
+        except Exception:
+            logger.error(
+                "Failed to convert ActiveCampaign response to JSON, body: %s",
+                response.text,
+            )
+            raise PreconditionError
+
+        if response.status_code != HTTPStatus.OK:
+            if response.status_code == HTTPStatus.FORBIDDEN:
+                forbidden_response: _ForbiddenError = data
+                logger.error(
+                    "Received a forbidden error from ActiveCampaign; body: %s",
+                    forbidden_response,
+                )
+                raise ForbiddenError
+            else:
+                logger.error(
+                    "Got an unexpected response from ActiveCampaign; status code %s, body: %s",
+                    response.status_code,
+                    data,
+                )
+                raise PreconditionError
+
+        list_data: _GetListsResponse = data
+
+        return list_data
 
 
 def _process_create_user_error(email_address: str, error: _UnprocessableEntityError):

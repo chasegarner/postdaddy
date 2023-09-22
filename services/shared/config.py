@@ -106,11 +106,22 @@ class IndexingModel(TypedDict):
     subreddit: _SubredditIndexingConfig
 
 
+class _MarketingListConfig(TypedDict):
+    leads_id: int
+    personal_customers_id: int
+    enterprise_customers_id: int
+
+
+class MarketingModel(TypedDict):
+    lists: _MarketingListConfig
+
+
 class RootConfig(TypedDict):
     pricing: PricingModel
     access: AccessModel
     limits: LimitsModel
     indexing: IndexingModel
+    marketing: MarketingModel
 
 
 def get_configuration(config: str) -> RootConfig:

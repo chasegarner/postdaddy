@@ -42,5 +42,9 @@ class RequestError(EmailCampaignError):
     pass
 
 
-class TimeoutError(RequestError):
+class RequestTimeoutError(RequestError):
+    pass
+
+
+class ForbiddenError(EmailCampaignError):
     pass

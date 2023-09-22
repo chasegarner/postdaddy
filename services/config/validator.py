@@ -10,6 +10,7 @@ import pytz
 
 from config.schema import CONFIGURATION_SCHEMA
 from shared.config import (
+    MarketingModel,
     PriceLookupKeys,
     PricingCategories,
     PricingCategory,
@@ -56,6 +57,7 @@ def _validate_config(raw_data: dict[str, Any]):
         raise RuntimeError("Config doesn't match the schema")
     instance = cast(RootConfig, raw_data)
     _validate_pricing_config(instance["pricing"])
+    _validate_marketing_config(instance["marketing"])
 
 
 def _validate_pricing_config(pricing_config: PricingModel):
@@ -159,3 +161,12 @@ def _validate_sale_tier_prices_exist_for_category(pricing_category: PricingCateg
     for sale in pricing_category["sales"]:
         if sale["tier"] not in tier_names:
             raise RuntimeError(f"Sale tier {sale['tier']} doesn't exist")
+
+
+def _validate_marketing_config(marketing_config: MarketingModel):
+    leads_id = marketing_config["lists"]["leads_id"]
+    personal_customers_id = marketing_config["lists"]["personal_customers_id"]
+    enterprise_customers_id = marketing_config["lists"]["enterprise_customers_id"]
+
+    if len({leads_id, personal_customers_id, enterprise_customers_id}) != 3:
+        raise RuntimeError("Marketing list IDs must be unique")

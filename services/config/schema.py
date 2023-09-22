@@ -225,6 +225,25 @@ CONFIGURATION_SCHEMA = {
             },
             "required": ["business", "personal", "sale_timezone"],
         },
+        "marketing": {
+            "type": "object",
+            "properties": {
+                "lists": {
+                    "type": "object",
+                    "properties": {
+                        "leads_id": {"type": ["integer"]},
+                        "personal_customers_id": {"type": ["integer"]},
+                        "enterprise_customers_id": {"type": ["integer"]},
+                    },
+                    "required": [
+                        "leads_id",
+                        "personal_customers_id",
+                        "enterprise_customers_id",
+                    ],
+                },
+            },
+            "required": ["lists"],
+        },
     },
-    "required": ["limits", "indexing", "access", "pricing"],
+    "required": ["limits", "indexing", "access", "pricing", "marketing"],
 }
