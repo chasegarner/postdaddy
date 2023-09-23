@@ -46,5 +46,9 @@ class RequestTimeoutError(RequestError):
     pass
 
 
+class BadRequestError(EmailCampaignError):
+    pass
+
+
 class ForbiddenError(EmailCampaignError):
     pass

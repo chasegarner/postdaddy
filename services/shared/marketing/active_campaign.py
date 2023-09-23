@@ -1,11 +1,13 @@
 """API wrapper for V3 of the ActiveCampaign API."""
 
+from enum import IntEnum
 from http import HTTPStatus
 import logging
 import sys
 from typing import Literal, NotRequired, TypedDict
 
 from exceptions import (
+    BadRequestError,
     ContactNotFoundError,
     DuplicateContactError,
     ForbiddenError,
@@ -19,6 +21,11 @@ import httpx
 
 logger = logging.getLogger(__name__)
 logger.addHandler(logging.StreamHandler(sys.stderr))
+
+
+class _SubscriptionStatus(IntEnum):
+    SUBSCRIBED = 1
+    UNSUBSCRIBED = 2
 
 
 _KnownCreateContactErrorCode = Literal["duplicate", "email_invalid"]
@@ -51,6 +58,17 @@ class _UpdateContactRequestData(TypedDict):
 
 class _UpdateContactRequest(TypedDict):
     contact: _UpdateContactRequestData
+
+
+class _UpdateContactListStatusRequestData(TypedDict):
+    list: str
+    contact: str
+    status: str
+    sourceid: NotRequired[int]
+
+
+class _UpdateContactListStatusRequest(TypedDict):
+    contactList: _UpdateContactListStatusRequestData
 
 
 class _ContactLinks(TypedDict):
@@ -131,7 +149,7 @@ class _ContactData(TypedDict):
     updated_utc_timestamp: str
     links: _ContactLinks
     id: str
-    organization: str
+    organization: str | None
 
 
 class _UpdateContactResponse(TypedDict):
@@ -190,6 +208,47 @@ class _List(TypedDict):
     links: _ListLinks
     id: str
     user: str
+
+
+class _ContactListLinks(TypedDict):
+    automation: str
+    list: str
+    contact: str
+    form: str
+    autosyncLog: str
+    campaign: str
+    unsubscribeAutomation: str
+    message: str
+
+
+class _ContactList(TypedDict):
+    contact: str
+    list: str
+    form: str | None
+    seriesid: str
+    sdate: str
+    status: str
+    responder: str
+    sync: str
+    unsubreason: str
+    campaign: str | None
+    message: str | None
+    first_name: str
+    last_name: str
+    ip4Sub: str
+    sourceid: str
+    autosyncLog: str | None
+    ip4_last: str
+    ip4Unsub: str
+    unsubscribeAutomation: str | None
+    links: _ContactListLinks
+    id: str
+    automation: str | None
+
+
+class _UpdateContactListStatusResponse(TypedDict):
+    contacts: list[_ContactData]
+    contactList: _ContactList
 
 
 class _ListMeta(TypedDict):
@@ -431,10 +490,82 @@ class ActiveCampaignAdapter:
                 raise PreconditionError
 
     def subscribe_contact_to_list(self, *, contact_id: int, list_id: int):
-        pass
+        return self._update_list_status_for_contact(
+            contact_id=contact_id,
+            list_id=list_id,
+            subscription_status=_SubscriptionStatus.SUBSCRIBED,
+        )
 
     def unsubscribe_contact_from_list(self, *, contact_id: int, list_id: int):
-        pass
+        # Note that unsubscribing a user from a list more than once corrupts the unsubscribe date on ActiveCampaign.
+        # (ie: operation is not fully idempotent)
+        return self._update_list_status_for_contact(
+            contact_id=contact_id,
+            list_id=list_id,
+            subscription_status=_SubscriptionStatus.UNSUBSCRIBED,
+        )
+
+    def _update_list_status_for_contact(
+        self,
+        *,
+        contact_id: int,
+        list_id: int,
+        subscription_status: _SubscriptionStatus,
+    ):
+        request: _UpdateContactListStatusRequest = {
+            "contactList": {
+                "contact": str(contact_id),
+                "list": str(list_id),
+                "status": str(subscription_status),
+                # This is required so the subscription will report "subscribed via API" rather than "subscribed by
+                # an admin user".
+                "sourceid": 4,
+            }
+        }
+
+        try:
+            response = httpx.post(
+                f"https://{self._account_name}.api-us1.com/api/3/contactLists",
+                headers={
+                    "accept": "application/json",
+                    "content-type": "application/json",
+                    "api-token": self._api_key,
+                },
+                json=request,
+                timeout=5,
+            )
+        except httpx.TimeoutException:
+            raise RequestTimeoutError
+        except httpx.RequestError:
+            raise RequestError
+
+        try:
+            data = response.json()
+        except Exception:
+            logger.error(
+                "Failed to convert ActiveCampaign response to JSON, body: %s",
+                response.text,
+            )
+            raise PreconditionError
+
+        if response.status_code not in {HTTPStatus.OK, HTTPStatus.CREATED}:
+            if response.status_code == HTTPStatus.BAD_REQUEST:
+                logger.error(
+                    "Received a bad request error from ActiveCampaign; body: %s",
+                    data,
+                )
+                raise BadRequestError
+            else:
+                logger.error(
+                    "Got an unexpected response from ActiveCampaign; status code %s, body: %s",
+                    response.status_code,
+                    data,
+                )
+                raise PreconditionError
+
+        success_response: _UpdateContactListStatusResponse = data
+
+        return success_response
 
     def get_lists(self):
         try:
