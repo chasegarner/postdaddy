@@ -107,6 +107,7 @@ class IndexingModel(TypedDict):
 
 
 class _MarketingListConfig(TypedDict):
+    product_updates_id: int
     leads_id: int
     personal_customers_id: int
     enterprise_customers_id: int

@@ -164,9 +164,20 @@ def _validate_sale_tier_prices_exist_for_category(pricing_category: PricingCateg
 
 
 def _validate_marketing_config(marketing_config: MarketingModel):
+    product_updates_id = marketing_config["lists"]["product_updates_id"]
     leads_id = marketing_config["lists"]["leads_id"]
     personal_customers_id = marketing_config["lists"]["personal_customers_id"]
     enterprise_customers_id = marketing_config["lists"]["enterprise_customers_id"]
 
-    if len({leads_id, personal_customers_id, enterprise_customers_id}) != 3:
+    if (
+        len(
+            {
+                product_updates_id,
+                leads_id,
+                personal_customers_id,
+                enterprise_customers_id,
+            }
+        )
+        != 4
+    ):
         raise RuntimeError("Marketing list IDs must be unique")

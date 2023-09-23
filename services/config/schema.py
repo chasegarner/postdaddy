@@ -231,11 +231,13 @@ CONFIGURATION_SCHEMA = {
                 "lists": {
                     "type": "object",
                     "properties": {
+                        "product_updates_id": {"type": ["integer"]},
                         "leads_id": {"type": ["integer"]},
                         "personal_customers_id": {"type": ["integer"]},
                         "enterprise_customers_id": {"type": ["integer"]},
                     },
                     "required": [
+                        "product_updates_id",
                         "leads_id",
                         "personal_customers_id",
                         "enterprise_customers_id",
