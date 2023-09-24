@@ -497,8 +497,10 @@ class ActiveCampaignAdapter:
         )
 
     def unsubscribe_contact_from_list(self, *, contact_id: int, list_id: int):
-        # Note that unsubscribing a user from a list more than once corrupts the unsubscribe date on ActiveCampaign.
+        # NOTE: that unsubscribing a user from a list more than once corrupts the unsubscribe date on ActiveCampaign.
         # (ie: operation is not fully idempotent)
+        # NOTE: If a user is unsubscribed from a list that they aren't subscribed to, the subscription is first created
+        # then immediately switched to the unsubscribed state.
         return self._update_list_status_for_contact(
             contact_id=contact_id,
             list_id=list_id,

@@ -1,11 +1,29 @@
 from dataclasses import dataclass
+from enum import StrEnum
 import logging
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, NotRequired, TypedDict, cast
 
 from shared.cognito import HighLevelCognitoClient
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 
 logger = logging.getLogger(__name__)
+
+
+class MarketingEmailTypes(StrEnum):
+    PRODUCT_UPDATES = "product_updates"
+    PRODUCT_OFFERS = "product_offers"
+
+
+class MarketingTier(StrEnum):
+    LEAD = "lead"
+    PERSONAL = "personal"
+    ENTERPRISE = "enterprise"
+    NONE = "none"
+
+
+class _MarketingEmailPreferences(TypedDict):
+    product_updates: bool
+    product_offers: bool
 
 
 class _UserRecord(TypedDict):
@@ -14,6 +32,8 @@ class _UserRecord(TypedDict):
     email: str
     verified: bool
     name: str
+    marketing_preferences: NotRequired[_MarketingEmailPreferences]
+    markering_tier: NotRequired[MarketingTier]
 
 
 @dataclass(frozen=True)
@@ -34,7 +54,14 @@ class NativeUserManager:
         self._adapter = table_adapter
 
     def unsafe_add_user(
-        self, user_id: str, *, name: str, email_address: str, email_verified: bool
+        self,
+        user_id: str,
+        *,
+        name: str,
+        email_address: str,
+        email_verified: bool,
+        marketing_tier: MarketingTier,
+        marketing_opt_in: bool,
     ):
         new_user: _UserRecord = {
             "id": user_id,
@@ -42,7 +69,15 @@ class NativeUserManager:
             "email": email_address.lower(),
             "verified": email_verified,
             "name": name,
+            "markering_tier": marketing_tier,
         }
+
+        if marketing_opt_in:
+            new_user["marketing_preferences"] = {
+                "product_offers": True,
+                "product_updates": True,
+            }
+
         self._adapter.write(new_user)
 
     def get_user(self, user_id: str):
@@ -116,6 +151,16 @@ class NativeUserManager:
             _make_user_record_sort_key(),
             {"verified": True},
             strict_update=True,
+        )
+
+    def update_marketing_email_preference(
+        self, user: User, marketing_email_type: MarketingEmailTypes, *, enabled: bool
+    ):
+        self._adapter.update(
+            _make_user_record_partition_key(user.id),
+            _make_user_record_sort_key(),
+            {"marketing_preferences": {marketing_email_type: enabled}},
+            merge_maps=True,
         )
 
 

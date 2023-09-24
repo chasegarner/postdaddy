@@ -19,10 +19,12 @@ import {
   redirectToMainApp,
   storeCredentialsIfLocalhost,
 } from "@/scripts/redirect";
+import { Checkbox } from "./ui/checkbox";
 
 export function SignUpForm() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [optInToMarketing, setOptInToMarketing] = React.useState(true);
   const [signUpLoading, setSignUpLoading] = React.useState(false);
   const [loginSuccess, setLoginSuccess] = React.useState(false);
   const [loginErrorMessage, _setLoginErrorMessage] = React.useState<
@@ -45,7 +47,11 @@ export function SignUpForm() {
     setLoginErrorMessage(undefined);
     setSignUpLoading(true);
 
-    const [success, response] = await createUser(email, password);
+    const [success, response] = await createUser(
+      email,
+      password,
+      optInToMarketing,
+    );
 
     if (success) {
       setLoginSuccess(true);
@@ -114,6 +120,20 @@ export function SignUpForm() {
             value={password}
           />
         </Stack>
+        <div className="flex items-center space-x-2">
+          <Checkbox
+            id="marketing"
+            name="marketing"
+            checked={optInToMarketing}
+            onClick={() => setOptInToMarketing(!optInToMarketing)}
+          />
+          <label
+            htmlFor="marketing"
+            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+          >
+            Sign up for product updates and exclusive offers
+          </label>
+        </div>
       </Stack>
       <Button
         isLoading={signUpLoading}

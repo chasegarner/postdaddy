@@ -182,8 +182,14 @@ def sign_up(context: RequestContext):
             HTTPStatus.BAD_REQUEST, ErrorCodes.BAD_OR_MISSING_CREDENTIALS
         )
 
+    marketing_opt_in = context.body.get("marketing_opt_in", False)
+    if not isinstance(marketing_opt_in, bool):
+        marketing_opt_in = False
+
     try:
-        unique_user_id = _user_manager.sign_up(credentials, _id_builder)
+        unique_user_id = _user_manager.sign_up(
+            credentials, marketing_opt_in, _id_builder
+        )
     except UsernameAlreadyExistsError:
         raise ErrorResponse(HTTPStatus.CONFLICT, ErrorCodes.USERNAME_TAKEN)
     except SimplePasswordError:

@@ -137,6 +137,7 @@ export async function loginWithSocialAccount(
 export async function createUser(
   email: string,
   password: string,
+  optInToMarketing: boolean,
 ): Promise<ApiResponse<LocalhostLoginResponse>> {
   let response: Response;
   try {
@@ -145,6 +146,7 @@ export async function createUser(
       body: JSON.stringify({
         username: email,
         password,
+        marketing_opt_in: optInToMarketing,
       }),
       credentials: "include",
       headers: {

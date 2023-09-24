@@ -16,7 +16,7 @@ from authenticator.model import Credentials, Tokens
 from shared.alerts import send_notification
 from shared.cognito import HighLevelCognitoClient, make_long_form_attributes
 from shared.id_builder import IdBuilder
-from shared.user import NativeUserManager, UserManager
+from shared.user import MarketingTier, NativeUserManager, UserManager
 
 logger = logging.getLogger(__name__)
 
@@ -226,13 +226,17 @@ class UserSignUpManager(UserManager):
         self._native_user_manager = native_user_manager
         self._cognito_client = cognito_client
 
-    def sign_up(self, credentials: Credentials, id_builder: IdBuilder):
+    def sign_up(
+        self, credentials: Credentials, marketing_opt_in: bool, id_builder: IdBuilder
+    ):
         user_id = self._cognito_client.sign_up(credentials, id_builder)
         self._native_user_manager.unsafe_add_user(
             user_id,
             name="",
             email_address=credentials.username.lower(),
             email_verified=False,
+            marketing_tier=MarketingTier.LEAD,
+            marketing_opt_in=marketing_opt_in,
         )
         _send_signup_alert(credentials.username)
         return user_id
@@ -252,6 +256,8 @@ class UserSignUpManager(UserManager):
             name="",
             email_address=email_address.lower(),
             email_verified=True,
+            marketing_tier=MarketingTier.LEAD,
+            marketing_opt_in=True,
         )
         _send_signup_alert(email_address)
         return tokens
