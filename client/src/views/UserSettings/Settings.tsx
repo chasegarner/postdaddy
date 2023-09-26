@@ -17,6 +17,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
 import { DangerZoneSettings } from "./Privacy/DangerZoneSettings";
 import { setPageTitle } from "../../utilities/title";
+import { EmailPreferences } from "./EmailPreferences";
 
 const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,
@@ -84,6 +85,7 @@ function UserSettings() {
             <Stack spacing="10">
               <PersonalDetails />
               <AccountPreferences />
+              <EmailPreferences />
               <DangerZoneSettings />
             </Stack>
           </TabPanel>

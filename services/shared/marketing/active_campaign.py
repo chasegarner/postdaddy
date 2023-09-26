@@ -9,10 +9,15 @@ from typing import Literal, NotRequired, TypedDict
 from exceptions import (
     BadRequestError,
     ContactNotFoundError,
+    CustomFieldNotFoundError,
     DuplicateContactError,
+    DuplicateCustomFieldError,
+    FieldListRelationshipNotFoundError,
     ForbiddenError,
     InvalidEmailError,
+    NoTitleCustomFieldError,
     OtherCreateContactError,
+    OtherCreateCustomFieldError,
     PreconditionError,
     RequestError,
     RequestTimeoutError,
@@ -28,7 +33,7 @@ class _SubscriptionStatus(IntEnum):
     UNSUBSCRIBED = 2
 
 
-_KnownCreateContactErrorCode = Literal["duplicate", "email_invalid"]
+_KnownErrorCode = Literal["duplicate", "email_invalid", "field_missing"]
 
 
 class _RequestFieldValue(TypedDict):
@@ -69,6 +74,69 @@ class _UpdateContactListStatusRequestData(TypedDict):
 
 class _UpdateContactListStatusRequest(TypedDict):
     contactList: _UpdateContactListStatusRequestData
+
+
+_CustomFieldType = Literal[
+    "dropdown",
+    "hidden",
+    "checkbox",
+    "date",
+    "text",
+    "datetime",
+    "textarea",
+    "NULL",
+    "listbox",
+    "radio",
+]
+
+
+_CustomFieldAssociatedService = Literal[
+    "nimble",
+    "contactually",
+    "mindbody",
+    "salesforce",
+    "highrise",
+    "google_spreadsheets",
+    "pipedrive",
+    "onepage",
+    "google_contacts",
+    "freshbooks",
+    "shopify",
+    "zendesk",
+    "etsy",
+    "NULL",
+    "bigcommerce",
+    "capsule",
+    "bigcommerce_oauth",
+    "sugarcrm",
+    "zohocrm",
+    "batchbook",
+]
+
+
+class _CreateCustomFieldRequestData(TypedDict):
+    title: str
+    type: _CustomFieldType
+    descript: NotRequired[str]
+    perstag: NotRequired[str]
+    defval: NotRequired[str]
+    visible: NotRequired[bool]
+    service: NotRequired[_CustomFieldAssociatedService]
+    ordernum: NotRequired[int]
+    isrequired: bool  # NotRequired? textarea?
+
+
+class _CreateCustomFieldRequest(TypedDict):
+    field: _CreateCustomFieldRequestData
+
+
+class _AddFieldToListRequestData(TypedDict):
+    field: int
+    relid: int
+
+
+class _AddFieldToListRequest(TypedDict):
+    fieldRel: _AddFieldToListRequestData
 
 
 class _ContactLinks(TypedDict):
@@ -260,6 +328,39 @@ class _GetListsResponse(TypedDict):
     meta: _ListMeta
 
 
+class _CustomFieldResponseDataLinks(TypedDict):
+    options: str
+    relations: str
+
+
+class _CustomFieldResponseData(TypedDict):
+    title: str
+    type: _CustomFieldType
+    visible: int
+    isrequired: int
+    descript: str
+    perstag: str
+    created_by: str
+    updated_by: str
+    cdate: str
+    udate: str
+    ordernum: int
+    links: _CustomFieldResponseDataLinks
+    id: str
+
+
+class _CreateCustomFieldResponse(TypedDict):
+    field: _CustomFieldResponseData
+
+
+class _AddFieldToListResponse(TypedDict):
+    relid: int
+    field: int
+    cdate: str
+    links: list[str]
+    id: str
+
+
 class _ForbiddenSingleError(TypedDict):
     status: int
     title: str
@@ -281,7 +382,7 @@ class _UnprocessableEntitySingleErrorSource(TypedDict):
 class _UnprocessableEntitySingleError(TypedDict):
     title: str
     detail: str
-    code: _KnownCreateContactErrorCode
+    code: _KnownErrorCode
     source: _UnprocessableEntitySingleErrorSource
 
 
@@ -613,6 +714,231 @@ class ActiveCampaignAdapter:
 
         return list_data
 
+    def create_custom_field(
+        self,
+        title: str,
+        field_type: _CustomFieldType,
+        *,
+        description: str | None = None,
+        is_required: bool = False,
+        default_value: str | None = None,
+        personalization_tag: str | None = None,
+        order_number: int | None = None,
+        visible_in_form_builder: bool = True,
+        associated_service: _CustomFieldAssociatedService | None = None,
+    ):
+        custom_field_data: _CreateCustomFieldRequestData = {
+            "title": title,
+            "type": field_type,
+            "visible": visible_in_form_builder,
+            "isrequired": is_required,
+        }
+
+        if default_value:
+            custom_field_data["defval"] = default_value
+        if description:
+            custom_field_data["descript"] = description
+        if order_number:
+            custom_field_data["ordernum"] = order_number
+        if personalization_tag:
+            custom_field_data["perstag"] = personalization_tag
+        if associated_service:
+            custom_field_data["service"] = associated_service
+
+        request: _CreateCustomFieldRequest = {"field": custom_field_data}
+
+        try:
+            response = httpx.post(
+                f"https://{self._account_name}.api-us1.com/api/3/fields",
+                headers={
+                    "accept": "application/json",
+                    "content-type": "application/json",
+                    "api-token": self._api_key,
+                },
+                json=request,
+                timeout=5,
+            )
+        except httpx.TimeoutException:
+            raise RequestTimeoutError
+        except httpx.RequestError:
+            raise RequestError
+
+        try:
+            data = response.json()
+        except Exception:
+            logger.error(
+                "Failed to convert ActiveCampaign response to JSON, body: %s",
+                response.text,
+            )
+            raise PreconditionError
+
+        if response.status_code != HTTPStatus.CREATED:
+            if response.status_code == HTTPStatus.FORBIDDEN:
+                not_found_response: _ForbiddenError = data
+                logger.error(
+                    "Received a forbidden error from ActiveCampaign; body: %s",
+                    not_found_response,
+                )
+                raise ForbiddenError
+            elif response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY:
+                unprocessable_entity_response: _UnprocessableEntityError = data
+                logger.error(
+                    "Received an error response from ActiveCampaign; body: %s",
+                    unprocessable_entity_response,
+                )
+                _process_create_custom_field_error(title, unprocessable_entity_response)
+            else:
+                logger.error(
+                    "Got an unexpected response from ActiveCampaign; status code %s, body: %s",
+                    response.status_code,
+                    data,
+                )
+                raise PreconditionError
+
+        success_response: _CreateCustomFieldResponse = data
+
+        return success_response
+
+    def delete_custom_field(self, custom_field_id: int):
+        try:
+            response = httpx.delete(
+                f"https://{self._account_name}.api-us1.com/api/3/fields/{custom_field_id}",
+                headers={
+                    "accept": "application/json",
+                    "api-token": self._api_key,
+                },
+                timeout=5,
+            )
+        except httpx.TimeoutException:
+            raise RequestTimeoutError
+        except httpx.RequestError:
+            raise RequestError
+
+        try:
+            data = response.json()
+        except Exception:
+            logger.error(
+                "Failed to convert ActiveCampaign response to JSON, body: %s",
+                response.text,
+            )
+            raise PreconditionError
+
+        if response.status_code != HTTPStatus.OK:
+            if response.status_code == HTTPStatus.NOT_FOUND:
+                not_found_response: _NotFoundError = data
+                logger.error(
+                    "Received a not found error from ActiveCampaign; body: %s",
+                    not_found_response,
+                )
+                raise CustomFieldNotFoundError(custom_field_id)
+            else:
+                logger.error(
+                    "Got an unexpected response from ActiveCampaign; status code %s, body: %s",
+                    response.status_code,
+                    data,
+                )
+                raise PreconditionError
+
+    def add_field_to_list(self, *, custom_field_id: int, list_id: int):
+        request: _AddFieldToListRequest = {
+            "fieldRel": {"field": custom_field_id, "relid": list_id}
+        }
+
+        try:
+            response = httpx.post(
+                f"https://{self._account_name}.api-us1.com/api/3/fieldRels",
+                headers={
+                    "accept": "application/json",
+                    "content-type": "application/json",
+                    "api-token": self._api_key,
+                },
+                json=request,
+                timeout=5,
+            )
+        except httpx.TimeoutException:
+            raise RequestTimeoutError
+        except httpx.RequestError:
+            raise RequestError
+
+        try:
+            data = response.json()
+        except Exception:
+            logger.error(
+                "Failed to convert ActiveCampaign response to JSON, body: %s",
+                response.text,
+            )
+            raise PreconditionError
+
+        if response.status_code != HTTPStatus.CREATED:
+            if response.status_code == HTTPStatus.FORBIDDEN:
+                forbidden_response: _ForbiddenError = data
+                logger.error(
+                    "Received a forbidden error from ActiveCampaign; body: %s",
+                    forbidden_response,
+                )
+                raise PreconditionError
+            else:
+                logger.error(
+                    "Got an unexpected response from ActiveCampaign; status code %s, body: %s",
+                    response.status_code,
+                    data,
+                )
+                raise PreconditionError
+
+        success_response: _AddFieldToListResponse = data
+
+        return success_response
+
+    def add_field_to_all_lists(self, custom_field_id: int):
+        return self.add_field_to_list(custom_field_id=custom_field_id, list_id=0)
+
+    def delete_field_from_list(self, relationship_id: int):
+        try:
+            response = httpx.delete(
+                f"https://{self._account_name}.api-us1.com/api/3/fieldRels/{relationship_id}",
+                headers={
+                    "accept": "application/json",
+                    "api-token": self._api_key,
+                },
+                timeout=5,
+            )
+        except httpx.TimeoutException:
+            raise RequestTimeoutError
+        except httpx.RequestError:
+            raise RequestError
+
+        try:
+            data = response.json()
+        except Exception:
+            logger.error(
+                "Failed to convert ActiveCampaign response to JSON, body: %s",
+                response.text,
+            )
+            raise PreconditionError
+
+        if response.status_code != HTTPStatus.OK:
+            if response.status_code == HTTPStatus.NOT_FOUND:
+                not_found_response: _NotFoundError = data
+                logger.error(
+                    "Received a not found error from ActiveCampaign; body: %s",
+                    not_found_response,
+                )
+                raise FieldListRelationshipNotFoundError(relationship_id)
+            elif response.status_code == HTTPStatus.FORBIDDEN:
+                forbidden_response: _ForbiddenError = data
+                logger.error(
+                    "Received a forbidden error from ActiveCampaign; body: %s",
+                    forbidden_response,
+                )
+                raise PreconditionError
+            else:
+                logger.error(
+                    "Got an unexpected response from ActiveCampaign; status code %s, body: %s",
+                    response.status_code,
+                    data,
+                )
+                raise PreconditionError
+
 
 def _process_create_user_error(email_address: str, error: _UnprocessableEntityError):
     if len(error["errors"]) > 1:
@@ -627,3 +953,18 @@ def _process_create_user_error(email_address: str, error: _UnprocessableEntityEr
         raise DuplicateContactError(email_address)
 
     raise OtherCreateContactError(email_address)
+
+
+def _process_create_custom_field_error(title: str, error: _UnprocessableEntityError):
+    if len(error["errors"]) > 1:
+        logger.critical(
+            "Never expected to get back more than a single error for creating a contact on ActiveCampaign, will process the first error only"
+        )
+    first_error = error["errors"][0]
+
+    if first_error["code"] == "duplicate":
+        raise DuplicateCustomFieldError(title)
+    elif first_error["code"] == "field_missing":
+        raise NoTitleCustomFieldError
+
+    raise OtherCreateCustomFieldError(title)

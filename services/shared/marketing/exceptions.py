@@ -38,6 +38,49 @@ class ContactNotFoundError(EmailCampaignError):
         self.contact_id = contact_id
 
 
+class CreateCustomFieldError(EmailCampaignError):
+    def __init__(self, message: str, title: str):
+        super().__init__(message)
+        self.title = title
+
+
+class DuplicateCustomFieldError(CreateCustomFieldError):
+    def __init__(self, title: str):
+        super().__init__(
+            f'"{title}" is already a custom field',
+            title,
+        )
+
+
+class NoTitleCustomFieldError(EmailCampaignError):
+    def __init__(self):
+        super().__init__(
+            "A title for the custom field is required",
+        )
+
+
+class OtherCreateCustomFieldError(CreateCustomFieldError):
+    def __init__(self, title: str):
+        super().__init__(
+            f'The custom field "{title}" could not be created; unhandled error',
+            title,
+        )
+
+
+class CustomFieldNotFoundError(EmailCampaignError):
+    def __init__(self, custom_field_id: int):
+        super().__init__(f'Could not find a custom field with id "{custom_field_id}"')
+        self.custom_field_id = custom_field_id
+
+
+class FieldListRelationshipNotFoundError(EmailCampaignError):
+    def __init__(self, custom_field_id: int):
+        super().__init__(
+            f'Could not find a field to list relationship with id "{custom_field_id}"'
+        )
+        self.custom_field_id = custom_field_id
+
+
 class RequestError(EmailCampaignError):
     pass
 
