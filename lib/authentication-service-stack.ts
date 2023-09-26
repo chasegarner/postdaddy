@@ -51,6 +51,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   originVerifyToken: string;
   authorizerServiceStack: AuthorizerServiceStack;
   webAclId: string | undefined;
+  activeCampaignSecret: ISecret;
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -83,6 +84,7 @@ export class AuthenticationServiceStack extends Stack {
         USERS_TABLE_NAME: props.usersTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
+        ACTIVE_CAMPAIGN_SECRET_NAME: props.activeCampaignSecret.secretName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "AuthenticationService",
       },
@@ -132,12 +134,22 @@ export class AuthenticationServiceStack extends Stack {
             resources: ["*"],
             effect: Effect.ALLOW,
           }),
+          new PolicyStatement({
+            actions: [
+              "appconfig:GetConfiguration",
+              "appconfig:StartConfigurationSession",
+              "appconfig:GetLatestConfiguration",
+            ],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
         ],
       }),
     );
 
     props.appSecretKey.grantRead(lambda);
     props.stripeSecret.grantRead(lambda);
+    props.activeCampaignSecret.grantRead(lambda);
 
     props.pendingAuthorizationsTable.grant(
       lambda,

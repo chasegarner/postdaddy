@@ -1,10 +1,12 @@
 from dataclasses import dataclass
+from decimal import Decimal
 from enum import StrEnum
 import logging
-from typing import Any, Literal, NotRequired, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from shared.cognito import HighLevelCognitoClient
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.marketing.contacts import ContactManager
 
 logger = logging.getLogger(__name__)
 
@@ -26,14 +28,19 @@ class _MarketingEmailPreferences(TypedDict):
     product_offers: bool
 
 
+class _UserMarketingInfo(TypedDict):
+    contact_id: int | Decimal
+    tier: MarketingTier
+    preferences: _MarketingEmailPreferences
+
+
 class _UserRecord(TypedDict):
     id: str
     sk: Literal["user"]
     email: str
     verified: bool
     name: str
-    marketing_preferences: NotRequired[_MarketingEmailPreferences]
-    markering_tier: NotRequired[MarketingTier]
+    marketing: _UserMarketingInfo
 
 
 @dataclass(frozen=True)
@@ -60,6 +67,7 @@ class NativeUserManager:
         name: str,
         email_address: str,
         email_verified: bool,
+        marketing_contact_id: int,
         marketing_tier: MarketingTier,
         marketing_opt_in: bool,
     ):
@@ -69,14 +77,15 @@ class NativeUserManager:
             "email": email_address.lower(),
             "verified": email_verified,
             "name": name,
-            "markering_tier": marketing_tier,
+            "marketing": {
+                "contact_id": marketing_contact_id,
+                "preferences": {
+                    "product_offers": marketing_opt_in,
+                    "product_updates": marketing_opt_in,
+                },
+                "tier": marketing_tier,
+            },
         }
-
-        if marketing_opt_in:
-            new_user["marketing_preferences"] = {
-                "product_offers": True,
-                "product_updates": True,
-            }
 
         self._adapter.write(new_user)
 
@@ -178,7 +187,7 @@ class UserDoesNotExistError(Exception):
         self.user_id = user_id
 
 
-class UserManager:
+class ReadOnlyUserManager:
     def __init__(
         self,
         native_user_manager: NativeUserManager,
@@ -211,6 +220,17 @@ class UserManager:
     def is_email_address_available(self, email: str):
         return self._cognito_client.is_email_available(email)
 
+
+class UserManager(ReadOnlyUserManager):
+    def __init__(
+        self,
+        native_user_manager: NativeUserManager,
+        cognito_client: HighLevelCognitoClient,
+        contact_manager: ContactManager,
+    ):
+        super().__init__(native_user_manager, cognito_client)
+        self._contact_manager = contact_manager
+
     def delete_user(self, user: User):
         self._cognito_client.delete_user(user.email, user.id)
         self._native_user_manager.unsafe_delete_user(user.id)
@@ -234,6 +254,7 @@ class UserManager:
         self._native_user_manager.unsafe_update_email_address(
             user, email_address, verified=verified
         )
+        # self._contact_manager.update_contact_email_address()
 
     def mark_email_address_as_verified(self, user: User):
         self._cognito_client.update_user_attributes_via_username(

@@ -228,6 +228,13 @@ CONFIGURATION_SCHEMA = {
         "marketing": {
             "type": "object",
             "properties": {
+                "fields": {
+                    "type": "object",
+                    "properties": {
+                        "user_id": {"type": ["integer"]},
+                    },
+                    "required": ["user_id"],
+                },
                 "lists": {
                     "type": "object",
                     "properties": {
@@ -235,16 +242,18 @@ CONFIGURATION_SCHEMA = {
                         "leads_id": {"type": ["integer"]},
                         "personal_customers_id": {"type": ["integer"]},
                         "enterprise_customers_id": {"type": ["integer"]},
+                        "service_terms_updates_id": {"type": ["integer"]},
                     },
                     "required": [
                         "product_updates_id",
                         "leads_id",
                         "personal_customers_id",
                         "enterprise_customers_id",
+                        "service_terms_updates_id",
                     ],
                 },
             },
-            "required": ["lists"],
+            "required": ["fields", "lists"],
         },
     },
     "required": ["limits", "indexing", "access", "pricing", "marketing"],

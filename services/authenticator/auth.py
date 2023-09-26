@@ -16,6 +16,7 @@ from authenticator.model import Credentials, Tokens
 from shared.alerts import send_notification
 from shared.cognito import HighLevelCognitoClient, make_long_form_attributes
 from shared.id_builder import IdBuilder
+from shared.marketing.contacts import ContactManager
 from shared.user import MarketingTier, NativeUserManager, UserManager
 
 logger = logging.getLogger(__name__)
@@ -52,7 +53,7 @@ class AuthSpecificHighLevelCognitoClient(HighLevelCognitoClient):
     def token_endpoint(self):
         return f"https://{self._cognito_domain}/oauth2/token"
 
-    def sign_up(self, credentials: Credentials, id_builder: IdBuilder):
+    def sign_up(self, credentials: Credentials, user_id: str):
         secret_hash = _make_secret_hash(
             self._client_secret, self._client_id, credentials.username
         )
@@ -77,7 +78,7 @@ class AuthSpecificHighLevelCognitoClient(HighLevelCognitoClient):
             self._client.exceptions.InvalidParameterException,
         ):
             raise BadInputError
-        user_id = id_builder.get_unique_id()
+
         self._client.admin_update_user_attributes(
             UserPoolId=self._pool_id,
             Username=credentials.username,
@@ -157,11 +158,11 @@ class AuthSpecificHighLevelCognitoClient(HighLevelCognitoClient):
         return Tokens(token_data["access_token"], token_data["refresh_token"])
 
     def create_native_user_and_link_social_account(
-        self, email_address: str, provider_username: str, id_builder: IdBuilder
+        self, email_address: str, provider_username: str, user_id: str
     ):
-        tokens, unique_user_id = self._create_native_user(email_address, id_builder)
+        tokens = self._create_native_user(email_address, user_id)
         self.link_social_account(email_address, provider_username)
-        return tokens, unique_user_id
+        return tokens
 
     def refresh_token(self, tokens: Tokens):
         decoded_token: dict[str, str] = jwt.decode(
@@ -187,7 +188,7 @@ class AuthSpecificHighLevelCognitoClient(HighLevelCognitoClient):
             ClientSecret=self._client_secret,
         )
 
-    def _create_native_user(self, email_address: str, id_builder: IdBuilder):
+    def _create_native_user(self, email_address: str, user_id: str):
         self._client.admin_create_user(
             UserPoolId=self._pool_id,
             Username=email_address,
@@ -202,19 +203,18 @@ class AuthSpecificHighLevelCognitoClient(HighLevelCognitoClient):
             Password=password,
             Permanent=True,
         )
-        unique_user_id = id_builder.get_unique_id()
         self._client.admin_update_user_attributes(
             UserPoolId=self._pool_id,
             Username=email_address,
             UserAttributes=make_long_form_attributes(
                 {
                     "email_verified": "true",
-                    "custom:uid": unique_user_id,
+                    "custom:uid": user_id,
                 }
             ),
         )
 
-        return self.login(Credentials(email_address, password)), unique_user_id
+        return self.login(Credentials(email_address, password))
 
 
 class UserSignUpManager(UserManager):
@@ -222,14 +222,20 @@ class UserSignUpManager(UserManager):
         self,
         native_user_manager: NativeUserManager,
         cognito_client: AuthSpecificHighLevelCognitoClient,
+        contact_manager: ContactManager,
     ):
         self._native_user_manager = native_user_manager
         self._cognito_client = cognito_client
+        self._contact_manager = contact_manager
 
     def sign_up(
         self, credentials: Credentials, marketing_opt_in: bool, id_builder: IdBuilder
     ):
-        user_id = self._cognito_client.sign_up(credentials, id_builder)
+        user_id = user_id = id_builder.get_unique_id()
+        contact_id = self._contact_manager.add_user_as_contact(
+            credentials.username, user_id, marketing_opt_in
+        )
+        self._cognito_client.sign_up(credentials, user_id)
         self._native_user_manager.unsafe_add_user(
             user_id,
             name="",
@@ -237,6 +243,7 @@ class UserSignUpManager(UserManager):
             email_verified=False,
             marketing_tier=MarketingTier.LEAD,
             marketing_opt_in=marketing_opt_in,
+            marketing_contact_id=contact_id,
         )
         _send_signup_alert(credentials.username)
         return user_id
@@ -245,19 +252,21 @@ class UserSignUpManager(UserManager):
         self, email_address: str, provider_username: str, id_builder: IdBuilder
     ):
         email_address = email_address.lower().strip()
-        (
-            tokens,
-            unique_user_id,
-        ) = self._cognito_client.create_native_user_and_link_social_account(
-            email_address, provider_username, id_builder
+        user_id = id_builder.get_unique_id()
+        contact_id = self._contact_manager.add_user_as_contact(
+            email_address, user_id, True
+        )
+        tokens = self._cognito_client.create_native_user_and_link_social_account(
+            email_address, provider_username, user_id
         )
         self._native_user_manager.unsafe_add_user(
-            unique_user_id,
+            user_id,
             name="",
             email_address=email_address.lower(),
             email_verified=True,
             marketing_tier=MarketingTier.LEAD,
             marketing_opt_in=True,
+            marketing_contact_id=contact_id,
         )
         _send_signup_alert(email_address)
         return tokens

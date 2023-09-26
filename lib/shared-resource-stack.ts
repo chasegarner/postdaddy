@@ -58,6 +58,7 @@ export class SharedResourceStack extends Stack {
   crispSecret: ISecret;
   redgifsSecret: ISecret;
   imgvaultSecret: ISecret;
+  activeCampaignSecret: ISecret;
 
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
@@ -408,6 +409,12 @@ export class SharedResourceStack extends Stack {
       this,
       "ImgvaultKey",
       "ImgvaultKey",
+    );
+
+    this.activeCampaignSecret = Secret.fromSecretNameV2(
+      this,
+      "ActiveCampaignKey",
+      "ActiveCampaignKey",
     );
 
     this.eventsDlq = new Queue(this, "EventsDLQ");

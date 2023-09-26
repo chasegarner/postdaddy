@@ -11,7 +11,7 @@ from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, RequestContext, RouteHandler
 from shared.settings import UserSettings
 from shared.teams import TeamManager
-from shared.user import User, UserDoesNotExistError, UserManager
+from shared.user import ReadOnlyUserManager, User, UserDoesNotExistError
 
 _PERSONAL_CONTEXT_UUID_STRING = "00000000-0000-0000-0000-000000000000"
 
@@ -35,7 +35,7 @@ AuthorizedUser = _SpoofedUser | _NonSpoofedUser
 
 
 def _build_authorized_user(
-    user_manager: UserManager, auth_token: str, context: RequestContext
+    user_manager: ReadOnlyUserManager, auth_token: str, context: RequestContext
 ) -> AuthorizedUser:
     try:
         user = user_manager.get_interactive_user(auth_token)
@@ -60,7 +60,7 @@ def _build_authorized_user(
 
 
 def _build_principal(
-    user_manager: UserManager,
+    user_manager: ReadOnlyUserManager,
     _team_manager: TeamManager,
     context: RequestContext,
 ):
@@ -76,7 +76,7 @@ def _build_principal(
     )
 
 
-def _build_user_principal(user_manager: UserManager, context: RequestContext):
+def _build_user_principal(user_manager: ReadOnlyUserManager, context: RequestContext):
     if not (auth_token := context.cookies.get("auth")):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
     authorized_user = _build_authorized_user(user_manager, auth_token, context)
@@ -118,11 +118,13 @@ def _build_traced_principal(
     return principal
 
 
-def make_user_principal_builder(user_manager: UserManager):
+def make_user_principal_builder(user_manager: ReadOnlyUserManager):
     return functools.partial(_build_user_principal, user_manager)
 
 
-def make_principal_builder(user_manager: UserManager, team_manager: TeamManager):
+def make_principal_builder(
+    user_manager: ReadOnlyUserManager, team_manager: TeamManager
+):
     return functools.partial(_build_principal, user_manager, team_manager)
 
 

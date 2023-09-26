@@ -38,6 +38,14 @@ class ContactNotFoundError(EmailCampaignError):
         self.contact_id = contact_id
 
 
+class ContactNotFoundForEmailAddressError(EmailCampaignError):
+    def __init__(self, email_address: str):
+        super().__init__(
+            f'Could not find a contact for email address "{email_address}"'
+        )
+        self.email_address = email_address
+
+
 class CreateCustomFieldError(EmailCampaignError):
     def __init__(self, message: str, title: str):
         super().__init__(message)

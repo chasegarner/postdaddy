@@ -24,6 +24,7 @@ import {
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { CnameRecord, IHostedZone } from "aws-cdk-lib/aws-route53";
+import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -38,6 +39,7 @@ interface UserPoolStackProps extends StackProps {
   miscAuthTable: Table;
   alarmTopic: ITopic;
   usersTable: Table;
+  activeCampaignSecret: ISecret;
 }
 
 export class UserPoolStack extends Stack {
@@ -287,6 +289,7 @@ export class UserPoolStack extends Stack {
           USERS_TABLE_NAME: props.usersTable.tableName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "SocialAccountLinkageHandler",
+          ACTIVE_CAMPAIGN_SECRET_NAME: props.activeCampaignSecret.secretName,
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,
@@ -320,6 +323,15 @@ export class UserPoolStack extends Stack {
             resources: [this.userPool.userPoolArn],
             effect: Effect.ALLOW,
           }),
+          new PolicyStatement({
+            actions: [
+              "appconfig:GetConfiguration",
+              "appconfig:StartConfigurationSession",
+              "appconfig:GetLatestConfiguration",
+            ],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
         ],
       }),
     );
@@ -336,6 +348,8 @@ export class UserPoolStack extends Stack {
     );
 
     props.usersTable.grant(socialLinkageLambda, "dynamodb:PutItem");
+
+    props.activeCampaignSecret.grantRead(socialLinkageLambda);
 
     const sqsEventSource = new SqsEventSource(sqsLinkUserQueue, {
       reportBatchItemFailures: true,

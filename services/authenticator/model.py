@@ -1,14 +1,24 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+import logging
 from typing import Any, TypedDict, cast
 
-from marshmallow import Schema, ValidationError as MValidationError, fields, validate
+from marshmallow import (
+    EXCLUDE,
+    Schema,
+    ValidationError as MValidationError,
+    fields,
+    validate,
+)
 
 from shared.error import ValidationError
 from shared.routing import Cookie
 
 SECONDS_IN_A_MONTH = 2_628_288
+
+
+logger = logging.getLogger(__name__)
 
 
 class _EmailSchema(Schema):
@@ -20,7 +30,7 @@ class _EmailSchema(Schema):
 
 class _SignUpSchema(_EmailSchema):
     password = fields.String(
-        required=True, allow_none=False, validate=validate.Length(min=14)
+        required=True, allow_none=False, validate=validate.Length(min=8)
     )
 
 
@@ -36,8 +46,11 @@ class Credentials:
     @classmethod
     def from_signup(cls, body: Mapping[str, Any]):
         try:
-            validated_data = cast(dict[str, str], _SignUpSchema().load(body))
+            validated_data = cast(
+                dict[str, str], _SignUpSchema(unknown=EXCLUDE).load(body)
+            )
         except MValidationError as e:
+            logger.exception("Failed to parse credentials")
             raise ValidationError(e.messages)  # type: ignore
         return cls(
             validated_data["username"].strip().lower(), validated_data["password"]

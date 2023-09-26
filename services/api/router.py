@@ -27,6 +27,8 @@ from shared.emails import EmailSender, EmailUpdater
 from shared.event_manager import EventManager
 from shared.flags import FlagAccessor
 from shared.importer import RedditPostImporter
+from shared.marketing.active_campaign import ActiveCampaignAdapter
+from shared.marketing.contacts import ContactManager
 from shared.oauth import OauthAccountConnectionAdapter
 from shared.pagination import CursorManager
 from shared.principal import Principal
@@ -38,7 +40,7 @@ from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 from shared.routing import ErrorResponse, PrincipalRouter, RequestContext
 from shared.scheduler import PostScheduler
-from shared.secret import get_secret, get_typed_secret
+from shared.secret import get_optional_secret, get_secret, get_typed_secret
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.stripe import StripeKeys, StripeManager
@@ -99,6 +101,7 @@ _THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require(
 )
 _OPERATION_LOCK_TABLE_NAME = require("OPERATION_LOCK_TABLE_NAME")
 _CLEANUP_QUEUE_URL = require("CLEANUP_QUEUE_URL")
+_ACTIVE_CAMPAIGN_SECRET_NAME = require("ACTIVE_CAMPAIGN_SECRET_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -119,7 +122,18 @@ _reddit_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
 _pending_authorizations_table_adapter = DynamoAdapter(PENDING_AUTHORIZATIONS_TABLE_NAME)
 _users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
 _native_user_manager = NativeUserManager(_users_table_adapter)
-_user_manager = UserManager(_native_user_manager, HighLevelCognitoClient(_USER_POOL_ID))
+_active_campaign_secret = get_optional_secret(_ACTIVE_CAMPAIGN_SECRET_NAME)
+if _active_campaign_secret and not IN_DEV_STAGE:
+    _active_campaign_adapter = ActiveCampaignAdapter(
+        _active_campaign_secret["account_name"], _active_campaign_secret["key"]
+    )
+else:
+    _active_campaign_adapter = None
+_user_manager = UserManager(
+    _native_user_manager,
+    HighLevelCognitoClient(_USER_POOL_ID),
+    ContactManager(_active_campaign_adapter, lambda: get_app_config()["marketing"]),
+)
 _oauth_account_connection_adapter = OauthAccountConnectionAdapter(
     _pending_authorizations_table_adapter, _user_manager
 )

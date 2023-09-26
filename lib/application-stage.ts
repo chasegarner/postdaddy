@@ -208,6 +208,7 @@ export class ApplicationStage extends Stage {
       crossRegionReferences: true,
       alarmTopic: sharedResourceStack.alarmTopic,
       usersTable: sharedResourceStack.usersTable,
+      activeCampaignSecret: sharedResourceStack.activeCampaignSecret,
     });
 
     // Even though I could programatically get the user pool ID and ARN via UserPoolStack, it creates dependencies
@@ -250,6 +251,7 @@ export class ApplicationStage extends Stage {
         subscriptionTable: sharedResourceStack.subscriptionsTable,
         crossRegionReferences: true,
         webAclId,
+        activeCampaignSecret: sharedResourceStack.activeCampaignSecret,
       },
     );
 
@@ -352,6 +354,7 @@ export class ApplicationStage extends Stage {
       stripeSecret: sharedResourceStack.stripeSecret,
       operationLockTable: sharedResourceStack.operationLockTable,
       cleanupQueue: sharedResourceStack.cleanupQueue,
+      activeCampaignSecret: sharedResourceStack.activeCampaignSecret,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(

@@ -6,9 +6,12 @@ import logging
 import sys
 from typing import Literal, NotRequired, TypedDict
 
-from exceptions import (
+import httpx
+
+from shared.marketing.exceptions import (
     BadRequestError,
     ContactNotFoundError,
+    ContactNotFoundForEmailAddressError,
     CustomFieldNotFoundError,
     DuplicateContactError,
     DuplicateCustomFieldError,
@@ -22,7 +25,6 @@ from exceptions import (
     RequestError,
     RequestTimeoutError,
 )
-import httpx
 
 logger = logging.getLogger(__name__)
 logger.addHandler(logging.StreamHandler(sys.stderr))
@@ -37,7 +39,7 @@ _KnownErrorCode = Literal["duplicate", "email_invalid", "field_missing"]
 
 
 class _RequestFieldValue(TypedDict):
-    field: str  # NumericStr
+    field: int
     value: str
 
 
@@ -319,6 +321,32 @@ class _UpdateContactListStatusResponse(TypedDict):
     contactList: _ContactList
 
 
+class _GetAllContactsPageInput(TypedDict):
+    segmentid: int | None
+    formid: int
+    listid: int
+    tagid: int
+    limit: int
+    offset: int
+    search: str | None
+    sort: str | None
+    seriesid: int
+    waitid: int
+    status: int
+    forceQuery: int
+    cacheid: str
+
+
+class _GetAllContactsMeta(TypedDict):
+    total: str
+    page_input: _GetAllContactsPageInput
+
+
+class _GetAllContactsResponse(TypedDict):
+    contacts: list[_ContactData]
+    meta: _GetAllContactsMeta
+
+
 class _ListMeta(TypedDict):
     total: str
 
@@ -402,7 +430,7 @@ class ActiveCampaignAdapter:
         first_name: str | None = None,
         last_name: str | None = None,
         phone: str | None = None,
-        fields: dict[str, str] | None = None,
+        fields: dict[int, str] | None = None,
     ):
         contact_data: _CreateContactRequestData = {"email": email_address}
         if first_name:
@@ -412,8 +440,10 @@ class ActiveCampaignAdapter:
         if phone:
             contact_data["phone"] = phone
         if fields:
-            # TODO: Support custom fields
-            pass
+            contact_data["fieldValues"] = [
+                {"field": field_id, "value": field_value}
+                for field_id, field_value in fields.items()
+            ]
 
         request: _CreateContactRequest = {"contact": contact_data}
 
@@ -467,7 +497,7 @@ class ActiveCampaignAdapter:
 
         success_response: _CreateContactResponse = data
 
-        return int(success_response["contact"]["id"])
+        return success_response["contact"]
 
     def update_contact(
         self,
@@ -477,7 +507,7 @@ class ActiveCampaignAdapter:
         first_name: str | None = None,
         last_name: str | None = None,
         phone: str | None = None,
-        fields: dict[str, str] | None = None,
+        fields: dict[int, str] | None = None,
     ):
         if (
             email_address is None
@@ -499,8 +529,10 @@ class ActiveCampaignAdapter:
         if phone:
             contact_data["phone"] = phone
         if fields:
-            # TODO: Support custom fields
-            pass
+            contact_data["fieldValues"] = [
+                {"field": field_id, "value": field_value}
+                for field_id, field_value in fields.items()
+            ]
 
         request: _UpdateContactRequest = {"contact": contact_data}
 
@@ -548,6 +580,55 @@ class ActiveCampaignAdapter:
         success_response: _UpdateContactResponse = data
 
         return int(success_response["contact"]["id"])
+
+    def get_contact_with_email_address(self, email_address: str):
+        try:
+            response = httpx.get(
+                f"https://{self._account_name}.api-us1.com/api/3/contacts?email={email_address}",
+                headers={
+                    "accept": "application/json",
+                    "api-token": self._api_key,
+                },
+                timeout=5,
+            )
+        except httpx.TimeoutException:
+            raise RequestTimeoutError
+        except httpx.RequestError:
+            raise RequestError
+
+        try:
+            data = response.json()
+        except Exception:
+            logger.error(
+                "Failed to convert ActiveCampaign response to JSON, body: %s",
+                response.text,
+            )
+            raise PreconditionError
+
+        if response.status_code != HTTPStatus.OK:
+            if response.status_code == HTTPStatus.BAD_REQUEST:
+                not_found_response: _NotFoundError = data
+                logger.error(
+                    "Received a bad request error from ActiveCampaign; body: %s",
+                    not_found_response,
+                )
+                raise BadRequestError
+            else:
+                logger.error(
+                    "Got an unexpected response from ActiveCampaign; status code %s, body: %s",
+                    response.status_code,
+                    data,
+                )
+                raise PreconditionError
+
+        success_response: _GetAllContactsResponse = data
+
+        if len(success_response["contacts"]) > 1:
+            raise PreconditionError
+        elif len(success_response["contacts"]) == 0:
+            raise ContactNotFoundForEmailAddressError(email_address)
+
+        return success_response["contacts"][0]
 
     def delete_contact(self, contact_id: int):
         try:

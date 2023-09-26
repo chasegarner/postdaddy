@@ -42,7 +42,7 @@ from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent, LambdaContext
-from shared.user import NativeUserManager, UserManager
+from shared.user import NativeUserManager, ReadOnlyUserManager
 from shared.util import require
 
 _STAGE = require("STAGE")
@@ -59,7 +59,7 @@ logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
 tracer = Tracer(service="IndexingService")
-_user_manager = UserManager(
+_user_manager = ReadOnlyUserManager(
     NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME)),
     HighLevelCognitoClient(_USER_POOL_ID),
 )

@@ -111,10 +111,16 @@ class _MarketingListConfig(TypedDict):
     leads_id: int
     personal_customers_id: int
     enterprise_customers_id: int
+    service_terms_updates_id: int
+
+
+class _MarketingFieldsConfig(TypedDict):
+    user_id: int
 
 
 class MarketingModel(TypedDict):
     lists: _MarketingListConfig
+    fields: _MarketingFieldsConfig
 
 
 class RootConfig(TypedDict):
