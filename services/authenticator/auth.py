@@ -16,7 +16,6 @@ from authenticator.model import Credentials, Tokens
 from shared.alerts import send_notification
 from shared.cognito import HighLevelCognitoClient, make_long_form_attributes
 from shared.id_builder import IdBuilder
-from shared.marketing.contacts import ContactManager
 from shared.user import MarketingTier, NativeUserManager, UserManager
 
 logger = logging.getLogger(__name__)
@@ -222,19 +221,14 @@ class UserSignUpManager(UserManager):
         self,
         native_user_manager: NativeUserManager,
         cognito_client: AuthSpecificHighLevelCognitoClient,
-        contact_manager: ContactManager,
     ):
         self._native_user_manager = native_user_manager
         self._cognito_client = cognito_client
-        self._contact_manager = contact_manager
 
     def sign_up(
         self, credentials: Credentials, marketing_opt_in: bool, id_builder: IdBuilder
     ):
         user_id = user_id = id_builder.get_unique_id()
-        contact_id = self._contact_manager.add_user_as_contact(
-            credentials.username, user_id, marketing_opt_in
-        )
         self._cognito_client.sign_up(credentials, user_id)
         self._native_user_manager.unsafe_add_user(
             user_id,
@@ -243,7 +237,7 @@ class UserSignUpManager(UserManager):
             email_verified=False,
             marketing_tier=MarketingTier.LEAD,
             marketing_opt_in=marketing_opt_in,
-            marketing_contact_id=contact_id,
+            marketing_contact_id=None,
         )
         _send_signup_alert(credentials.username)
         return user_id
@@ -253,9 +247,6 @@ class UserSignUpManager(UserManager):
     ):
         email_address = email_address.lower().strip()
         user_id = id_builder.get_unique_id()
-        contact_id = self._contact_manager.add_user_as_contact(
-            email_address, user_id, True
-        )
         tokens = self._cognito_client.create_native_user_and_link_social_account(
             email_address, provider_username, user_id
         )
@@ -266,7 +257,7 @@ class UserSignUpManager(UserManager):
             email_verified=True,
             marketing_tier=MarketingTier.LEAD,
             marketing_opt_in=True,
-            marketing_contact_id=contact_id,
+            marketing_contact_id=None,
         )
         _send_signup_alert(email_address)
         return tokens

@@ -21,13 +21,10 @@ from authenticator.auth import (
 from authenticator.model import SECONDS_IN_A_MONTH, Credentials, ErrorCodes, Tokens
 from authenticator.password_reset import PasswordUpdater
 from authenticator.validations import validate_reset_password_request
-from shared.config import RootConfig, get_main_configuration
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.id_builder import VerifiedUniqueUuidBuilder
-from shared.marketing.active_campaign import ActiveCampaignAdapter
-from shared.marketing.contacts import ContactManager
 from shared.routing import (
     Cookie,
     HttpMethod,
@@ -39,9 +36,8 @@ from shared.routing import (
     respond_with_cookies,
     success,
 )
-from shared.secret import get_optional_secret, get_secret, get_typed_secret
+from shared.secret import get_secret
 from shared.simple_hmac import generate_hmac
-from shared.stripe import StripeKeys, StripeManager
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent
 from shared.user import NativeUserManager
@@ -70,15 +66,12 @@ USER_POOL_ID = require("USER_POOL_ID")
 EMAIL_VERIFICATION_TABLE_NAME = require("EMAIL_VERIFICATION_TABLE_NAME")
 MISC_AUTH_TABLE_NAME = require("MISC_AUTH_TABLE_NAME")
 APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
-_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
-_STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 EMPTY_COOKIES = {
     **Tokens.empty().as_cookies(DOMAIN_NAME, True),
     LOGGED_IN_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
     ANTI_CSRF_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
 }
 UNKNOWN_ERROR_STRING = "An unknown error occurred. Please try again later."
-_ACTIVE_CAMPAIGN_SECRET_NAME = require("ACTIVE_CAMPAIGN_SECRET_NAME")
 
 
 logger = logging.getLogger(__name__)
@@ -95,17 +88,9 @@ _client = AuthSpecificHighLevelCognitoClient(
     client_secret=CLIENT_SECRET,
     cognito_domain=COGNITO_DOMAIN_NAME,
 )
-_active_campaign_secret = get_optional_secret(_ACTIVE_CAMPAIGN_SECRET_NAME)
-if _active_campaign_secret and not IN_DEV_STAGE:
-    _active_campaign_adapter = ActiveCampaignAdapter(
-        _active_campaign_secret["account_name"], _active_campaign_secret["key"]
-    )
-else:
-    _active_campaign_adapter = None
 _user_manager = UserSignUpManager(
     NativeUserManager(_users_table_adapter),
     _client,
-    ContactManager(_active_campaign_adapter, lambda: get_app_config()["marketing"]),
 )
 _password_updater = PasswordUpdater(
     DynamoAdapter(MISC_AUTH_TABLE_NAME),
@@ -115,16 +100,7 @@ _password_updater = PasswordUpdater(
     EmailSender(DOMAIN_NAME),
 )
 _id_builder = VerifiedUniqueUuidBuilder(DynamoAdapter(MISC_AUTH_TABLE_NAME))
-_stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
-_stripe_manager = StripeManager(_stripe_secret, DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
-_app_config: RootConfig = get_main_configuration()
 router = Router(development=IN_DEV_STAGE, handle_exceptions=False)
-
-
-def get_app_config():
-    global _app_config  # noqa: PLW0603
-    _app_config = get_main_configuration()
-    return _app_config
 
 
 @tracer.capture_lambda_handler  # type: ignore
@@ -226,8 +202,6 @@ def sign_up(context: RequestContext):
         _user_manager,
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),
-        _stripe_manager,
-        None,
     )
 
     try:

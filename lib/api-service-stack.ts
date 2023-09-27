@@ -60,7 +60,6 @@ interface Props extends StackProps {
   imgvaultSecret: ISecret;
   operationLockTable: ITable;
   cleanupQueue: IQueue;
-  activeCampaignSecret: ISecret;
 }
 
 export class ApiServiceStack extends Stack {
@@ -118,7 +117,6 @@ export class ApiServiceStack extends Stack {
           props.thirdPartyUploadTrackerTable.tableName,
         OPERATION_LOCK_TABLE_NAME: props.operationLockTable.tableName,
         CLEANUP_QUEUE_URL: props.cleanupQueue.queueUrl,
-        ACTIVE_CAMPAIGN_SECRET_NAME: props.activeCampaignSecret.secretName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "MainApi",
       },
@@ -313,7 +311,6 @@ export class ApiServiceStack extends Stack {
     props.redgifsSecret.grantRead(lambda);
     props.imgvaultSecret.grantRead(lambda);
     props.stripeSecret.grantRead(lambda);
-    props.activeCampaignSecret.grantRead(lambda);
 
     props.usersTable.grant(
       lambda,

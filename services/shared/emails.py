@@ -1,6 +1,6 @@
 import logging
 from time import time
-from typing import Literal, cast
+from typing import cast
 
 import boto3
 from mypy_boto3_ses import SESClient
@@ -8,9 +8,6 @@ from typing_extensions import TypedDict
 
 from shared.dynamo import DynamoAdapter
 from shared.error import ConflictError, InvalidInputError, PreconditionError
-from shared.event_manager import EventManager
-from shared.events.model import EventCore, EventType
-from shared.stripe import StripeManager
 from shared.user import User, UserManager
 from shared.util import (
     get_iso_time_string,
@@ -36,16 +33,6 @@ class EmailChangeRecord(TypedDict):
     ttl: int
     confirmation_id: str
     new_email: str
-
-
-class EmailVerifiedEventPayload(TypedDict):
-    email_address: str
-
-
-class EmailVerifiedEvent(
-    EventCore[EmailVerifiedEventPayload, Literal[EventType.CONFIRM_EMAIL]]
-):
-    pass
 
 
 class EmailSender:
@@ -97,15 +84,11 @@ class EmailUpdater:
         user_manager: UserManager,
         domain_name: str,
         sender: EmailSender,
-        stripe_manager: StripeManager,
-        event_manager: EventManager | None,
     ):
         self._domain_name = domain_name
         self._table_adapter = table_adapter
         self._sender = sender
         self._user_manager = user_manager
-        self._stripe_manager = stripe_manager
-        self._event_manager = event_manager
 
     def send_confirm_email_message(self, user_id: str, email_address: str):
         email_address = email_address.strip().lower()
@@ -154,7 +137,7 @@ class EmailUpdater:
 
     def _update_email_unverified(self, user: User, updated_email: str):
         self.send_confirm_email_message(user.id, updated_email)
-        self._update_registered_email_address(user, updated_email, verified=False)
+        self._user_manager.update_email_address(user, updated_email, verified=False)
 
     def _write_temporary_change_record(self, user_id: str, new_email: str):
         record: EmailChangeRecord = {
@@ -183,21 +166,15 @@ class EmailUpdater:
                 return False
             if not self._user_manager.is_email_address_available(record["new_email"]):
                 raise ConflictError("Cannot update to specified email address")
-            self._update_registered_email_address(
+            self._user_manager.update_email_address(
                 user, record["new_email"], verified=True
-            )
-            self._stripe_manager.update_customer_email_address(
-                user.id, record["new_email"], "personal"
             )
             self._delete_email_record(user.id)
         else:
             record = self._get_email_verification_record(user.id)
             if not record or record["confirmation_id"] != confirmation_id:
                 return False
-            self._verify_email_address(user, record["email_address"])
-            self._stripe_manager.update_customer_email_address(
-                user.id, record["email_address"], "personal"
-            )
+            self._user_manager.mark_email_address_as_verified(user)
             self._delete_email_record(user.id)
         return True
 
@@ -214,24 +191,3 @@ class EmailUpdater:
         self._table_adapter.delete_with_partition_key_only(
             {"name": "auth_id", "value": user_id}
         )
-
-    def _update_registered_email_address(
-        self, user: User, updated_email: str, *, verified: bool
-    ):
-        logger.warning(
-            'Updated email for user "%s" to "%s"; verified?: %s',
-            user,
-            updated_email,
-            verified,
-        )
-        self._user_manager.update_email_address(user, updated_email, verified=verified)
-
-    def _verify_email_address(self, user: User, email_address: str):
-        logger.warning('Updated email verified status for user "%s"', user.id)
-        self._user_manager.update_email_address(user, email_address, verified=True)
-        if self._event_manager:
-            event: EmailVerifiedEvent = {
-                "event_type": EventType.CONFIRM_EMAIL,
-                "payload": {"email_address": email_address},
-            }
-            self._event_manager.run_event(user.id, event)

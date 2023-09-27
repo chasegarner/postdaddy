@@ -17,6 +17,7 @@ from events.handlers import (
 )
 from events.handlers.reddit import post
 from shared.alerts import send_alarm
+from shared.config import get_main_configuration
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
@@ -30,10 +31,12 @@ from shared.events.model import (
     RawScheduledEvent,
     generate_batch_item_failures,
 )
+from shared.marketing import ActiveCampaignSecret
 from shared.metrics import MetricConstants, Timer, use_metrics
 from shared.reddit.client import RedditSecret
-from shared.secret import get_typed_secret
+from shared.secret import get_optional_typed_secret, get_typed_secret
 from shared.sqs import SqsAdapter
+from shared.stripe import StripeKeys
 from shared.thirdparty.redgifs.authorizer import RedgifsSecret
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import get_iso_time_string, require
@@ -45,9 +48,10 @@ NextEventTimeHandler = Callable[
 
 
 _REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
-_REDDIT_SECRET = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
-_REDGIFS_SECRET = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
+_ACTIVE_CAMPAIGN_SECRET_NAME = require("ACTIVE_CAMPAIGN_SECRET_NAME")
+_STAGE = require("STAGE")
+_STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _DOMAIN_NAME = require("DOMAIN_NAME")
 _BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
 _SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
@@ -64,29 +68,51 @@ _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _SUBREDDIT_MANAGER_TABLE_NAME = require("SUBREDDIT_MANAGER_TABLE_NAME")
 _FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
+_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+
+
+_reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
+_redgifs_secret = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
+_stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
+_active_campaign_secret = get_optional_typed_secret(
+    _ACTIVE_CAMPAIGN_SECRET_NAME, ActiveCampaignSecret
+)
 
 
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 tracer = Tracer(service="EventRunnerService")
 
+
+def get_app_config():
+    global _app_config  # noqa: PLW0603
+    _app_config = get_main_configuration()
+    return _app_config
+
+
 _runner_context = RunnerContext(
-    _REDDIT_SECRET,
-    _REDGIFS_SECRET,
-    DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME),
-    _POST_TABLE_NAME,
-    _POST_TABLE_INDEX_NAME,
-    _TEAM_TABLE_NAME,
-    _USERS_TABLE_NAME,
-    EmailSender(_DOMAIN_NAME),
-    EventManager(SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)),
-    _IMPORT_REDDIT_POST_TABLE_NAME,
-    get_typed_secret(_UC_SECRET_NAME, UcKeys),
-    _CONTENT_FILESYSTEM_TABLE_NAME,
-    _SUBREDDIT_MANAGER_TABLE_NAME,
-    _FILTER_TRACKER_TABLE_NAME,
-    _BASE_API_ENDPOINT,
-    _USAGE_TABLE_NAME,
+    reddit_secret=_reddit_secret,
+    redgifs_secret=_redgifs_secret,
+    active_campaign_secret=_active_campaign_secret,
+    stripe_secret=_stripe_secret,
+    social_accounts_adapter=DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME),
+    post_table_name=_POST_TABLE_NAME,
+    post_table_index_name=_POST_TABLE_INDEX_NAME,
+    team_table_name=_TEAM_TABLE_NAME,
+    users_table_name=_USERS_TABLE_NAME,
+    email_sender=EmailSender(_DOMAIN_NAME),
+    event_manager=EventManager(
+        SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
+    ),
+    import_reddit_post_table_name=_IMPORT_REDDIT_POST_TABLE_NAME,
+    uc_secret=get_typed_secret(_UC_SECRET_NAME, UcKeys),
+    content_filesystem_table_name=_CONTENT_FILESYSTEM_TABLE_NAME,
+    subreddit_manager_table_name=_SUBREDDIT_MANAGER_TABLE_NAME,
+    filter_tracker_table_name=_FILTER_TRACKER_TABLE_NAME,
+    subscription_table_name=_SUBSCRIPTION_TABLE_NAME,
+    base_api_endpoint=_BASE_API_ENDPOINT,
+    usage_table_name=_USAGE_TABLE_NAME,
+    config_getter=get_app_config,
 )
 
 

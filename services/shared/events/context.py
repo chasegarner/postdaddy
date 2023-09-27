@@ -1,16 +1,22 @@
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import KW_ONLY, dataclass
 from functools import cached_property
 
+from shared.config import RootConfig
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
 from shared.event_manager import EventManager
+from shared.marketing import ActiveCampaignSecret
+from shared.marketing.active_campaign import ActiveCampaignAdapter
+from shared.marketing.contacts import ContactManager
 from shared.reddit.authorization import RedditConnectionsAccessor
 from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.scheduler import PostScheduler
+from shared.stripe import StripeKeys, StripeManager
 from shared.teams import TeamManager
 from shared.thirdparty.redgifs.authorizer import (
     RedgifsAuthorizer,
@@ -23,8 +29,11 @@ from shared.user import NativeUserManager
 
 @dataclass(frozen=True)
 class RunnerContext:
+    _: KW_ONLY
     reddit_secret: RedditSecret
     redgifs_secret: RedgifsSecret
+    active_campaign_secret: ActiveCampaignSecret | None
+    stripe_secret: StripeKeys
     social_accounts_adapter: DynamoAdapter
     post_table_name: str
     post_table_index_name: str
@@ -37,8 +46,10 @@ class RunnerContext:
     content_filesystem_table_name: str
     subreddit_manager_table_name: str
     filter_tracker_table_name: str
+    subscription_table_name: str
     base_api_endpoint: str
     usage_table_name: str
+    config_getter: Callable[[], RootConfig]
 
     @cached_property
     def reddit_connections_accessor(self):
@@ -65,7 +76,7 @@ class RunnerContext:
     def team_manager(self):
         return TeamManager(
             DynamoAdapter(self.team_table_name),
-            NativeUserManager(DynamoAdapter(self.users_table_name)),
+            self.native_user_manager,
             self.event_manager,
         )
 
@@ -103,3 +114,27 @@ class RunnerContext:
         return UsageReaggregator(
             DynamoAdapter(self.usage_table_name), self.post_scheduler
         )
+
+    @cached_property
+    def stripe_manager(self):
+        return StripeManager(
+            self.stripe_secret, DynamoAdapter(self.subscription_table_name)
+        )
+
+    @cached_property
+    def contact_manager(self):
+        if self.active_campaign_secret:
+            active_campaign_adapter = ActiveCampaignAdapter(
+                self.active_campaign_secret["account_name"],
+                self.active_campaign_secret["key"],
+            )
+        else:
+            active_campaign_adapter = None
+
+        return ContactManager(
+            active_campaign_adapter, lambda: self.config_getter()["marketing"]
+        )
+
+    @cached_property
+    def native_user_manager(self):
+        return NativeUserManager(DynamoAdapter(self.users_table_name))

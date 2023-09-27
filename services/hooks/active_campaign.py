@@ -1,5 +1,4 @@
 import logging
-from typing import Literal, TypedDict
 
 from aws_lambda_powertools import Tracer
 
@@ -19,11 +18,11 @@ logger = logging.getLogger(__name__)
 tracer = Tracer(service="UcHookService")
 
 
-class _UnsubscriptionHook(TypedDict):
-    url: str
-    type: Literal["unsubscribe"]
-    date_time: str
-    initiated_by: str
+# class _UnsubscriptionHook(TypedDict):
+#     url: str
+#     type: Literal["unsubscribe"]
+#     date_time: str
+#     initiated_by: str
 
 
 _STAGE = require("STAGE")
@@ -32,7 +31,7 @@ _STAGE = require("STAGE")
 _app_config: RootConfig = get_main_configuration()
 
 
-def _validate_hook(message: Message):
+def _validate_hook(_message: Message):
     return True
 
 

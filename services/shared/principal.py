@@ -2,7 +2,7 @@ import abc
 from dataclasses import dataclass
 
 from shared.error import PreconditionError
-from shared.user import User
+from shared.user import MarketingTier, User
 
 
 @dataclass(frozen=True)
@@ -90,11 +90,21 @@ class UserIdPrincipal(SimplePrincipal):
         return self._user_id
 
 
-POSTDADDY_USER = User("postdaddy", "support@postdaddy.com", True, "PostDaddy Internal")
+POSTDADDY_USER = User(
+    id="postdaddy",
+    email="support@postdaddy.com",
+    email_verified=True,
+    name="PostDaddy Internal",
+    marketing={
+        "contact_id": None,
+        "preferences": {"product_offers": False, "product_updates": False},
+        "tier": MarketingTier.NONE,
+    },
+)
 
 
 POSTDADDY_PRINCIPAL = ProxyPrincipal(
     "postdaddy",
     "postdaddy",
-    User("postdaddy", "support@postdaddy.com", True, "PostDaddy Internal"),
+    POSTDADDY_USER,
 )

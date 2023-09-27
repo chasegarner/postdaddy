@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from decimal import Decimal
 from enum import StrEnum
 import logging
@@ -6,7 +6,9 @@ from typing import Any, Literal, TypedDict, cast
 
 from shared.cognito import HighLevelCognitoClient
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.marketing.contacts import ContactManager
+from shared.event_manager import EventManager
+from shared.events.account import EmailVerifiedEvent, UserEmailAddressUpdatedEvent
+from shared.events.model import EventType
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +31,7 @@ class _MarketingEmailPreferences(TypedDict):
 
 
 class _UserMarketingInfo(TypedDict):
-    contact_id: int | Decimal
+    contact_id: int | Decimal | None
     tier: MarketingTier
     preferences: _MarketingEmailPreferences
 
@@ -45,9 +47,11 @@ class _UserRecord(TypedDict):
 
 @dataclass(frozen=True)
 class User:
+    _: KW_ONLY
     id: str
     email: str
     email_verified: bool
+    marketing: _UserMarketingInfo
     name: str | None = None
     admin: bool = False
     spoofer: bool = False
@@ -67,7 +71,7 @@ class NativeUserManager:
         name: str,
         email_address: str,
         email_verified: bool,
-        marketing_contact_id: int,
+        marketing_contact_id: int | None,
         marketing_tier: MarketingTier,
         marketing_opt_in: bool,
     ):
@@ -94,10 +98,11 @@ class NativeUserManager:
         if not user_record:
             raise UserDoesNotExistError(user_id)
         return User(
-            user_record["id"],
-            user_record["email"],
-            user_record["verified"],
-            user_record["name"],
+            id=user_record["id"],
+            email=user_record["email"],
+            email_verified=user_record["verified"],
+            name=user_record["name"],
+            marketing=user_record["marketing"],
         )
 
     def get_user_by_email_address(self, email_address: str):
@@ -105,10 +110,11 @@ class NativeUserManager:
         if not user_record:
             raise UserDoesNotExistError(email_address)
         return User(
-            user_record["id"],
-            user_record["email"],
-            user_record["verified"],
-            user_record["name"],
+            id=user_record["id"],
+            email=user_record["email"],
+            email_verified=user_record["verified"],
+            name=user_record["name"],
+            marketing=user_record["marketing"],
         )
 
     def unsafe_delete_user(self, user_id: str):
@@ -203,12 +209,13 @@ class ReadOnlyUserManager:
             raise UserDoesNotExistError("internal")
         native_user = self._native_user_manager.get_user(cognito_user.id)
         return User(
-            native_user.id,
-            native_user.email,
-            native_user.email_verified,
-            native_user.name,
-            cognito_user.admin,
-            cognito_user.spoofer,
+            id=native_user.id,
+            email=native_user.email,
+            email_verified=native_user.email_verified,
+            name=native_user.name,
+            admin=cognito_user.admin,
+            spoofer=cognito_user.spoofer,
+            marketing=native_user.marketing,
         )
 
     def get_user(self, user_id: str):
@@ -226,10 +233,10 @@ class UserManager(ReadOnlyUserManager):
         self,
         native_user_manager: NativeUserManager,
         cognito_client: HighLevelCognitoClient,
-        contact_manager: ContactManager,
+        event_manager: EventManager,
     ):
         super().__init__(native_user_manager, cognito_client)
-        self._contact_manager = contact_manager
+        self._event_manager = event_manager
 
     def delete_user(self, user: User):
         self._cognito_client.delete_user(user.email, user.id)
@@ -254,7 +261,12 @@ class UserManager(ReadOnlyUserManager):
         self._native_user_manager.unsafe_update_email_address(
             user, email_address, verified=verified
         )
-        # self._contact_manager.update_contact_email_address()
+        if verified:
+            event: UserEmailAddressUpdatedEvent = {
+                "event_type": EventType.UPDATE_USER_EMAIL_ADDRESS,
+                "payload": {"email_address": email_address},
+            }
+            self._event_manager.run_event(user.id, event)
 
     def mark_email_address_as_verified(self, user: User):
         self._cognito_client.update_user_attributes_via_username(
@@ -262,6 +274,11 @@ class UserManager(ReadOnlyUserManager):
             {"email_verified": "true"},
         )
         self._native_user_manager.unsafe_mark_email_address_as_verified(user)
+        event: EmailVerifiedEvent = {
+            "event_type": EventType.CONFIRM_EMAIL,
+            "payload": {"email_address": user.email},
+        }
+        self._event_manager.run_event(user.id, event)
 
     def update_password(
         self, auth_token: str, previous_password: str, new_password: str

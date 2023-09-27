@@ -44,6 +44,9 @@ interface EventRunnerServiceStackProps extends StackProps {
   subredditManagerTable: Table;
   filterTrackerTable: Table;
   usageTable: ITable;
+  stripeSecret: ISecret;
+  subscriptionTable: ITable;
+  activeCampaignSecret: ISecret;
 }
 
 export class EventRunnerServiceStack extends Stack {
@@ -93,6 +96,9 @@ export class EventRunnerServiceStack extends Stack {
         FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
         USAGE_TABLE_NAME: props.usageTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
+        STRIPE_SECRET_NAME: props.stripeSecret.secretName,
+        SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
+        ACTIVE_CAMPAIGN_SECRET_NAME: props.activeCampaignSecret.secretName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "EventRunner",
       },
@@ -168,6 +174,8 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:UpdateItem",
     );
 
+    props.subscriptionTable.grant(lambda, "dynamodb:GetItem");
+
     props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
 
     props.subredditManagerTable.grant(lambda, "dynamodb:UpdateItem");
@@ -190,6 +198,15 @@ export class EventRunnerServiceStack extends Stack {
             resources: ["*"],
             effect: Effect.ALLOW,
           }),
+          new PolicyStatement({
+            actions: [
+              "appconfig:GetConfiguration",
+              "appconfig:StartConfigurationSession",
+              "appconfig:GetLatestConfiguration",
+            ],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
         ],
       }),
     );
@@ -206,6 +223,7 @@ export class EventRunnerServiceStack extends Stack {
     props.redditApplicationSecret.grantRead(lambda);
     props.redgifsSecret.grantRead(lambda);
     props.ucSecret.grantRead(lambda);
+    props.stripeSecret.grantRead(lambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

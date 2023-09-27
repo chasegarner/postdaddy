@@ -32,19 +32,12 @@ class EventType(StrEnum):
     REDDIT_POST_UPDATED = "reddit-post-updated"
     REDDIT_POST_DELETED = "reddit-post-deleted"
 
-    # Recurring, runs forever, but may slow down for not-active users
-    UPDATE_REDDIT_ACCOUNT_INFO = "update-reddit-account-info"
-    ##   INCLUDES Validating if tokens are valid
-    # Recurring, runs forever
-    UPDATE_SUBREDDIT_STATS = "update-subreddit-stats"
-
-    ## PUSH_NOTIFICATIONS ??
-    # One-and-done
-    DELETE_SUBMISSION_IF_LT_THRESHOLD = "delete-submission-if"
-
     ROTATE_CONNECTION_TOKEN = "rotate-connection-token"  # noqa: S105
 
     UPDATE_ENTITY_START_DATE = "update-entity-start-date"
+
+    UPDATE_USER_NAME = "update-user-name"
+    UPDATE_USER_EMAIL_ADDRESS = "update-user-email-address"
 
 
 # class SystemEventType(StrEnum):

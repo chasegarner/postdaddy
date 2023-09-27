@@ -39,7 +39,6 @@ interface UserPoolStackProps extends StackProps {
   miscAuthTable: Table;
   alarmTopic: ITopic;
   usersTable: Table;
-  activeCampaignSecret: ISecret;
 }
 
 export class UserPoolStack extends Stack {
@@ -289,7 +288,6 @@ export class UserPoolStack extends Stack {
           USERS_TABLE_NAME: props.usersTable.tableName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "SocialAccountLinkageHandler",
-          ACTIVE_CAMPAIGN_SECRET_NAME: props.activeCampaignSecret.secretName,
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,
@@ -323,15 +321,6 @@ export class UserPoolStack extends Stack {
             resources: [this.userPool.userPoolArn],
             effect: Effect.ALLOW,
           }),
-          new PolicyStatement({
-            actions: [
-              "appconfig:GetConfiguration",
-              "appconfig:StartConfigurationSession",
-              "appconfig:GetLatestConfiguration",
-            ],
-            resources: ["*"],
-            effect: Effect.ALLOW,
-          }),
         ],
       }),
     );
@@ -348,8 +337,6 @@ export class UserPoolStack extends Stack {
     );
 
     props.usersTable.grant(socialLinkageLambda, "dynamodb:PutItem");
-
-    props.activeCampaignSecret.grantRead(socialLinkageLambda);
 
     const sqsEventSource = new SqsEventSource(sqsLinkUserQueue, {
       reportBatchItemFailures: true,
