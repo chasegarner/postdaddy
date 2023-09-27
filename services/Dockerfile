@@ -21,13 +21,13 @@ COPY bounce ./bounce
 COPY cleanup ./cleanup
 COPY config ./config
 COPY events ./events
+COPY hooks ./hooks
 COPY indexing ./indexing
 COPY notifications ./notifications
 COPY payment ./payment
 COPY pipeline_watcher ./pipeline_watcher
 COPY post_submitter ./post_submitter
 COPY shared ./shared
-COPY uc_hook ./uc_hook
 COPY usage_tracker ./usage_tracker
 COPY watcher ./watcher
 

@@ -43,7 +43,7 @@ export class UcHookServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["uc_hook.app.handler"],
+          cmd: ["hooks.uploadcare.handler"],
         },
       ),
       architecture: Architecture.ARM_64,

@@ -30,6 +30,7 @@ import { AlertListenerStack } from "./alert-listener-stack";
 import { AccountConnectionTokenRotationServiceStack } from "./account-connection-token-rotation-service";
 import { CleanupServiceStack } from "./cleanup-service-stack";
 import { WafStack } from "./waf-stack";
+import { ActiveCampaignHookProcessorStack } from "./active-campaign-hook-processor";
 
 interface ApplicationStageProps extends StageProps {
   stage: string;
@@ -468,6 +469,18 @@ export class ApplicationStage extends Stage {
       api: hooksApiStack.api,
       webDomainName,
       usageTrackingTable: sharedResourceStack.usageTrackingTable,
+      subscriptionTable: sharedResourceStack.subscriptionsTable,
+      usersTable: sharedResourceStack.usersTable,
+      eventsQueue: sharedResourceStack.eventsQueue,
+      eventTable: sharedResourceStack.scheduledEventsTable,
+    });
+
+    new ActiveCampaignHookProcessorStack(this, "ActiveCampaignHookProcessor", {
+      stage: props.stage,
+      userPoolId,
+      alarmTopic: sharedResourceStack.alarmTopic,
+      api: hooksApiStack.api,
+      webDomainName,
       subscriptionTable: sharedResourceStack.subscriptionsTable,
       usersTable: sharedResourceStack.usersTable,
       eventsQueue: sharedResourceStack.eventsQueue,
