@@ -8,6 +8,7 @@ from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
 from events.handlers import (
+    account,
     account_token_rotation,
     computed_usage,
     deletion,
@@ -128,6 +129,7 @@ def _build_event_handler_list(*handler_maps: dict[EventType, EventHandler]):
 
 
 _all_event_handlers: dict[EventType, list[EventHandler]] = _build_event_handler_list(
+    account.register_event_types(),
     account_token_rotation.register_event_types(),
     computed_usage.register_event_types(),
     deletion.register_event_types(),

@@ -48,5 +48,10 @@ def handle(
 
     if subscription["status"] == "active":
         # Subscriptions that are immediately active upon creation are subscriptions created from downgrades
+        logger.info(
+            "Downgrade subscription provisioned for user %s with id %s",
+            user_id,
+            subscription["id"],
+        )
         provision_subscription(subscription, subscription_manager)
         update_cached_card_info(subscription, subscription_manager, stripe_manager)

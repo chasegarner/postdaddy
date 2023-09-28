@@ -7,7 +7,11 @@ from typing import Any, Literal, TypedDict, cast
 from shared.cognito import HighLevelCognitoClient
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.event_manager import EventManager
-from shared.events.account import EmailVerifiedEvent, UserEmailAddressUpdatedEvent
+from shared.events.account import (
+    EmailVerifiedEvent,
+    UserEmailAddressUpdatedEvent,
+    UserNameUpdatedEvent,
+)
 from shared.events.model import EventType
 
 logger = logging.getLogger(__name__)
@@ -168,6 +172,14 @@ class NativeUserManager:
             strict_update=True,
         )
 
+    def unsafe_update_marketing_contact_id(self, user: User, contact_id: int):
+        self._adapter.update(
+            _make_user_record_partition_key(user.id),
+            _make_user_record_sort_key(),
+            {"marketing": {"contact_id": contact_id}},
+            merge_maps=True,
+        )
+
     def update_marketing_email_preference(
         self, user: User, marketing_email_type: MarketingEmailTypes, *, enabled: bool
     ):
@@ -249,6 +261,11 @@ class UserManager(ReadOnlyUserManager):
     def update_name(self, user: User, name: str, auth_token: str):
         self._cognito_client.update_user_attributes(auth_token, {"name": name.strip()})
         self._native_user_manager.unsafe_update_name(user, name)
+        event: UserNameUpdatedEvent = {
+            "event_type": EventType.UPDATE_USER_NAME,
+            "payload": {"name": name},
+        }
+        self._event_manager.run_event(user.id, event)
 
     def update_email_address(self, user: User, email_address: str, *, verified: bool):
         self._cognito_client.update_user_attributes_via_username(
@@ -261,12 +278,11 @@ class UserManager(ReadOnlyUserManager):
         self._native_user_manager.unsafe_update_email_address(
             user, email_address, verified=verified
         )
-        if verified:
-            event: UserEmailAddressUpdatedEvent = {
-                "event_type": EventType.UPDATE_USER_EMAIL_ADDRESS,
-                "payload": {"email_address": email_address},
-            }
-            self._event_manager.run_event(user.id, event)
+        event: UserEmailAddressUpdatedEvent = {
+            "event_type": EventType.UPDATE_USER_EMAIL_ADDRESS,
+            "payload": {"email_address": email_address},
+        }
+        self._event_manager.run_event(user.id, event)
 
     def mark_email_address_as_verified(self, user: User):
         self._cognito_client.update_user_attributes_via_username(
