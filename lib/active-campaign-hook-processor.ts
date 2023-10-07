@@ -48,6 +48,7 @@ export class ActiveCampaignHookProcessorStack extends Stack {
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
+          USERS_TABLE_NAME: props.usersTable.tableName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "ActiveCampaignHookProcessor",
         },
@@ -115,7 +116,12 @@ export class ActiveCampaignHookProcessorStack extends Stack {
 
     props.eventsQueue.grantSendMessages(lambda);
 
-    props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
+    props.usersTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:Query",
+      "dynamodb:UpdateItem",
+    );
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

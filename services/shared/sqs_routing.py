@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import json
 import logging
 from typing import Any, Generic, TypeVar
+from urllib.parse import parse_qs
 
 from shared.tc import trycast
 from shared.types import LambdaSqsEvent, SqsMessageAttributes
@@ -74,8 +75,18 @@ class SqsRouter(Generic[T]):
 
         for record in records:
             try:
+                body_contents = json.loads(record["body"])
+            except ValueError:
+                try:
+                    body_contents = parse_qs(record["body"])
+                except ValueError:
+                    logger.critical(
+                        "Could not parse message body; body: %s", record["body"]
+                    )
+                    continue
+            try:
                 message = Message(
-                    json.loads(record["body"]),
+                    body_contents,
                     record["body"],
                     record["messageAttributes"],
                 )
@@ -85,7 +96,10 @@ class SqsRouter(Generic[T]):
                 if not completed_normally:
                     failures.append(record["messageId"])
             except:
-                logger.exception("Unhandled exception when handling an SQS event")
+                logger.exception(
+                    "Unhandled exception when handling an SQS event, entire body: %s",
+                    record,
+                )
                 failures.append(record["messageId"])
 
         return {"batchItemFailures": _generate_batch_item_failures(failures)}
