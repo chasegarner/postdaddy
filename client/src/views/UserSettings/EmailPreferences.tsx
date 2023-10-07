@@ -1,33 +1,53 @@
 import {
   HStack,
+  Spinner,
   Stack,
   StackDivider,
   StackProps,
   Switch,
   Text,
+  useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { Card } from "../../components/Card";
 import { HeadingGroup } from "./HeadingGroup";
 import { useIsDesktop } from "../../hooks/desktop";
+import {
+  MarketingEmailType,
+  subscribeUserToEmailType,
+  unsubscribeUserFromEmailType,
+} from "../../api/user";
+import {
+  reloadUserInfo,
+  useApplicationContext,
+  useUserInfo,
+} from "../../context/UserInfoContext";
+import {
+  NotificationType,
+  generateNotification,
+  showApiError,
+} from "../../context/NotificationContext";
 
-interface MarketingEmailType {
+interface MarketingEmailData {
   title: string;
   description: string;
   code: string;
+  type: MarketingEmailType;
 }
 
-const emailTypes: MarketingEmailType[] = [
+const emailTypes: MarketingEmailData[] = [
   {
     title: "Product Updates",
     description: "Be the first to know about new product features and updates.",
     code: "updates",
+    type: "product_updates",
   },
   {
     title: "Exclusive Offers & News",
     description:
       "Discover the latest promotions and offers that'll elevate your experience with PostDaddy.",
     code: "marketing",
+    type: "product_offers",
   },
 ];
 
@@ -46,6 +66,21 @@ export function EmailPreferences(props: StackProps) {
 
 function PreferencesCard() {
   const isDesktop = useIsDesktop();
+  const toast = useToast();
+
+  const { dispatch } = useUserInfo();
+  const { user } = useApplicationContext();
+
+  const [loadingStates, setLoadingStates] = React.useState<
+    Record<MarketingEmailType, boolean>
+  >({
+    product_offers: false,
+    product_updates: false,
+  });
+
+  async function reloadState() {
+    await reloadUserInfo(dispatch);
+  }
 
   return (
     <Card>
@@ -71,12 +106,61 @@ function PreferencesCard() {
               direction={isDesktop ? "row" : "row-reverse"}
               spacing={5}
             >
-              {/* {state[emailType.internalName].loading && <Spinner />} */}
+              {loadingStates[emailType.type] && <Spinner />}
               <Switch
-                // isDisabled={state[emailType.internalName].loading}
-                checked={true}
-                onChange={async (event) => {}}
+                isDisabled={loadingStates[emailType.type]}
+                defaultChecked={user.emails[emailType.type]}
                 size="lg"
+                onChange={async () => {
+                  setLoadingStates({
+                    ...loadingStates,
+                    [emailType.type]: true,
+                  });
+                  if (user.emails[emailType.type]) {
+                    const [success, response] =
+                      await unsubscribeUserFromEmailType(emailType.type);
+
+                    if (success) {
+                      await reloadState();
+                      generateNotification(
+                        {
+                          title: "Unsubscribed Successfully",
+                          description:
+                            "You've been unsubscribed from the selected email list.",
+                          hasClose: true,
+                          type: NotificationType.Success,
+                        },
+                        toast,
+                      );
+                    } else {
+                      showApiError(toast, "Failed to unsubscribe", response);
+                    }
+                  } else {
+                    const [success, response] = await subscribeUserToEmailType(
+                      emailType.type,
+                    );
+
+                    if (success) {
+                      await reloadState();
+                      generateNotification(
+                        {
+                          title: "Subscribed Successfully",
+                          description:
+                            "You've been subscribed to the selected email list.",
+                          hasClose: true,
+                          type: NotificationType.Success,
+                        },
+                        toast,
+                      );
+                    } else {
+                      showApiError(toast, "Failed to subscribe", response);
+                    }
+                  }
+                  setLoadingStates({
+                    ...loadingStates,
+                    [emailType.type]: false,
+                  });
+                }}
               />
             </Stack>
           </Stack>

@@ -2,7 +2,8 @@ import abc
 from dataclasses import dataclass
 
 from shared.error import PreconditionError
-from shared.user import MarketingTier, User
+from shared.marketing.model import MarketingTier
+from shared.user import User
 
 
 @dataclass(frozen=True)

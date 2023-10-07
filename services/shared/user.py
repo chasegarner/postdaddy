@@ -1,6 +1,5 @@
 from dataclasses import KW_ONLY, dataclass
 from decimal import Decimal
-from enum import StrEnum
 import logging
 from typing import Any, Literal, TypedDict, cast
 
@@ -9,24 +8,22 @@ from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.event_manager import EventManager
 from shared.events.account import (
     EmailVerifiedEvent,
+    SubscribeUserToListEvent,
+    UnsubscribeUserFromListEvent,
     UserEmailAddressUpdatedEvent,
+    UserMarketingTierUpdatedEvent,
     UserNameUpdatedEvent,
 )
 from shared.events.model import EventType
+from shared.marketing.model import MarketingEmailType, MarketingTier
 
 logger = logging.getLogger(__name__)
 
 
-class MarketingEmailTypes(StrEnum):
-    PRODUCT_UPDATES = "product_updates"
-    PRODUCT_OFFERS = "product_offers"
-
-
-class MarketingTier(StrEnum):
-    LEAD = "lead"
-    PERSONAL = "personal"
-    ENTERPRISE = "enterprise"
-    NONE = "none"
+_MARKETING_EMAIL_TYPE_TO_KEY_NAME: dict[MarketingEmailType, str] = {
+    MarketingEmailType.PRODUCT_OFFERS: "product_offers",
+    MarketingEmailType.PRODUCT_UPDATES: "product_updates",
+}
 
 
 class _MarketingEmailPreferences(TypedDict):
@@ -180,13 +177,29 @@ class NativeUserManager:
             merge_maps=True,
         )
 
-    def update_marketing_email_preference(
-        self, user: User, marketing_email_type: MarketingEmailTypes, *, enabled: bool
+    def unsafe_update_marketing_email_preference(
+        self, user: User, marketing_email_type: MarketingEmailType, *, enabled: bool
     ):
         self._adapter.update(
             _make_user_record_partition_key(user.id),
             _make_user_record_sort_key(),
-            {"marketing_preferences": {marketing_email_type: enabled}},
+            {
+                "marketing": {
+                    "preferences": {
+                        _MARKETING_EMAIL_TYPE_TO_KEY_NAME[marketing_email_type]: enabled
+                    }
+                }
+            },
+            merge_maps=True,
+        )
+
+    def unsafe_update_marketing_tier(
+        self, user: User, new_marketing_tier: MarketingTier
+    ):
+        self._adapter.update(
+            _make_user_record_partition_key(user.id),
+            _make_user_record_sort_key(),
+            {"marketing": {"tier": new_marketing_tier}},
             merge_maps=True,
         )
 
@@ -307,3 +320,51 @@ class UserManager(ReadOnlyUserManager):
         self._cognito_client.update_user_password_via_username(
             email_address, new_password
         )
+
+    def subscribe_user_to_list(self, user: User, email_type: MarketingEmailType):
+        self._native_user_manager.unsafe_update_marketing_email_preference(
+            user, email_type, enabled=True
+        )
+        if user.marketing["contact_id"] is not None:
+            event: SubscribeUserToListEvent = {
+                "event_type": EventType.SUBSCRIBE_USER_TO_LIST,
+                "payload": {
+                    "contact_id": int(user.marketing["contact_id"]),
+                    "email_type": email_type,
+                    "marketing_tier": user.marketing["tier"],
+                },
+            }
+            self._event_manager.run_event(user.id, event)
+
+    def unsubscribe_user_from_list(self, user: User, email_type: MarketingEmailType):
+        self._native_user_manager.unsafe_update_marketing_email_preference(
+            user,
+            email_type,
+            enabled=False,
+        )
+        if user.marketing["contact_id"] is not None:
+            event: UnsubscribeUserFromListEvent = {
+                "event_type": EventType.UNSUBSCRIBE_USER_FROM_LIST,
+                "payload": {
+                    "contact_id": int(user.marketing["contact_id"]),
+                    "email_type": email_type,
+                    "marketing_tier": user.marketing["tier"],
+                },
+            }
+            self._event_manager.run_event(user.id, event)
+
+    def update_user_marketing_tier(self, user: User, new_tier: MarketingTier):
+        self._native_user_manager.unsafe_update_marketing_tier(user, new_tier)
+        if (
+            user.marketing["contact_id"] is not None
+            and user.marketing["preferences"]["product_offers"]
+        ):
+            event: UserMarketingTierUpdatedEvent = {
+                "event_type": EventType.UPDATE_USER_MARKETING_TIER,
+                "payload": {
+                    "contact_id": int(user.marketing["contact_id"]),
+                    "old_tier": user.marketing["tier"],
+                    "new_tier": new_tier,
+                },
+            }
+            self._event_manager.run_event(user.id, event)

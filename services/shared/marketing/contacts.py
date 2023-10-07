@@ -4,7 +4,8 @@ from collections.abc import Callable
 from shared.config import MarketingModel
 from shared.marketing import exceptions as marketing_exceptions
 from shared.marketing.active_campaign import ActiveCampaignAdapter
-from shared.user import MarketingTier, User
+from shared.marketing.model import MarketingEmailType, MarketingTier
+from shared.user import User
 
 
 class ContactManager:
@@ -42,15 +43,7 @@ class ContactManager:
             was_customer = False
             contact_id = int(contact_data["id"])
 
-        match user.marketing["tier"]:
-            case MarketingTier.LEAD:
-                list_id = config["lists"]["leads_id"]
-            case MarketingTier.PERSONAL:
-                list_id = config["lists"]["personal_customers_id"]
-            case MarketingTier.ENTERPRISE:
-                list_id = config["lists"]["enterprise_customers_id"]
-            case MarketingTier.NONE:
-                list_id = None
+        list_id = _get_list_id_for_marketing_tier(user.marketing["tier"], config)
 
         if (
             user.marketing["preferences"]["product_offers"]
@@ -98,8 +91,80 @@ class ContactManager:
         except marketing_exceptions.ContactNotFoundError:
             pass
 
-    def unsubscribe_user(self, user_id: str):
-        pass
+    def subscribe_contact_to_list(
+        self,
+        contact_id: int,
+        marketing_tier: MarketingTier,
+        email_type: MarketingEmailType,
+    ):
+        if self._active_campaign_adapter is None:
+            return
 
-    def recatagorize_user(self):
-        pass
+        config = self._marketing_configuration_getter()
+        if email_type == MarketingEmailType.PRODUCT_UPDATES:
+            self._active_campaign_adapter.subscribe_contact_to_list(
+                contact_id=contact_id, list_id=config["lists"]["product_updates_id"]
+            )
+        else:
+            marketing_list_id = _get_list_id_for_marketing_tier(marketing_tier, config)
+            if marketing_list_id is not None:
+                self._active_campaign_adapter.subscribe_contact_to_list(
+                    contact_id=contact_id, list_id=marketing_list_id
+                )
+
+    def unsubscribe_contact_from_list(
+        self,
+        contact_id: int,
+        marketing_tier: MarketingTier,
+        email_type: MarketingEmailType,
+    ):
+        if self._active_campaign_adapter is None:
+            return
+
+        config = self._marketing_configuration_getter()
+        if email_type == MarketingEmailType.PRODUCT_UPDATES:
+            self._active_campaign_adapter.unsubscribe_contact_from_list(
+                contact_id=contact_id, list_id=config["lists"]["product_updates_id"]
+            )
+        else:
+            marketing_list_id = _get_list_id_for_marketing_tier(marketing_tier, config)
+            if marketing_list_id is not None:
+                self._active_campaign_adapter.unsubscribe_contact_from_list(
+                    contact_id=contact_id, list_id=marketing_list_id
+                )
+
+    def update_marketing_tier_for_contact(
+        self, contact_id: int, old_tier: MarketingTier, new_tier: MarketingTier
+    ):
+        if self._active_campaign_adapter is None:
+            return
+
+        config = self._marketing_configuration_getter()
+
+        old_tier_list_id = _get_list_id_for_marketing_tier(old_tier, config)
+
+        if old_tier_list_id is not None:
+            self._active_campaign_adapter.unsubscribe_contact_from_list(
+                contact_id=contact_id, list_id=old_tier_list_id
+            )
+
+        new_tier_list_id = _get_list_id_for_marketing_tier(new_tier, config)
+
+        if new_tier_list_id is None:
+            return
+
+        self._active_campaign_adapter.subscribe_contact_to_list(
+            contact_id=contact_id, list_id=new_tier_list_id
+        )
+
+
+def _get_list_id_for_marketing_tier(tier: MarketingTier, config: MarketingModel):
+    match tier:
+        case MarketingTier.LEAD:
+            return config["lists"]["leads_id"]
+        case MarketingTier.PERSONAL:
+            return config["lists"]["personal_customers_id"]
+        case MarketingTier.ENTERPRISE:
+            return config["lists"]["enterprise_customers_id"]
+        case MarketingTier.NONE:
+            return None

@@ -30,11 +30,17 @@ class _ChatInfo(TypedDict):
     signature: str
 
 
+class _MarketingEmailSubscriptions(TypedDict):
+    product_updates: bool
+    product_offers: bool
+
+
 class _User(TypedDict):
     email: str
     email_verified: bool
     name: str
     profile_picture: str
+    emails: _MarketingEmailSubscriptions
     chat: _ChatInfo
     settings: UserSettings
     admin: NotRequired[bool]

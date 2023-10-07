@@ -10,7 +10,7 @@ T = TypeVar("T")
 
 
 def get_optional_secret(secret_name: str) -> dict[str, str] | None:
-    if secret_value := _get_secret_impl(secret_name):
+    if secret_value := _get_secret_impl(secret_name, ignore_permissions=True):
         return json.loads(secret_value)
     return None
 
@@ -43,10 +43,17 @@ def get_optional_typed_secret(secret_name: str, type_: type[T]) -> T | None:
     return typed_secret
 
 
-def _get_secret_impl(secret_name: str):
+def _get_secret_impl(secret_name: str, *, ignore_permissions: bool = False):
     secret_manager_client: SecretsManagerClient = boto3.client("secretsmanager")  # type: ignore
     try:
         secret_response = secret_manager_client.get_secret_value(SecretId=secret_name)
     except secret_manager_client.exceptions.ResourceNotFoundException:
         return None
+    except secret_manager_client.exceptions.ClientError as e:
+        if (
+            ignore_permissions
+            and e.response["Error"]["Code"] == "AccessDeniedException"
+        ):
+            return None
+        raise
     return cast(str | None, secret_response.get("SecretString"))

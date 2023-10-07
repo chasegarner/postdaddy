@@ -85,7 +85,7 @@ function UserSettings() {
             <Stack spacing="10">
               <PersonalDetails />
               <AccountPreferences />
-              {/* <EmailPreferences /> */}
+              <EmailPreferences />
               <DangerZoneSettings />
             </Stack>
           </TabPanel>

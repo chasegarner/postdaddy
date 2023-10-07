@@ -41,6 +41,10 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
             # "teams": associations["memberships"],
             # "invites": associations["invites"],
             "settings": controller.get_base_settings(principal),
+            "emails": {
+                "product_offers": user.marketing["preferences"]["product_offers"],
+                "product_updates": user.marketing["preferences"]["product_updates"],
+            },
             "chat": {
                 "token": _make_chat_token(user.id),
                 "signature": generate_hmac(crisp_key, user.email),

@@ -24,6 +24,10 @@ interface UserInformation {
   email: string;
   email_verified: boolean;
   profile_picture: string;
+  emails: {
+    product_offers: boolean;
+    product_updates: boolean;
+  };
   chat: {
     token: string;
     signature: string;

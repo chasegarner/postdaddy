@@ -1,7 +1,8 @@
 from http import HTTPStatus
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from api.router import get_controller, router
+from shared.marketing.model import MarketingEmailType
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
 from shared.tc import trycast
@@ -75,4 +76,40 @@ def update_password(context: RequestContext, principal: Principal):
         context.body["old_password"],
         context.body["new_password"],
     )
+    return success()
+
+
+class _UpdateSubscriptionRequest(TypedDict):
+    type: Literal["product_updates", "product_offers"]
+
+
+@router.authorized_route("/user/marketing/subscribe", method=HttpMethod.PUT)
+def subscribe_user_to_markering_email(context: RequestContext, principal: Principal):
+    request = trycast(_UpdateSubscriptionRequest, context.body)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing list type")
+
+    controller = get_controller(principal)
+
+    controller.subscribe_user_to_list(principal, MarketingEmailType(request["type"]))
+
+    return success()
+
+
+@router.authorized_route("/user/marketing/unsubscribe", method=HttpMethod.PUT)
+def unsubscribe_user_from_markering_email(
+    context: RequestContext, principal: Principal
+):
+    request = trycast(_UpdateSubscriptionRequest, context.body)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing list type")
+
+    controller = get_controller(principal)
+
+    controller.unsubscribe_user_from_list(
+        principal, MarketingEmailType(request["type"])
+    )
+
     return success()

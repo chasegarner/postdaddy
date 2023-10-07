@@ -44,3 +44,29 @@ export async function confirmEmailAddress(
   });
   return makeApiResponse(response);
 }
+
+export type MarketingEmailType = "product_updates" | "product_offers";
+
+export async function subscribeUserToEmailType(
+  emailType: MarketingEmailType,
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("user/marketing/subscribe"),
+    {
+      type: emailType,
+    },
+  );
+  return makeApiResponse(response);
+}
+
+export async function unsubscribeUserFromEmailType(
+  emailType: MarketingEmailType,
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("user/marketing/unsubscribe"),
+    {
+      type: emailType,
+    },
+  );
+  return makeApiResponse(response);
+}

@@ -39,6 +39,8 @@ class EventType(StrEnum):
     UPDATE_USER_NAME = "update-user-name"
     UPDATE_USER_EMAIL_ADDRESS = "update-user-email-address"
     UPDATE_USER_MARKETING_TIER = "update-user-marketing-tier"
+    SUBSCRIBE_USER_TO_LIST = "subscribe-user-to-list"
+    UNSUBSCRIBE_USER_FROM_LIST = "unsubscribe-user-from-list"
 
     SUBSCRIPTION_DELETED = "subscription-deleted"
 

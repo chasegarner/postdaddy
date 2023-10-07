@@ -224,6 +224,7 @@ export class EventRunnerServiceStack extends Stack {
     props.redgifsSecret.grantRead(lambda);
     props.ucSecret.grantRead(lambda);
     props.stripeSecret.grantRead(lambda);
+    props.activeCampaignSecret.grantRead(lambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

@@ -40,6 +40,7 @@ from shared.error import (
 from shared.event_manager import EventManager
 from shared.flags import FlagAccessor, UserFlag
 from shared.importer import RedditPostImporter
+from shared.marketing.model import MarketingEmailType
 from shared.pagination import CursorManager
 from shared.post_model import (
     ComputedPostRequestInfoForScheduler,
@@ -586,6 +587,16 @@ class Controller(metaclass=abc.ABCMeta):
                 f'Reddit account "{reddit_account_name}" must be relinked to PostDaddy'
             )
         return session
+
+    def subscribe_user_to_list(
+        self, principal: Principal, email_type: MarketingEmailType
+    ):
+        self._user_manager.subscribe_user_to_list(principal.user, email_type)
+
+    def unsubscribe_user_from_list(
+        self, principal: Principal, email_type: MarketingEmailType
+    ):
+        self._user_manager.unsubscribe_user_from_list(principal.user, email_type)
 
     def _get_non_specific_reddit_session(self, principal: Principal):
         try:

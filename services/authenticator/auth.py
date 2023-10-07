@@ -16,7 +16,8 @@ from authenticator.model import Credentials, Tokens
 from shared.alerts import send_notification
 from shared.cognito import HighLevelCognitoClient, make_long_form_attributes
 from shared.id_builder import IdBuilder
-from shared.user import MarketingTier, NativeUserManager, UserManager
+from shared.marketing.model import MarketingTier
+from shared.user import NativeUserManager, UserManager
 
 logger = logging.getLogger(__name__)
 

@@ -3,6 +3,7 @@ from typing import Literal
 from typing_extensions import TypedDict
 
 from shared.events.model import EventCore, EventType
+from shared.marketing.model import MarketingEmailType, MarketingTier
 
 
 class UserNameUpdatedEventPayload(TypedDict):
@@ -34,5 +35,39 @@ class EmailVerifiedEventPayload(TypedDict):
 
 class EmailVerifiedEvent(
     EventCore[EmailVerifiedEventPayload, Literal[EventType.CONFIRM_EMAIL]]
+):
+    pass
+
+
+class UserMarketingTierUpdatedPayload(TypedDict):
+    contact_id: int
+    old_tier: MarketingTier
+    new_tier: MarketingTier
+
+
+class UserMarketingTierUpdatedEvent(
+    EventCore[
+        UserMarketingTierUpdatedPayload, Literal[EventType.UPDATE_USER_MARKETING_TIER]
+    ]
+):
+    pass
+
+
+class UpdateUserSubscriptionPayload(TypedDict):
+    contact_id: int
+    marketing_tier: MarketingTier
+    email_type: MarketingEmailType
+
+
+class SubscribeUserToListEvent(
+    EventCore[UpdateUserSubscriptionPayload, Literal[EventType.SUBSCRIBE_USER_TO_LIST]]
+):
+    pass
+
+
+class UnsubscribeUserFromListEvent(
+    EventCore[
+        UpdateUserSubscriptionPayload, Literal[EventType.UNSUBSCRIBE_USER_FROM_LIST]
+    ]
 ):
     pass

@@ -1,0 +1,13 @@
+from enum import StrEnum
+
+
+class MarketingTier(StrEnum):
+    LEAD = "lead"
+    PERSONAL = "personal"
+    ENTERPRISE = "enterprise"
+    NONE = "none"
+
+
+class MarketingEmailType(StrEnum):
+    PRODUCT_UPDATES = "product_updates"
+    PRODUCT_OFFERS = "product_offers"
