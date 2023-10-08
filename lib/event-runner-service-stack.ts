@@ -176,7 +176,12 @@ export class EventRunnerServiceStack extends Stack {
 
     props.subscriptionTable.grant(lambda, "dynamodb:GetItem");
 
-    props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
+    props.usersTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:Query",
+      "dynamodb:UpdateItem",
+    );
 
     props.subredditManagerTable.grant(lambda, "dynamodb:UpdateItem");
     props.filterTrackerTable.grant(lambda, "dynamodb:UpdateItem");

@@ -76,8 +76,6 @@ export class PaymentServiceStack extends Stack {
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
         CHURN_TABLE_NAME: props.churnTable.tableName,
-        EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
-        EVENT_TABLE_NAME: props.eventTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "PaymentsApi",
       },
@@ -158,8 +156,6 @@ export class PaymentServiceStack extends Stack {
 
     props.stripeSecret.grantRead(lambda);
     stripeEventsQueue.grantSendMessages(lambda);
-
-    props.eventsQueue.grantSendMessages(lambda);
 
     const subscriptionRoutesLambdaIntegration = new HttpLambdaIntegration(
       "SubscriptionRoutesIntegration",
@@ -242,6 +238,8 @@ export class PaymentServiceStack extends Stack {
           POST_QUEUE_URL: stripeEventsQueue.queueUrl,
           STRIPE_SECRET_NAME: props.stripeSecret.secretName,
           SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
+          EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
+          EVENT_TABLE_NAME: props.eventTable.tableName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "PaymentsListener",
         },
@@ -277,6 +275,8 @@ export class PaymentServiceStack extends Stack {
     );
 
     props.stripeSecret.grantRead(stripeEventHandlerLambda);
+
+    props.eventsQueue.grantSendMessages(stripeEventHandlerLambda);
 
     props.subscriptionsTable.grant(
       stripeEventHandlerLambda,
