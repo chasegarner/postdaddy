@@ -1,6 +1,10 @@
 import logging
 
 from shared.alerts import send_notification
+from shared.event_manager import EventManager
+from shared.events.account import SubscriptionCreatedEvent
+from shared.events.model import EventType
+from shared.marketing.model import MarketingTier
 from shared.stripe import StripeManager
 from shared.stripe_types import Subscription
 from shared.subscription import SubscriptionManager
@@ -9,13 +13,30 @@ logger = logging.getLogger(__name__)
 
 
 def provision_subscription(
-    subscription: Subscription, subscription_manager: SubscriptionManager
+    subscription: Subscription,
+    subscription_manager: SubscriptionManager,
+    event_manager: EventManager,
 ):
     subscription_metadata = subscription["metadata"]
     user_id = subscription_metadata["user_id"]
     email_address = subscription_metadata.get("email_address", "email unavailable")
 
     logger.info("Provisioning subscription for user %s", user_id)
+
+    event: SubscriptionCreatedEvent = {
+        "event_type": EventType.SUBSCRIPTION_CREATED,
+        "payload": {"new_tier": MarketingTier.PERSONAL},
+    }
+
+    try:
+        event_manager.run_event(user_id, event)
+    except Exception:
+        logger.exception(
+            "Failed to enqueue SUBSCRIPTION_CREATED event for user id %s (%s); event payload %s",
+            user_id,
+            email_address,
+            event,
+        )
 
     price_metadata = subscription["plan"]["metadata"]
     subscription_id = subscription["id"]

@@ -70,6 +70,7 @@ _SUBREDDIT_MANAGER_TABLE_NAME = require("SUBREDDIT_MANAGER_TABLE_NAME")
 _FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+_USER_POOL_ID = require("USER_POOL_ID")
 
 
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
@@ -114,6 +115,7 @@ _runner_context = RunnerContext(
     base_api_endpoint=_BASE_API_ENDPOINT,
     usage_table_name=_USAGE_TABLE_NAME,
     config_getter=get_app_config,
+    user_pool_id=_USER_POOL_ID,
 )
 
 

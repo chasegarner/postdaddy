@@ -18,7 +18,7 @@ import {
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
-import { Queue } from "aws-cdk-lib/aws-sqs";
+import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 
@@ -33,6 +33,8 @@ interface PaymentServiceStackProps extends StackProps {
   hooksApi: HttpApi;
   usersTable: ITable;
   churnTable: ITable;
+  eventsQueue: IQueue;
+  eventTable: ITable;
 }
 
 export class PaymentServiceStack extends Stack {
@@ -74,6 +76,8 @@ export class PaymentServiceStack extends Stack {
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
         CHURN_TABLE_NAME: props.churnTable.tableName,
+        EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
+        EVENT_TABLE_NAME: props.eventTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "PaymentsApi",
       },
@@ -154,6 +158,8 @@ export class PaymentServiceStack extends Stack {
 
     props.stripeSecret.grantRead(lambda);
     stripeEventsQueue.grantSendMessages(lambda);
+
+    props.eventsQueue.grantSendMessages(lambda);
 
     const subscriptionRoutesLambdaIntegration = new HttpLambdaIntegration(
       "SubscriptionRoutesIntegration",

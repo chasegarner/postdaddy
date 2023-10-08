@@ -133,19 +133,30 @@ class ContactManager:
                     contact_id=contact_id, list_id=marketing_list_id
                 )
 
-    def update_marketing_tier_for_contact(
-        self, contact_id: int, old_tier: MarketingTier, new_tier: MarketingTier
-    ):
+    def update_marketing_tier_for_user(self, user: User, new_tier: MarketingTier):
         if self._active_campaign_adapter is None:
             return
 
+        if not user.marketing["preferences"]["product_offers"]:
+            return
+
+        contact_id = user.marketing["contact_id"]
+
+        if contact_id is None:
+            return
+
         config = self._marketing_configuration_getter()
+
+        old_tier = user.marketing["tier"]
+
+        if old_tier == new_tier:
+            return
 
         old_tier_list_id = _get_list_id_for_marketing_tier(old_tier, config)
 
         if old_tier_list_id is not None:
             self._active_campaign_adapter.unsubscribe_contact_from_list(
-                contact_id=contact_id, list_id=old_tier_list_id
+                contact_id=int(contact_id), list_id=old_tier_list_id
             )
 
         new_tier_list_id = _get_list_id_for_marketing_tier(new_tier, config)
@@ -154,7 +165,7 @@ class ContactManager:
             return
 
         self._active_campaign_adapter.subscribe_contact_to_list(
-            contact_id=contact_id, list_id=new_tier_list_id
+            contact_id=int(contact_id), list_id=new_tier_list_id
         )
 
 

@@ -2,6 +2,7 @@ from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass
 from functools import cached_property
 
+from shared.cognito import HighLevelCognitoClient
 from shared.config import RootConfig
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
@@ -24,7 +25,7 @@ from shared.thirdparty.redgifs.authorizer import (
     RedgifsSecret,
 )
 from shared.usage import UsageReaggregator
-from shared.user import NativeUserManager
+from shared.user import NativeUserManager, UserManager
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,7 @@ class RunnerContext:
     base_api_endpoint: str
     usage_table_name: str
     config_getter: Callable[[], RootConfig]
+    user_pool_id: str
 
     @cached_property
     def reddit_connections_accessor(self):
@@ -138,3 +140,11 @@ class RunnerContext:
     @cached_property
     def native_user_manager(self):
         return NativeUserManager(DynamoAdapter(self.users_table_name))
+
+    @cached_property
+    def user_manager(self):
+        return UserManager(
+            self.native_user_manager,
+            HighLevelCognitoClient(self.user_pool_id),
+            self.event_manager,
+        )

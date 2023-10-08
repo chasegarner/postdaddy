@@ -39,16 +39,12 @@ class EmailVerifiedEvent(
     pass
 
 
-class UserMarketingTierUpdatedPayload(TypedDict):
-    contact_id: int
-    old_tier: MarketingTier
+class SubscriptionCreatedPayload(TypedDict):
     new_tier: MarketingTier
 
 
-class UserMarketingTierUpdatedEvent(
-    EventCore[
-        UserMarketingTierUpdatedPayload, Literal[EventType.UPDATE_USER_MARKETING_TIER]
-    ]
+class SubscriptionCreatedEvent(
+    EventCore[SubscriptionCreatedPayload, Literal[EventType.SUBSCRIPTION_CREATED]]
 ):
     pass
 

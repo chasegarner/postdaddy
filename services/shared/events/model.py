@@ -22,6 +22,7 @@ class EventType(StrEnum):
     SEND_INVITE = "send-invite"
     DELETE_CONTEXT = "delete-context"
     DELETE_TEAM = "delete-team"
+
     CREATE_FILE = "create-file"
     UPDATE_FILE = "update-file"
     DELETE_FILE = "delete-file"
@@ -38,10 +39,10 @@ class EventType(StrEnum):
 
     UPDATE_USER_NAME = "update-user-name"
     UPDATE_USER_EMAIL_ADDRESS = "update-user-email-address"
-    UPDATE_USER_MARKETING_TIER = "update-user-marketing-tier"
     SUBSCRIBE_USER_TO_LIST = "subscribe-user-to-list"
     UNSUBSCRIBE_USER_FROM_LIST = "unsubscribe-user-from-list"
 
+    SUBSCRIPTION_CREATED = "subscription-created"
     SUBSCRIPTION_DELETED = "subscription-deleted"
 
 

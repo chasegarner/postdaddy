@@ -3,6 +3,7 @@ from typing import Any, Literal, TypedDict, cast
 
 from payment.handler.common import provision_subscription, update_cached_card_info
 from payment.handler.types import RequestData
+from shared.event_manager import EventManager
 from shared.stripe import StripeManager
 from shared.stripe_types import PendingUpdate, SimplePlan, Subscription
 from shared.subscription import SubscriptionManager
@@ -39,6 +40,7 @@ def handle(
     raw_event: dict[str, Any],
     subscription_manager: SubscriptionManager,
     stripe_manager: StripeManager,
+    event_manager: EventManager,
 ):
     event = cast(SubscriptionUpdatedEvent, raw_event)
 
@@ -80,7 +82,7 @@ def handle(
         stripe_manager.delete_incomplete_subscription_reference(
             subscription["customer"], subscription["items"]["data"][0]["price"]["id"]
         )
-        provision_subscription(subscription, subscription_manager)
+        provision_subscription(subscription, subscription_manager, event_manager)
         update_cached_card_info(subscription, subscription_manager, stripe_manager)
         return
 

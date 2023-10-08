@@ -508,6 +508,8 @@ export class ApplicationStage extends Stage {
         hooksApi: hooksApiStack.api,
         usersTable: sharedResourceStack.usersTable,
         churnTable: sharedResourceStack.churnTable,
+        eventsQueue: sharedResourceStack.eventsQueue,
+        eventTable: sharedResourceStack.scheduledEventsTable,
       },
     );
 

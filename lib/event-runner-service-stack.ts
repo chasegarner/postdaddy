@@ -188,6 +188,7 @@ export class EventRunnerServiceStack extends Stack {
             actions: [
               "cognito-idp:GetUser",
               "cognito-idp:AdminGetUser",
+              "cognito-idp:AdminUpdateUserAttributes",
               "cognito-idp:ListUsers",
             ],
             resources: [props.userPoolArn],

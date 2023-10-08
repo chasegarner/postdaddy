@@ -8,7 +8,9 @@ from aws_lambda_powertools import Tracer
 from shared.alerts import send_alarm
 from shared.config import PricingModel, RootConfig, get_main_configuration
 from shared.dynamo import DynamoAdapter
+from shared.event_manager import EventManager
 from shared.secret import get_typed_secret
+from shared.sqs import SqsAdapter
 from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaContext, LambdaSqsEvent
@@ -26,6 +28,8 @@ from .price import PricingManager
 
 _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 
 
 logger = logging.getLogger(__name__)
@@ -38,6 +42,9 @@ _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
 _stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
 _subscription_manager = SubscriptionManager(_subscription_table_adapter)
 _pricing_manager = PricingManager(_stripe_manager)
+_event_manager = EventManager(
+    SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
+)
 
 
 @tracer.capture_lambda_handler  # type: ignore
@@ -55,6 +62,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
                 body,
                 _subscription_manager,
                 _stripe_manager,
+                _event_manager,
                 _pricing_manager,
                 _app_config["pricing"],
             )
@@ -78,14 +86,19 @@ def _handle_stripe_event(
     event: dict[str, Any],
     subscription_manager: SubscriptionManager,
     stripe_manager: StripeManager,
+    event_manager: EventManager,
     pricing_manager: PricingManager,
     pricing_config: PricingModel,
 ):
     logger.info("Received %s event", event["type"])
     if event["type"] == "customer.subscription.created":
-        subscription_created.handle(event, subscription_manager, stripe_manager)
+        subscription_created.handle(
+            event, subscription_manager, stripe_manager, event_manager
+        )
     elif event["type"] == "customer.subscription.updated":
-        subscription_updated.handle(event, subscription_manager, stripe_manager)
+        subscription_updated.handle(
+            event, subscription_manager, stripe_manager, event_manager
+        )
     elif event["type"] == "invoice.paid":
         invoice_paid.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "customer.subscription.deleted":

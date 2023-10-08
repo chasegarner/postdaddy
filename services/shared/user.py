@@ -11,7 +11,6 @@ from shared.events.account import (
     SubscribeUserToListEvent,
     UnsubscribeUserFromListEvent,
     UserEmailAddressUpdatedEvent,
-    UserMarketingTierUpdatedEvent,
     UserNameUpdatedEvent,
 )
 from shared.events.model import EventType
@@ -349,22 +348,6 @@ class UserManager(ReadOnlyUserManager):
                     "contact_id": int(user.marketing["contact_id"]),
                     "email_type": email_type,
                     "marketing_tier": user.marketing["tier"],
-                },
-            }
-            self._event_manager.run_event(user.id, event)
-
-    def update_user_marketing_tier(self, user: User, new_tier: MarketingTier):
-        self._native_user_manager.unsafe_update_marketing_tier(user, new_tier)
-        if (
-            user.marketing["contact_id"] is not None
-            and user.marketing["preferences"]["product_offers"]
-        ):
-            event: UserMarketingTierUpdatedEvent = {
-                "event_type": EventType.UPDATE_USER_MARKETING_TIER,
-                "payload": {
-                    "contact_id": int(user.marketing["contact_id"]),
-                    "old_tier": user.marketing["tier"],
-                    "new_tier": new_tier,
                 },
             }
             self._event_manager.run_event(user.id, event)

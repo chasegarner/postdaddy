@@ -1,9 +1,9 @@
 import logging
 
 from shared.events.account import (
+    SubscriptionCreatedPayload,
     UpdateUserSubscriptionPayload,
     UserEmailAddressUpdatedEventPayload,
-    UserMarketingTierUpdatedPayload,
     UserNameUpdatedEventPayload,
 )
 from shared.events.context import RunnerContext
@@ -17,7 +17,7 @@ def register_event_types():
         EventType.UPDATE_USER_NAME: run_user_name_updated_event,
         EventType.UPDATE_USER_EMAIL_ADDRESS: run_user_email_address_updated_event,
         EventType.CONFIRM_EMAIL: run_email_address_confirmed_event,
-        EventType.UPDATE_USER_MARKETING_TIER: run_marketing_tier_updated_event,
+        EventType.SUBSCRIPTION_CREATED: run_confirm_subscription_event,
         EventType.SUBSCRIBE_USER_TO_LIST: run_subscribe_user_to_list_event,
         EventType.UNSUBSCRIBE_USER_FROM_LIST: run_unsubscribe_user_from_list_event,
     }
@@ -58,13 +58,16 @@ def run_email_address_confirmed_event(
     return True
 
 
-def run_marketing_tier_updated_event(
-    context: RunnerContext, _user_id: str, event: UserMarketingTierUpdatedPayload
+def run_confirm_subscription_event(
+    context: RunnerContext, user_id: str, event: SubscriptionCreatedPayload
 ) -> bool:
-    # This only runs if the user has marketing emails enabled
-    context.contact_manager.update_marketing_tier_for_contact(
-        event["contact_id"], event["old_tier"], event["new_tier"]
-    )
+    user = context.native_user_manager.get_user(user_id)
+    context.native_user_manager.unsafe_update_marketing_tier(user, event["new_tier"])
+    if user.email_verified:
+        context.contact_manager.update_marketing_tier_for_user(user, event["new_tier"])
+    else:
+        # Subscriptions will be created by the underlying CONFIRM_EMAIL event
+        context.user_manager.mark_email_address_as_verified(user)
     return True
 
 
