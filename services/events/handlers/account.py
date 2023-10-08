@@ -2,12 +2,14 @@ import logging
 
 from shared.events.account import (
     SubscriptionCreatedPayload,
+    SubscriptionDeletedPayload,
     UpdateUserSubscriptionPayload,
     UserEmailAddressUpdatedEventPayload,
     UserNameUpdatedEventPayload,
 )
 from shared.events.context import RunnerContext
 from shared.events.model import EventType
+from shared.marketing.model import MarketingTier
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +20,7 @@ def register_event_types():
         EventType.UPDATE_USER_EMAIL_ADDRESS: run_user_email_address_updated_event,
         EventType.CONFIRM_EMAIL: run_email_address_confirmed_event,
         EventType.SUBSCRIPTION_CREATED: run_confirm_subscription_event,
+        EventType.SUBSCRIPTION_DELETED: run_subscription_deleted_event,
         EventType.SUBSCRIBE_USER_TO_LIST: run_subscribe_user_to_list_event,
         EventType.UNSUBSCRIBE_USER_FROM_LIST: run_unsubscribe_user_from_list_event,
     }
@@ -68,6 +71,18 @@ def run_confirm_subscription_event(
     else:
         # Subscriptions will be created by the underlying CONFIRM_EMAIL event
         context.user_manager.mark_email_address_as_verified(user)
+    return True
+
+
+def run_subscription_deleted_event(
+    context: RunnerContext, user_id: str, event: SubscriptionDeletedPayload
+) -> bool:
+    user = context.native_user_manager.get_user(user_id)
+    new_tier = (
+        MarketingTier.NONE if event["manual_cancelation"] else MarketingTier.RETARGETING
+    )
+    context.native_user_manager.unsafe_update_marketing_tier(user, new_tier)
+    context.contact_manager.update_marketing_tier_for_user(user, new_tier)
     return True
 
 

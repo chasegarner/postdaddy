@@ -5,6 +5,9 @@ from payment.handler.types import RequestData
 from payment.price import PricingManager
 from shared.config import PricingModel
 from shared.error import InvalidInputError
+from shared.event_manager import EventManager
+from shared.events.account import SubscriptionDeletedEvent as EmSubscriptionDeletedEvent
+from shared.events.model import EventType
 from shared.stripe import StripeManager
 from shared.stripe_types import Subscription
 from shared.subscription import SubscriptionManager
@@ -32,6 +35,7 @@ def handle(
     raw_event: dict[str, Any],
     subscription_manager: SubscriptionManager,
     stripe_manager: StripeManager,
+    event_manager: EventManager,
     pricing_manager: PricingManager,
     pricing_config: PricingModel,
 ):
@@ -47,7 +51,14 @@ def handle(
             user_id,
             subscription["id"],
         )
-        _cancel_subscription(subscription, subscription_manager, stripe_manager)
+        _cancel_subscription(
+            user_id,
+            subscription,
+            subscription_manager,
+            stripe_manager,
+            event_manager,
+            manual_cancelation=True,
+        )
         return
 
     updates = subscription_manager.get_pending_subscription_updates(subscription["id"])
@@ -58,11 +69,25 @@ def handle(
             user_id,
             subscription["id"],
         )
-        _cancel_subscription(subscription, subscription_manager, stripe_manager)
+        _cancel_subscription(
+            user_id,
+            subscription,
+            subscription_manager,
+            stripe_manager,
+            event_manager,
+            manual_cancelation=False,
+        )
         return
 
     if updates["type"] == "cancel":
-        _cancel_subscription(subscription, subscription_manager, stripe_manager)
+        _cancel_subscription(
+            user_id,
+            subscription,
+            subscription_manager,
+            stripe_manager,
+            event_manager,
+            manual_cancelation=False,
+        )
     elif updates["type"] == "downgrade":
         subscription_manager.delete_subscription(subscription["id"])
         payment_method_id = subscription["default_payment_method"]
@@ -92,9 +117,13 @@ def handle(
 
 
 def _cancel_subscription(
+    user_id: str,
     subscription: Subscription,
     subscription_manager: SubscriptionManager,
     stripe_manager: StripeManager,
+    event_manager: EventManager,
+    *,
+    manual_cancelation: bool,
 ):
     try:
         subscription_manager.delete_subscription(subscription["id"])
@@ -102,6 +131,20 @@ def _cancel_subscription(
         logger.exception(
             "Subscription row not found for delete subscription event, subscription %s; this might be a problem",
             subscription["id"],
+        )
+
+    event: EmSubscriptionDeletedEvent = {
+        "event_type": EventType.SUBSCRIPTION_DELETED,
+        "payload": {"manual_cancelation": manual_cancelation},
+    }
+
+    try:
+        event_manager.run_event(user_id, event)
+    except Exception:
+        logger.exception(
+            "Failed to enqueue SUBSCRIPTION_DELETED event for user id %s; event payload %s",
+            user_id,
+            event,
         )
 
     if payment_method_id := subscription["default_payment_method"]:

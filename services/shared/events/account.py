@@ -49,6 +49,16 @@ class SubscriptionCreatedEvent(
     pass
 
 
+class SubscriptionDeletedPayload(TypedDict):
+    manual_cancelation: bool
+
+
+class SubscriptionDeletedEvent(
+    EventCore[SubscriptionDeletedPayload, Literal[EventType.SUBSCRIPTION_DELETED]]
+):
+    pass
+
+
 class UpdateUserSubscriptionPayload(TypedDict):
     contact_id: int
     marketing_tier: MarketingTier

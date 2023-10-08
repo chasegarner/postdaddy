@@ -103,7 +103,12 @@ def _handle_stripe_event(
         invoice_paid.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "customer.subscription.deleted":
         subscription_deleted.handle(
-            event, subscription_manager, stripe_manager, pricing_manager, pricing_config
+            event,
+            subscription_manager,
+            stripe_manager,
+            event_manager,
+            pricing_manager,
+            pricing_config,
         )
     elif event["type"] == "customer.deleted":
         customer_deleted.handle(event, stripe_manager)
