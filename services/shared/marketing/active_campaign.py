@@ -569,6 +569,19 @@ class ActiveCampaignAdapter:
                     not_found_response,
                 )
                 raise ContactNotFoundError(contact_id)
+            elif response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY:
+                unprocessable_entity_response: _UnprocessableEntityError = data
+                logger.error(
+                    "Received an error response from ActiveCampaign; body: %s",
+                    unprocessable_entity_response,
+                )
+                if (
+                    email_address
+                    and unprocessable_entity_response["errors"][0]["code"]
+                    == "duplicate"
+                ):
+                    raise DuplicateContactError(email_address)
+                raise PreconditionError
             else:
                 logger.error(
                     "Got an unexpected response from ActiveCampaign; status code %s, body: %s",

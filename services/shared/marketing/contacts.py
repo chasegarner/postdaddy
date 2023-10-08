@@ -90,6 +90,9 @@ class ContactManager:
             pass
         except marketing_exceptions.ContactNotFoundError:
             pass
+        except marketing_exceptions.DuplicateContactError:
+            # TODO (PD-263): Handle this case later
+            pass
 
     def subscribe_contact_to_list(
         self,
