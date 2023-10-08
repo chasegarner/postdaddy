@@ -177,5 +177,7 @@ def _get_list_id_for_marketing_tier(tier: MarketingTier, config: MarketingModel)
             return config["lists"]["personal_customers_id"]
         case MarketingTier.ENTERPRISE:
             return config["lists"]["enterprise_customers_id"]
+        case MarketingTier.RETARGETING:
+            return config["lists"]["retargeting_id"]
         case MarketingTier.NONE:
             return None

@@ -169,6 +169,7 @@ def _validate_marketing_config(marketing_config: MarketingModel):
     personal_customers_id = marketing_config["lists"]["personal_customers_id"]
     enterprise_customers_id = marketing_config["lists"]["enterprise_customers_id"]
     service_terms_updates_id = marketing_config["lists"]["service_terms_updates_id"]
+    retargeting_id = marketing_config["lists"]["retargeting_id"]
 
     if (
         len(
@@ -178,8 +179,9 @@ def _validate_marketing_config(marketing_config: MarketingModel):
                 personal_customers_id,
                 enterprise_customers_id,
                 service_terms_updates_id,
+                retargeting_id,
             }
         )
-        != 5
+        != 6
     ):
         raise RuntimeError("Marketing list IDs must be unique")

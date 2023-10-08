@@ -5,6 +5,7 @@ class MarketingTier(StrEnum):
     LEAD = "lead"
     PERSONAL = "personal"
     ENTERPRISE = "enterprise"
+    RETARGETING = "retargeting"
     NONE = "none"
 
 

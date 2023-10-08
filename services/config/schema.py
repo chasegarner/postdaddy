@@ -243,6 +243,7 @@ CONFIGURATION_SCHEMA = {
                         "personal_customers_id": {"type": ["integer"]},
                         "enterprise_customers_id": {"type": ["integer"]},
                         "service_terms_updates_id": {"type": ["integer"]},
+                        "retargeting_id": {"type": ["integer"]},
                     },
                     "required": [
                         "product_updates_id",
@@ -250,6 +251,7 @@ CONFIGURATION_SCHEMA = {
                         "personal_customers_id",
                         "enterprise_customers_id",
                         "service_terms_updates_id",
+                        "retargeting_id",
                     ],
                 },
             },
