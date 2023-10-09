@@ -263,7 +263,8 @@ export function PaymentInfoColumn(props: Props2) {
               {formatCurrency(
                 (paymentIntent?.amount ?? 0) / 100,
                 paymentIntent?.currency ?? "usd",
-              )}
+              )}{" "}
+              {paymentIntent?.currency.toUpperCase() ?? "USD"}
             </Button>
           </Stack>
         </form>

@@ -232,6 +232,7 @@ export function ConfirmSubscriptionChangeModal(
                   subscriptionPreview.total.amount / 100,
                   subscriptionPreview.total.currency,
                 )}{" "}
+                {subscriptionPreview.total.currency.toUpperCase()}{" "}
                 {props.newSubscription.period === "annual"
                   ? "annually"
                   : "monthly"}
@@ -242,7 +243,8 @@ export function ConfirmSubscriptionChangeModal(
                 {formatCurrency(
                   subscriptionPreview.proration.amount / 100,
                   subscriptionPreview.proration.currency,
-                )}
+                )}{" "}
+                {subscriptionPreview.proration.currency.toUpperCase()}
                 {", "}
                 and you&apos;ll be upgraded immediately.
               </Text>
@@ -251,27 +253,31 @@ export function ConfirmSubscriptionChangeModal(
           {subscriptionPreview && subscriptionPreview.type === "downgrade" && (
             <Stack>
               <Text>
-                Your subscription will changed to the{" "}
+                Your subscription will downgraded to the{" "}
                 {getUserFacingPlanName(props.newSubscription.plan)} Plan billed
                 at{" "}
                 {formatCurrency(
                   subscriptionPreview.total.amount / 100,
                   subscriptionPreview.total.currency,
                 )}{" "}
+                {subscriptionPreview.total.currency.toUpperCase()}{" "}
                 {props.newSubscription.period === "annual"
                   ? "annually"
                   : "monthly"}
                 .
               </Text>
               <Text>
-                Changes will take effect at the end of your current billing
-                period (
+                The new subscription will begin at the end of your current
+                billing period for your current subscription (
                 {formatBillingDate(
                   subscriptionPreview.effective_date,
                   timezone,
                   use24HourTime,
                 )}
                 ).
+              </Text>
+              <Text>
+                You will not be charged until your new subscription begins.
               </Text>
             </Stack>
           )}
