@@ -8,7 +8,7 @@ import "@fontsource-variable/inter";
 
 import { IS_PROD } from "@/scripts/config";
 
-import GoogleAnalytics from "@/components/GoogleAnalytics.astro";
+import GoogleTagManager from "@/components/GoogleTagManager.astro";
 
 export interface Props {
   title: string | undefined;
@@ -70,4 +70,4 @@ const normalizedTitle =
 <meta property="twitter:description" content={description} />
 <meta property="twitter:image" content={new URL(image, Astro.url)} /> -->
 
-{IS_PROD && <GoogleAnalytics />}
+{IS_PROD && <GoogleTagManager />}
