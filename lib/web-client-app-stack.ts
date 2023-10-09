@@ -73,7 +73,9 @@ export class WebClientAppStack extends Stack {
 
     new BucketDeployment(this, "SiteDeployment", {
       sources: [
-        Source.asset("client/dist"),
+        props.stage === "prod"
+          ? Source.asset("client/dist")
+          : Source.asset("client/dist-beta"),
         Source.jsonData("config.json", {
           main_endpoint: props.baseApiEndpoint,
           auth_endpoint: props.authApiEndpoint,
