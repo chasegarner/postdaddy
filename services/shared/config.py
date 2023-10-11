@@ -119,9 +119,20 @@ class _MarketingFieldsConfig(TypedDict):
     user_id: int
 
 
+class _MarketingReferralsSourceConfig(TypedDict):
+    name: str
+    mediums: list[str]
+    campaigns: list[str] | None
+
+
+class _MarketingReferralsConfig(TypedDict):
+    sources: _MarketingReferralsSourceConfig
+
+
 class MarketingModel(TypedDict):
     lists: _MarketingListConfig
     fields: _MarketingFieldsConfig
+    referrals: _MarketingReferralsConfig
 
 
 class RootConfig(TypedDict):

@@ -26,10 +26,8 @@ function setUtmCookie() {
   const utmMedium = params.get("utm_medium") || "";
   const utmCampaign = params.get("utm_campaign") || "";
 
-  if (utmSource !== "" || utmMedium !== "" || utmCampaign !== "") {
-    const utmParams = `source=${utmSource}&medium=${utmMedium}&campaign=${utmCampaign}`;
-    setCookie("utm-data", utmParams, 30);
-  }
+  const utmParams = `source=${utmSource}&medium=${utmMedium}&campaign=${utmCampaign}`;
+  setCookie("utm-data", utmParams, 30);
 }
 
 setUtmCookie();

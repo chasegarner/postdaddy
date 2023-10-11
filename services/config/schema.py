@@ -231,19 +231,19 @@ CONFIGURATION_SCHEMA = {
                 "fields": {
                     "type": "object",
                     "properties": {
-                        "user_id": {"type": ["integer"]},
+                        "user_id": {"type": "integer"},
                     },
                     "required": ["user_id"],
                 },
                 "lists": {
                     "type": "object",
                     "properties": {
-                        "product_updates_id": {"type": ["integer"]},
-                        "leads_id": {"type": ["integer"]},
-                        "personal_customers_id": {"type": ["integer"]},
-                        "enterprise_customers_id": {"type": ["integer"]},
-                        "service_terms_updates_id": {"type": ["integer"]},
-                        "retargeting_id": {"type": ["integer"]},
+                        "product_updates_id": {"type": "integer"},
+                        "leads_id": {"type": "integer"},
+                        "personal_customers_id": {"type": "integer"},
+                        "enterprise_customers_id": {"type": "integer"},
+                        "service_terms_updates_id": {"type": "integer"},
+                        "retargeting_id": {"type": "integer"},
                     },
                     "required": [
                         "product_updates_id",
@@ -254,8 +254,32 @@ CONFIGURATION_SCHEMA = {
                         "retargeting_id",
                     ],
                 },
+                "referrals": {
+                    "type": "object",
+                    "properties": {
+                        "sources": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {"type": "string"},
+                                    "mediums": {
+                                        "type": "array",
+                                        "items": {"type": "string"},
+                                    },
+                                    "campaigns": {
+                                        "type": ["array", "null"],
+                                        "items": {"type": "string"},
+                                    },
+                                },
+                                "required": ["name", "mediums", "campaigns"],
+                            },
+                        },
+                    },
+                    "required": ["sources"],
+                },
             },
-            "required": ["fields", "lists"],
+            "required": ["fields", "lists", "referrals"],
         },
     },
     "required": ["limits", "indexing", "access", "pricing", "marketing"],
