@@ -2,6 +2,7 @@ import functools
 from http import HTTPStatus
 import logging
 
+from api.admin_controller import AdminController
 from api.controller import TeamController, UserController
 from api.validate import FileValidator, RedditValidationPipeline
 from indexing.handlers.subreddits.handler import (
@@ -27,6 +28,8 @@ from shared.emails import EmailSender, EmailUpdater
 from shared.event_manager import EventManager
 from shared.flags import FlagAccessor
 from shared.importer import RedditPostImporter
+from shared.internal_analytics.customers import CustomerAnalyticsManager
+from shared.internal_analytics.ip_resolver import IpInfoResolver
 from shared.oauth import OauthAccountConnectionAdapter
 from shared.pagination import CursorManager
 from shared.principal import Principal
@@ -99,6 +102,8 @@ _THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require(
 )
 _OPERATION_LOCK_TABLE_NAME = require("OPERATION_LOCK_TABLE_NAME")
 _CLEANUP_QUEUE_URL = require("CLEANUP_QUEUE_URL")
+_MAXMIND_SECRET_NAME = require("MAXMIND_SECRET_NAME")
+_CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -231,6 +236,13 @@ _content_deleter = ContentDeleter(
     DynamoAdapter(_OPERATION_LOCK_TABLE_NAME),
     SqsAdapter(_CLEANUP_QUEUE_URL),
 )
+_ip_resolver_secret = get_secret(_MAXMIND_SECRET_NAME)
+_customer_analytics_manager = CustomerAnalyticsManager(
+    DynamoAdapter(_CUSTOMER_ANALYTICS_TABLE_NAME),
+    IpInfoResolver(
+        _ip_resolver_secret["account_id"], _ip_resolver_secret["license_key"]
+    ),
+)
 _app_config: RootConfig = get_main_configuration()
 
 
@@ -350,8 +362,13 @@ def _build_team_controller():
     )
 
 
+def _build_admin_controller():
+    return AdminController(customer_analytics_manager=_customer_analytics_manager)
+
+
 user_controller = _build_user_controller()
 team_controller = _build_team_controller()
+admin_controller = _build_admin_controller()
 router = PrincipalRouter(
     make_principal_builder(_user_manager, _team_manager), development=IN_DEV_STAGE
 )
