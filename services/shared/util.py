@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta, tzinfo
 import decimal
 from hashlib import md5
@@ -209,3 +210,35 @@ def chain_functions(functions: list[Callable[[T], T]]) -> Callable[[T], T]:
         return data
 
     return chained_function
+
+
+@dataclass(frozen=True)
+class DateRange:
+    start_date: datetime
+    end_date: datetime
+
+    def get_days_in_range(self) -> list[datetime]:
+        if self.start_date > self.end_date:
+            raise ValueError("Start date is greater than end date")
+
+        dates: list[datetime] = []
+
+        running_date = self.start_date
+
+        while running_date <= self.end_date:
+            dates.append(running_date)
+            running_date = running_date + timedelta(days=1)
+
+        return dates
+
+    def get_iso_dates_exclusive(self):
+        return get_iso_time_string(self.start_date), get_iso_time_string(
+            self.end_date + timedelta(days=1, microseconds=-1)
+        )
+
+    @classmethod
+    def from_iso_strings(cls, start_date: str, end_date: str):
+        return cls(
+            get_datetime_from_iso_string(start_date),
+            get_datetime_from_iso_string(end_date),
+        )

@@ -34,7 +34,7 @@ from shared.post_model import (
     UserVisiblePostContent,
 )
 from shared.principal import Principal, SimplePrincipal
-from shared.types import DateRange
+from shared.types import SimpleDateRange
 from shared.util import (
     compute_rounded_date_with_offset,
     compute_rounded_date_with_offset_iso,
@@ -198,7 +198,7 @@ class PostScheduler:
         file_id: str | None,
         limit: int,
         order: Literal["ascending", "descending"],
-        range_: DateRange | None,
+        range_: SimpleDateRange | None,
         all_: bool,
     ):
         status = f"{lifecycle}_" if lifecycle is not None else ""

@@ -5,7 +5,7 @@ from functools import wraps
 from typing import Any, Literal, NotRequired, TypedDict
 
 
-class DateRange(TypedDict):
+class SimpleDateRange(TypedDict):
     start: str
     end: NotRequired[str]
 

@@ -17,7 +17,7 @@ from marshmallow import (
 from shared.error import InvalidInputError, ValidationError
 from shared.post_model import LifecycleStatus
 from shared.routing import RequestContext
-from shared.types import DateRange
+from shared.types import SimpleDateRange
 from shared.util import compute_local_date_bounds, get_iso_time_string
 
 from . import shared as shared_fields
@@ -42,7 +42,7 @@ class NewGetPostsRequest:
     file_id: str | None = None
     accounts: list[str] = field(default_factory=list)
     subreddits: list[str] = field(default_factory=list)
-    range: DateRange | None = None
+    range: SimpleDateRange | None = None
 
     def __post_init__(self):
         self.subreddits = [subreddit.lower() for subreddit in self.subreddits]
@@ -162,7 +162,9 @@ def validate_get_posts_request(context: RequestContext):
     return NewGetPostsRequest(**validated_body)
 
 
-def _compute_range_from_date_bounds(validated_request: dict[str, Any]) -> DateRange:
+def _compute_range_from_date_bounds(
+    validated_request: dict[str, Any]
+) -> SimpleDateRange:
     min_date, max_date = compute_local_date_bounds(
         validated_request.get("utc_offset"),  # type: ignore
         validated_request.get("year"),  # type: ignore
@@ -172,7 +174,7 @@ def _compute_range_from_date_bounds(validated_request: dict[str, Any]) -> DateRa
     return {"start": min_date, "end": max_date}
 
 
-def _make_range(validated_request: dict[str, Any]) -> DateRange:
+def _make_range(validated_request: dict[str, Any]) -> SimpleDateRange:
     if "end" in validated_request:
         return {"start": validated_request["start"], "end": validated_request["end"]}
     return {"start": validated_request["start"]}

@@ -6,11 +6,11 @@ from typing import Literal, TypedDict, cast
 
 from shared import dynamo_expression
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.error import PreconditionError
 from shared.post_model import DeletionCause, RedditPostAnalyticsRow
 from shared.principal import Principal, SimplePrincipal, UserIdPrincipal
 from shared.scheduler import PostScheduler
 from shared.util import (
+    DateRange,
     compute_rounded_date_with_offset,
     get_datetime_from_iso_string,
     get_iso_time_string,
@@ -55,33 +55,6 @@ class AllAnalytics(TypedDict):
     time: _TimeAnalytics
     # per_account: dict[str, BaseAnalytics]
     # per_subreddit: dict[str, BaseAnalytics]
-
-
-@dataclass
-class DateRange:
-    start_date: datetime
-    end_date: datetime
-
-    def get_days_in_range(self) -> list[datetime]:
-        if self.start_date > self.end_date:
-            raise PreconditionError("Start date is greater than end date")
-
-        dates: list[datetime] = []
-
-        running_date = self.start_date
-
-        while running_date <= self.end_date:
-            dates.append(running_date)
-            running_date = running_date + timedelta(days=1)
-
-        return dates
-
-    @classmethod
-    def from_iso_strings(cls, start_date: str, end_date: str):
-        return cls(
-            get_datetime_from_iso_string(start_date),
-            get_datetime_from_iso_string(end_date),
-        )
 
 
 class AnalyticsManager:

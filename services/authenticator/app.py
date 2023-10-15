@@ -318,6 +318,8 @@ def first_social_login(context: RequestContext):
 
     tokens = Tokens.from_dict(token_row)
 
+    # TODO: For social sign-ups, update referral source here with the cookie
+
     return _respond_with_login_cookies(tokens, MAIN_APPLICATION_URL)
 
 

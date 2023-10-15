@@ -73,7 +73,7 @@ from shared.thirdparty.imgvault import authorizer as imgvault_authorizer
 from shared.thirdparty.imgvault.api import ImgvaultKey
 from shared.thirdparty.imgvault.uploader import DeletionInfo
 from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
-from shared.types import DateRange
+from shared.types import SimpleDateRange
 from shared.uploads import UploadHandler
 from shared.usage import LimitExceededError, UsageLimitTracker, UsageManager
 from shared.user import User, UserManager
@@ -290,7 +290,7 @@ class Controller(metaclass=abc.ABCMeta):
         file_id: str | None,
         limit: int,
         order: Literal["ascending", "descending"],
-        date_range: DateRange | None,
+        date_range: SimpleDateRange | None,
         no_page: bool,
     ):
         posts = self._post_scheduler.get_posts(

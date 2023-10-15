@@ -12,6 +12,25 @@ _CITY_PLUS_API_PATH = "https://geoip.maxmind.com/geoip/v2.1/city/{}"
 _INSIGHTS_API_PATH = "https://geoip.maxmind.com/geoip/v2.1/insights/{}"
 
 
+IpUserType = Literal[
+    "business",
+    "cafe",
+    "cellular",
+    "college",
+    "consumer_privacy_network",
+    "content_delivery_network",
+    "government",
+    "hosting",
+    "library",
+    "military",
+    "residential",
+    "router",
+    "school",
+    "search_engine_spider",
+    "traveler",
+]
+
+
 _ErrorCode = Literal[
     "IP_ADDRESS_INVALID",  # 400
     "IP_ADDRESS_REQUIRED",  # 400
@@ -43,7 +62,7 @@ class _Names(
 
 class _City(TypedDict):
     geoname_id: int
-    names: _Names
+    names: NotRequired[_Names]
 
 
 class _InsightsCity(_City):
@@ -53,15 +72,18 @@ class _InsightsCity(_City):
 class _Continent(TypedDict):
     code: str
     geoname_id: int
-    names: _Names
+    names: NotRequired[_Names]
 
 
 class _Country(TypedDict):
     is_in_european_union: NotRequired[bool]
-    confidence: int
     iso_code: str
     geoname_id: int
-    names: _Names
+    names: NotRequired[_Names]
+
+
+class _RepresentedCountry(TypedDict):
+    type: Literal["military"]
 
 
 class _InsightsCountry(_Country):
@@ -96,7 +118,7 @@ class _InsightsPostal(_Postal):
 class _Subdivision(TypedDict):
     iso_code: str
     geoname_id: int
-    names: _Names
+    names: NotRequired[_Names]
 
 
 class _InsightsSubdivision(_Subdivision):
@@ -115,10 +137,13 @@ class _Traits(TypedDict):
 
 class _InsightsTraits(_Traits):
     static_ip_score: NotRequired[float]
-    is_anonymous: NotRequired[bool]
-    is_hosting_provider: NotRequired[bool]
+    is_anonymous: NotRequired[Literal[True]]
+    is_anonymous_vpn: NotRequired[Literal[True]]
+    is_hosting_provider: NotRequired[Literal[True]]
     user_count: NotRequired[int]
-    user_type: Literal["hosting", "residential"]
+    user_type: IpUserType
+    is_public_proxy: NotRequired[Literal[True]]
+    is_residential_proxy: NotRequired[Literal[True]]
 
 
 class _InsightsApiResponse(TypedDict):
@@ -129,6 +154,7 @@ class _InsightsApiResponse(TypedDict):
     maxmind: _Maxmind
     postal: _InsightsPostal
     registered_country: _InsightsCountry
+    represented_country: _RepresentedCountry
     subdivisions: list[_InsightsSubdivision]
     traits: _InsightsTraits
 
@@ -141,6 +167,7 @@ class _CityPlusApiResponse(TypedDict):
     maxmind: _Maxmind
     postal: _Postal
     registered_country: _Country
+    represented_country: _RepresentedCountry
     subdivisions: list[_Subdivision]
     traits: _Traits
 

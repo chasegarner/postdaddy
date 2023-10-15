@@ -126,7 +126,7 @@ class _MarketingReferralsSourceConfig(TypedDict):
 
 
 class _MarketingReferralsConfig(TypedDict):
-    sources: _MarketingReferralsSourceConfig
+    sources: list[_MarketingReferralsSourceConfig]
 
 
 class MarketingModel(TypedDict):
@@ -303,3 +303,34 @@ def _get_indexing_hours(friendly_period: str):
 
 class ConfigurationLoadError(Exception):
     pass
+
+
+def is_referral_valid(config: RootConfig, source: str, medium: str, campaign: str):
+    referral_source_config = config["marketing"]["referrals"]["sources"]
+
+    normalized_source = source.lower()
+    normalized_medium = medium.lower()
+    normalized_campaign = campaign.lower()
+
+    matching_source = next(
+        (
+            config_item
+            for config_item in referral_source_config
+            if config_item["name"] == normalized_source
+        ),
+        None,
+    )
+
+    if matching_source is None:
+        return False
+
+    if normalized_medium not in matching_source["mediums"]:
+        return False
+
+    if (
+        matching_source["campaigns"] is not None
+        and normalized_campaign not in matching_source["campaigns"]
+    ):
+        return False
+
+    return True
