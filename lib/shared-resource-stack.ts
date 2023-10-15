@@ -42,6 +42,7 @@ export class SharedResourceStack extends Stack {
   thirdPartyUploadTrackerTable: Table;
   operationLockTable: Table;
   churnTable: Table;
+  customerAnalyticsTable: Table;
 
   eventsQueue: Queue;
   eventsDlq: Queue;
@@ -59,6 +60,7 @@ export class SharedResourceStack extends Stack {
   redgifsSecret: ISecret;
   imgvaultSecret: ISecret;
   activeCampaignSecret: ISecret;
+  maxmindSecret: ISecret;
 
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
@@ -417,6 +419,12 @@ export class SharedResourceStack extends Stack {
       "ActiveCampaignKey",
     );
 
+    this.maxmindSecret = Secret.fromSecretNameV2(
+      this,
+      "MaxmindKey",
+      "MaxmindKey",
+    );
+
     this.eventsDlq = new Queue(this, "EventsDLQ");
     this.eventsQueue = new Queue(this, "EventsQueue", {
       visibilityTimeout: Duration.minutes(1),
@@ -515,6 +523,23 @@ export class SharedResourceStack extends Stack {
     this.churnTable = new Table(this, "SubscriptionChurnTable", {
       partitionKey: { name: "id", type: AttributeType.STRING },
       sortKey: { name: "sk", type: AttributeType.STRING },
+    });
+
+    this.customerAnalyticsTable = new Table(this, "CustomerAnalyticsTable", {
+      partitionKey: { name: "id", type: AttributeType.STRING },
+      sortKey: { name: "sk", type: AttributeType.STRING },
+    });
+
+    this.customerAnalyticsTable.addGlobalSecondaryIndex({
+      partitionKey: { name: "sk", type: AttributeType.STRING },
+      sortKey: { name: "timestamp", type: AttributeType.STRING },
+      indexName: "ByType",
+    });
+
+    this.customerAnalyticsTable.addGlobalSecondaryIndex({
+      partitionKey: { name: "sk2", type: AttributeType.STRING },
+      sortKey: { name: "timestamp", type: AttributeType.STRING },
+      indexName: "ByCompoundType",
     });
 
     // const emailDlq = new Queue(this, "NotificationEmailDLQ");

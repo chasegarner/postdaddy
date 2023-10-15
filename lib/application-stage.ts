@@ -354,6 +354,8 @@ export class ApplicationStage extends Stage {
       stripeSecret: sharedResourceStack.stripeSecret,
       operationLockTable: sharedResourceStack.operationLockTable,
       cleanupQueue: sharedResourceStack.cleanupQueue,
+      customerAnalyticsTable: sharedResourceStack.customerAnalyticsTable,
+      maxmindSecret: sharedResourceStack.maxmindSecret,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(

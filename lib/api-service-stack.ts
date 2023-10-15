@@ -60,6 +60,8 @@ interface Props extends StackProps {
   imgvaultSecret: ISecret;
   operationLockTable: ITable;
   cleanupQueue: IQueue;
+  customerAnalyticsTable: ITable;
+  maxmindSecret: ISecret;
 }
 
 export class ApiServiceStack extends Stack {
@@ -117,6 +119,8 @@ export class ApiServiceStack extends Stack {
           props.thirdPartyUploadTrackerTable.tableName,
         OPERATION_LOCK_TABLE_NAME: props.operationLockTable.tableName,
         CLEANUP_QUEUE_URL: props.cleanupQueue.queueUrl,
+        CUSTOMER_ANALYTICS_TABLE_NAME: props.customerAnalyticsTable.tableName,
+        MAXMIND_SECRET_NAME: props.maxmindSecret.secretName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "MainApi",
       },
@@ -144,6 +148,8 @@ export class ApiServiceStack extends Stack {
 
     profilingGroup.grantPublish(lambda);
     props.cursorEncSecret.grantRead(lambda);
+
+    props.maxmindSecret.grantRead(lambda);
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "ApiServiceInlinePolicy", {
@@ -320,6 +326,13 @@ export class ApiServiceStack extends Stack {
     );
 
     props.operationLockTable.grant(lambda, "dynamodb:PutItem");
+
+    props.customerAnalyticsTable.grant(
+      lambda,
+      "dynamodb:Query",
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem",
+    );
 
     const alarmAction = new SnsAction(props.alarmTopic);
 
