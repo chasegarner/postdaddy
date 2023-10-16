@@ -55,15 +55,21 @@ class _SignUpRow(TypedDict):
     sk: Literal["sign-up"]
     sk2: str  # sign-up#<normalized_source>
     timestamp: str
+    initial_email_address: str
+
+    # From cookie generated on the homepage
     source: str
     medium: str | None
     campaign: str | None
-    user_agent: str
-    ip: str
-    language: str
-    timezone: str
+    language: str | None
+    timezone: str | None
     screen_size: _ScreenSize | None
-    initial_email_address: str
+
+    # From HTTP headers during sign-up
+    user_agent: str | None
+    ip: str
+
+    # Info derived from IP address
     location: _UserLocationData | None
 
     # These rows will change over time
@@ -77,10 +83,10 @@ class _UserVisibleInnerSignUpData(TypedDict):
     source: str
     medium: NotRequired[str]
     campaign: NotRequired[str]
-    user_agent: str
+    user_agent: NotRequired[str]
     ip: str
-    language: str
-    timezone: str
+    language: NotRequired[str]
+    timezone: NotRequired[str]
     screen_size: NotRequired[_ScreenSize]
     location: NotRequired[_UserLocationData]
     initial_email_address: str
@@ -119,12 +125,12 @@ class CustomerAnalyticsManager:
         medium: str | None,
         campaign: str | None,
         email_address: str,
-        user_agent: str,
+        user_agent: str | None,
         ip: str,
-        language: str,
-        timezone: str,
-        screen_x: int,
-        screen_y: int,
+        language: str | None,
+        timezone: str | None,
+        screen_x: int | None,
+        screen_y: int | None,
     ):
         creation_date = get_iso_time_string()
 
@@ -170,7 +176,7 @@ class CustomerAnalyticsManager:
             "ip": ip,
             "language": language,
             "timezone": timezone,
-            "screen_size": {"width": screen_x, "height": screen_y},
+            "screen_size": None,
             "initial_email_address": email_address,
             "location": location,
             "email_address": email_address,
@@ -178,6 +184,14 @@ class CustomerAnalyticsManager:
             "conversion": None,
             "conversion_considered": None,
         }
+
+        if (
+            screen_x is not None
+            and screen_y is not None
+            and screen_x > 0
+            and screen_y > 0
+        ):
+            sign_up_record["screen_size"] = {"width": screen_x, "height": screen_y}
 
         self._table_adapter.write(sign_up_record)
 
@@ -312,9 +326,6 @@ def _make_user_visible_sign_up_info(row: _SignUpRow):
         "sign_up": {
             "ip": row["ip"],
             "source": row["source"],
-            "timezone": row["timezone"],
-            "language": row["language"],
-            "user_agent": row["user_agent"],
             "initial_email_address": row["initial_email_address"],
         },
     }
@@ -327,6 +338,15 @@ def _make_user_visible_sign_up_info(row: _SignUpRow):
 
     if medium := row["medium"]:
         data["sign_up"]["medium"] = medium
+
+    if user_agent := row["user_agent"]:
+        data["sign_up"]["user_agent"] = user_agent
+
+    if timezone := row["timezone"]:
+        data["sign_up"]["timezone"] = timezone
+
+    if language := row["language"]:
+        data["sign_up"]["language"] = language
 
     if screen_size := row["screen_size"]:
         data["sign_up"]["screen_size"] = screen_size

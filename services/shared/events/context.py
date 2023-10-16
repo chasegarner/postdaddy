@@ -10,6 +10,8 @@ from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
 from shared.event_manager import EventManager
+from shared.internal_analytics.customers import CustomerAnalyticsManager
+from shared.internal_analytics.ip_resolver import IpInfoResolver
 from shared.marketing import ActiveCampaignSecret
 from shared.marketing.active_campaign import ActiveCampaignAdapter
 from shared.marketing.contacts import ContactManager
@@ -52,6 +54,8 @@ class RunnerContext:
     usage_table_name: str
     config_getter: Callable[[], RootConfig]
     user_pool_id: str
+    customer_analytics_table_name: str
+    maxmind_secret: dict[str, str]
 
     @cached_property
     def reddit_connections_accessor(self):
@@ -147,4 +151,13 @@ class RunnerContext:
             self.native_user_manager,
             HighLevelCognitoClient(self.user_pool_id),
             self.event_manager,
+        )
+
+    @cached_property
+    def customer_analytics_manager(self):
+        return CustomerAnalyticsManager(
+            DynamoAdapter(self.customer_analytics_table_name),
+            IpInfoResolver(
+                self.maxmind_secret["account_id"], self.maxmind_secret["license_key"]
+            ),
         )

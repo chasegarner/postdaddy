@@ -27,7 +27,7 @@ class _GetCustomerReferralsRequest(TypedDict):
 @router.authorized_route(
     "/admin/internal_analytics/referrals", method=HttpMethod.POST, authorizer=_is_admin
 )
-def get_customer_referrals(context: RequestContext, principal: Principal):
+def get_customer_referrals(context: RequestContext, _principal: Principal):
     request = trycast(_GetCustomerReferralsRequest, context.body)
 
     if not request:
@@ -35,12 +35,10 @@ def get_customer_referrals(context: RequestContext, principal: Principal):
 
     # controller = get_controller(principal)
 
-    # TODO: Test behavior for non-admin user
-    # TODO: Move grant/revoke complimentary subscription methods to AdminController
     # TODO: Update email address when a user changes it
-    # TODO: Construct Dynamo query expression_attribute_names and expression_attribute_values in QueryOptArgs
     # TODO: Test queries throughout PostDaddy to make sure that logic changes didn't break any queries
     # TODO: Make sure that new ISO date implementation didn't break anything
+    # TODO: Ensure that most referral fields are properly lowercased
 
     results = admin_controller.get_customer_referrals(
         start_date=request["start_date"],

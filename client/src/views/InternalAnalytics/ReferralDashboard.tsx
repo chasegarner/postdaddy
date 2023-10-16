@@ -21,6 +21,7 @@ import {
   makeIsoStringDateRange,
 } from "../../utilities/date";
 import { ReferralsTableView } from "./components/ReferralsTableView";
+import { setAdminPageTitle } from "../../utilities/title";
 
 export function ReferralDashboard() {
   const { user } = useApplicationContext();
@@ -58,6 +59,10 @@ export function _ReferralDashboard() {
       setReferralsData("error");
     }
   }
+
+  React.useEffect(() => {
+    setAdminPageTitle("Referrals Dashboard");
+  }, []);
 
   React.useEffect(() => {
     loadReferrals();

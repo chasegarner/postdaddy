@@ -45,6 +45,8 @@ class EventType(StrEnum):
     SUBSCRIPTION_CREATED = "subscription-created"
     SUBSCRIPTION_DELETED = "subscription-deleted"
 
+    SIGN_UP_COMPLETED = "sign-up-completed"
+
 
 # class SystemEventType(StrEnum):
 #     INDEX_SUBREDDIT = "index-subreddit"

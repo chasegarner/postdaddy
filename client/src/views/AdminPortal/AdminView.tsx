@@ -5,20 +5,22 @@ import { NotFoundView } from "../../components/NotFoundView";
 import { ServiceRedditAccountSettings } from "./ServiceRedditAccountSettings";
 import { GrantCompOfferView } from "./GrantCompOfferView";
 import { RevokeCompOfferView } from "./RevokeCompOfferView";
-import { setPageTitle } from "../../utilities/title";
+import { setAdminPageTitle, setPageTitle } from "../../utilities/title";
 
 export function AdminView() {
   const { user } = useApplicationContext();
 
-  React.useEffect(() => {
-    if (user.admin) {
-      setPageTitle("Admin Panel");
-    }
-  }, []);
-
   if (!user.admin) {
     return <NotFoundView />;
   }
+
+  return <_AdminView />;
+}
+
+export function _AdminView() {
+  React.useEffect(() => {
+    setAdminPageTitle("Admin Panel");
+  }, []);
 
   return (
     <Container maxW="7xl" my={8}>

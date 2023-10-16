@@ -26,10 +26,10 @@ export type UserReferralInfo = {
     source: string;
     medium?: string;
     campaign?: string;
-    user_agent: string;
+    user_agent?: string;
     ip: string;
-    language: string;
-    timezone: string;
+    language?: string;
+    timezone?: string;
     screen_size?: {
       width: number;
       height: number;

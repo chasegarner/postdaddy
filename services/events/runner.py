@@ -35,7 +35,7 @@ from shared.events.model import (
 from shared.marketing import ActiveCampaignSecret
 from shared.metrics import MetricConstants, Timer, use_metrics
 from shared.reddit.client import RedditSecret
-from shared.secret import get_optional_typed_secret, get_typed_secret
+from shared.secret import get_optional_typed_secret, get_secret, get_typed_secret
 from shared.sqs import SqsAdapter
 from shared.stripe import StripeKeys
 from shared.thirdparty.redgifs.authorizer import RedgifsSecret
@@ -71,7 +71,8 @@ _FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _USER_POOL_ID = require("USER_POOL_ID")
-
+_CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
+_MAXMIND_SECRET_NAME = require("MAXMIND_SECRET_NAME")
 
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _redgifs_secret = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
@@ -79,6 +80,7 @@ _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _active_campaign_secret = get_optional_typed_secret(
     _ACTIVE_CAMPAIGN_SECRET_NAME, ActiveCampaignSecret
 )
+_ip_resolver_secret = get_secret(_MAXMIND_SECRET_NAME)
 
 
 logging.getLogger().setLevel(logging.INFO)
@@ -116,6 +118,8 @@ _runner_context = RunnerContext(
     usage_table_name=_USAGE_TABLE_NAME,
     config_getter=get_app_config,
     user_pool_id=_USER_POOL_ID,
+    customer_analytics_table_name=_CUSTOMER_ANALYTICS_TABLE_NAME,
+    maxmind_secret=_ip_resolver_secret,
 )
 
 

@@ -1,6 +1,7 @@
 import logging
 
 from shared.events.account import (
+    SignUpCompletedEventPayload,
     SubscriptionCreatedPayload,
     SubscriptionDeletedPayload,
     UpdateUserSubscriptionPayload,
@@ -23,6 +24,7 @@ def register_event_types():
         EventType.SUBSCRIPTION_DELETED: run_subscription_deleted_event,
         EventType.SUBSCRIBE_USER_TO_LIST: run_subscribe_user_to_list_event,
         EventType.UNSUBSCRIBE_USER_FROM_LIST: run_unsubscribe_user_from_list_event,
+        EventType.SIGN_UP_COMPLETED: run_sign_up_completed_event,
     }
 
 
@@ -100,5 +102,24 @@ def run_unsubscribe_user_from_list_event(
 ) -> bool:
     context.contact_manager.unsubscribe_contact_from_list(
         event["contact_id"], event["marketing_tier"], event["email_type"]
+    )
+    return True
+
+
+def run_sign_up_completed_event(
+    context: RunnerContext, user_id: str, event: SignUpCompletedEventPayload
+) -> bool:
+    context.customer_analytics_manager.add_sign_up(
+        user_id=user_id,
+        source=event["source"],
+        medium=event["medium"],
+        campaign=event["campaign"],
+        email_address=event["email_address"],
+        user_agent=event["user_agent"],
+        ip=event["ip"],
+        language=event["language"],
+        timezone=event["timezone"],
+        screen_x=event["screen_x"],
+        screen_y=event["screen_y"],
     )
     return True

@@ -47,6 +47,8 @@ interface EventRunnerServiceStackProps extends StackProps {
   stripeSecret: ISecret;
   subscriptionTable: ITable;
   activeCampaignSecret: ISecret;
+  customerAnalyticsTable: ITable;
+  maxmindSecret: ISecret;
 }
 
 export class EventRunnerServiceStack extends Stack {
@@ -99,6 +101,8 @@ export class EventRunnerServiceStack extends Stack {
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         ACTIVE_CAMPAIGN_SECRET_NAME: props.activeCampaignSecret.secretName,
+        MAXMIND_SECRET_NAME: props.maxmindSecret.secretName,
+        CUSTOMER_ANALYTICS_TABLE_NAME: props.customerAnalyticsTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "EventRunner",
       },
@@ -186,6 +190,14 @@ export class EventRunnerServiceStack extends Stack {
     props.subredditManagerTable.grant(lambda, "dynamodb:UpdateItem");
     props.filterTrackerTable.grant(lambda, "dynamodb:UpdateItem");
 
+    props.customerAnalyticsTable.grant(
+      lambda,
+      "dynamodb:Query",
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:PutItem",
+    );
+
     lambda.role?.attachInlinePolicy(
       new Policy(this, "RunnerServicePolicy", {
         statements: [
@@ -231,6 +243,7 @@ export class EventRunnerServiceStack extends Stack {
     props.ucSecret.grantRead(lambda);
     props.stripeSecret.grantRead(lambda);
     props.activeCampaignSecret.grantRead(lambda);
+    props.maxmindSecret.grantRead(lambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

@@ -77,3 +77,22 @@ class UnsubscribeUserFromListEvent(
     ]
 ):
     pass
+
+
+class SignUpCompletedEventPayload(TypedDict):
+    email_address: str
+    source: str | None
+    medium: str | None
+    campaign: str | None
+    language: str | None
+    timezone: str | None
+    screen_x: int
+    screen_y: int
+    ip: str
+    user_agent: str | None
+
+
+class SignUpCompletedEvent(
+    EventCore[SignUpCompletedEventPayload, Literal[EventType.SIGN_UP_COMPLETED]]
+):
+    pass
