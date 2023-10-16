@@ -244,10 +244,12 @@ class UserSignUpManager(UserManager):
         return user_id
 
     def sign_up_with_socials(
-        self, email_address: str, provider_username: str, id_builder: IdBuilder
+        self,
+        email_address: str,
+        provider_username: str,
+        user_id: str,
     ):
         email_address = email_address.lower().strip()
-        user_id = id_builder.get_unique_id()
         tokens = self._cognito_client.create_native_user_and_link_social_account(
             email_address, provider_username, user_id
         )

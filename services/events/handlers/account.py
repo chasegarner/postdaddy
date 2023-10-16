@@ -121,5 +121,6 @@ def run_sign_up_completed_event(
         timezone=event["timezone"],
         screen_x=event["screen_x"],
         screen_y=event["screen_y"],
+        pixel_ratio=event["pixel_ratio"],
     )
     return True

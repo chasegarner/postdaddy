@@ -47,6 +47,7 @@ class _UserLocationData(TypedDict):
 class _ScreenSize(TypedDict):
     width: int | Decimal
     height: int | Decimal
+    ratio: int | Decimal
 
 
 class _SignUpRow(TypedDict):
@@ -131,6 +132,7 @@ class CustomerAnalyticsManager:
         timezone: str | None,
         screen_x: int | None,
         screen_y: int | None,
+        pixel_ratio: int | None,
     ):
         creation_date = get_iso_time_string()
 
@@ -188,10 +190,16 @@ class CustomerAnalyticsManager:
         if (
             screen_x is not None
             and screen_y is not None
+            and pixel_ratio is not None
             and screen_x > 0
             and screen_y > 0
+            and pixel_ratio > 0
         ):
-            sign_up_record["screen_size"] = {"width": screen_x, "height": screen_y}
+            sign_up_record["screen_size"] = {
+                "width": screen_x,
+                "height": screen_y,
+                "ratio": pixel_ratio,
+            }
 
         self._table_adapter.write(sign_up_record)
 

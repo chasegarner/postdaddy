@@ -33,6 +33,7 @@ export type UserReferralInfo = {
     screen_size?: {
       width: number;
       height: number;
+      ratio: number;
     };
     location?: {
       continent: string;

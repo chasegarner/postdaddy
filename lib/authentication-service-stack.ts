@@ -33,6 +33,7 @@ import {
 import { HttpOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
+import { IQueue } from "aws-cdk-lib/aws-sqs";
 
 interface AuthenticationServiceStackProps extends StackProps {
   certificate: Certificate;
@@ -49,6 +50,8 @@ interface AuthenticationServiceStackProps extends StackProps {
   originVerifyToken: string;
   authorizerServiceStack: AuthorizerServiceStack;
   webAclId: string | undefined;
+  eventTable: ITable;
+  eventQueue: IQueue;
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -79,6 +82,8 @@ export class AuthenticationServiceStack extends Stack {
         MISC_AUTH_TABLE_NAME: props.miscAuthTable.tableName,
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
         USERS_TABLE_NAME: props.usersTable.tableName,
+        EVENT_QUEUE_URL: props.eventQueue.queueUrl,
+        EVENT_TABLE_NAME: props.eventTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "AuthenticationService",
       },
@@ -154,6 +159,10 @@ export class AuthenticationServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
     );
+
+    props.eventTable.grant(lambda, "dynamodb:PutItem");
+
+    props.eventQueue.grantSendMessages(lambda);
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "RPAuthLambdaIntegration",

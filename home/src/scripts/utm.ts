@@ -15,8 +15,8 @@ function setCookie(name: string, value: string, numberOfDays: number) {
   document.cookie = cookieValue;
 }
 
-function setUtmCookie() {
-  if (doesCookieExist("utm-data")) {
+function setReferralCookie() {
+  if (doesCookieExist("pd-referral")) {
     return;
   }
 
@@ -25,9 +25,14 @@ function setUtmCookie() {
   const utmSource = params.get("utm_source") || "";
   const utmMedium = params.get("utm_medium") || "";
   const utmCampaign = params.get("utm_campaign") || "";
+  const language = navigator.language;
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const screenX = screen.width;
+  const screenY = screen.height;
+  const pixelRatio = window.devicePixelRatio;
 
-  const utmParams = `source=${utmSource}&medium=${utmMedium}&campaign=${utmCampaign}`;
-  setCookie("utm-data", utmParams, 30);
+  const utmParams = `source=${utmSource}&medium=${utmMedium}&campaign=${utmCampaign}&language=${language}&timezone=${timezone}&x=${screenX}&y=${screenY}&ratio=${pixelRatio}`;
+  setCookie("pd-referral", utmParams, 30);
 }
 
-setUtmCookie();
+setReferralCookie();

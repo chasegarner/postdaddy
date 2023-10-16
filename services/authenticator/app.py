@@ -24,6 +24,9 @@ from authenticator.validations import validate_reset_password_request
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
+from shared.event_manager import EventManager
+from shared.events.account import SignUpCompletedEvent
+from shared.events.model import EventType
 from shared.id_builder import VerifiedUniqueUuidBuilder
 from shared.routing import (
     Cookie,
@@ -38,6 +41,7 @@ from shared.routing import (
 )
 from shared.secret import get_secret
 from shared.simple_hmac import generate_hmac
+from shared.sqs import SqsAdapter
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent
 from shared.user import NativeUserManager
@@ -72,6 +76,8 @@ EMPTY_COOKIES = {
     ANTI_CSRF_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
 }
 UNKNOWN_ERROR_STRING = "An unknown error occurred. Please try again later."
+_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 
 
 logger = logging.getLogger(__name__)
@@ -100,6 +106,9 @@ _password_updater = PasswordUpdater(
     EmailSender(DOMAIN_NAME),
 )
 _id_builder = VerifiedUniqueUuidBuilder(DynamoAdapter(MISC_AUTH_TABLE_NAME))
+_event_manager = EventManager(
+    SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
+)
 router = Router(development=IN_DEV_STAGE, handle_exceptions=False)
 
 
@@ -212,6 +221,15 @@ def sign_up(context: RequestContext):
         )
         raise
 
+    try:
+        _record_sign_up(context, unique_user_id, credentials.username)
+    except Exception:
+        logger.exception(
+            "Failed to record a sign-up for %s (%s)",
+            unique_user_id,
+            credentials.username,
+        )
+
     return _attempt_login(_client, credentials)
 
 
@@ -318,7 +336,14 @@ def first_social_login(context: RequestContext):
 
     tokens = Tokens.from_dict(token_row)
 
-    # TODO: For social sign-ups, update referral source here with the cookie
+    try:
+        _record_sign_up(context, token_row["user_id"], token_row["email_address"])
+    except Exception:
+        logger.exception(
+            "Failed to record a sign-up for %s (%s)",
+            token_row["user_id"],
+            token_row["email_address"],
+        )
 
     return _respond_with_login_cookies(tokens, MAIN_APPLICATION_URL)
 
@@ -534,3 +559,49 @@ class TextErrorResponse(Exception):
         super().__init__(*args, **kwargs)
         self.status_code = status_code
         self.message = message
+
+
+def _parse_referral_cookie(referral_cookie: str) -> dict[str, str | None]:
+    if referral_cookie == "":
+        return {}
+    return {
+        key: value if value else None
+        for key, value in (field.split("=") for field in referral_cookie.split("&"))
+    }
+
+
+def _parse_field_int(value: str | None):
+    if value:
+        try:
+            return int(value)
+        except ValueError:
+            pass
+    return None
+
+
+def _record_sign_up(context: RequestContext, user_id: str, email_address: str):
+    try:
+        referral_cookie_values = _parse_referral_cookie(
+            context.cookies.get("pd-referral", "")
+        )
+    except Exception:
+        referral_cookie_values = {}
+
+    event: SignUpCompletedEvent = {
+        "event_type": EventType.SIGN_UP_COMPLETED,
+        "payload": {
+            "ip": context.ip,
+            "user_agent": context.user_agent if context.user_agent != "" else None,
+            "email_address": email_address.lower(),
+            "campaign": referral_cookie_values.get("campaign"),
+            "medium": referral_cookie_values.get("medium"),
+            "source": referral_cookie_values.get("source"),
+            "language": referral_cookie_values.get("language"),
+            "timezone": referral_cookie_values.get("timezone"),
+            "screen_x": _parse_field_int(referral_cookie_values.get("x")),
+            "screen_y": _parse_field_int(referral_cookie_values.get("y")),
+            "pixel_ratio": _parse_field_int(referral_cookie_values.get("ratio")),
+        },
+    }
+
+    _event_manager.run_event(user_id, event)

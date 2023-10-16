@@ -51,8 +51,9 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
                 cognito_domain="",
             ),
         )
+        user_id = _id_builder.get_unique_id()
         tokens = user_manager.sign_up_with_socials(
-            body["email_address"], body["federated_username"], _id_builder
+            body["email_address"], body["federated_username"], user_id
         )
 
         _dynamo_adapter.write(
@@ -60,6 +61,8 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
                 "auth_id": f'fl-{body["token"]}',
                 "auth": tokens.auth,
                 "refresh": tokens.refresh,
+                "email_address": body["email_address"],
+                "user_id": user_id,
                 "ttl": int(time.time()) + 20,
             }
         )

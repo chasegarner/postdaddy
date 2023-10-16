@@ -249,6 +249,8 @@ export class ApplicationStage extends Stage {
         authorizerServiceStack,
         crossRegionReferences: true,
         webAclId,
+        eventTable: sharedResourceStack.scheduledEventsTable,
+        eventQueue: sharedResourceStack.eventsQueue,
       },
     );
 
@@ -283,6 +285,8 @@ export class ApplicationStage extends Stage {
       stripeSecret: sharedResourceStack.stripeSecret,
       subscriptionTable: sharedResourceStack.subscriptionsTable,
       activeCampaignSecret: sharedResourceStack.activeCampaignSecret,
+      customerAnalyticsTable: sharedResourceStack.customerAnalyticsTable,
+      maxmindSecret: sharedResourceStack.maxmindSecret,
     });
 
     new EventLoaderServiceStack(this, "EventLoaderService", {

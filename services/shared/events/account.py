@@ -86,8 +86,9 @@ class SignUpCompletedEventPayload(TypedDict):
     campaign: str | None
     language: str | None
     timezone: str | None
-    screen_x: int
-    screen_y: int
+    screen_x: int | None
+    screen_y: int | None
+    pixel_ratio: int | None
     ip: str
     user_agent: str | None
 
