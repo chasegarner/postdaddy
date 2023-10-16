@@ -1,9 +1,7 @@
 from http import HTTPStatus
-from typing import NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
-from api.router import router
-
-# from shared.common_routing import resolve_timezone
+from api.router import admin_controller, router
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
 from shared.tc import trycast
@@ -14,40 +12,46 @@ def _is_admin(principal: AuthenticatedPrincipal):
 
 
 class _GetCustomerReferralsRequest(TypedDict):
-    localzone: NotRequired[str]
     start_date: str
     end_date: str
+    source: NotRequired[str]
+    status: NotRequired[Literal["lead", "conversion"]]
+    conversion_considered: NotRequired[bool]
+    campaigns: NotRequired[list[str]]
+    mediums: NotRequired[list[str]]
+    countries: NotRequired[list[str]]
+    continents: NotRequired[list[str]]
 
 
+# This is a POST request because it's more difficult to handle lists in query strings
 @router.authorized_route(
-    "/admin/internal_analytics/referrals", method=HttpMethod.GET, authorizer=_is_admin
+    "/admin/internal_analytics/referrals", method=HttpMethod.POST, authorizer=_is_admin
 )
 def get_customer_referrals(context: RequestContext, principal: Principal):
-    request = trycast(_GetCustomerReferralsRequest, context.query_params)
+    request = trycast(_GetCustomerReferralsRequest, context.body)
 
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid referrals request")
 
     # controller = get_controller(principal)
 
-    # timezone = resolve_timezone(
-    #     request.get("localzone"), controller.get_base_settings(principal)
-    # )
-
-    # TODO: Incorporate timezone
-    # TODO: Remove keys from referral rows, eg: make human-friendly
     # TODO: Test behavior for non-admin user
     # TODO: Move grant/revoke complimentary subscription methods to AdminController
+    # TODO: Update email address when a user changes it
+    # TODO: Construct Dynamo query expression_attribute_names and expression_attribute_values in QueryOptArgs
+    # TODO: Test queries throughout PostDaddy to make sure that logic changes didn't break any queries
+    # TODO: Make sure that new ISO date implementation didn't break anything
 
-    # admin_controller.get_customer_referrals()
+    results = admin_controller.get_customer_referrals(
+        start_date=request["start_date"],
+        end_date=request["end_date"],
+        source=request.get("source"),
+        status=request.get("status"),
+        conversion_considered=request.get("conversion_considered"),
+        campaigns=request.get("campaigns"),
+        mediums=request.get("mediums"),
+        countries=request.get("countries"),
+        continents=request.get("continents"),
+    )
 
-    # controller.get_referrals
-
-    # return success(
-    #     {
-    #         "analytics": results,
-    #         "filters": {"account": user_filters},
-    #     }
-    # )
-
-    return success()
+    return success({"results": results})

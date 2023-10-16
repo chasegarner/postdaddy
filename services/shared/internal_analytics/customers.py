@@ -1,9 +1,13 @@
 from decimal import Decimal
-from typing import Literal, TypedDict, cast
+from typing import Literal, NotRequired, TypedDict, cast
 
 from shared import dynamo_expression
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.internal_analytics.ip_resolver import IpInfoResolver, IpUserType
+from shared.internal_analytics.ip_resolver import (
+    IpInfoResolver,
+    IpResolverError,
+    IpUserType,
+)
 from shared.util import DateRange, get_iso_time_string
 
 _PARTITION_KEY_NAME = "id"
@@ -25,14 +29,14 @@ class _ConversionInfo(TypedDict):
     timestamp: str
     subscription_type: str
     subscription_period: str
-    pricing_terms: str
+    pricing_terms: NotRequired[str]
 
 
 class _UserLocationData(TypedDict):
     continent: str
     country: str
     city: str
-    region: str | None
+    region: NotRequired[str]
     in_eu: bool
     timezone: str
     is_anonymous: bool
@@ -60,12 +64,36 @@ class _SignUpRow(TypedDict):
     timezone: str
     screen_size: _ScreenSize | None
     initial_email_address: str
-    location: _UserLocationData
+    location: _UserLocationData | None
 
     # These rows will change over time
+    email_address: str
     conversion_considered: _ConversionConsideredInfo | None
     conversion: _ConversionInfo | None
     account_deletion: _AccountDeletedInfo | None
+
+
+class _UserVisibleInnerSignUpData(TypedDict):
+    source: str
+    medium: NotRequired[str]
+    campaign: NotRequired[str]
+    user_agent: str
+    ip: str
+    language: str
+    timezone: str
+    screen_size: NotRequired[_ScreenSize]
+    location: NotRequired[_UserLocationData]
+    initial_email_address: str
+
+
+class _UserVisibleSignUpRow(TypedDict):
+    user_id: str
+    email_address: str
+    timestamp: str
+    sign_up: _UserVisibleInnerSignUpData
+    conversion_considered: NotRequired[_ConversionConsideredInfo]
+    conversion: NotRequired[_ConversionInfo]
+    account_deletion: NotRequired[_AccountDeletedInfo]
 
 
 # class _AccountDeletionRow(TypedDict):
@@ -99,18 +127,36 @@ class CustomerAnalyticsManager:
         screen_y: int,
     ):
         creation_date = get_iso_time_string()
-        ip_info = self._ip_info_resolver.get_full_info_for_ip(ip)
 
         try:
-            region = ip_info["subdivisions"][0]["names"]["en"]
-        except IndexError:
-            region = None
+            ip_info = self._ip_info_resolver.get_full_info_for_ip(ip)
+        except IpResolverError:
+            location = None
+        else:
+            try:
+                region = ip_info["subdivisions"][0]["names"]["en"]
+            except IndexError:
+                region = None
 
-        using_proxy = (
-            ip_info["traits"].get("is_public_proxy", False)
-            or ip_info["traits"].get("is_residential_proxy", False)
-            or False
-        )
+            using_proxy = (
+                ip_info["traits"].get("is_public_proxy", False)
+                or ip_info["traits"].get("is_residential_proxy", False)
+                or False
+            )
+
+            location: _UserLocationData | None = {
+                "continent": ip_info["continent"]["code"].lower(),
+                "country": ip_info["country"]["iso_code"].lower(),
+                "city": ip_info["city"].get("names", {}).get("en", ""),
+                "in_eu": ip_info["country"].get("is_in_european_union", False),
+                "is_anonymous": ip_info["traits"].get("is_anonymous", False),
+                "user_type": ip_info["traits"]["user_type"],
+                "timezone": ip_info["location"]["time_zone"],
+                "using_proxy": using_proxy,
+            }
+
+            if region:
+                location["region"] = region
 
         sign_up_record: _SignUpRow = {
             _PARTITION_KEY_NAME: user_id,
@@ -126,21 +172,13 @@ class CustomerAnalyticsManager:
             "timezone": timezone,
             "screen_size": {"width": screen_x, "height": screen_y},
             "initial_email_address": email_address,
-            "location": {
-                "continent": ip_info["continent"]["code"].lower(),
-                "country": ip_info["country"]["iso_code"].lower(),
-                "city": ip_info["city"].get("names", {}).get("en", ""),
-                "region": region,
-                "in_eu": ip_info["country"].get("is_in_european_union", False),
-                "is_anonymous": ip_info["traits"].get("is_anonymous", False),
-                "user_type": ip_info["traits"]["user_type"],
-                "timezone": ip_info["location"]["time_zone"],
-                "using_proxy": using_proxy,
-            },
+            "location": location,
+            "email_address": email_address,
             "account_deletion": None,
             "conversion": None,
             "conversion_considered": None,
         }
+
         self._table_adapter.write(sign_up_record)
 
     def get_sign_up_for_user(self, user_id: str):
@@ -148,7 +186,12 @@ class CustomerAnalyticsManager:
             {"name": _PARTITION_KEY_NAME, "value": user_id},
             {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
         )
-        return cast(_SignUpRow | None, row)
+        row = cast(_SignUpRow | None, row)
+
+        if row is None:
+            return None
+
+        return _make_user_visible_sign_up_info(row)
 
     def get_sign_ups(
         self,
@@ -244,7 +287,12 @@ class CustomerAnalyticsManager:
 
         items = self._table_adapter.query_all(args)
 
-        return cast(list[_SignUpRow], items)
+        items = cast(list[_SignUpRow], items)
+
+        return [_make_user_visible_sign_up_info(row) for row in items]
+
+    def update_email_address_for_user_id(self, user_id: str, new_email_address: str):
+        pass
 
     def mark_visit_to_purchase_page(self, user_id: str):
         pass
@@ -254,3 +302,42 @@ class CustomerAnalyticsManager:
 
     def mark_user_as_deleted(self, user_id: str):
         pass
+
+
+def _make_user_visible_sign_up_info(row: _SignUpRow):
+    data: _UserVisibleSignUpRow = {
+        "timestamp": row["timestamp"],
+        "user_id": row["id"],
+        "email_address": row["email_address"],
+        "sign_up": {
+            "ip": row["ip"],
+            "source": row["source"],
+            "timezone": row["timezone"],
+            "language": row["language"],
+            "user_agent": row["user_agent"],
+            "initial_email_address": row["initial_email_address"],
+        },
+    }
+
+    if location := row["location"]:
+        data["sign_up"]["location"] = location
+
+    if campaign := row["campaign"]:
+        data["sign_up"]["campaign"] = campaign
+
+    if medium := row["medium"]:
+        data["sign_up"]["medium"] = medium
+
+    if screen_size := row["screen_size"]:
+        data["sign_up"]["screen_size"] = screen_size
+
+    if conversion := row["conversion"]:
+        data["conversion"] = conversion
+
+    if conversion_considered := row["conversion_considered"]:
+        data["conversion_considered"] = conversion_considered
+
+    if account_deletion := row["account_deletion"]:
+        data["account_deletion"] = account_deletion
+
+    return data

@@ -40,7 +40,7 @@ def get_datetime_from_epoch(epoch: float | decimal.Decimal):
 
 
 def get_datetime_from_iso_string(iso_string: str):
-    return datetime.strptime(iso_string, "%Y-%m-%dT%H:%M:%S%z")
+    return datetime.fromisoformat(iso_string)
 
 
 def compute_local_date_bounds(

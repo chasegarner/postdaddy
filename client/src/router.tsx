@@ -40,6 +40,7 @@ import { ConfirmSubscriptionView } from "./views/Subscription/ConfirmSubscriptio
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AdminView } from "./views/AdminPortal/AdminView";
 import { correctedZIndexPopover } from "./styles/popover";
+import { ReferralDashboard } from "./views/InternalAnalytics/ReferralDashboard";
 
 export const router = createBrowserRouter([
   {
@@ -122,6 +123,10 @@ export const router = createBrowserRouter([
           {
             path: Paths.AdminPanel,
             element: <AdminView />,
+          },
+          {
+            path: Paths.ReferralDashboard,
+            element: <ReferralDashboard />,
           },
           {
             path: "*",

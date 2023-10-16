@@ -70,6 +70,9 @@ export function UserMenu(props: Props) {
             <MenuItem onClick={() => navigate(Paths.AdminPanel)}>
               Admin panel
             </MenuItem>
+            <MenuItem onClick={() => navigate(Paths.ReferralDashboard)}>
+              Referrals dashboard
+            </MenuItem>
             <MenuItem onClick={() => Crisp.chat.hide()}>
               Hide chat bubble
             </MenuItem>

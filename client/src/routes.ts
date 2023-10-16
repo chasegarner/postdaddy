@@ -24,4 +24,5 @@ export enum Paths {
   Inspiration = "/inspiration",
   MyContent = "/content",
   AdminPanel = "/admin",
+  ReferralDashboard = "/internal-analytics/referrals",
 }

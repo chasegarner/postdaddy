@@ -96,6 +96,7 @@ class QueryOpArgs(TypedDict):
     limit: int | None
     ascending: bool
     filter: ExpressionData | None
+    additional_attribute_names: dict[str, str]
     additional_attribute_values: dict[str, DynamoDbBaseTypes]
     predicate_extension: str
 
@@ -129,6 +130,7 @@ class QueryArgsBuilder:
             if self.filter is not None
             else None,
             "ascending": self.ascending,
+            "additional_attribute_names": {},
             "additional_attribute_values": {},
             "predicate_extension": "",
         }
@@ -137,7 +139,10 @@ class QueryArgsBuilder:
         additional_attribute_values: dict[str, DynamoDbBaseTypes] = {
             ":sort_key": sort_key_value
         }
-        predicate_extension = f"AND {sort_key_name} = :sort_key"
+        _unused, _sort_key_attribute_name = _build_expression_attribute_name(
+            sort_key_name
+        )
+        predicate_extension = f"AND {_sort_key_attribute_name} = :sort_key"
         return {
             "partition_key": self.partition_key,
             "limit": self.limit,
@@ -147,6 +152,7 @@ class QueryArgsBuilder:
             if self.filter is not None
             else None,
             "ascending": self.ascending,
+            "additional_attribute_names": {_sort_key_attribute_name: sort_key_name},
             "additional_attribute_values": additional_attribute_values,
             "predicate_extension": predicate_extension,
         }
@@ -155,7 +161,12 @@ class QueryArgsBuilder:
         additional_attribute_values: dict[str, DynamoDbBaseTypes] = {
             ":sort_key": sort_key_begins_with
         }
-        predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
+        _unused, _sort_key_attribute_name = _build_expression_attribute_name(
+            sort_key_name
+        )
+        predicate_extension = (
+            f"AND begins_with ( {_sort_key_attribute_name}, :sort_key )"
+        )
         return {
             "partition_key": self.partition_key,
             "limit": self.limit,
@@ -165,6 +176,7 @@ class QueryArgsBuilder:
             if self.filter is not None
             else None,
             "ascending": self.ascending,
+            "additional_attribute_names": {_sort_key_attribute_name: sort_key_name},
             "additional_attribute_values": additional_attribute_values,
             "predicate_extension": predicate_extension,
         }
@@ -193,7 +205,10 @@ class QueryArgsBuilder:
             ":min": minimum,
             ":max": maximum,
         }
-        predicate_extension = f"AND {sort_key_name} BETWEEN :min AND :max"
+        _unused, _sort_key_attribute_name = _build_expression_attribute_name(
+            sort_key_name
+        )
+        predicate_extension = f"AND {_sort_key_attribute_name} BETWEEN :min AND :max"
         return {
             "partition_key": self.partition_key,
             "limit": self.limit,
@@ -203,6 +218,7 @@ class QueryArgsBuilder:
             if self.filter is not None
             else None,
             "ascending": self.ascending,
+            "additional_attribute_names": {_sort_key_attribute_name: sort_key_name},
             "additional_attribute_values": additional_attribute_values,
             "predicate_extension": predicate_extension,
         }
@@ -332,6 +348,7 @@ class DynamoAdapter:
 
     def query(self, args: QueryOpArgs, *, consistent: bool = False):
         kwargs: dict[str, Any] = {}
+        expression_attribute_names: dict[str, str] = {}
         if args["limit"]:
             kwargs["Limit"] = args["limit"]
         if args["last_key"]:
@@ -339,7 +356,7 @@ class DynamoAdapter:
         if args["index_name"]:
             kwargs["IndexName"] = args["index_name"]
         if args["filter"]:
-            kwargs["ExpressionAttributeNames"] = args["filter"]["attribute_names"]
+            expression_attribute_names = args["filter"]["attribute_names"]
             args["additional_attribute_values"] = {
                 **args["additional_attribute_values"],
                 **args["filter"]["attribute_values"],
@@ -347,12 +364,22 @@ class DynamoAdapter:
             kwargs["FilterExpression"] = args["filter"]["expression_string"]
         kwargs["ScanIndexForward"] = args["ascending"]
         kwargs["ConsistentRead"] = consistent
+
+        _unused, partition_key_attribute_name = _build_expression_attribute_name(
+            args["partition_key"]["name"]
+        )
+
         return self._table.query(
+            ExpressionAttributeNames={
+                **expression_attribute_names,
+                **args["additional_attribute_names"],
+                partition_key_attribute_name: args["partition_key"]["name"],
+            },
             ExpressionAttributeValues={
                 ":partition_key": args["partition_key"]["value"],
                 **args["additional_attribute_values"],
             },
-            KeyConditionExpression=f"{args['partition_key']['name']} = :partition_key {args['predicate_extension']}",
+            KeyConditionExpression=f"{partition_key_attribute_name} = :partition_key {args['predicate_extension']}",
             **kwargs,
         )
 
@@ -461,13 +488,14 @@ class DynamoAdapter:
         self, args: QueryOpArgs, consistent: bool, is_parallel: bool, task_name: str
     ) -> _QueryReturnType:
         query_count = 0
+        expression_attribute_names: dict[str, str] = {}
         kwargs: dict[str, Any] = {}
         if args["limit"]:
             kwargs["Limit"] = args["limit"]
         if args["index_name"]:
             kwargs["IndexName"] = args["index_name"]
         if args["filter"]:
-            kwargs["ExpressionAttributeNames"] = args["filter"]["attribute_names"]
+            expression_attribute_names = args["filter"]["attribute_names"]
             args["additional_attribute_values"] = {
                 **args["additional_attribute_values"],
                 **args["filter"]["attribute_values"],
@@ -475,16 +503,26 @@ class DynamoAdapter:
             kwargs["FilterExpression"] = args["filter"]["expression_string"]
         kwargs["ConsistentRead"] = consistent
         last_key: dict[str, str] | None = None
+
+        _unused, partition_key_attribute_name = _build_expression_attribute_name(
+            args["partition_key"]["name"]
+        )
+
         while True:
             query_count += 1
             if last_key:
                 kwargs["ExclusiveStartKey"] = last_key
             current_set = self._table.query(
+                ExpressionAttributeNames={
+                    **expression_attribute_names,
+                    **args["additional_attribute_names"],
+                    partition_key_attribute_name: args["partition_key"]["name"],
+                },
                 ExpressionAttributeValues={
                     ":partition_key": args["partition_key"]["value"],
                     **args["additional_attribute_values"],
                 },
-                KeyConditionExpression=f"{args['partition_key']['name']} = :partition_key {args['predicate_extension']}",
+                KeyConditionExpression=f"{partition_key_attribute_name} = :partition_key {args['predicate_extension']}",
                 **kwargs,
             )
             yield from current_set["Items"]
