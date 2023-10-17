@@ -54,7 +54,7 @@ def compute_local_date_bounds(
         raise ValueError("Invalid day")
 
     base_date = get_datetime_from_iso_string(
-        f"{year}-{month if month else '01'}-{day if day else '01'}T00:00:00Z"
+        f"{year}-{f'{month:02d}' if month else '01'}-{day if day else '01'}T00:00:00Z"
     )
 
     offsetted_start_date = base_date + timedelta(hours=-utc_offset)
