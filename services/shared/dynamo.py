@@ -658,38 +658,55 @@ class DynamoAdapter:
         # get/delete/recreate.
         # if len(values_to_update) == 0:
         #     raise ValueError("Update statement should contain values to update")
-        sort_key_name = sort_key["name"] if sort_key is not None else ""
+        kwargs: dict[str, Any] = {}
+        keys = (
+            {partition_key["name"]}
+            if sort_key is None
+            else {partition_key["name"], sort_key["name"]}
+        )
         components = _build_update_components(
             values_to_update,
-            {partition_key["name"], sort_key_name},
+            keys,
             merge_maps=merge_maps,
         )
-        if strict_update:  # TODO: I don't think this works as intended
-            sort_key_eq = (
-                f" and #{sort_key['name']} = :{sort_key['name']}" if sort_key else ""
-            )
+        if strict_update:
             if sort_key:
-                components.attribute_names[f"#{sort_key['name']}"] = sort_key["name"]
-                components.attribute_values[f":{sort_key['name']}"] = sort_key["value"]
-            components.attribute_names[f"#{partition_key['name']}"] = partition_key[
+                sort_key_template = _build_unique_attribute_template(sort_key["name"])
+                components.attribute_names[f"#{sort_key_template}"] = sort_key["name"]
+                components.attribute_values[f":{sort_key_template}"] = sort_key["value"]
+                sort_key_eq = f" and #{sort_key_template} = :{sort_key_template}"
+            else:
+                sort_key_eq = ""
+            partition_key_template = _build_unique_attribute_template(
+                partition_key["name"]
+            )
+            components.attribute_names[f"#{partition_key_template}"] = partition_key[
                 "name"
             ]
-            components.attribute_values[f":{partition_key['name']}"] = partition_key[
+            components.attribute_values[f":{partition_key_template}"] = partition_key[
                 "value"
             ]
-            kwargs: dict[str, Any] = {
-                "ConditionExpression": f"#{partition_key['name']} = :{partition_key['name']}{sort_key_eq}"
+            kwargs = {
+                "ConditionExpression": f"#{partition_key_template} = :{partition_key_template}{sort_key_eq}"
             }
-        else:
-            kwargs = {}
-        return self._table.update_item(
-            Key=_build_keys(partition_key, sort_key),
-            UpdateExpression=components.expression,
-            ExpressionAttributeNames=components.attribute_names,
-            ExpressionAttributeValues=components.attribute_values,
-            ReturnValues="NONE",
-            **kwargs,
-        )
+
+        try:
+            return self._table.update_item(
+                Key=_build_keys(partition_key, sort_key),
+                UpdateExpression=components.expression,
+                ExpressionAttributeNames=components.attribute_names,
+                ExpressionAttributeValues=components.attribute_values,
+                ReturnValues="NONE",
+                **kwargs,
+            )
+        except ClientError as e:
+            if (
+                (error := e.response.get("Error"))
+                and (code := error.get("Code"))
+                and code == "ConditionalCheckFailedException"
+            ):
+                return None
+            raise
 
     def update_if(
         self,
@@ -1009,7 +1026,7 @@ def _build_expression_attributes(
     for key, value in attributes.items():
         if key in key_names:
             continue
-        name = f"{key}_{make_short_uuid()}"
+        name = _build_unique_attribute_template(key)
         if merge_maps and isinstance(value, Mapping):
             names[f"#{name}"] = key
             sub_prefix = f"{prefix}#{name}."
@@ -1027,9 +1044,16 @@ def _build_expression_attributes(
     return names, values, expressions
 
 
+def _build_unique_attribute_template(field_name: str):
+    return f"{field_name}_{make_short_uuid()}"
+
+
 def _build_expression_attribute_name(field_name: str):
     field_and_subfields = field_name.split(".")
-    names = {f"#{field}_{make_short_uuid()}": field for field in field_and_subfields}
+    names = {
+        f"#{_build_unique_attribute_template(field)}": field
+        for field in field_and_subfields
+    }
     placeholder = ".".join(names)
     return names, placeholder
 

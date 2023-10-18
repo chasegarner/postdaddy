@@ -1,7 +1,9 @@
 from decimal import Decimal
+import logging
 from typing import Literal, NotRequired, TypedDict, cast
 
 from shared import dynamo_expression
+from shared.config import PaymentPeriod, PricingCategories, SubscriptionTypeLiteral
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.internal_analytics.ip_resolver import (
     IpInfoResolver,
@@ -9,6 +11,8 @@ from shared.internal_analytics.ip_resolver import (
     IpUserType,
 )
 from shared.util import DateRange, get_iso_time_string
+
+logger = logging.getLogger(__name__)
 
 _PARTITION_KEY_NAME = "id"
 _PRIMARY_SORT_KEY_NAME = "sk"
@@ -22,13 +26,14 @@ class _AccountDeletedInfo(TypedDict):
 
 class _ConversionConsideredInfo(TypedDict):
     times: int | Decimal
-    latest_timestamp: str
+    latest_timestamp: str | None
 
 
 class _ConversionInfo(TypedDict):
     timestamp: str
-    subscription_type: str
-    subscription_period: str
+    subscription_type: SubscriptionTypeLiteral
+    subscription_period: PaymentPeriod
+    subscription_category: PricingCategories
     pricing_terms: NotRequired[str]
 
 
@@ -75,7 +80,7 @@ class _SignUpRow(TypedDict):
 
     # These rows will change over time
     email_address: str
-    conversion_considered: _ConversionConsideredInfo | None
+    conversion_considered: _ConversionConsideredInfo
     conversion: _ConversionInfo | None
     account_deletion: _AccountDeletedInfo | None
 
@@ -184,7 +189,7 @@ class CustomerAnalyticsManager:
             "email_address": email_address,
             "account_deletion": None,
             "conversion": None,
-            "conversion_considered": None,
+            "conversion_considered": {"latest_timestamp": None, "times": 0},
         }
 
         if (
@@ -314,16 +319,83 @@ class CustomerAnalyticsManager:
         return [_make_user_visible_sign_up_info(row) for row in items]
 
     def update_email_address_for_user_id(self, user_id: str, new_email_address: str):
-        pass
+        result = self._table_adapter.update(
+            {"name": _PARTITION_KEY_NAME, "value": user_id},
+            {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
+            {"email_address": new_email_address},
+            strict_update=True,
+        )
+        if result is None:
+            logger.error(
+                "Failed to update a user's email address on a sign up record because the sign up record does not exist; user %s (%s)",
+                user_id,
+                new_email_address,
+            )
 
     def mark_visit_to_purchase_page(self, user_id: str):
-        pass
+        # TODO: Don't continue to increment this if a user already converted
+        # TODO: I should be able to do both of these in a single operation
+        result = self._table_adapter.update(
+            {"name": _PARTITION_KEY_NAME, "value": user_id},
+            {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
+            {"conversion_considered": {"latest_timestamp": get_iso_time_string()}},
+            strict_update=True,
+            merge_maps=True,
+        )
+        if result:
+            self._table_adapter.increment(
+                {"name": _PARTITION_KEY_NAME, "value": user_id},
+                {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
+                "conversion_considered.times",
+            )
+        else:
+            logger.error(
+                "Failed to add conversion consideration info to a user's sign up record because the sign up record does not exist; user %s",
+                user_id,
+            )
 
-    def mark_user_as_converted(self, user_id: str):
-        pass
+    def mark_user_as_converted(
+        self,
+        user_id: str,
+        *,
+        subscription_category: PricingCategories,
+        subscription_type: SubscriptionTypeLiteral,
+        subscription_period: PaymentPeriod,
+        subscription_pricing_terms: str,
+    ):
+        # TODO: Don't update this if a user previously converted
+        conversion_info: _ConversionInfo = {
+            "timestamp": get_iso_time_string(),
+            "subscription_category": subscription_category,
+            "subscription_type": subscription_type,
+            "subscription_period": subscription_period,
+            "pricing_terms": subscription_pricing_terms,
+        }
+        result = self._table_adapter.update(
+            {"name": _PARTITION_KEY_NAME, "value": user_id},
+            {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
+            {"conversion": conversion_info},
+            strict_update=True,
+        )
+        if result is None:
+            logger.error(
+                "Failed to add conversion info to a user's sign up record because the sign up record does not exist; user %s",
+                user_id,
+            )
 
     def mark_user_as_deleted(self, user_id: str):
-        pass
+        deletion_info: _AccountDeletedInfo = {"timestamp": get_iso_time_string()}
+        result = self._table_adapter.update(
+            {"name": _PARTITION_KEY_NAME, "value": user_id},
+            {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
+            {"account_deletion": deletion_info},
+            strict_update=True,
+        )
+        if result is None:
+            logger.error(
+                "Failed to add account deletion info to a user's sign up record because the sign up record does not exist; user %s",
+                user_id,
+            )
 
 
 def _make_user_visible_sign_up_info(row: _SignUpRow):
@@ -362,8 +434,8 @@ def _make_user_visible_sign_up_info(row: _SignUpRow):
     if conversion := row["conversion"]:
         data["conversion"] = conversion
 
-    if conversion_considered := row["conversion_considered"]:
-        data["conversion_considered"] = conversion_considered
+    if row["conversion_considered"]["times"] > 0:
+        data["conversion_considered"] = row["conversion_considered"]
 
     if account_deletion := row["account_deletion"]:
         data["account_deletion"] = account_deletion
