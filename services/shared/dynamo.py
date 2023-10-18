@@ -12,7 +12,9 @@ from botocore.exceptions import ClientError
 from mypy_boto3_dynamodb.type_defs import TransactWriteItemTypeDef
 
 from shared.dynamo_expression import (
+    AndExpression,
     DynamoDbBaseTypes,
+    EqExpression,
     Expression,
     ExpressionData,
     build_expression,
@@ -664,39 +666,40 @@ class DynamoAdapter:
             if sort_key is None
             else {partition_key["name"], sort_key["name"]}
         )
-        components = _build_update_components(
+        update_components = _build_update_components(
             values_to_update,
             keys,
             merge_maps=merge_maps,
         )
         if strict_update:
+            condition_expressions: list[Expression] = [
+                EqExpression(partition_key["name"], partition_key["value"])
+            ]
             if sort_key:
-                sort_key_template = _build_unique_attribute_template(sort_key["name"])
-                components.attribute_names[f"#{sort_key_template}"] = sort_key["name"]
-                components.attribute_values[f":{sort_key_template}"] = sort_key["value"]
-                sort_key_eq = f" and #{sort_key_template} = :{sort_key_template}"
-            else:
-                sort_key_eq = ""
-            partition_key_template = _build_unique_attribute_template(
-                partition_key["name"]
+                condition_expressions.append(
+                    EqExpression(sort_key["name"], sort_key["value"])
+                )
+            condition_components = build_expression(
+                AndExpression(condition_expressions)
             )
-            components.attribute_names[f"#{partition_key_template}"] = partition_key[
-                "name"
-            ]
-            components.attribute_values[f":{partition_key_template}"] = partition_key[
-                "value"
-            ]
-            kwargs = {
-                "ConditionExpression": f"#{partition_key_template} = :{partition_key_template}{sort_key_eq}"
+            kwargs["ExpressionAttributeNames"] = {
+                **update_components.attribute_names,
+                **condition_components["attribute_names"],
             }
+            kwargs["ExpressionAttributeValues"] = {
+                **update_components.attribute_values,
+                **condition_components["attribute_values"],
+            }
+            kwargs["ConditionExpression"] = condition_components["expression_string"]
+        else:
+            kwargs["ExpressionAttributeNames"] = update_components.attribute_names
+            kwargs["ExpressionAttributeValues"] = update_components.attribute_values
 
         try:
             return self._table.update_item(
                 Key=_build_keys(partition_key, sort_key),
-                UpdateExpression=components.expression,
-                ExpressionAttributeNames=components.attribute_names,
-                ExpressionAttributeValues=components.attribute_values,
-                ReturnValues="NONE",
+                UpdateExpression=update_components.expression,
+                ReturnValues="UPDATED_NEW",
                 **kwargs,
             )
         except ClientError as e:
@@ -711,9 +714,11 @@ class DynamoAdapter:
     def update_if(
         self,
         partition_key: DynamoKey,
-        sort_key: DynamoKey | None,
+        *,
+        sort_key: DynamoKey | None = None,
         values_to_update: dict[str, Any],
         condition: Expression,
+        strict_update: bool = False,
         merge_maps: bool = False,
     ):
         if len(values_to_update) == 0:
@@ -724,7 +729,19 @@ class DynamoAdapter:
             {partition_key["name"], sort_key_name},
             merge_maps=merge_maps,
         )
-        condition_components = build_expression(condition)
+        if strict_update:
+            strict_update_condition_expressions: list[Expression] = [
+                EqExpression(partition_key["name"], partition_key["value"])
+            ]
+            if sort_key:
+                strict_update_condition_expressions.append(
+                    EqExpression(sort_key["name"], sort_key["value"])
+                )
+            condition_components = build_expression(
+                AndExpression([*strict_update_condition_expressions, condition])
+            )
+        else:
+            condition_components = build_expression(condition)
         try:
             self._table.update_item(
                 Key=_build_keys(partition_key, sort_key),

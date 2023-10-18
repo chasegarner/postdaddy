@@ -333,12 +333,17 @@ class CustomerAnalyticsManager:
             )
 
     def mark_visit_to_purchase_page(self, user_id: str):
-        # TODO: Don't continue to increment this if a user already converted
         # TODO: I should be able to do both of these in a single operation
-        result = self._table_adapter.update(
+        result = self._table_adapter.update_if(
             {"name": _PARTITION_KEY_NAME, "value": user_id},
-            {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
-            {"conversion_considered": {"latest_timestamp": get_iso_time_string()}},
+            sort_key={
+                "name": _PRIMARY_SORT_KEY_NAME,
+                "value": _SIGN_UP_ROW_SORT_KEY_VALUE,
+            },
+            values_to_update={
+                "conversion_considered": {"latest_timestamp": get_iso_time_string()}
+            },
+            condition=dynamo_expression.EqExpression("conversion", None),
             strict_update=True,
             merge_maps=True,
         )
@@ -347,11 +352,6 @@ class CustomerAnalyticsManager:
                 {"name": _PARTITION_KEY_NAME, "value": user_id},
                 {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
                 "conversion_considered.times",
-            )
-        else:
-            logger.error(
-                "Failed to add conversion consideration info to a user's sign up record because the sign up record does not exist; user %s",
-                user_id,
             )
 
     def mark_user_as_converted(
@@ -371,17 +371,16 @@ class CustomerAnalyticsManager:
             "subscription_period": subscription_period,
             "pricing_terms": subscription_pricing_terms,
         }
-        result = self._table_adapter.update(
+        self._table_adapter.update_if(
             {"name": _PARTITION_KEY_NAME, "value": user_id},
-            {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
-            {"conversion": conversion_info},
+            sort_key={
+                "name": _PRIMARY_SORT_KEY_NAME,
+                "value": _SIGN_UP_ROW_SORT_KEY_VALUE,
+            },
+            values_to_update={"conversion": conversion_info},
+            condition=dynamo_expression.EqExpression("conversion", None),
             strict_update=True,
         )
-        if result is None:
-            logger.error(
-                "Failed to add conversion info to a user's sign up record because the sign up record does not exist; user %s",
-                user_id,
-            )
 
     def mark_user_as_deleted(self, user_id: str):
         deletion_info: _AccountDeletedInfo = {"timestamp": get_iso_time_string()}
