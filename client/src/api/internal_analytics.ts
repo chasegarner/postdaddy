@@ -70,9 +70,10 @@ export type UserReferralInfo = {
   conversion?: {
     timestamp: string;
     // TODO: Standardize these types across the web client codebase
-    subscription_type: "basic" | "standard" | "premium";
-    subscription_period: "monthly" | "annual";
-    pricing_terms?: "introductory";
+    plan: "basic" | "standard" | "premium";
+    period: "monthly" | "annual";
+    category: "personal" | "business";
+    tier?: "introductory";
   };
   account_deletion?: {
     timestamp: string;

@@ -22,6 +22,9 @@ from shared.config import (
 )
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
+from shared.event_manager import EventManager
+from shared.events.account import ConversionConsideredEvent
+from shared.events.model import EventType
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import (
     ErrorResponse,
@@ -32,12 +35,13 @@ from shared.routing import (
     success,
 )
 from shared.secret import get_typed_secret
+from shared.sqs import SqsAdapter
 from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager, SubscriptionPeriod
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import NativeUserManager, ReadOnlyUserManager
-from shared.util import require
+from shared.util import get_iso_time_string, require
 
 from .price import PricingManager
 
@@ -58,6 +62,8 @@ _USER_POOL_ID = require("USER_POOL_ID")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _CHURN_TABLE_NAME = require("CHURN_TABLE_NAME")
+_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
+_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 
 
 logger = logging.getLogger(__name__)
@@ -78,6 +84,9 @@ _user_manager = ReadOnlyUserManager(
     HighLevelCognitoClient(_USER_POOL_ID),
 )
 _churn_tracker = ChurnTracker(DynamoAdapter(_CHURN_TABLE_NAME), _subscription_manager)
+_event_manager = EventManager(
+    SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
+)
 router = PrincipalRouter(
     make_user_principal_builder(_user_manager), development=IN_DEV_STAGE
 )
@@ -197,6 +206,13 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
             "amount": sale_price["unit_amount"],
             "currency": sale_price["currency"],
         }
+
+    event: ConversionConsideredEvent = {
+        "event_type": EventType.CONVERSION_CONSIDERED,
+        "payload": {"timestamp": get_iso_time_string()},
+    }
+
+    _event_manager.run_event(user.id, event)
 
     return success(data)
 

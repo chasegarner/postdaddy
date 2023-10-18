@@ -8,6 +8,7 @@ from shared.marketing.model import MarketingTier
 from shared.stripe import StripeManager
 from shared.stripe_types import Subscription
 from shared.subscription import SubscriptionManager
+from shared.util import get_iso_time_string
 
 logger = logging.getLogger(__name__)
 
@@ -23,9 +24,18 @@ def provision_subscription(
 
     logger.info("Provisioning subscription for user %s", user_id)
 
+    price_metadata = subscription["plan"]["metadata"]
+
     event: SubscriptionCreatedEvent = {
         "event_type": EventType.SUBSCRIPTION_CREATED,
-        "payload": {"new_tier": MarketingTier.PERSONAL},
+        "payload": {
+            "new_tier": MarketingTier.PERSONAL,
+            "plan": price_metadata["plan"],
+            "period": price_metadata["period"],
+            "category": "personal",
+            "tier": price_metadata.get("pricing_tier"),
+            "timestamp": get_iso_time_string(),
+        },
     }
 
     try:
@@ -38,7 +48,6 @@ def provision_subscription(
             event,
         )
 
-    price_metadata = subscription["plan"]["metadata"]
     subscription_id = subscription["id"]
     subscription_manager.write_subscription(
         entity_id=user_id,

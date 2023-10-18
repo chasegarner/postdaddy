@@ -2,6 +2,7 @@ from typing import Literal
 
 from typing_extensions import TypedDict
 
+from shared.config import PaymentPeriod, PricingCategories, SubscriptionTypeLiteral
 from shared.events.model import EventCore, EventType
 from shared.marketing.model import MarketingEmailType, MarketingTier
 
@@ -41,6 +42,11 @@ class EmailVerifiedEvent(
 
 class SubscriptionCreatedPayload(TypedDict):
     new_tier: MarketingTier
+    plan: SubscriptionTypeLiteral
+    period: PaymentPeriod
+    category: PricingCategories
+    tier: str | None
+    timestamp: str
 
 
 class SubscriptionCreatedEvent(
@@ -91,9 +97,22 @@ class SignUpCompletedEventPayload(TypedDict):
     pixel_ratio: int | None
     ip: str
     user_agent: str | None
+    creation_timestamp: str
 
 
 class SignUpCompletedEvent(
     EventCore[SignUpCompletedEventPayload, Literal[EventType.SIGN_UP_COMPLETED]]
+):
+    pass
+
+
+class ConversionConsideredEventPayload(TypedDict):
+    timestamp: str
+
+
+class ConversionConsideredEvent(
+    EventCore[
+        ConversionConsideredEventPayload, Literal[EventType.CONVERSION_CONSIDERED]
+    ]
 ):
     pass

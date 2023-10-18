@@ -10,7 +10,7 @@ from shared.internal_analytics.ip_resolver import (
     IpResolverError,
     IpUserType,
 )
-from shared.util import DateRange, get_iso_time_string
+from shared.util import DateRange
 
 logger = logging.getLogger(__name__)
 
@@ -31,10 +31,10 @@ class _ConversionConsideredInfo(TypedDict):
 
 class _ConversionInfo(TypedDict):
     timestamp: str
-    subscription_type: SubscriptionTypeLiteral
-    subscription_period: PaymentPeriod
-    subscription_category: PricingCategories
-    pricing_terms: NotRequired[str]
+    plan: SubscriptionTypeLiteral
+    period: PaymentPeriod
+    category: PricingCategories
+    tier: NotRequired[str]
 
 
 class _UserLocationData(TypedDict):
@@ -138,9 +138,8 @@ class CustomerAnalyticsManager:
         screen_x: int | None,
         screen_y: int | None,
         pixel_ratio: int | None,
+        creation_timestamp: str,
     ):
-        creation_date = get_iso_time_string()
-
         try:
             ip_info = self._ip_info_resolver.get_full_info_for_ip(ip)
         except IpResolverError:
@@ -175,7 +174,7 @@ class CustomerAnalyticsManager:
             _PARTITION_KEY_NAME: user_id,
             _PRIMARY_SORT_KEY_NAME: _SIGN_UP_ROW_SORT_KEY_VALUE,
             _GSI2_PARTITION_KEY_NAME: f"{_SIGN_UP_ROW_SORT_KEY_VALUE}#{source}",
-            "timestamp": creation_date,
+            "timestamp": creation_timestamp,
             "source": source or "direct",
             "medium": medium.lower() if medium else None,
             "campaign": campaign.lower() if campaign else None,
@@ -332,7 +331,7 @@ class CustomerAnalyticsManager:
                 new_email_address,
             )
 
-    def mark_visit_to_purchase_page(self, user_id: str):
+    def mark_visit_to_purchase_page(self, user_id: str, timestamp: str):
         # TODO: I should be able to do both of these in a single operation
         result = self._table_adapter.update_if(
             {"name": _PARTITION_KEY_NAME, "value": user_id},
@@ -340,9 +339,7 @@ class CustomerAnalyticsManager:
                 "name": _PRIMARY_SORT_KEY_NAME,
                 "value": _SIGN_UP_ROW_SORT_KEY_VALUE,
             },
-            values_to_update={
-                "conversion_considered": {"latest_timestamp": get_iso_time_string()}
-            },
+            values_to_update={"conversion_considered": {"latest_timestamp": timestamp}},
             condition=dynamo_expression.EqExpression("conversion", None),
             strict_update=True,
             merge_maps=True,
@@ -359,18 +356,21 @@ class CustomerAnalyticsManager:
         user_id: str,
         *,
         subscription_category: PricingCategories,
-        subscription_type: SubscriptionTypeLiteral,
+        subscription_plan: SubscriptionTypeLiteral,
         subscription_period: PaymentPeriod,
-        subscription_pricing_terms: str,
+        subscription_pricing_tier: str | None,
+        timestamp: str,
     ):
-        # TODO: Don't update this if a user previously converted
         conversion_info: _ConversionInfo = {
-            "timestamp": get_iso_time_string(),
-            "subscription_category": subscription_category,
-            "subscription_type": subscription_type,
-            "subscription_period": subscription_period,
-            "pricing_terms": subscription_pricing_terms,
+            "timestamp": timestamp,
+            "category": subscription_category,
+            "plan": subscription_plan,
+            "period": subscription_period,
         }
+
+        if subscription_pricing_tier:
+            conversion_info["tier"] = subscription_pricing_tier
+
         self._table_adapter.update_if(
             {"name": _PARTITION_KEY_NAME, "value": user_id},
             sort_key={
@@ -382,8 +382,9 @@ class CustomerAnalyticsManager:
             strict_update=True,
         )
 
-    def mark_user_as_deleted(self, user_id: str):
-        deletion_info: _AccountDeletedInfo = {"timestamp": get_iso_time_string()}
+    def mark_user_as_deleted(self, user_id: str, timestamp: str):
+        # TODO (PD-212): Hook this up to account deletion
+        deletion_info: _AccountDeletedInfo = {"timestamp": timestamp}
         result = self._table_adapter.update(
             {"name": _PARTITION_KEY_NAME, "value": user_id},
             {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},

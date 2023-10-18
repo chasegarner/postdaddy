@@ -1,4 +1,5 @@
 import {
+  Badge,
   Box,
   Center,
   Flex,
@@ -21,19 +22,19 @@ import { UserReferralInfo } from "../../../api/internal_analytics";
 import { useDatePreferences } from "../../../context/UserInfoContext";
 import { useIsDesktop } from "../../../hooks/desktop";
 import { FaExclamationTriangle } from "react-icons/fa";
-import { TanChakraTable } from "../../../components/TanChakraTable";
 import { makeShortFormatDate } from "../../../utilities/date";
 import { hasFlag } from "country-flag-icons";
 import * as Flags from "country-flag-icons/react/3x2";
 import { UAParser } from "ua-parser-js";
 import { UserAgentDataRow } from "./UserAgentDataRow";
+import { ReferralsTableBase } from "./ReferralsTableBase";
 
 interface Props {
   referrals: UserReferralInfo[] | undefined;
   hasError: boolean;
   isLoading: boolean;
   lastColumnControls?: (
-    file: UserReferralInfo,
+    referral: UserReferralInfo,
     index: number,
   ) => React.ReactNode;
 }
@@ -55,41 +56,35 @@ export function ReferralsTableView(props: Props) {
     if (isDesktop) {
       columns.push(
         columnHelper.accessor("timestamp", {
-          header: () => "Date",
+          header: () => "Sign Up",
+          cell: (info) => <Stack spacing={1}>
+          <HStack>
+          {getFlagForCountry(info.row.original.sign_up.location?.country)}
+            <Text fontSize={"sm"} fontWeight={"semibold"}>{info.row.original.email_address}</Text>
+
+          </HStack><Text color={"muted"} fontWeight={"medium"} fontSize={"xs"}>{makeShortFormatDate(info.getValue(), timezone, use24HourTime)}</Text></Stack>,
+        }),
+        columnHelper.accessor("sign_up.source", {
+          header: () => "Referral Source",
           cell: (info) => {
-            makeShortFormatDate(info.getValue(), timezone, use24HourTime);
-          },
+            const medium = info.row.original.sign_up.medium;
+            const campaign = info.row.original.sign_up.campaign;
+            return <Stack>
+              <Text fontWeight={"semibold"}>{info.getValue()}</Text>
+              {medium !== undefined && <Text>{medium}</Text>}
+              {campaign !== undefined && <Text>{campaign}</Text>}
+            </Stack>
+          }
         }),
-        columnHelper.accessor("email_address", {
-          header: () => "Email Address",
-          cell: (info) => info.getValue(),
-        }),
-        columnHelper.accessor("sign_up.ip", {
-          header: () => "Location",
+        columnHelper.accessor("conversion", {
+          header: () => "Status",
           cell: (info) => {
-            return (
-              <HStack>
-                {getFlagForCountry(info.row.original.sign_up.location?.country)}
-                <Stack>
-                  {info.row.original.sign_up.location && (
-                    <Text>
-                      {formatLocation(info.row.original.sign_up.location)}
-                    </Text>
-                  )}
-                  <Text>{info.getValue()}</Text>
-                </Stack>
-              </HStack>
-            );
-          },
-        }),
-        columnHelper.accessor("sign_up.user_agent", {
-          header: () => "Device Info",
-          cell: (info) => {
-            const parser = userAgentParser.setUA(info.getValue());
-            const userAgentInfo = parser.getResult();
-            return <UserAgentDataRow data={userAgentInfo} />;
-          },
-        }),
+            if (info.getValue() === undefined) {
+              return <Badge variant='subtle' colorScheme="yellow">Lead</Badge>
+            }
+            return <Badge variant='subtle' colorScheme="green">Converted</Badge>
+          }
+        })
       );
 
       if (lastColumnControls) {
@@ -163,13 +158,17 @@ export function ReferralsTableView(props: Props) {
   }
 
   return (
+    <Box bg="bg-surface"
+    boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+    p={2}
+    rounded="lg">
     <Flex direction="column" flex={1} height="100%" overflowY="scroll">
       <Flex direction="column" overflowX="auto">
         {referrals?.length !== 0 && (
-          <TanChakraTable stickyHeaders table={table} />
+          <ReferralsTableBase stickyHeaders table={table} />
         )}
       </Flex>
-    </Flex>
+    </Flex></Box>
   );
 }
 
@@ -197,7 +196,7 @@ function getFlagForCountry(countryCode: string | undefined) {
   const code = countryCode.toUpperCase();
   if (hasFlag(code)) {
     const Component = Flags[code as keyof typeof Flags];
-    return <Component />;
+    return <Component width={24} />;
   }
   return null;
 }

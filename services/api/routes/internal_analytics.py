@@ -35,12 +35,11 @@ def get_customer_referrals(context: RequestContext, _principal: Principal):
 
     # controller = get_controller(principal)
 
-    # TODO: Update email address when a user changes it
     # TODO: Test queries throughout PostDaddy to make sure that logic changes didn't break any queries
     # TODO: Make sure that new ISO date implementation didn't break anything
     # TODO: Ensure that most referral fields are properly lowercased
-    # TODO: Add all of the routines that update referral rows
     # TODO: Record rows for conversions/chargebacks/refunds etc
+    # TODO: Connect hooks for the sign up updates
 
     results = admin_controller.get_customer_referrals(
         start_date=request["start_date"],

@@ -1,6 +1,7 @@
 import logging
 
 from shared.events.account import (
+    ConversionConsideredEventPayload,
     SignUpCompletedEventPayload,
     SubscriptionCreatedPayload,
     SubscriptionDeletedPayload,
@@ -25,6 +26,7 @@ def register_event_types():
         EventType.SUBSCRIBE_USER_TO_LIST: run_subscribe_user_to_list_event,
         EventType.UNSUBSCRIBE_USER_FROM_LIST: run_unsubscribe_user_from_list_event,
         EventType.SIGN_UP_COMPLETED: run_sign_up_completed_event,
+        EventType.CONVERSION_CONSIDERED: run_conversion_considered_event,
     }
 
 
@@ -47,6 +49,16 @@ def run_user_email_address_updated_event(
     )
     user = context.native_user_manager.get_user(user_id)
     if user.email_verified and user.marketing["contact_id"] is not None:
+        try:
+            context.customer_analytics_manager.update_email_address_for_user_id(
+                user_id, event["email_address"]
+            )
+        except Exception:
+            logger.exception(
+                "Failed to update the customer's active email address in the sign up row; user %s (%s)",
+                user_id,
+                event["email_address"],
+            )
         context.contact_manager.update_contact_email_address(
             int(user.marketing["contact_id"]), event["email_address"]
         )
@@ -73,6 +85,22 @@ def run_confirm_subscription_event(
     else:
         # Subscriptions will be created by the underlying CONFIRM_EMAIL event
         context.user_manager.mark_email_address_as_verified(user)
+
+    try:
+        context.customer_analytics_manager.mark_user_as_converted(
+            user_id,
+            subscription_plan=event["plan"],
+            subscription_period=event["period"],
+            subscription_category=event["category"],
+            subscription_pricing_tier=event["tier"],
+            timestamp=event["timestamp"],
+        )
+    except Exception:
+        logger.exception(
+            "Failed to mark a user as converted in the customer analytics table; user %s",
+            user_id,
+        )
+
     return True
 
 
@@ -122,5 +150,17 @@ def run_sign_up_completed_event(
         screen_x=event["screen_x"],
         screen_y=event["screen_y"],
         pixel_ratio=event["pixel_ratio"],
+        creation_timestamp=event["creation_timestamp"],
     )
+    return True
+
+
+def run_conversion_considered_event(
+    context: RunnerContext, user_id: str, event: ConversionConsideredEventPayload
+) -> bool:
+
+    context.customer_analytics_manager.mark_visit_to_purchase_page(
+        user_id, event["timestamp"]
+    )
+
     return True

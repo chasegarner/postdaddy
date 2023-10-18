@@ -47,6 +47,8 @@ class EventType(StrEnum):
 
     SIGN_UP_COMPLETED = "sign-up-completed"
 
+    CONVERSION_CONSIDERED = "conversion-considered"
+
 
 # class SystemEventType(StrEnum):
 #     INDEX_SUBREDDIT = "index-subreddit"

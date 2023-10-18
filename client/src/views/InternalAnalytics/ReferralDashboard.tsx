@@ -22,6 +22,7 @@ import {
 } from "../../utilities/date";
 import { ReferralsTableView } from "./components/ReferralsTableView";
 import { setAdminPageTitle } from "../../utilities/title";
+import { ReferralsActionButton } from "./components/ReferralActionsButton";
 
 export function ReferralDashboard() {
   const { user } = useApplicationContext();
@@ -105,6 +106,7 @@ export function _ReferralDashboard() {
             referrals={referralsData !== "error" ? referralsData : []}
             isLoading={referralsData === undefined}
             hasError={referralsData === "error"}
+            lastColumnControls={(referral) => <ReferralsActionButton referral={referral} />}
           />
         </Stack>
       </Stack>

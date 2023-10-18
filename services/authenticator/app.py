@@ -45,7 +45,7 @@ from shared.sqs import SqsAdapter
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent
 from shared.user import NativeUserManager
-from shared.util import require
+from shared.util import get_iso_time_string, require
 
 STAGE = os.environ.get("STAGE", "prod")
 
@@ -601,6 +601,7 @@ def _record_sign_up(context: RequestContext, user_id: str, email_address: str):
             "screen_x": _parse_field_int(referral_cookie_values.get("x")),
             "screen_y": _parse_field_int(referral_cookie_values.get("y")),
             "pixel_ratio": _parse_field_int(referral_cookie_values.get("ratio")),
+            "creation_timestamp": get_iso_time_string(),
         },
     }
 
