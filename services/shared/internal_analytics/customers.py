@@ -157,8 +157,8 @@ class CustomerAnalyticsManager:
             )
 
             location: _UserLocationData | None = {
-                "continent": ip_info["continent"]["code"].lower(),
-                "country": ip_info["country"]["iso_code"].lower(),
+                "continent": ip_info["continent"]["code"].upper(),
+                "country": ip_info["country"]["iso_code"].upper(),
                 "city": ip_info["city"].get("names", {}).get("en", ""),
                 "in_eu": ip_info["country"].get("is_in_european_union", False),
                 "is_anonymous": ip_info["traits"].get("is_anonymous", False),
@@ -175,7 +175,7 @@ class CustomerAnalyticsManager:
             _PRIMARY_SORT_KEY_NAME: _SIGN_UP_ROW_SORT_KEY_VALUE,
             _GSI2_PARTITION_KEY_NAME: f"{_SIGN_UP_ROW_SORT_KEY_VALUE}#{source}",
             "timestamp": creation_timestamp,
-            "source": source or "direct",
+            "source": source.lower() if source is not None else "direct",
             "medium": medium.lower() if medium else None,
             "campaign": campaign.lower() if campaign else None,
             "user_agent": user_agent,
@@ -183,9 +183,9 @@ class CustomerAnalyticsManager:
             "language": language,
             "timezone": timezone,
             "screen_size": None,
-            "initial_email_address": email_address,
+            "initial_email_address": email_address.lower(),
             "location": location,
-            "email_address": email_address,
+            "email_address": email_address.lower(),
             "account_deletion": None,
             "conversion": None,
             "conversion_considered": {"latest_timestamp": None, "times": 0},
@@ -209,7 +209,7 @@ class CustomerAnalyticsManager:
 
     def get_sign_up_for_user(self, user_id: str):
         row = self._table_adapter.read(
-            {"name": _PARTITION_KEY_NAME, "value": user_id},
+            {"name": _PARTITION_KEY_NAME, "value": user_id.lower()},
             {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
         )
         row = cast(_SignUpRow | None, row)
@@ -273,7 +273,7 @@ class CustomerAnalyticsManager:
             filters.append(
                 dynamo_expression.OrExpression(
                     [
-                        dynamo_expression.EqExpression("country", country.lower())
+                        dynamo_expression.EqExpression("country", country.upper())
                         for country in countries
                     ]
                 )
@@ -283,7 +283,7 @@ class CustomerAnalyticsManager:
             filters.append(
                 dynamo_expression.OrExpression(
                     [
-                        dynamo_expression.EqExpression("continent", continent.lower())
+                        dynamo_expression.EqExpression("continent", continent.upper())
                         for continent in continents
                     ]
                 )
@@ -321,7 +321,7 @@ class CustomerAnalyticsManager:
         result = self._table_adapter.update(
             {"name": _PARTITION_KEY_NAME, "value": user_id},
             {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
-            {"email_address": new_email_address},
+            {"email_address": new_email_address.lower()},
             strict_update=True,
         )
         if result is None:
