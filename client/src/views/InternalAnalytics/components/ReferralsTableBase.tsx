@@ -62,9 +62,7 @@ export function ReferralsTableBase<T>(props: Props<T>) {
       </Thead>
       <Tbody>
         {table.getRowModel().rows.map((row) => (
-          <Tr
-            key={row.id}
-          >
+          <Tr key={row.id}>
             {row.getVisibleCells().map((cell) => (
               <Td key={cell.id} px={isDesktop ? 6 : 0} py={isDesktop ? 4 : 0}>
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}

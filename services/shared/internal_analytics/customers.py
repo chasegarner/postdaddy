@@ -62,6 +62,8 @@ class _SignUpRow(TypedDict):
     sk2: str  # sign-up#<normalized_source>
     timestamp: str
     initial_email_address: str
+    using_social: bool
+    marketing_opt_in: bool
 
     # From cookie generated on the homepage
     source: str
@@ -96,6 +98,8 @@ class _UserVisibleInnerSignUpData(TypedDict):
     screen_size: NotRequired[_ScreenSize]
     location: NotRequired[_UserLocationData]
     initial_email_address: str
+    marketing_opt_in: bool
+    using_social: bool
 
 
 class _UserVisibleSignUpRow(TypedDict):
@@ -127,6 +131,8 @@ class CustomerAnalyticsManager:
         self,
         *,
         user_id: str,
+        using_social: bool,
+        marketing_opt_in: bool,
         source: str | None,
         medium: str | None,
         campaign: str | None,
@@ -175,6 +181,8 @@ class CustomerAnalyticsManager:
             _PRIMARY_SORT_KEY_NAME: _SIGN_UP_ROW_SORT_KEY_VALUE,
             _GSI2_PARTITION_KEY_NAME: f"{_SIGN_UP_ROW_SORT_KEY_VALUE}#{source}",
             "timestamp": creation_timestamp,
+            "marketing_opt_in": marketing_opt_in,
+            "using_social": using_social,
             "source": source.lower() if source is not None else "direct",
             "medium": medium.lower() if medium else None,
             "campaign": campaign.lower() if campaign else None,
@@ -407,6 +415,8 @@ def _make_user_visible_sign_up_info(row: _SignUpRow):
             "ip": row["ip"],
             "source": row["source"],
             "initial_email_address": row["initial_email_address"],
+            "marketing_opt_in": row["marketing_opt_in"],
+            "using_social": row["using_social"],
         },
     }
 

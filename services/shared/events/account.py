@@ -87,6 +87,8 @@ class UnsubscribeUserFromListEvent(
 
 class SignUpCompletedEventPayload(TypedDict):
     email_address: str
+    marketing_opt_in: bool
+    using_social: bool
     source: str | None
     medium: str | None
     campaign: str | None

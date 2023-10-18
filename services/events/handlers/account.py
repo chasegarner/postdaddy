@@ -151,6 +151,8 @@ def run_sign_up_completed_event(
         screen_y=event["screen_y"],
         pixel_ratio=event["pixel_ratio"],
         creation_timestamp=event["creation_timestamp"],
+        marketing_opt_in=event["marketing_opt_in"],
+        using_social=event["using_social"],
     )
     return True
 

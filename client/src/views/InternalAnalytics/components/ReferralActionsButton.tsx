@@ -1,14 +1,21 @@
 import React from "react";
 import { UserReferralInfo } from "../../../api/internal_analytics";
-import { IconButton, Menu, MenuButton, MenuItem, MenuList, Portal } from "@chakra-ui/react";
+import {
+  IconButton,
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuList,
+  Portal,
+} from "@chakra-ui/react";
 import { FaEllipsisH } from "react-icons/fa";
 
 type Props = {
   referral: UserReferralInfo;
-}
+};
 
 export function ReferralsActionButton(props: Props) {
-  const {referral} = props;
+  const { referral } = props;
 
   return (
     <Menu placement="bottom-end">
@@ -21,13 +28,7 @@ export function ReferralsActionButton(props: Props) {
       />
       <Portal>
         <MenuList>
-          <MenuItem
-            onClick={(e) => {
-
-            }}
-          >
-            See more info
-          </MenuItem>
+          <MenuItem onClick={(e) => {}}>See more info</MenuItem>
         </MenuList>
       </Portal>
     </Menu>

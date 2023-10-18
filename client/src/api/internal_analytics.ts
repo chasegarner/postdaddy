@@ -23,6 +23,8 @@ export type UserReferralInfo = {
   email_address: string;
   timestamp: string;
   sign_up: {
+    using_social: boolean;
+    marketing_opt_in: boolean;
     source: string;
     medium?: string;
     campaign?: string;

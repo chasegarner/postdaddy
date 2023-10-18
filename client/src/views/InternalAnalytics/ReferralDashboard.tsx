@@ -106,7 +106,9 @@ export function _ReferralDashboard() {
             referrals={referralsData !== "error" ? referralsData : []}
             isLoading={referralsData === undefined}
             hasError={referralsData === "error"}
-            lastColumnControls={(referral) => <ReferralsActionButton referral={referral} />}
+            lastColumnControls={(referral) => (
+              <ReferralsActionButton referral={referral} />
+            )}
           />
         </Stack>
       </Stack>

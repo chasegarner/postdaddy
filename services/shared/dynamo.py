@@ -109,6 +109,7 @@ class ParallelQueryOpArgs(TypedDict):
     limit: int | None
     ascending: bool
     filter: ExpressionData | None
+    additional_attribute_names: dict[str, str]
     additional_attribute_value_ranges: list[dict[str, DynamoDbBaseTypes]]
     predicate_extension: str
 
@@ -189,7 +190,12 @@ class QueryArgsBuilder:
         additional_attribute_values_list: list[dict[str, DynamoDbBaseTypes]] = [
             {":sort_key": item} for item in sort_key_begins_with
         ]
-        predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
+        _unused, _sort_key_attribute_name = _build_expression_attribute_name(
+            sort_key_name
+        )
+        predicate_extension = (
+            f"AND begins_with ( {_sort_key_attribute_name}, :sort_key )"
+        )
         return {
             "partition_key": self.partition_key,
             "limit": self.limit,
@@ -198,6 +204,7 @@ class QueryArgsBuilder:
             if self.filter is not None
             else None,
             "ascending": self.ascending,
+            "additional_attribute_names": {_sort_key_attribute_name: sort_key_name},
             "additional_attribute_value_ranges": additional_attribute_values_list,
             "predicate_extension": predicate_extension,
         }
@@ -237,7 +244,10 @@ class QueryArgsBuilder:
             {":min": f"{range_prefix}{minimum}", ":max": f"{range_prefix}{maximum}"}
             for minimum, maximum in ranges
         ]
-        predicate_extension = f"AND {sort_key_name} BETWEEN :min AND :max"
+        _unused, _sort_key_attribute_name = _build_expression_attribute_name(
+            sort_key_name
+        )
+        predicate_extension = f"AND {_sort_key_attribute_name} BETWEEN :min AND :max"
         return {
             "partition_key": self.partition_key,
             "limit": self.limit,
@@ -246,6 +256,7 @@ class QueryArgsBuilder:
             if self.filter is not None
             else None,
             "ascending": self.ascending,
+            "additional_attribute_names": {_sort_key_attribute_name: sort_key_name},
             "additional_attribute_value_ranges": additional_attribute_value_ranges,
             "predicate_extension": predicate_extension,
         }
@@ -461,6 +472,9 @@ class DynamoAdapter:
                     {
                         "ascending": args["ascending"],
                         "filter": args["filter"],
+                        "additional_attribute_names": args[
+                            "additional_attribute_names"
+                        ],
                         "additional_attribute_values": query_range,
                         "partition_key": args["partition_key"],
                         "predicate_extension": args["predicate_extension"],

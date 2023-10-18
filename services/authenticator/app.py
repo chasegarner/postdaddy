@@ -222,7 +222,13 @@ def sign_up(context: RequestContext):
         raise
 
     try:
-        _record_sign_up(context, unique_user_id, credentials.username)
+        _record_sign_up(
+            context,
+            unique_user_id,
+            credentials.username,
+            marketing_opt_in=marketing_opt_in,
+            using_social=False,
+        )
     except Exception:
         logger.exception(
             "Failed to record a sign-up for %s (%s)",
@@ -337,7 +343,13 @@ def first_social_login(context: RequestContext):
     tokens = Tokens.from_dict(token_row)
 
     try:
-        _record_sign_up(context, token_row["user_id"], token_row["email_address"])
+        _record_sign_up(
+            context,
+            token_row["user_id"],
+            token_row["email_address"],
+            marketing_opt_in=True,
+            using_social=True,
+        )
     except Exception:
         logger.exception(
             "Failed to record a sign-up for %s (%s)",
@@ -579,7 +591,14 @@ def _parse_field_int(value: str | None):
     return None
 
 
-def _record_sign_up(context: RequestContext, user_id: str, email_address: str):
+def _record_sign_up(
+    context: RequestContext,
+    user_id: str,
+    email_address: str,
+    *,
+    marketing_opt_in: bool,
+    using_social: bool,
+):
     try:
         referral_cookie_values = _parse_referral_cookie(
             context.cookies.get("pd-referral", "")
@@ -593,6 +612,8 @@ def _record_sign_up(context: RequestContext, user_id: str, email_address: str):
             "ip": context.ip,
             "user_agent": context.user_agent if context.user_agent != "" else None,
             "email_address": email_address.lower(),
+            "marketing_opt_in": marketing_opt_in,
+            "using_social": using_social,
             "campaign": referral_cookie_values.get("campaign"),
             "medium": referral_cookie_values.get("medium"),
             "source": referral_cookie_values.get("source"),

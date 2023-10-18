@@ -57,34 +57,51 @@ export function ReferralsTableView(props: Props) {
       columns.push(
         columnHelper.accessor("timestamp", {
           header: () => "Sign Up",
-          cell: (info) => <Stack spacing={1}>
-          <HStack>
-          {getFlagForCountry(info.row.original.sign_up.location?.country)}
-            <Text fontSize={"sm"} fontWeight={"semibold"}>{info.row.original.email_address}</Text>
-
-          </HStack><Text color={"muted"} fontWeight={"medium"} fontSize={"xs"}>{makeShortFormatDate(info.getValue(), timezone, use24HourTime)}</Text></Stack>,
+          cell: (info) => (
+            <Stack spacing={1}>
+              <HStack>
+                {getFlagForCountry(info.row.original.sign_up.location?.country)}
+                <Text fontSize={"sm"} fontWeight={"semibold"}>
+                  {info.row.original.email_address}
+                </Text>
+              </HStack>
+              <Text color={"muted"} fontWeight={"medium"} fontSize={"xs"}>
+                {makeShortFormatDate(info.getValue(), timezone, use24HourTime)}
+              </Text>
+            </Stack>
+          ),
         }),
         columnHelper.accessor("sign_up.source", {
           header: () => "Referral Source",
           cell: (info) => {
             const medium = info.row.original.sign_up.medium;
             const campaign = info.row.original.sign_up.campaign;
-            return <Stack>
-              <Text fontWeight={"semibold"}>{info.getValue()}</Text>
-              {medium !== undefined && <Text>{medium}</Text>}
-              {campaign !== undefined && <Text>{campaign}</Text>}
-            </Stack>
-          }
+            return (
+              <Stack>
+                <Text fontWeight={"semibold"}>{info.getValue()}</Text>
+                {medium !== undefined && <Text>{medium}</Text>}
+                {campaign !== undefined && <Text>{campaign}</Text>}
+              </Stack>
+            );
+          },
         }),
         columnHelper.accessor("conversion", {
           header: () => "Status",
           cell: (info) => {
             if (info.getValue() === undefined) {
-              return <Badge variant='subtle' colorScheme="yellow">Lead</Badge>
+              return (
+                <Badge variant="subtle" colorScheme="yellow">
+                  Lead
+                </Badge>
+              );
             }
-            return <Badge variant='subtle' colorScheme="green">Converted</Badge>
-          }
-        })
+            return (
+              <Badge variant="subtle" colorScheme="green">
+                Converted
+              </Badge>
+            );
+          },
+        }),
       );
 
       if (lastColumnControls) {
@@ -158,17 +175,20 @@ export function ReferralsTableView(props: Props) {
   }
 
   return (
-    <Box bg="bg-surface"
-    boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-    p={2}
-    rounded="lg">
-    <Flex direction="column" flex={1} height="100%" overflowY="scroll">
-      <Flex direction="column" overflowX="auto">
-        {referrals?.length !== 0 && (
-          <ReferralsTableBase stickyHeaders table={table} />
-        )}
+    <Box
+      bg="bg-surface"
+      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+      p={2}
+      rounded="lg"
+    >
+      <Flex direction="column" flex={1} height="100%" overflowY="scroll">
+        <Flex direction="column" overflowX="auto">
+          {referrals?.length !== 0 && (
+            <ReferralsTableBase stickyHeaders table={table} />
+          )}
+        </Flex>
       </Flex>
-    </Flex></Box>
+    </Box>
   );
 }
 
