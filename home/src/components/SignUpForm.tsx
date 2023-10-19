@@ -120,7 +120,7 @@ export function SignUpForm() {
             value={password}
           />
         </Stack>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-3 md:space-x-2">
           <Checkbox
             disabled={signUpLoading}
             id="marketing"
@@ -130,7 +130,7 @@ export function SignUpForm() {
           />
           <label
             htmlFor="marketing"
-            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            className="leading-relexed text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
           >
             Sign up for product updates and exclusive offers
           </label>

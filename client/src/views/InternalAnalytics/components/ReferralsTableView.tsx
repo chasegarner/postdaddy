@@ -56,7 +56,7 @@ export function ReferralsTableView(props: Props) {
     if (isDesktop) {
       columns.push(
         columnHelper.accessor("timestamp", {
-          header: () => "Sign Up",
+          header: () => "User",
           cell: (info) => (
             <Stack spacing={1}>
               <HStack>
@@ -65,34 +65,100 @@ export function ReferralsTableView(props: Props) {
                   {info.row.original.email_address}
                 </Text>
               </HStack>
-              <Text color={"muted"} fontWeight={"medium"} fontSize={"xs"}>
-                {makeShortFormatDate(info.getValue(), timezone, use24HourTime)}
-              </Text>
+              <Text>{formatLocation(info.row.original.sign_up.location)}</Text>
+              <HStack>
+                <Text color={"muted"} fontWeight={"medium"} fontSize={"xs"}>
+                  {makeShortFormatDate(
+                    info.getValue(),
+                    timezone,
+                    use24HourTime,
+                  )}
+                </Text>
+                {info.row.original.sign_up.using_social && (
+                  <Badge colorScheme="blue" size={"xs"}>
+                    Social
+                  </Badge>
+                )}
+                {info.row.original.sign_up.location?.is_anonymous && (
+                  <Badge colorScheme="purple" size={"xs"}>
+                    VPN
+                  </Badge>
+                )}
+                {info.row.original.sign_up.location?.using_proxy && (
+                  <Badge size={"xs"}>Proxy</Badge>
+                )}
+              </HStack>
             </Stack>
           ),
         }),
+        columnHelper.accessor("sign_up.user_agent", {
+          header: () => "Device Info",
+          cell: (info) => {
+            const userAgentString = info.row.original.sign_up.user_agent;
+            if (userAgentString) {
+              userAgentParser.setUA(userAgentString);
+            }
+            const data = userAgentString
+              ? userAgentParser.getResult()
+              : undefined;
+            return (
+              <Stack>
+                <UserAgentDataRow data={data} />
+                <Text>{info.row.original.sign_up.language}</Text>
+                <Text>{info.row.original.sign_up.timezone}</Text>
+              </Stack>
+            );
+          },
+        }),
         columnHelper.accessor("sign_up.source", {
-          header: () => "Referral Source",
+          header: () => "Source",
           cell: (info) => {
             const medium = info.row.original.sign_up.medium;
             const campaign = info.row.original.sign_up.campaign;
             return (
-              <Stack>
-                <Text fontWeight={"semibold"}>{info.getValue()}</Text>
-                {medium !== undefined && <Text>{medium}</Text>}
-                {campaign !== undefined && <Text>{campaign}</Text>}
+              <Stack spacing={1}>
+                <Text fontWeight={"semibold"}>
+                  {knownReferralTypesToUserFriendlyName[
+                    info.getValue() as ReferralType
+                  ] ?? "Unknown"}
+                </Text>
+                {medium !== undefined && (
+                  <Text>
+                    {knownMediumTypesToUserFriendlyName[medium as MediumType] ??
+                      "Unknown"}
+                  </Text>
+                )}
+                {campaign !== undefined && (
+                  <Text color={"muted"} fontWeight={"medium"} fontSize={"xs"}>
+                    {knownCampaignTypesToUserFriendlyName[
+                      campaign as CampaignType
+                    ] ?? campaign}
+                  </Text>
+                )}
               </Stack>
             );
           },
         }),
         columnHelper.accessor("conversion", {
-          header: () => "Status",
+          header: () => "Conversion Status",
           cell: (info) => {
             if (info.getValue() === undefined) {
               return (
-                <Badge variant="subtle" colorScheme="yellow">
-                  Lead
-                </Badge>
+                <Stack>
+                  <Badge
+                    flexShrink={1}
+                    display={"block"}
+                    variant="subtle"
+                    colorScheme="yellow"
+                  >
+                    Lead
+                  </Badge>
+                  <Text color={"muted"} fontWeight={"medium"} fontSize={"xs"}>
+                    {info.row.original.conversion_considered
+                      ? `${info.row.original.conversion_considered.times.toLocaleString()} conversion attempt(s)`
+                      : "Conversion not attempted"}
+                  </Text>
+                </Stack>
               );
             }
             return (
@@ -203,10 +269,15 @@ function formatLocation(location?: UserReferralInfo["sign_up"]["location"]) {
   const region = location.region;
 
   if (region) {
-    return `${city}, ${region}, ${country} (${continent})`;
+    return `${city}, ${region}, ${getCountryName(country)}`;
   }
 
-  return `${city}, ${country} (${continent})`;
+  return `${city}, ${getCountryName(country)}`;
+}
+
+function getCountryName(isoCode: string) {
+  const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+  return regionNames.of(isoCode);
 }
 
 function getFlagForCountry(countryCode: string | undefined) {
@@ -220,3 +291,34 @@ function getFlagForCountry(countryCode: string | undefined) {
   }
   return null;
 }
+
+type ReferralType = "direct" | "shreddit" | "google" | "reddit";
+type CampaignType = "self_referral" | "fizzi1";
+type MediumType =
+  | "cpc"
+  | "direct_link"
+  | "sidebar"
+  | "faqs"
+  | "home"
+  | "sticky";
+
+const knownReferralTypesToUserFriendlyName: Record<ReferralType, string> = {
+  direct: "Organic",
+  shreddit: "Shreddit.com",
+  google: "Google AdWords",
+  reddit: "Reddit.com",
+};
+
+const knownCampaignTypesToUserFriendlyName: Record<CampaignType, string> = {
+  self_referral: "Organic Advertising",
+  fizzi1: "Fizzi (1st campaign)",
+};
+
+const knownMediumTypesToUserFriendlyName: Record<MediumType, string> = {
+  cpc: "Cost-per-Click Ad",
+  direct_link: "Direct link",
+  faqs: "FAQs page",
+  sidebar: "Application sidebar",
+  home: "Service homepage",
+  sticky: "Stickied post",
+};
