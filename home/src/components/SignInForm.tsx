@@ -88,7 +88,7 @@ export function SignInForm() {
   }
 
   return (
-    <Stack className="min-h-[80%] justify-center" spacing={8}>
+    <Stack className="flex-grow" spacing={8}>
       <h1 className="font-serif text-3xl font-semibold antialiased">Sign in</h1>
       {loginErrorMessage && <Alert>{loginErrorMessage}</Alert>}
       <Stack spacing={5}>

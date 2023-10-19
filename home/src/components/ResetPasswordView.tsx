@@ -43,7 +43,7 @@ export function ResetPasswordView() {
   }
 
   return (
-    <Stack className="min-h-[80%] justify-center" spacing={8}>
+    <Stack className="flex-grow" spacing={8}>
       <Stack spacing={3}>
         <h1 className="font-serif text-3xl font-semibold antialiased">
           Reset Password

@@ -69,7 +69,7 @@ export function SignUpForm() {
   }
 
   return (
-    <Stack className="min-h-[80%] justify-center" spacing={8}>
+    <Stack className="flex-grow" spacing={8}>
       <Stack spacing={3}>
         <h1 className="font-serif text-3xl font-semibold antialiased">
           Sign up
@@ -122,6 +122,7 @@ export function SignUpForm() {
         </Stack>
         <div className="flex items-center space-x-2">
           <Checkbox
+            disabled={signUpLoading}
             id="marketing"
             name="marketing"
             checked={optInToMarketing}
