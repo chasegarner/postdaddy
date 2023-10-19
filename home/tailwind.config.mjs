@@ -78,5 +78,6 @@ export default {
     require("tailwindcss-animate"),
     require("@tailwindcss/forms"),
     require("@headlessui/tailwindcss"),
+    require("@tailwindcss/typography"),
   ],
 };
