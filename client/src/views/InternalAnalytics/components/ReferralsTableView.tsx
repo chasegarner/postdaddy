@@ -101,11 +101,20 @@ export function ReferralsTableView(props: Props) {
             const data = userAgentString
               ? userAgentParser.getResult()
               : undefined;
+            const screenDetails = info.row.original.sign_up.screen_size;
             return (
-              <Stack>
+              <Stack spacing={1}>
                 <UserAgentDataRow data={data} />
-                <Text>{info.row.original.sign_up.language}</Text>
-                <Text>{info.row.original.sign_up.timezone}</Text>
+                <Text color={"muted"} fontWeight={"medium"} fontSize={"xs"}>
+                  {info.row.original.sign_up.language},{" "}
+                  {info.row.original.sign_up.timezone}
+                </Text>
+                {screenDetails && (
+                  <Text color={"muted"} fontWeight={"medium"} fontSize={"xs"}>
+                    {screenDetails.width}x{screenDetails.height},{" "}
+                    {screenDetails.ratio}x
+                  </Text>
+                )}
               </Stack>
             );
           },
@@ -144,13 +153,8 @@ export function ReferralsTableView(props: Props) {
           cell: (info) => {
             if (info.getValue() === undefined) {
               return (
-                <Stack>
-                  <Badge
-                    flexShrink={1}
-                    display={"block"}
-                    variant="subtle"
-                    colorScheme="yellow"
-                  >
+                <Stack spacing={1} align={"flex-start"}>
+                  <Badge variant="subtle" colorScheme="yellow">
                     Lead
                   </Badge>
                   <Text color={"muted"} fontWeight={"medium"} fontSize={"xs"}>
@@ -293,7 +297,7 @@ function getFlagForCountry(countryCode: string | undefined) {
 }
 
 type ReferralType = "direct" | "shreddit" | "google" | "reddit";
-type CampaignType = "self_referral" | "fizzi1";
+type CampaignType = "self_referral" | "f1";
 type MediumType =
   | "cpc"
   | "direct_link"
@@ -311,7 +315,7 @@ const knownReferralTypesToUserFriendlyName: Record<ReferralType, string> = {
 
 const knownCampaignTypesToUserFriendlyName: Record<CampaignType, string> = {
   self_referral: "Organic Advertising",
-  fizzi1: "Fizzi (1st campaign)",
+  f1: "Fizzi (1st campaign)",
 };
 
 const knownMediumTypesToUserFriendlyName: Record<MediumType, string> = {

@@ -19,7 +19,7 @@ export function UserAgentDataRow(props: Props) {
 
   return (
     <>
-      <Text>
+      <Text fontSize={"sm"} fontWeight={"semibold"}>
         {systemInfo}, {browserInfo}
       </Text>
     </>

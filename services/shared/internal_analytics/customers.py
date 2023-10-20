@@ -3,9 +3,11 @@ import logging
 from typing import Literal, NotRequired, TypedDict, cast
 
 from shared import dynamo_expression
+from shared.alerts import send_alert
 from shared.config import PaymentPeriod, PricingCategories, SubscriptionTypeLiteral
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.internal_analytics.ip_resolver import (
+    AttentionRequiredError,
     IpInfoResolver,
     IpResolverError,
     IpUserType,
@@ -148,6 +150,9 @@ class CustomerAnalyticsManager:
     ):
         try:
             ip_info = self._ip_info_resolver.get_full_info_for_ip(ip)
+        except AttentionRequiredError:
+            send_alert("Failed to obtain sign-up user location information; payment may be required to a 3rd party service")
+            location = None
         except IpResolverError:
             location = None
         else:

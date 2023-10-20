@@ -52,6 +52,7 @@ interface EventRunnerServiceStackProps extends StackProps {
 }
 
 export class EventRunnerServiceStack extends Stack {
+  logGroup: LogGroup;
   constructor(
     scope: Construct,
     id: string,
@@ -109,7 +110,7 @@ export class EventRunnerServiceStack extends Stack {
       timeout: Duration.seconds(30),
       tracing: Tracing.ACTIVE,
     });
-    new LogGroup(this, "EventRunnerServiceLogGroup", {
+    this.logGroup = new LogGroup(this, "EventRunnerServiceLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,
       retention: RetentionDays.THREE_MONTHS,
       removalPolicy:
