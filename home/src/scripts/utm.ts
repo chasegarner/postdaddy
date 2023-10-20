@@ -1,9 +1,32 @@
 import { APP_DOMAIN_NAME } from "./config";
 
-function doesCookieExist(cookieName: string) {
-  return document.cookie
+function getCookie(cookieName: string) {
+  const cookie = document.cookie
     .split(";")
-    .some((item) => item.trim().startsWith(cookieName + "="));
+    .find((item) => item.trim().startsWith(cookieName + "="));
+  if (cookie === undefined) {
+    return undefined;
+  }
+  const [_name, ...cookieFields] = cookie.split("=");
+  return cookieFields.join("=");
+}
+
+function getReferralCookieSource(cookieValue: string) {
+  const values = cookieValue.split("&");
+  const sourceKeyValue = values.find((kv) => kv.startsWith("source="));
+
+  if (sourceKeyValue === undefined) {
+    return undefined;
+  }
+
+  const keyAndValue = sourceKeyValue.split("=");
+  const referralValue = keyAndValue[1];
+
+  if (referralValue === undefined || referralValue.trim() === "") {
+    return undefined;
+  }
+
+  return referralValue;
 }
 
 function setCookie(name: string, value: string, numberOfDays: number) {
@@ -11,27 +34,70 @@ function setCookie(name: string, value: string, numberOfDays: number) {
   expiryDate.setDate(expiryDate.getDate() + numberOfDays);
   const domain = APP_DOMAIN_NAME.replace(":8081", "");
   const cookieValue = `${name}=${value};expires=${expiryDate.toUTCString()};domain=.${domain};path=/;samesite=lax`;
-  console.log(cookieValue);
   document.cookie = cookieValue;
 }
 
+type AdCampaign = "f1";
+
+type Referral = {
+  source: string;
+  medium: string;
+  campaign: string;
+};
+
+const adCampaignToReferral: Record<AdCampaign, Referral> = {
+  f1: {
+    source: "google",
+    medium: "cpc",
+    campaign: "f1",
+  },
+};
+
 function setReferralCookie() {
-  if (doesCookieExist("pd-referral")) {
+  const existingReferralCookie = getCookie("pd-referral");
+
+  if (
+    existingReferralCookie &&
+    getReferralCookieSource(existingReferralCookie) !== undefined
+  ) {
     return;
   }
 
   const params = new URL(window.location.href).searchParams;
 
-  const utmSource = params.get("utm_source") || "";
-  const utmMedium = params.get("utm_medium") || "";
-  const utmCampaign = params.get("utm_campaign") || "";
+  let source: string;
+  let medium: string;
+  let campaign: string;
+
+  const adReferenceParameter = params.get("aref");
+  const affiliateReferenceParameter = params.get("ref");
+
+  if (adReferenceParameter !== null) {
+    const match = adCampaignToReferral[adReferenceParameter as AdCampaign] ?? {
+      source: "",
+      medium: "",
+      campaign: "",
+    };
+    source = match.source;
+    medium = match.medium;
+    campaign = match.campaign;
+  } else if (affiliateReferenceParameter !== null) {
+    source = "affiliate";
+    medium = "direct_link";
+    campaign = affiliateReferenceParameter;
+  } else {
+    source = params.get("utm_source") || "";
+    medium = params.get("utm_medium") || "";
+    campaign = params.get("utm_campaign") || "";
+  }
+
   const language = navigator.language;
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const screenX = screen.width;
   const screenY = screen.height;
   const pixelRatio = window.devicePixelRatio;
 
-  const utmParams = `source=${utmSource}&medium=${utmMedium}&campaign=${utmCampaign}&language=${language}&timezone=${timezone}&x=${screenX}&y=${screenY}&ratio=${pixelRatio}`;
+  const utmParams = `source=${source}&medium=${medium}&campaign=${campaign}&language=${language}&timezone=${timezone}&x=${screenX}&y=${screenY}&ratio=${pixelRatio}`;
   setCookie("pd-referral", utmParams, 30);
 }
 

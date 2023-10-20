@@ -296,7 +296,7 @@ function getFlagForCountry(countryCode: string | undefined) {
   return null;
 }
 
-type ReferralType = "direct" | "shreddit" | "google" | "reddit";
+type ReferralType = "direct" | "shreddit" | "google" | "reddit" | "affiliate";
 type CampaignType = "self_referral" | "f1";
 type MediumType =
   | "cpc"
@@ -311,6 +311,7 @@ const knownReferralTypesToUserFriendlyName: Record<ReferralType, string> = {
   shreddit: "Shreddit.com",
   google: "Google AdWords",
   reddit: "Reddit.com",
+  affiliate: "Affiliate",
 };
 
 const knownCampaignTypesToUserFriendlyName: Record<CampaignType, string> = {
