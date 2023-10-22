@@ -528,7 +528,7 @@ export class ApplicationStage extends Stage {
       notificationTopic: sharedResourceStack.notificationTopic,
       alertTopic: sharedResourceStack.alertTopic,
       alarmTopic: sharedResourceStack.alarmTopic,
-      logGroups: [
+      manualAlertLogGroups: [
         apiServiceStack.logGroup,
         authenticationServiceStack.logGroup,
         paymentServiceStack.apiServiceLogGroup,
@@ -539,6 +539,7 @@ export class ApplicationStage extends Stage {
         postLoaderServiceStack.logGroup,
         eventRunnerServiceStack.logGroup,
       ],
+      exceptionAlertLogGroups: [eventRunnerServiceStack.logGroup],
     });
   }
 }

@@ -54,18 +54,38 @@ def handler(event: _SubscriptionEvent, _context: LambdaContext):
     for raw_log_event in log_events["logEvents"]:
         log_event = cast(_DecompressedLogEvent, raw_log_event)
 
-        message_prefix, message_content = log_event["message"].split(
-            "_TRIGGER_29A7xJ_Uc_Np: ", maxsplit=1
-        )
-
-        if "NOTIFICATION" in message_prefix:
-            logger.info("Sending notification: %s", message_content)
-            _notification_sender.send_notification(message_content)
-        elif "ALERT" in message_prefix:
-            logger.warning("Sending alert: %s", message_content)
-            _notification_sender.send_alert(message_content)
+        if "_TRIGGER_29A7xJ_Uc_Np" in log_event["message"]:
+            _handle_manual_alert_trigger(log_event["message"])
+        elif "Traceback (most recent call last):" in log_event["message"]:
+            _handle_exception_trigger(log_event["message"])
         else:
-            logger.error("Sending alarm: %s", message_content)
-            _notification_sender.send_alarm(message_content)
+            logger.error(
+                "Unrecognized alert type for log message: %s", log_event["message"]
+            )
+            _notification_sender.send_alert(
+                f"Unrecognized alert type for log message: {log_event['message']}"
+            )
 
     return {"statusCode": 200}
+
+
+def _handle_manual_alert_trigger(message: str):
+    message_prefix, message_content = message.split(
+        "_TRIGGER_29A7xJ_Uc_Np: ", maxsplit=1
+    )
+
+    if "NOTIFICATION" in message_prefix:
+        logger.info("Sending notification: %s", message_content)
+        _notification_sender.send_notification(message_content)
+    elif "ALERT" in message_prefix:
+        logger.warning("Sending alert: %s", message_content)
+        _notification_sender.send_alert(message_content)
+    else:
+        logger.error("Sending alarm: %s", message_content)
+        _notification_sender.send_alarm(message_content)
+
+
+def _handle_exception_trigger(message: str):
+    logger.warning("Sending alert: %s", message)
+    # TODO (PD-275): This is hardcoded to event runner service since it's the only service using this functionality
+    _notification_sender.send_alert("A traceback was found in the EventRunnerService")

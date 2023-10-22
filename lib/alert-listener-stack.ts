@@ -23,7 +23,8 @@ interface Props extends StackProps {
   notificationTopic: ITopic;
   alertTopic: ITopic;
   alarmTopic: ITopic;
-  logGroups: ILogGroup[];
+  manualAlertLogGroups: ILogGroup[];
+  exceptionAlertLogGroups: ILogGroup[];
 }
 
 export class AlertListenerStack extends Stack {
@@ -68,12 +69,24 @@ export class AlertListenerStack extends Stack {
     // This pattern is hardcoded in the alerts.py module
     const triggerPattern = "TRIGGER_29A7xJ_Uc_Np";
 
-    props.logGroups.forEach((logGroup, index) => {
+    props.manualAlertLogGroups.forEach((logGroup, index) => {
       logGroup.addSubscriptionFilter(
         `AlertListenerSubscription${logGroup.logGroupPhysicalName}`,
         {
           destination: new LambdaDestination(logListenerLambda),
           filterPattern: FilterPattern.literal(triggerPattern),
+        },
+      );
+    });
+
+    const tracebackLiteral = '"Traceback (most recent call last):"';
+
+    props.exceptionAlertLogGroups.forEach((logGroup, index) => {
+      logGroup.addSubscriptionFilter(
+        `ExceptionListenerSubscription${logGroup.logGroupPhysicalName}`,
+        {
+          destination: new LambdaDestination(logListenerLambda),
+          filterPattern: FilterPattern.literal(tracebackLiteral),
         },
       );
     });

@@ -1,5 +1,6 @@
 import hashlib
 from http import HTTPStatus
+import logging
 from typing import cast
 
 from api.context_types import ApplicationContextResponse
@@ -9,6 +10,8 @@ from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.simple_hmac import generate_hmac
 from shared.util import get_gravitar, now
+
+logger = logging.getLogger(__name__)
 
 
 @router.authorized_route("/context", method=HttpMethod.GET)
