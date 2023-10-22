@@ -58,10 +58,10 @@ export function NGramTable(props: Props) {
       noDataContent={
         <Center mt={6}>
           <Stack maxW={isDesktop ? undefined : "72"} spacing={1}>
-            <Text fontWeight={"medium"} textAlign={"center"}>
+            <Text fontWeight="medium" textAlign="center">
               No Phrases
             </Text>
-            <Text textAlign={"center"} fontSize={"sm"} color="muted">
+            <Text textAlign="center" fontSize="sm" color="muted">
               There are no trending phrases with {props.phraseLength} words for
               this subreddit.
             </Text>

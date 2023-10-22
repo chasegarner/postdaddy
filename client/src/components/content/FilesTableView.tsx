@@ -305,7 +305,7 @@ export function FilesTableView(props: Props) {
   if (hasError) {
     return (
       <Center flex={1}>
-        <Stack align={"center"} justify={"center"}>
+        <Stack align="center" justify="center">
           <Icon mb={1} as={FaExclamationTriangle} boxSize="10" />
           <Heading size={isDesktop ? "sm" : "xs"} textAlign="center">
             Error Loading Files

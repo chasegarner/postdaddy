@@ -224,7 +224,7 @@ function _ContentInspirationView(props: Props) {
           <AttributeLoader onReload={getSubredditAttributesCall} />
         )}
         {isViewBlocked && (
-          <Stack height={"80%"} justify={"center"} align={"center"}>
+          <Stack height="80%" justify="center" align="center">
             <AgainstTermsView
               subredditName={subredditAttributes.attributes.display_name}
             />

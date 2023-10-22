@@ -89,7 +89,7 @@ export function FormImageInput(props: Props) {
             </Button>
           </HStack>
         )}
-      {fileIsProcessing && <Spinner size={"sm"} />}
+      {fileIsProcessing && <Spinner size="sm" />}
       {fileIsUnknown && (
         <HStack spacing={3}>
           <Flex

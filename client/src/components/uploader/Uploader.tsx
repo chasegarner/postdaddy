@@ -316,66 +316,61 @@ export function Uploader(props: Props) {
         </Stack>
       )}
       {hasParams && (
-        <>
+        <Stack direction={isDesktop ? "column" : "column-reverse"} spacing="6">
+          <Box display="flex" flexDir="row" minHeight="30vh">
+            <lr-config
+              accept="image/jpeg, image/gif, image/png, image/webp, image/heic, image/heif, image/avif, image/bmp, image/tiff, video/mp4, video/quicktime"
+              confirmUpload
+              ctx-name="my-content"
+              maxLocalFileSizeBytes={1_000_000_000}
+              multipleMax={10}
+              pubkey="6db2dd88de17c5a59049"
+              secureExpire={`${params.expire}`}
+              secureSignature={params.signature}
+              sourceList="local, camera, url, facebook, gdrive, gphotos, dropbox, instagram, onedrive, box"
+              store
+              useCloudImageEditor={false}
+              useLocalImageEditor={false}
+            />
+            <lr-upload-ctx-provider ctx-name="my-content" ref={uploaderRef} />
+            <lr-file-uploader-inline
+              css-src={fileUploaderRegularCssSrc}
+              ctx-name="my-content"
+              ref={uploaderUiRef}
+              style={{
+                display: "block",
+                "--darkmode": `${colorMode}`,
+              }}
+            />
+          </Box>
           <Stack
-            direction={isDesktop ? "column" : "column-reverse"}
-            spacing="6"
+            align={isDesktop ? "center" : "flex-start"}
+            direction={isDesktop ? "row" : "column"}
+            spacing={isDesktop ? "6" : "3"}
           >
-            <Box display="flex" flexDir="row" minHeight="30vh">
-              <lr-config
-                accept="image/jpeg, image/gif, image/png, image/webp, image/heic, image/heif, image/avif, image/bmp, image/tiff, video/mp4, video/quicktime"
-                confirmUpload
-                ctx-name="my-content"
-                maxLocalFileSizeBytes={1_000_000_000}
-                multipleMax={10}
-                pubkey="6db2dd88de17c5a59049"
-                secureExpire={`${params.expire}`}
-                secureSignature={params.signature}
-                sourceList="local, camera, url, facebook, gdrive, gphotos, dropbox, instagram, onedrive, box"
-                store
-                useCloudImageEditor={false}
-                useLocalImageEditor={false}
-              />
-              <lr-upload-ctx-provider ctx-name="my-content" ref={uploaderRef} />
-              <lr-file-uploader-inline
-                css-src={fileUploaderRegularCssSrc}
-                ctx-name="my-content"
-                ref={uploaderUiRef}
-                style={{
-                  display: "block",
-                  "--darkmode": `${colorMode}`,
-                }}
-              />
-            </Box>
-            <Stack
-              align={isDesktop ? "center" : "flex-start"}
-              direction={isDesktop ? "row" : "column"}
-              spacing={isDesktop ? "6" : "3"}
+            <Text flex={1} fontWeight="medium" whiteSpace="nowrap">
+              Media Classification:
+            </Text>
+            <Select
+              isDisabled={uploaderState.status !== "initial"}
+              onChange={(e) =>
+                setClassification(e.target.value as ContentClassification)
+              }
+              value={classification}
             >
-              <Text flex={1} fontWeight="medium" whiteSpace="nowrap">
-                Media Classification:
-              </Text>
-              <Select
-                isDisabled={uploaderState.status !== "initial"}
-                onChange={(e) =>
-                  setClassification(e.target.value as ContentClassification)
-                }
-                value={classification}
-              >
-                <option value={"sfw" satisfies ContentClassification}>
-                  Non-Sensitive (SFW)
-                </option>
-                <option value={"nsfw" satisfies ContentClassification}>
-                  Non-Adult NSFW
-                </option>
-                <option value={"adult" satisfies ContentClassification}>
-                  Adult NSFW
-                </option>
-              </Select>
-              B
-            </Stack>
+              <option value={"sfw" satisfies ContentClassification}>
+                Non-Sensitive (SFW)
+              </option>
+              <option value={"nsfw" satisfies ContentClassification}>
+                Non-Adult NSFW
+              </option>
+              <option value={"adult" satisfies ContentClassification}>
+                Adult NSFW
+              </option>
+            </Select>
+            B
           </Stack>
-        </>
+        </Stack>
       )}
     </>
   );

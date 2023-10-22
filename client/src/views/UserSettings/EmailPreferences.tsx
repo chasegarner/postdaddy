@@ -55,9 +55,9 @@ export function EmailPreferences(props: StackProps) {
   return (
     <Stack as="section" spacing="6" {...props}>
       <HeadingGroup
-        description={"Update the types of emails you receive from PostDaddy."}
+        description="Update the types of emails you receive from PostDaddy."
         size="xs"
-        title={"Email Preferences"}
+        title="Email Preferences"
       />
       <PreferencesCard />
     </Stack>

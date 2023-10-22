@@ -6,7 +6,7 @@ import { FiX } from "react-icons/fi";
 import { useIsDesktop } from "../../../hooks/desktop";
 
 interface SelectionOption {
-  label: string;
+  label: string | React.ReactElement;
   value: string;
 }
 

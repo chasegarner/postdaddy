@@ -23,6 +23,8 @@ import {
 import { ReferralsTableView } from "./components/ReferralsTableView";
 import { setAdminPageTitle } from "../../utilities/title";
 import { ReferralsActionButton } from "./components/ReferralActionsButton";
+import { Continent, ReferralSource, CustomerType } from "./types";
+import { useIsDesktop } from "../../hooks/desktop";
 
 export function ReferralDashboard() {
   const { user } = useApplicationContext();
@@ -35,6 +37,7 @@ export function ReferralDashboard() {
 }
 
 export function _ReferralDashboard() {
+  const isDesktop = useIsDesktop();
   const { timezone } = useDatePreferences();
 
   const [referralsData, setReferralsData] = React.useState<
@@ -46,12 +49,55 @@ export function _ReferralDashboard() {
   const [dateRange, setDateRange] = React.useState<DateRange>(
     getOffsetDateRangeFromToday(-6, timezone),
   );
+  const [source, setSource] = React.useState<ReferralSource | undefined>();
+  const [customerType, setCustomerType] = React.useState<
+    CustomerType | undefined
+  >();
+  const [continent, setContinent] = React.useState<Continent | undefined>();
+  const [country, setCountry] = React.useState<string | undefined>();
 
-  const filtersEnabled = true;
+  const knownCountries =
+    referralsData !== undefined && referralsData !== "error"
+      ? referralsData
+          .filter((referral) => referral.sign_up.location !== undefined)
+          .map((referral) => referral.sign_up.location!.country)
+      : [];
+
+  React.useEffect(() => {
+    setAdminPageTitle("Referrals Dashboard");
+  }, []);
+
+  React.useEffect(() => {
+    loadReferrals();
+  }, [continent, country, customerType, dateRange, source]);
+
+  const filtersEnabled =
+    source !== undefined ||
+    continent !== undefined ||
+    country !== undefined ||
+    customerType !== undefined;
+
+  const buttonSize = isDesktop ? "md" : "sm";
 
   async function loadReferrals() {
+    setReferralsData(undefined);
     const [success, response] = await getReferralsData({
       range: dateRange,
+      source,
+      continents: continent ? [continent] : undefined,
+      countries: country ? [country] : undefined,
+      conversion_considered:
+        customerType === "hot_lead"
+          ? true
+          : customerType === "cold_lead"
+          ? false
+          : undefined,
+      status:
+        customerType === "conversion"
+          ? "conversion"
+          : customerType === undefined
+          ? undefined
+          : "lead",
     });
 
     if (success) {
@@ -61,18 +107,10 @@ export function _ReferralDashboard() {
     }
   }
 
-  React.useEffect(() => {
-    setAdminPageTitle("Referrals Dashboard");
-  }, []);
-
-  React.useEffect(() => {
-    loadReferrals();
-  }, []);
-
   return (
     <Container maxWidth="8xl" p="6">
       <Stack spacing={8}>
-        <HStack justify={"space-between"}>
+        <HStack justify="space-between">
           <DateRangePickerButton
             fromDate={getSimpleDateFromString(dateRange.start)}
             toDate={getSimpleDateFromString(dateRange.end)}
@@ -88,22 +126,39 @@ export function _ReferralDashboard() {
             initialState={filterToolbarOpen}
             onOff={() => setFilterToolbarOpen(false)}
             onOn={() => setFilterToolbarOpen(true)}
-            size="md"
+            size={buttonSize}
           >
             Filters
           </ToggleButton>
         </HStack>
         <Collapse animateOpacity in={filterToolbarOpen}>
           <ReferralsFilterToolbar
-            buttonSize="sm"
+            knownCountries={knownCountries}
+            source={source}
+            setSource={setSource}
+            customerType={customerType}
+            setCustomerType={setCustomerType}
+            country={country}
+            setCountry={setCountry}
+            buttonSize={buttonSize}
             filtersEnabled={filtersEnabled}
-            clearAllFilters={() => {}}
+            clearAllFilters={() => {
+              setSource(undefined);
+              setContinent(undefined);
+              setCountry(undefined);
+              setCustomerType(undefined);
+            }}
+            continent={continent}
+            setContinent={setContinent}
           />
         </Collapse>
-        <Stack spacing={12}>
-          <ReferralStatsStack />
+        <Stack spacing={8}>
+          <ReferralStatsStack
+            referrals={referralsData}
+            customerType={customerType}
+          />
           <ReferralsTableView
-            referrals={referralsData !== "error" ? referralsData : []}
+            referrals={referralsData === "error" ? [] : referralsData}
             isLoading={referralsData === undefined}
             hasError={referralsData === "error"}
             lastColumnControls={(referral) => (

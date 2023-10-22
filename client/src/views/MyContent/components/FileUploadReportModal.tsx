@@ -51,14 +51,14 @@ export function FileUploadReportModal(props: Props) {
         <ModalCloseButton />
         <ModalBody>
           <Stack>
-            <Grid gap="5" templateColumns={"2fr 5fr"}>
+            <Grid gap="5" templateColumns="2fr 5fr">
               <GridItem>
-                <Text fontSize={isDesktop ? "md" : "sm"} fontWeight={"medium"}>
+                <Text fontSize={isDesktop ? "md" : "sm"} fontWeight="medium">
                   Filename
                 </Text>
               </GridItem>
               <GridItem>
-                <Text fontSize={isDesktop ? "md" : "sm"} fontWeight={"medium"}>
+                <Text fontSize={isDesktop ? "md" : "sm"} fontWeight="medium">
                   Error
                 </Text>
               </GridItem>
@@ -106,7 +106,7 @@ interface ErrorUploadProps {
 function ErrorUpload(props: ErrorUploadProps) {
   const { error } = props;
   return (
-    <Grid gap="5" templateColumns={"2fr 5fr"}>
+    <Grid gap="5" templateColumns="2fr 5fr">
       <GridItem>{truncateStringWithEllipsis(error.filename, 21)}</GridItem>
       <GridItem>{userReadableErrors[error.code]}</GridItem>
     </Grid>

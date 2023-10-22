@@ -1,4 +1,5 @@
 dist
+dist-beta
 node_modules
 .eslintrc.js
 jest.config.js

@@ -68,11 +68,11 @@ export function UsageCard() {
         <Stack spacing={6}>
           <Box>
             <Center mb="8">
-              <Stack align={"center"} spacing={1}>
-                <Heading textAlign={"center"} size="xs">
+              <Stack align="center" spacing={1}>
+                <Heading textAlign="center" size="xs">
                   Usage for {startPeriod} - {endPeriod}
                 </Heading>
-                <Text fontSize={"sm"} color={"muted"}>
+                <Text fontSize="sm" color="muted">
                   Will reset on {resetAt}.
                 </Text>
               </Stack>
@@ -117,7 +117,7 @@ export function UsageCard() {
         <Stack>
           <Box>
             <Center mb="8">
-              <Stack align={"center"}>
+              <Stack align="center">
                 <Heading size="xs">Account Limits</Heading>
               </Stack>
             </Center>

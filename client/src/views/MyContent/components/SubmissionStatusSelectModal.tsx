@@ -55,7 +55,7 @@ export function SubmissionStatusSelectModal(props: SelectOnlyProps) {
         <ModalBody>
           <Stack spacing={6}>
             <Stack spacing={3}>
-              <Text fontWeight={"medium"}>Display files that are:</Text>
+              <Text fontWeight="medium">Display files that are:</Text>
               <RadioGroup
                 value={selectedStatus}
                 onChange={(value) => setSelectedStatus(value as Status)}
@@ -67,7 +67,7 @@ export function SubmissionStatusSelectModal(props: SelectOnlyProps) {
               </RadioGroup>
             </Stack>
             <Stack spacing={3}>
-              <Text fontWeight={"medium"}>To:</Text>
+              <Text fontWeight="medium">To:</Text>
               <RadioGroup
                 value={selectedSubredditFilter}
                 onChange={(value) =>

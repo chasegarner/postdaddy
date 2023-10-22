@@ -18,10 +18,8 @@ export function UserAgentDataRow(props: Props) {
   const browserInfo = `${data.browser.name} ${data.browser.version}`;
 
   return (
-    <>
-      <Text fontSize={"sm"} fontWeight={"semibold"}>
-        {systemInfo}, {browserInfo}
-      </Text>
-    </>
+    <Text fontSize="sm" fontWeight="semibold">
+      {systemInfo}, {browserInfo}
+    </Text>
   );
 }

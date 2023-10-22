@@ -187,7 +187,7 @@ function FileView(props: FileViewProps) {
         sortBy={sortBy}
         sortOrder={sortOrder}
         tagFilter={tagFilter}
-        disableSortMenuPortal={true}
+        disableSortMenuPortal
       />
       <FilesTableView
         files={files}

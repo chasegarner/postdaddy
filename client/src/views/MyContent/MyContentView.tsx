@@ -217,7 +217,7 @@ export function MyContentView() {
       {!isDesktop && (
         <Box
           backgroundColor="bg-canvas"
-          borderBottom={"1px"}
+          borderBottom="1px"
           borderColor={floatingDividerColor}
           position="sticky"
           top={isDesktop ? 0 : "64px"}

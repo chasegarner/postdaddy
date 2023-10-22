@@ -99,7 +99,7 @@ export function CancelSubscriptionModal(props: Props) {
           Your subscription will be canceled, and you will lose access to paid
           features on {endDate}.
         </Text>
-        <Text fontWeight={"medium"}>
+        <Text fontWeight="medium">
           Please tell us why you're canceling your subscription:
         </Text>
         <Stack>
@@ -116,13 +116,13 @@ export function CancelSubscriptionModal(props: Props) {
           </RadioCardGroup>
         </Stack>
         <Stack spacing={4}>
-          <Text fontWeight={"medium"}>How can we improve?</Text>
+          <Text fontWeight="medium">How can we improve?</Text>
           <Textarea
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
             placeholder="(optional)"
             maxLength={4096}
-          ></Textarea>
+          />
         </Stack>
       </Stack>
     </DialogBox>

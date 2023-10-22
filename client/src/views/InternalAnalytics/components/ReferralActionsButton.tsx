@@ -24,11 +24,11 @@ export function ReferralsActionButton(props: Props) {
         as={IconButton}
         icon={<FaEllipsisH />}
         onClick={(e) => e.stopPropagation()}
-        variant={"ghost"}
+        variant="ghost"
       />
       <Portal>
         <MenuList>
-          <MenuItem onClick={(e) => {}}>See more info</MenuItem>
+          <MenuItem>See more info</MenuItem>
         </MenuList>
       </Portal>
     </Menu>

@@ -20,7 +20,7 @@ export function AgainstTermsView(props: Props) {
           as={FaExclamationTriangle}
           boxSize={isDesktop ? "10" : "8"}
         />
-        <Heading textAlign={"center"} size={isDesktop ? "sm" : "xs"}>
+        <Heading textAlign="center" size={isDesktop ? "sm" : "xs"}>
           Cannot display content for r/{subredditName}
         </Heading>
         <Text

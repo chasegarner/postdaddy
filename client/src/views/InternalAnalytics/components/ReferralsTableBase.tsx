@@ -9,7 +9,6 @@ import {
 } from "@chakra-ui/react";
 import { flexRender, useReactTable } from "@tanstack/react-table";
 import React from "react";
-import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props<T> {
   table: ReturnType<typeof useReactTable<T>>;
@@ -18,7 +17,6 @@ interface Props<T> {
 
 export function ReferralsTableBase<T>(props: Props<T>) {
   const { table, stickyHeaders } = props;
-  const isDesktop = useIsDesktop();
 
   const borderColor = useColorModeValue("gray.200", "gray.700");
 
@@ -43,11 +41,11 @@ export function ReferralsTableBase<T>(props: Props<T>) {
                 borderTop={0}
                 key={header.id}
                 position={stickyHeaders ? "sticky" : undefined}
-                px={isDesktop ? 6 : 0}
-                py={isDesktop ? 3 : 0}
+                px={6}
+                py={3}
                 top={stickyHeaders ? "0" : undefined}
-                zIndex={1}
-                fontSize={"sm"}
+                // zIndex={1}
+                fontSize="sm"
               >
                 {header.isPlaceholder
                   ? null
@@ -64,7 +62,7 @@ export function ReferralsTableBase<T>(props: Props<T>) {
         {table.getRowModel().rows.map((row) => (
           <Tr key={row.id}>
             {row.getVisibleCells().map((cell) => (
-              <Td key={cell.id} px={isDesktop ? 6 : 0} py={isDesktop ? 4 : 0}>
+              <Td key={cell.id} px={6} py={4}>
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </Td>
             ))}

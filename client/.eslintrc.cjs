@@ -40,6 +40,8 @@ module.exports = {
     ],
     "array-bracket-newline": "off",
     "array-element-newline": "off",
+    "block-spacing": "off",  // Handled by prettier
+    "brace-style": "off", // Handled by prettier
     camelcase: "off",
     "capitalized-comments": "off",
     "comma-dangle": "off",
@@ -122,6 +124,7 @@ module.exports = {
     "react/jsx-no-leaked-render": "off",
     "react/jsx-no-literals": "off",
     "react/jsx-one-expression-per-line": "off",
+    "react/jsx-pascal-case": ["error", {allowLeadingUnderscore: true}],
     "react/jsx-props-no-spreading": "off", // Strongly reconsider later
     "react/jsx-sort-props": "off", // Chakra UI depends on certain props present before others
     "react/jsx-uses-react": "off",

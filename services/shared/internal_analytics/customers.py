@@ -151,7 +151,9 @@ class CustomerAnalyticsManager:
         try:
             ip_info = self._ip_info_resolver.get_full_info_for_ip(ip)
         except AttentionRequiredError:
-            send_alert("Failed to obtain sign-up user location information; payment may be required to a 3rd party service")
+            send_alert(
+                "Failed to obtain sign-up user location information; payment may be required to a 3rd party service"
+            )
             location = None
         except IpResolverError:
             location = None
@@ -181,14 +183,16 @@ class CustomerAnalyticsManager:
             if region:
                 location["region"] = region
 
+        source_value = source.lower() if source is not None else "direct"
+
         sign_up_record: _SignUpRow = {
             _PARTITION_KEY_NAME: user_id,
             _PRIMARY_SORT_KEY_NAME: _SIGN_UP_ROW_SORT_KEY_VALUE,
-            _GSI2_PARTITION_KEY_NAME: f"{_SIGN_UP_ROW_SORT_KEY_VALUE}#{source}",
+            _GSI2_PARTITION_KEY_NAME: f"{_SIGN_UP_ROW_SORT_KEY_VALUE}#{source_value}",
             "timestamp": creation_timestamp,
             "marketing_opt_in": marketing_opt_in,
             "using_social": using_social,
-            "source": source.lower() if source is not None else "direct",
+            "source": source_value,
             "medium": medium.lower() if medium else None,
             "campaign": campaign.lower() if campaign else None,
             "user_agent": user_agent,
@@ -252,14 +256,14 @@ class CustomerAnalyticsManager:
             else:
                 filters.append(dynamo_expression.EqExpression("conversion", None))
 
-        if purchase_considered:
+        if purchase_considered is not None:
             if purchase_considered is True:
                 filters.append(
-                    dynamo_expression.EqExpression("purchase_considered", True)
+                    dynamo_expression.NeExpression("conversion_considered", None)
                 )
             elif purchase_considered is False:
                 filters.append(
-                    dynamo_expression.EqExpression("purchase_considered", False)
+                    dynamo_expression.EqExpression("conversion_considered", None)
                 )
 
         if campaigns:
@@ -286,7 +290,9 @@ class CustomerAnalyticsManager:
             filters.append(
                 dynamo_expression.OrExpression(
                     [
-                        dynamo_expression.EqExpression("country", country.upper())
+                        dynamo_expression.EqExpression(
+                            "location.country", country.upper()
+                        )
                         for country in countries
                     ]
                 )
@@ -296,7 +302,9 @@ class CustomerAnalyticsManager:
             filters.append(
                 dynamo_expression.OrExpression(
                     [
-                        dynamo_expression.EqExpression("continent", continent.upper())
+                        dynamo_expression.EqExpression(
+                            "location.continent", continent.upper()
+                        )
                         for continent in continents
                     ]
                 )

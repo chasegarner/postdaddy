@@ -42,7 +42,7 @@ export function SubscriptionSelectGrid(props: Props) {
 
   if (!prices) {
     return (
-      <Stack height={"50vh"} align="center" justify="center">
+      <Stack height="50vh" align="center" justify="center">
         <Spinner size="xl" />
       </Stack>
     );
