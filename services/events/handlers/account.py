@@ -1,5 +1,6 @@
 import logging
 
+from shared.config import normalize_and_validate_referral
 from shared.events.account import (
     ConversionConsideredEventPayload,
     SignUpCompletedEventPayload,
@@ -35,18 +36,33 @@ def run_user_name_updated_event(
 ) -> bool:
     user = context.native_user_manager.get_user(user_id)
     if user.email_verified and user.marketing["contact_id"] is not None:
-        context.contact_manager.update_contact_name(
-            int(user.marketing["contact_id"]), event["name"]
-        )
+        try:
+            context.contact_manager.update_contact_name(
+                int(user.marketing["contact_id"]), event["name"]
+            )
+        except Exception:
+            logger.exception(
+                "Failed to update a user's name in ActiveCampaign; user %s, contact_id %s, name %s",
+                user_id,
+                user.marketing["contact_id"],
+                event["name"],
+            )
     return True
 
 
 def run_user_email_address_updated_event(
     context: RunnerContext, user_id: str, event: UserEmailAddressUpdatedEventPayload
 ) -> bool:
-    context.stripe_manager.update_customer_email_address(
-        user_id, event["email_address"], "personal"
-    )
+    try:
+        context.stripe_manager.update_customer_email_address(
+            user_id, event["email_address"], "personal"
+        )
+    except Exception:
+        logger.exception(
+            "Failed to update a user's email address in Stripe; user %s (%s)",
+            user_id,
+            event["email_address"],
+        )
     user = context.native_user_manager.get_user(user_id)
     if user.email_verified and user.marketing["contact_id"] is not None:
         try:
@@ -55,23 +71,41 @@ def run_user_email_address_updated_event(
             )
         except Exception:
             logger.exception(
-                "Failed to update the customer's active email address in the sign up row; user %s (%s)",
+                "Failed to update the customer's active email address in the referral row; user %s (%s)",
                 user_id,
                 event["email_address"],
             )
-        context.contact_manager.update_contact_email_address(
-            int(user.marketing["contact_id"]), event["email_address"]
-        )
+        try:
+            context.contact_manager.update_contact_email_address(
+                int(user.marketing["contact_id"]), event["email_address"]
+            )
+        except Exception:
+            logger.exception(
+                "Failed to update a user's email address in ActiveCampaign; user %s (%s), contact_id %s, contact_id",
+                user_id,
+                event["email_address"],
+                user.marketing["contact_id"],
+            )
     return True
 
 
 def run_email_address_confirmed_event(
-    context: RunnerContext, user_id: str, _event: UserEmailAddressUpdatedEventPayload
+    context: RunnerContext, user_id: str, event: UserEmailAddressUpdatedEventPayload
 ) -> bool:
     user = context.native_user_manager.get_user(user_id)
     if user.marketing["contact_id"] is None:
-        contact_id = context.contact_manager.add_user_as_contact(user)
-        context.native_user_manager.unsafe_update_marketing_contact_id(user, contact_id)
+        try:
+            contact_id = context.contact_manager.add_user_as_contact(user)
+        except Exception:
+            logger.exception(
+                "Failed to create a contact for a user in ActiveCampaign; user %s (%s)",
+                user_id,
+                event["email_address"],
+            )
+        else:
+            context.native_user_manager.unsafe_update_marketing_contact_id(
+                user, contact_id
+            )
     return True
 
 
@@ -79,9 +113,21 @@ def run_confirm_subscription_event(
     context: RunnerContext, user_id: str, event: SubscriptionCreatedPayload
 ) -> bool:
     user = context.native_user_manager.get_user(user_id)
-    context.native_user_manager.unsafe_update_marketing_tier(user, event["new_tier"])
     if user.email_verified:
-        context.contact_manager.update_marketing_tier_for_user(user, event["new_tier"])
+        try:
+            context.contact_manager.update_marketing_tier_for_user(
+                user, event["new_tier"]
+            )
+        except Exception:
+            logger.exception(
+                "Failed to update a user's marketing tier in ActiveCampaign on a subscription; user %s, contact_id %s",
+                user_id,
+                user.marketing["contact_id"],
+            )
+        else:
+            context.native_user_manager.unsafe_update_marketing_tier(
+                user, event["new_tier"]
+            )
     else:
         # Subscriptions will be created by the underlying CONFIRM_EMAIL event
         context.user_manager.mark_email_address_as_verified(user)
@@ -111,49 +157,86 @@ def run_subscription_deleted_event(
     new_tier = (
         MarketingTier.NONE if event["manual_cancelation"] else MarketingTier.RETARGETING
     )
-    context.native_user_manager.unsafe_update_marketing_tier(user, new_tier)
-    context.contact_manager.update_marketing_tier_for_user(user, new_tier)
+    try:
+        context.contact_manager.update_marketing_tier_for_user(user, new_tier)
+    except Exception:
+        logger.exception(
+            "Failed to change a user's marketing tier in ActiveCampaign on subscription deletion; user %s",
+            user_id,
+        )
+    else:
+        context.native_user_manager.unsafe_update_marketing_tier(user, new_tier)
     return True
 
 
 def run_subscribe_user_to_list_event(
-    context: RunnerContext, _user_id: str, event: UpdateUserSubscriptionPayload
+    context: RunnerContext, user_id: str, event: UpdateUserSubscriptionPayload
 ) -> bool:
-    context.contact_manager.subscribe_contact_to_list(
-        event["contact_id"], event["marketing_tier"], event["email_type"]
-    )
+    try:
+        context.contact_manager.subscribe_contact_to_list(
+            event["contact_id"], event["marketing_tier"], event["email_type"]
+        )
+    except Exception:
+        logger.exception(
+            "Failed to subscribe a user to a list in ActiveCampaign; user %s, contact_id %s, email type %s",
+            user_id,
+            event["contact_id"],
+            event["email_type"],
+        )
     return True
 
 
 def run_unsubscribe_user_from_list_event(
-    context: RunnerContext, _user_id: str, event: UpdateUserSubscriptionPayload
+    context: RunnerContext, user_id: str, event: UpdateUserSubscriptionPayload
 ) -> bool:
-    context.contact_manager.unsubscribe_contact_from_list(
-        event["contact_id"], event["marketing_tier"], event["email_type"]
-    )
+    try:
+        context.contact_manager.unsubscribe_contact_from_list(
+            event["contact_id"], event["marketing_tier"], event["email_type"]
+        )
+    except Exception:
+        logger.exception(
+            "Failed to unsubscribe a user from a ActiveCampaign list; user %s, contact_id %s, email type %s",
+            user_id,
+            event["contact_id"],
+            event["email_type"],
+        )
     return True
 
 
 def run_sign_up_completed_event(
     context: RunnerContext, user_id: str, event: SignUpCompletedEventPayload
 ) -> bool:
-    context.customer_analytics_manager.add_sign_up(
-        user_id=user_id,
-        source=event["source"],
-        medium=event["medium"],
-        campaign=event["campaign"],
-        email_address=event["email_address"],
-        user_agent=event["user_agent"],
-        ip=event["ip"],
-        language=event["language"],
-        timezone=event["timezone"],
-        screen_x=event["screen_x"],
-        screen_y=event["screen_y"],
-        pixel_ratio=event["pixel_ratio"],
-        creation_timestamp=event["creation_timestamp"],
-        marketing_opt_in=event["marketing_opt_in"],
-        using_social=event["using_social"],
+    config = context.config_getter()
+
+    referral = normalize_and_validate_referral(
+        config, event["source"], event["medium"], event["campaign"]
     )
+
+    try:
+        context.customer_analytics_manager.add_sign_up(
+            user_id=user_id,
+            source=referral["source"],
+            medium=referral["medium"],
+            campaign=referral["campaign"],
+            email_address=event["email_address"],
+            user_agent=event["user_agent"],
+            ip=event["ip"],
+            language=event["language"],
+            timezone=event["timezone"],
+            screen_x=event["screen_x"],
+            screen_y=event["screen_y"],
+            pixel_ratio=event["pixel_ratio"],
+            creation_timestamp=event["creation_timestamp"],
+            marketing_opt_in=event["marketing_opt_in"],
+            using_social=event["using_social"],
+        )
+    except Exception:
+        logger.exception(
+            "Failed to record a referral for user %s (%s)",
+            user_id,
+            event["email_address"],
+        )
+        logger.error(event)
     return True
 
 
@@ -161,8 +244,11 @@ def run_conversion_considered_event(
     context: RunnerContext, user_id: str, event: ConversionConsideredEventPayload
 ) -> bool:
 
-    context.customer_analytics_manager.mark_visit_to_purchase_page(
-        user_id, event["timestamp"]
-    )
+    try:
+        context.customer_analytics_manager.mark_visit_to_purchase_page(
+            user_id, event["timestamp"]
+        )
+    except Exception:
+        logger.exception("Failed to mark a conversion attempt for user %s", user_id)
 
     return True

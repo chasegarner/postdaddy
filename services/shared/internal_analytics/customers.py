@@ -392,7 +392,7 @@ class CustomerAnalyticsManager:
         if subscription_pricing_tier:
             conversion_info["tier"] = subscription_pricing_tier
 
-        self._table_adapter.update_if(
+        result = self._table_adapter.update_if(
             {"name": _PARTITION_KEY_NAME, "value": user_id},
             sort_key={
                 "name": _PRIMARY_SORT_KEY_NAME,
@@ -402,6 +402,11 @@ class CustomerAnalyticsManager:
             condition=dynamo_expression.EqExpression("conversion", None),
             strict_update=True,
         )
+        if result is False:
+            logger.error(
+                "Failed to mark a sign-up as converted because the sign up record does not exist; user %s",
+                user_id,
+            )
 
     def mark_user_as_deleted(self, user_id: str, timestamp: str):
         # TODO (PD-212): Hook this up to account deletion

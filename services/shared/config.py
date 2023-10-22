@@ -305,12 +305,23 @@ class ConfigurationLoadError(Exception):
     pass
 
 
-def is_referral_valid(config: RootConfig, source: str, medium: str, campaign: str):
+class _Referral(TypedDict):
+    source: str | None
+    medium: str | None
+    campaign: str | None
+
+
+def normalize_and_validate_referral(
+    config: RootConfig, source: str | None, medium: str | None, campaign: str | None
+) -> _Referral:
+    if source is None:
+        return {"source": None, "medium": None, "campaign": None}
+
     referral_source_config = config["marketing"]["referrals"]["sources"]
 
-    normalized_source = source.lower()
-    normalized_medium = medium.lower()
-    normalized_campaign = campaign.lower()
+    normalized_source = source.lower().strip()
+    normalized_medium = medium.lower().strip() if medium is not None else None
+    normalized_campaign = campaign.lower().strip() if campaign is not None else None
 
     matching_source = next(
         (
@@ -322,15 +333,19 @@ def is_referral_valid(config: RootConfig, source: str, medium: str, campaign: st
     )
 
     if matching_source is None:
-        return False
+        return {"source": None, "medium": None, "campaign": None}
 
-    if normalized_medium not in matching_source["mediums"]:
-        return False
+    if normalized_medium is None or normalized_medium not in matching_source["mediums"]:
+        normalized_medium = None
 
     if (
         matching_source["campaigns"] is not None
-        and normalized_campaign not in matching_source["campaigns"]
+        and campaign not in matching_source["campaigns"]
     ):
-        return False
+        normalized_campaign = None
 
-    return True
+    return {
+        "source": normalized_source,
+        "medium": normalized_medium,
+        "campaign": normalized_campaign,
+    }

@@ -1,10 +1,16 @@
+import logging
 from typing import cast
 
 from shared.metrics import MetricConstants, use_metrics
 from shared.types import LambdaContext, LambdaEventBridgeEvent
 
+logging.getLogger().setLevel(logging.INFO)
+logger = logging.getLogger(__name__)
+
 
 def handler(event: LambdaEventBridgeEvent, _context: LambdaContext) -> None:
+    logger.error("Received new pipeline event: %s", event)
+
     detail = event.get("detail", {})
     pipeline_name = cast(str | None, detail.get("pipeline"))
     pipeline_state = detail.get("state")
