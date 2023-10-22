@@ -5,6 +5,7 @@ import {
   GeoRestriction,
   HttpVersion,
   OriginProtocolPolicy,
+  OriginRequestPolicy,
   SecurityPolicyProtocol,
   ViewerProtocolPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
@@ -137,6 +138,7 @@ function createWwwRedirect(
         origin: new HttpOrigin(wwwRedirectBucket.bucketWebsiteDomainName, {
           protocolPolicy: OriginProtocolPolicy.HTTP_ONLY,
         }),
+        originRequestPolicy: OriginRequestPolicy.ALL_VIEWER,
       },
       httpVersion: HttpVersion.HTTP2_AND_3,
       minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2018,
