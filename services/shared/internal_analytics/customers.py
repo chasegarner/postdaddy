@@ -259,11 +259,11 @@ class CustomerAnalyticsManager:
         if purchase_considered is not None:
             if purchase_considered is True:
                 filters.append(
-                    dynamo_expression.NeExpression("conversion_considered", None)
+                    dynamo_expression.GtExpression("conversion_considered.times", 0)
                 )
             elif purchase_considered is False:
                 filters.append(
-                    dynamo_expression.EqExpression("conversion_considered", None)
+                    dynamo_expression.LteExpression("conversion_considered.times", 0)
                 )
 
         if campaigns:
