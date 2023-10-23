@@ -28,6 +28,7 @@ export type UserReferralInfo = {
     source: string;
     medium?: string;
     campaign?: string;
+    term?: string;
     user_agent?: string;
     ip: string;
     language?: string;

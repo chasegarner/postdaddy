@@ -71,6 +71,7 @@ class _SignUpRow(TypedDict):
     source: str
     medium: str | None
     campaign: str | None
+    term: str | None
     language: str | None
     timezone: str | None
     screen_size: _ScreenSize | None
@@ -93,6 +94,7 @@ class _UserVisibleInnerSignUpData(TypedDict):
     source: str
     medium: NotRequired[str]
     campaign: NotRequired[str]
+    term: NotRequired[str]
     user_agent: NotRequired[str]
     ip: str
     language: NotRequired[str]
@@ -138,6 +140,7 @@ class CustomerAnalyticsManager:
         source: str | None,
         medium: str | None,
         campaign: str | None,
+        term: str | None,
         email_address: str,
         user_agent: str | None,
         ip: str,
@@ -195,6 +198,7 @@ class CustomerAnalyticsManager:
             "source": source_value,
             "medium": medium.lower() if medium else None,
             "campaign": campaign.lower() if campaign else None,
+            "term": term,
             "user_agent": user_agent,
             "ip": ip,
             "language": language,
@@ -446,6 +450,9 @@ def _make_user_visible_sign_up_info(row: _SignUpRow):
 
     if medium := row["medium"]:
         data["sign_up"]["medium"] = medium
+
+    if term := row["term"]:
+        data["sign_up"]["term"] = term
 
     if user_agent := row["user_agent"]:
         data["sign_up"]["user_agent"] = user_agent

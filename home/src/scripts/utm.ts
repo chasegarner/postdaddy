@@ -53,7 +53,7 @@ const adCampaignToReferral: Record<AdCampaign, Referral> = {
   },
 };
 
-function setReferralCookie() {
+function setReferralCookies() {
   const existingReferralCookie = getCookie("pd-referral");
 
   if (
@@ -91,6 +91,14 @@ function setReferralCookie() {
     campaign = params.get("utm_campaign") || "";
   }
 
+  if (medium === "cpc") {
+    const term = params.get("utm_term") || params.get("keyword") || "";
+    if (term.trim() !== "") {
+      const normalizedTerm = term.trim().toLowerCase().substring(0, 120);
+      setCookie("pd-term", normalizedTerm, 30);
+    }
+  }
+
   const language = navigator.language;
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const screenX = screen.width;
@@ -101,4 +109,4 @@ function setReferralCookie() {
   setCookie("pd-referral", utmParams, 30);
 }
 
-setReferralCookie();
+setReferralCookies();

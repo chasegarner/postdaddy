@@ -606,6 +606,8 @@ def _record_sign_up(
     except Exception:
         referral_cookie_values = {}
 
+    term_cookie_value = context.cookies.get("pd-term", "").lower().strip()[:120]
+
     event: SignUpCompletedEvent = {
         "event_type": EventType.SIGN_UP_COMPLETED,
         "payload": {
@@ -617,6 +619,7 @@ def _record_sign_up(
             "campaign": referral_cookie_values.get("campaign"),
             "medium": referral_cookie_values.get("medium"),
             "source": referral_cookie_values.get("source"),
+            "term": None if term_cookie_value == "" else term_cookie_value,
             "language": referral_cookie_values.get("language"),
             "timezone": referral_cookie_values.get("timezone"),
             "screen_x": _parse_field_int(referral_cookie_values.get("x")),

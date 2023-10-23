@@ -92,6 +92,7 @@ class SignUpCompletedEventPayload(TypedDict):
     source: str | None
     medium: str | None
     campaign: str | None
+    term: str | None
     language: str | None
     timezone: str | None
     screen_x: int | None

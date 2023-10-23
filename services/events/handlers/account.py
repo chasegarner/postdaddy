@@ -212,12 +212,18 @@ def run_sign_up_completed_event(
         config, event["source"], event["medium"], event["campaign"]
     )
 
+    if referral["medium"] == "cpc" and event["term"] is not None:
+        term = event["term"]
+    else:
+        term = None
+
     try:
         context.customer_analytics_manager.add_sign_up(
             user_id=user_id,
             source=referral["source"],
             medium=referral["medium"],
             campaign=referral["campaign"],
+            term=term,
             email_address=event["email_address"],
             user_agent=event["user_agent"],
             ip=event["ip"],
