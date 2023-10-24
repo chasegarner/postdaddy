@@ -330,7 +330,7 @@ function getUserFacingPlanName(planName: string) {
 }
 
 const planNamesToUserFacingNames: Record<string, string> = {
-  basic: "Hobbyist",
+  basic: "Starter",
   standard: "Professional",
   premium: "Small Business",
 };

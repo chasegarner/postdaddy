@@ -192,7 +192,36 @@ const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
 
 const theTheme = extendTheme(
   {
-    colors: { ...theme["colors"], brand: theme["colors"].blue },
+    colors: {
+      ...theme["colors"],
+      brand: theme["colors"].blue,
+      slate: {
+        50: "#f8fafc",
+        100: "#f1f5f9",
+        200: "#e2e8f0",
+        300: "#cbd5e1",
+        400: "#94a3b8",
+        500: "#64748b",
+        600: "#475569",
+        700: "#334155",
+        800: "#1e293b",
+        900: "#0f172a",
+        950: "#020617",
+      },
+      green: {
+        "50": "#eefbf5",
+        "100": "#d5f6e5",
+        "200": "#b4edd2",
+        "300": "#7adbb4",
+        "400": "#43c493",
+        "500": "#20a979",
+        "600": "#138862",
+        "700": "#0f6d51",
+        "800": "#0f5641",
+        "900": "#0d4737",
+        "950": "#062820",
+      },
+    },
     config: {
       initialColorMode: storedColorMode ?? "system",
     },

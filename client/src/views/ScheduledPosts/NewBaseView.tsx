@@ -46,6 +46,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Query } from "../../query";
 import { sleep } from "../../utilities/async";
+import { UpgradeBanner } from "../../components/UpgradeBanner";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -370,7 +371,12 @@ export function _BaseView(props: InnerProps) {
       px={isDesktop ? 16 : undefined}
       width={isDesktop ? undefined : "100%"}
     >
-      <HStack align="center" justify="space-between">
+      {/* <UpgradeBanner
+        title="Schedule More Posts!"
+        description="You have %s post(s) remaining this period. Upgrade to a paid plan for more posts, more connected Reddit accounts, and unique content links."
+        flexProps={{ mb: 8 }}
+      /> */}
+      <HStack align="baseline" justify="space-between">
         {isDesktop && <Heading size="sm">My Schedule</Heading>}
         {!isDesktop && <SwitchViewLabel />}
         {props.hideFilters !== true && (

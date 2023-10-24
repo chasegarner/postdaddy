@@ -98,7 +98,7 @@ export function GrantCompOfferView() {
               onChange={(e) => setTier(e.target.value as KnownSubscriptionType)}
               value={tier}
             >
-              <option value="basic">Hobbyist</option>
+              <option value="basic">Starter</option>
               <option value="standard">Professional</option>
               <option value="premium">Small Business</option>
             </Select>

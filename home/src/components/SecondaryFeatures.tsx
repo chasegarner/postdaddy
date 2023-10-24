@@ -163,7 +163,7 @@ const features = [
   //   },
   // },
   {
-    name: "Clean Links",
+    name: "Unique Links",
     summary: "Upload once, share everywhere",
     description:
       "All content posts generate unique URLs that won't trigger Reddit's spam filters.",

@@ -2,7 +2,7 @@ import { SubscriptionFeatures } from "../../../model/subscriptions";
 import { capitalize } from "../../../utilities/string";
 
 const planNamesToUserFacingNames: Record<string, string> = {
-  basic: "Hobbyist",
+  basic: "Starter",
   standard: "Professional",
   premium: "Small Business",
 };

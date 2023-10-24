@@ -76,7 +76,7 @@ const features = [
     icon: FaComments,
   },
   {
-    name: "Clean Links",
+    name: "Unique Links",
     summary: "Upload once, share everywhere",
     description:
       "Upload your content to PostDaddy, then post it as many times as you'd like. Each post will have a unique URL that won't trigger Reddit's spam filters.",
