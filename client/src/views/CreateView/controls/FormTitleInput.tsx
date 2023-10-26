@@ -11,6 +11,7 @@ import { FormikType } from "../shared";
 
 interface Props {
   formik: FormikType;
+  overriddenLength: number | undefined;
 }
 
 export function FormTitleInput(props: Props) {
@@ -32,7 +33,8 @@ export function FormTitleInput(props: Props) {
           {...props.formik.getFieldProps("title")}
         />
         <InputRightAddon userSelect="none">
-          {props.formik.values.title.trim().length}/300
+          {props.formik.values.title.trim().length}/
+          {props.overriddenLength ?? 300}
         </InputRightAddon>
       </InputGroup>
       <FormErrorMessage>{props.formik.errors.title}</FormErrorMessage>

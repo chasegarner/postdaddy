@@ -36,7 +36,7 @@ export function PostCountUpgradeBanner(props: Props) {
   if (appContext.subscription.current === null) {
     return (
       <UpgradeBanner
-        title="Schedule More Posts!"
+        title="Schedule more posts!"
         description={`${postsString} Upgrade to a paid plan for more posts, more connected Reddit accounts, and unique links for content posts!`}
         flexProps={{ mb: 8 }}
         action={{

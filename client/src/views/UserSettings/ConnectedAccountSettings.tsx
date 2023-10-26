@@ -42,12 +42,14 @@ import { connectRedgifsAccount } from "../../api/redgifs";
 import { DeleteRedgifsAccountModal } from "./DeleteRedgifsAccountModal";
 import { UpdateRedditAccountSettingsModal } from "./UpdateRedditAccountSettingsModal";
 import { useIsDesktop } from "../../hooks/desktop";
+import { ConnectedAccountsUpgradeBanner } from "../../components/marketing/ConnectedAccountsUpgradeBanner";
 
 export function ConnectedAccountSettings(props: StackProps) {
   const appContext = useApplicationContext();
   const teamSelected = isTeamSelected();
   return (
     <Stack spacing="10">
+      <ConnectedAccountsUpgradeBanner />
       <Stack as="section" spacing="6" {...props}>
         <HeadingGroup
           description={

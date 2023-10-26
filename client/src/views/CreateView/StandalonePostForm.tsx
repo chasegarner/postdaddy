@@ -261,7 +261,12 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             subredditError={managed.subredditError}
             subredditLoading={managed.subredditLoading}
           />
-          <FormTitleInput formik={managed.formik} />
+          <FormTitleInput
+            formik={managed.formik}
+            overriddenLength={
+              managed.validationRules?.title_max_length ?? undefined
+            }
+          />
           <Flex display={showIf(managed.formik.values.type, "text")}>
             <FormTextBodyInput
               formik={managed.formik}
