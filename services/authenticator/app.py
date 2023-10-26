@@ -357,6 +357,18 @@ def first_social_login(context: RequestContext):
             token_row["email_address"],
         )
 
+    # Confirming the user's email here creates a contact in ActiveCampaign
+    # and ensures both verification attributes (user table + Cognito) are synchronized.
+    user = _user_manager.get_user(token_row["user_id"])
+    try:
+        _user_manager.mark_email_address_as_verified(user)
+    except Exception:
+        logger.exception(
+            "Failed to run the confirm email event for %s (%s)",
+            token_row["user_id"],
+            token_row["email_address"],
+        )
+
     return _respond_with_login_cookies(tokens, MAIN_APPLICATION_URL)
 
 
