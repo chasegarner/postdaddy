@@ -67,7 +67,7 @@ class RedditHighLevelScheduler:
             computed_info = self.validator.validate_single_post_without_guardrails(
                 principal, post_request
             )
-        self.limit_checker.vaidate_can_schedule_post(
+        self.limit_checker.validate_can_schedule_post(
             principal, post_request["scheduled_date"], limits_config, post_limits_getter
         )
         return self.scheduler.schedule_posts(principal, [(post_request, computed_info)])

@@ -49,7 +49,7 @@ interface Props {
 const userAgentParser = new UAParser();
 
 export function ReferralsTableView(props: Props) {
-  const { referrals, hasError } = props;
+  const { referrals, hasError, lastColumnControls } = props;
   const { timezone, use24HourTime } = useDatePreferences();
   const isDesktop = useIsDesktop();
 
@@ -188,19 +188,19 @@ export function ReferralsTableView(props: Props) {
       }),
     ];
 
-    // if (lastColumnControls) {
-    //   columns.push(
-    //     columnHelper.display({
-    //       id: "lastColumnControls",
-    //       cell: (props) => {
-    //         const { row } = props;
-    //         return (
-    //           <HStack>{lastColumnControls(row.original, row.index)}</HStack>
-    //         );
-    //       },
-    //     }),
-    //   );
-    // }
+    if (lastColumnControls) {
+      columns.push(
+        columnHelper.display({
+          id: "lastColumnControls",
+          cell: (props) => {
+            const { row } = props;
+            return (
+              <HStack>{lastColumnControls(row.original, row.index)}</HStack>
+            );
+          },
+        }),
+      );
+    }
 
     return columns;
   }, [columnHelper, timezone, use24HourTime]);

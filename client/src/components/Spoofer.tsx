@@ -12,6 +12,8 @@ import { useFormik } from "formik";
 import { showApiError } from "../context/NotificationContext";
 import { attemptSpoof } from "../team";
 import { useContextDispatch } from "../context/UserInfoContext";
+import { useNavigate } from "react-router-dom";
+import { Paths } from "../routes";
 
 interface Props {
   isOpen: boolean;
@@ -24,6 +26,7 @@ export const SpooferSchema = Yup.object().shape({
 
 export function Spoofer(props: Props) {
   const contextDispatch = useContextDispatch();
+  const navigate = useNavigate();
   const toast = useToast();
   const formik = useFormik({
     initialValues: { email: "" },
@@ -43,6 +46,7 @@ export function Spoofer(props: Props) {
     );
     setIsLoading(false);
     if (success) {
+      navigate(Paths.ScheduledPosts);
       exitDialog();
     } else {
       showApiError(toast, "Could not spoof user.", response);

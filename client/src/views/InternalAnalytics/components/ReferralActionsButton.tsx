@@ -7,8 +7,17 @@ import {
   MenuItem,
   MenuList,
   Portal,
+  useToast,
 } from "@chakra-ui/react";
 import { FaEllipsisH } from "react-icons/fa";
+import {
+  useApplicationContext,
+  useContextDispatch,
+} from "../../../context/UserInfoContext";
+import { attemptSpoof } from "../../../team";
+import { useNavigate } from "react-router-dom";
+import { Paths } from "../../../routes";
+import { showApiError } from "../../../context/NotificationContext";
 
 type Props = {
   referral: UserReferralInfo;
@@ -16,6 +25,22 @@ type Props = {
 
 export function ReferralsActionButton(props: Props) {
   const { referral } = props;
+  const { user } = useApplicationContext();
+  const contextDispatch = useContextDispatch();
+  const navigate = useNavigate();
+  const toast = useToast();
+
+  async function spoofUser() {
+    const [success, response] = await attemptSpoof(
+      referral.email_address,
+      contextDispatch,
+    );
+    if (success) {
+      navigate(Paths.ScheduledPosts);
+    } else {
+      showApiError(toast, "Could not spoof user.", response);
+    }
+  }
 
   return (
     <Menu placement="bottom-end">
@@ -28,7 +53,11 @@ export function ReferralsActionButton(props: Props) {
       />
       <Portal>
         <MenuList>
-          <MenuItem>See more info</MenuItem>
+          {user.spoofer && (
+            <MenuItem onClick={spoofUser}>
+              Spoof {referral.email_address}
+            </MenuItem>
+          )}
         </MenuList>
       </Portal>
     </Menu>

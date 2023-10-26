@@ -526,7 +526,7 @@ class LimitChecker:
     def __init__(self, usage_manager: UsageManager):
         self._usage_manager = usage_manager
 
-    def vaidate_can_schedule_post(
+    def validate_can_schedule_post(
         self,
         principal: Principal,
         scheduled_date: str,

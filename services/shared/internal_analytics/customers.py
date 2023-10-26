@@ -413,7 +413,7 @@ class CustomerAnalyticsManager:
             )
 
     def mark_user_as_deleted(self, user_id: str, timestamp: str):
-        # TODO (PD-212): Hook this up to account deletion
+        # TODO (PD-297): Hook this up to account deletion
         deletion_info: _AccountDeletedInfo = {"timestamp": timestamp}
         result = self._table_adapter.update(
             {"name": _PARTITION_KEY_NAME, "value": user_id},

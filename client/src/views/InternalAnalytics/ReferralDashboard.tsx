@@ -159,7 +159,6 @@ export function _ReferralDashboard() {
           />
           <ReferralsTableView
             referrals={referralsData === "error" ? [] : referralsData}
-            isLoading={referralsData === undefined}
             hasError={referralsData === "error"}
             lastColumnControls={(referral) => (
               <ReferralsActionButton referral={referral} />

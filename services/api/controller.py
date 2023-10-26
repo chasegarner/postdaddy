@@ -75,7 +75,7 @@ from shared.thirdparty.imgvault.uploader import DeletionInfo
 from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
 from shared.types import SimpleDateRange
 from shared.uploads import UploadHandler
-from shared.usage import UsageLimitTracker, UsageManager
+from shared.usage import UsageManager
 from shared.user import User, UserManager
 from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time_string
 
@@ -90,23 +90,6 @@ class _InnerFilesCursor(TypedDict):
 class _FilesCursor(TypedDict):
     files: list[FileRecord]
     cursor: str | None
-
-
-class _UsageImportPostFailure(TypedDict):
-    title: str
-    subreddit: str
-    error: Literal["usage"]
-    period_start: str
-    period_end: str
-
-
-class _ValidationImportPostFailure(TypedDict):
-    title: str
-    subreddit: str
-    error: Literal["validation"]
-
-
-_ImportPostFailure = _UsageImportPostFailure | _ValidationImportPostFailure
 
 
 class Controller(metaclass=abc.ABCMeta):
@@ -295,46 +278,6 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         subscription = self.subscription(principal)
         return self.get_subscription_limits(principal, subscription, limits_config)
-
-    def vaidate_can_schedule_post(
-        self,
-        principal: Principal,
-        scheduled_date: str,
-        limits_config: LimitsModel,
-    ):
-        monthly_post_limit = self._get_monthly_post_limit_for_user(
-            principal, limits_config
-        )
-        if monthly_post_limit is None:
-            return
-        UsageLimitTracker(
-            self._usage_manager, principal.entity_id, monthly_post_limit
-        ).validate_can_schedule_post(scheduled_date)
-
-    def validate_can_edit_post(
-        self,
-        principal: Principal,
-        old_scheduled_date: str,
-        new_scheduled_date: str,
-        limits_config: LimitsModel,
-    ):
-        monthly_post_limit = self._get_monthly_post_limit_for_user(
-            principal, limits_config
-        )
-        if monthly_post_limit is None:
-            return
-        UsageLimitTracker(
-            self._usage_manager, principal.entity_id, monthly_post_limit
-        ).validate_can_edit_post(old_scheduled_date, new_scheduled_date)
-
-    def _get_monthly_post_limit_for_user(
-        self, principal: Principal, limits_config: LimitsModel
-    ):
-        subscription = self.subscription(principal)
-        subscription_limits = self.get_subscription_limits(
-            principal, subscription, limits_config
-        )
-        return subscription_limits["monthly_posts"]
 
     def get_post_analytics(
         self,
