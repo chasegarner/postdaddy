@@ -27,6 +27,7 @@ interface UserInformation {
   emails: {
     product_offers: boolean;
     product_updates: boolean;
+    product_feedback: boolean;
   };
   chat: {
     token: string;

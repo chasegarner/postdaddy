@@ -59,6 +59,11 @@ class ContactManager:
                 contact_id=contact_id,
                 list_id=config["lists"]["product_updates_id"],
             )
+        if user.marketing["preferences"].get("product_feedback", False):
+            self._active_campaign_adapter.subscribe_contact_to_list(
+                contact_id=contact_id,
+                list_id=config["lists"]["product_feedback_id"],
+            )
         self._active_campaign_adapter.subscribe_contact_to_list(
             contact_id=contact_id,
             list_id=config["lists"]["service_terms_updates_id"],
@@ -108,6 +113,10 @@ class ContactManager:
             self._active_campaign_adapter.subscribe_contact_to_list(
                 contact_id=contact_id, list_id=config["lists"]["product_updates_id"]
             )
+        elif email_type == MarketingEmailType.PRODUCT_FEEDBACK:
+            self._active_campaign_adapter.subscribe_contact_to_list(
+                contact_id=contact_id, list_id=config["lists"]["product_feedback_id"]
+            )
         else:
             marketing_list_id = _get_list_id_for_marketing_tier(marketing_tier, config)
             if marketing_list_id is not None:
@@ -128,6 +137,10 @@ class ContactManager:
         if email_type == MarketingEmailType.PRODUCT_UPDATES:
             self._active_campaign_adapter.unsubscribe_contact_from_list(
                 contact_id=contact_id, list_id=config["lists"]["product_updates_id"]
+            )
+        elif email_type == MarketingEmailType.PRODUCT_FEEDBACK:
+            self._active_campaign_adapter.unsubscribe_contact_from_list(
+                contact_id=contact_id, list_id=config["lists"]["product_feedback_id"]
             )
         else:
             marketing_list_id = _get_list_id_for_marketing_tier(marketing_tier, config)

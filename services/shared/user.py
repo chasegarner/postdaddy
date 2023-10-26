@@ -1,7 +1,7 @@
 from dataclasses import KW_ONLY, dataclass
 from decimal import Decimal
 import logging
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, NotRequired, TypedDict, cast
 
 from shared.cognito import HighLevelCognitoClient
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -22,12 +22,14 @@ logger = logging.getLogger(__name__)
 _MARKETING_EMAIL_TYPE_TO_KEY_NAME: dict[MarketingEmailType, str] = {
     MarketingEmailType.PRODUCT_OFFERS: "product_offers",
     MarketingEmailType.PRODUCT_UPDATES: "product_updates",
+    MarketingEmailType.PRODUCT_FEEDBACK: "product_feedback",
 }
 
 
 class _MarketingEmailPreferences(TypedDict):
     product_updates: bool
     product_offers: bool
+    product_feedback: NotRequired[bool]
 
 
 class _UserMarketingInfo(TypedDict):
@@ -86,6 +88,7 @@ class NativeUserManager:
                 "preferences": {
                     "product_offers": marketing_opt_in,
                     "product_updates": marketing_opt_in,
+                    "product_feedback": marketing_opt_in,
                 },
                 "tier": marketing_tier,
             },

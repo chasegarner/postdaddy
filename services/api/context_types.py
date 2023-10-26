@@ -33,6 +33,7 @@ class _ChatInfo(TypedDict):
 class _MarketingEmailSubscriptions(TypedDict):
     product_updates: bool
     product_offers: bool
+    product_feedback: bool
 
 
 class _User(TypedDict):

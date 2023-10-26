@@ -244,6 +244,7 @@ CONFIGURATION_SCHEMA = {
                         "enterprise_customers_id": {"type": "integer"},
                         "service_terms_updates_id": {"type": "integer"},
                         "retargeting_id": {"type": "integer"},
+                        "product_feedback_id": {"type": "integer"},
                     },
                     "required": [
                         "product_updates_id",
@@ -252,6 +253,7 @@ CONFIGURATION_SCHEMA = {
                         "enterprise_customers_id",
                         "service_terms_updates_id",
                         "retargeting_id",
+                        "product_feedback_id",
                     ],
                 },
                 "referrals": {

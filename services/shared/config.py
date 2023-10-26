@@ -113,6 +113,7 @@ class _MarketingListConfig(TypedDict):
     enterprise_customers_id: int
     service_terms_updates_id: int
     retargeting_id: int
+    product_feedback_id: int
 
 
 class _MarketingFieldsConfig(TypedDict):

@@ -45,7 +45,10 @@ export async function confirmEmailAddress(
   return makeApiResponse(response);
 }
 
-export type MarketingEmailType = "product_updates" | "product_offers";
+export type MarketingEmailType =
+  | "product_updates"
+  | "product_offers"
+  | "product_feedback";
 
 export async function subscribeUserToEmailType(
   emailType: MarketingEmailType,

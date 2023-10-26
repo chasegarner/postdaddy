@@ -80,7 +80,7 @@ def update_password(context: RequestContext, principal: Principal):
 
 
 class _UpdateSubscriptionRequest(TypedDict):
-    type: Literal["product_updates", "product_offers"]
+    type: Literal["product_updates", "product_offers", "product_feedback"]
 
 
 @router.authorized_route("/user/marketing/subscribe", method=HttpMethod.PUT)

@@ -49,6 +49,13 @@ const emailTypes: MarketingEmailData[] = [
     code: "marketing",
     type: "product_offers",
   },
+  {
+    title: "Surveys & Feedback Requests",
+    description:
+      "Tell us what you think, and get rewarded for helping to make PostDaddy better.",
+    code: "feedback",
+    type: "product_feedback",
+  },
 ];
 
 export function EmailPreferences(props: StackProps) {
@@ -76,6 +83,7 @@ function PreferencesCard() {
   >({
     product_offers: false,
     product_updates: false,
+    product_feedback: false,
   });
 
   async function reloadState() {

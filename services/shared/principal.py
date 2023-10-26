@@ -98,7 +98,11 @@ POSTDADDY_USER = User(
     name="PostDaddy Internal",
     marketing={
         "contact_id": None,
-        "preferences": {"product_offers": False, "product_updates": False},
+        "preferences": {
+            "product_offers": False,
+            "product_updates": False,
+            "product_feedback": False,
+        },
         "tier": MarketingTier.NONE,
     },
 )

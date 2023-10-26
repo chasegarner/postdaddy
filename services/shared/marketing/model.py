@@ -12,3 +12,4 @@ class MarketingTier(StrEnum):
 class MarketingEmailType(StrEnum):
     PRODUCT_UPDATES = "product_updates"
     PRODUCT_OFFERS = "product_offers"
+    PRODUCT_FEEDBACK = "product_feedback"

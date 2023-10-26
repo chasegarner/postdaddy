@@ -156,8 +156,10 @@ def _get_marketing_email_type_for_list_id(config: MarketingModel, list_id: int):
         config["lists"]["retargeting_id"],
     }:
         return MarketingEmailType.PRODUCT_OFFERS
-    if list_id == config["lists"]["product_updates_id"]:
+    elif list_id == config["lists"]["product_updates_id"]:
         return MarketingEmailType.PRODUCT_UPDATES
+    elif list_id == config["lists"]["product_feedback_id"]:
+        return MarketingEmailType.PRODUCT_FEEDBACK
     return None
 
 

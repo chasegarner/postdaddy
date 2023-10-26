@@ -47,6 +47,9 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
             "emails": {
                 "product_offers": user.marketing["preferences"]["product_offers"],
                 "product_updates": user.marketing["preferences"]["product_updates"],
+                "product_feedback": user.marketing["preferences"].get(
+                    "product_feedback", False
+                ),
             },
             "chat": {
                 "token": _make_chat_token(user.id),
