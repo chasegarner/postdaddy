@@ -59,11 +59,12 @@ export function VerifyEmailBanner(props: Props) {
 
   const description = (
     <AlertDescription fontSize="sm">
-      Confirm{" "}
+      Verify{" "}
       <Text as="span" fontWeight="semibold">
         {user.email}
       </Text>{" "}
-      to increase your usage limits. Check your email for the confirmation link.
+      to schedule up to 5 free posts per month! Check your email for the
+      confirmation link.
     </AlertDescription>
   );
   const resendButton = (
@@ -89,7 +90,7 @@ export function VerifyEmailBanner(props: Props) {
       flexShrink={0}
       justifyContent="space-between"
       py={4}
-      status="warning"
+      status="info"
     >
       <Stack
         align={{ base: "stretch", md: "center" }}

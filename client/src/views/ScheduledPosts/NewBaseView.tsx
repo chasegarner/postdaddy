@@ -46,7 +46,9 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Query } from "../../query";
 import { sleep } from "../../utilities/async";
-import { UpgradeBanner } from "../../components/UpgradeBanner";
+import { UpgradeBanner } from "../../components/marketing/UpgradeBanner";
+import { ApplicationContext } from "../../api/context";
+import { PostCountUpgradeBanner } from "../../components/marketing/PostCountUpgradeBanner";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -168,6 +170,7 @@ export function _BaseView(props: InnerProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
+  const appContext = useApplicationContext();
   const contextDispatch = useContextDispatch();
 
   const { showModal } = useActionModal();
@@ -371,11 +374,7 @@ export function _BaseView(props: InnerProps) {
       px={isDesktop ? 16 : undefined}
       width={isDesktop ? undefined : "100%"}
     >
-      {/* <UpgradeBanner
-        title="Schedule More Posts!"
-        description="You have %s post(s) remaining this period. Upgrade to a paid plan for more posts, more connected Reddit accounts, and unique content links."
-        flexProps={{ mb: 8 }}
-      /> */}
+      <PostCountUpgradeBanner />
       <HStack align="baseline" justify="space-between">
         {isDesktop && <Heading size="sm">My Schedule</Heading>}
         {!isDesktop && <SwitchViewLabel />}
