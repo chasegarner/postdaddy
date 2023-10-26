@@ -7,7 +7,8 @@ import logging
 from typing import Any, Literal, TypedDict
 from zoneinfo import ZoneInfo
 
-from api.validate import RedditValidationPipeline
+from api.high_level_scheduler import RedditHighLevelScheduler
+from api.validate import LimitChecker, RedditValidationPipeline
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
 from shared.config import LimitsModel
 from shared.content.filesystem import (
@@ -43,7 +44,6 @@ from shared.importer import RedditPostImporter
 from shared.marketing.model import MarketingEmailType
 from shared.pagination import CursorManager
 from shared.post_model import (
-    ComputedPostRequestInfoForScheduler,
     CreatePostRequest,
     CsvCreatePostRequest,
     LifecycleStatus,
@@ -75,7 +75,7 @@ from shared.thirdparty.imgvault.uploader import DeletionInfo
 from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
 from shared.types import SimpleDateRange
 from shared.uploads import UploadHandler
-from shared.usage import LimitExceededError, UsageLimitTracker, UsageManager
+from shared.usage import UsageLimitTracker, UsageManager
 from shared.user import User, UserManager
 from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time_string
 
@@ -148,9 +148,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
         self._subscription_manager = subscription_manager
-        self._post_scheduler = post_scheduler
         self._usage_manager = usage_manager
-        self._importer = importer
         self._reddit_secret = reddit_secret
         self._event_manager = event_manager
         self._team_manager = team_manager
@@ -162,7 +160,6 @@ class Controller(metaclass=abc.ABCMeta):
         self._reddit_metadata_manager = reddit_metadata_manager
         self._tag_manager = tag_manager
         self._content_validator = content_validator
-        self._validation_pipeline = validation_pipeline
         self._account_filter_tracker = account_filter_tracker
         self._subreddit_filter_tracker = subreddit_filter_tracker
         self._user_manager = user_manager
@@ -174,6 +171,13 @@ class Controller(metaclass=abc.ABCMeta):
         self._imgvault_uploader_builder = imgvault_uploader_builder
         self._cursor_manager = cursor_manager
         self._content_deleter = content_deleter
+        self._reddit_scheduler = RedditHighLevelScheduler(
+            post_scheduler,
+            validation_pipeline,
+            importer,
+            LimitChecker(usage_manager),
+            cursor_manager,
+        )
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -206,23 +210,12 @@ class Controller(metaclass=abc.ABCMeta):
         *,
         use_guardrails: bool = True,
     ):
-        # TODO (PD-15): Generate a list of warnings if "ignore_warnings" is False. Cancel and
-        # return the warnings if any exist.
-        if use_guardrails:
-            computed_info = self._validation_pipeline.validate_single_post(
-                principal, post_request
-            )
-        else:
-            computed_info = (
-                self._validation_pipeline.validate_single_post_without_guardrails(
-                    principal, post_request
-                )
-            )
-        self.vaidate_can_schedule_post(
-            principal, post_request["scheduled_date"], limits_config
-        )
-        return self._post_scheduler.schedule_posts(
-            principal, [(post_request, computed_info)]
+        return self._reddit_scheduler.schedule_standalone_post(
+            principal,
+            post_request,
+            limits_config,
+            self.get_post_limits_for_user,
+            use_guardrails=use_guardrails,
         )
 
     def _get_post_warnings(self, principal: Principal, post: CreatePostRequest):
@@ -251,35 +244,21 @@ class Controller(metaclass=abc.ABCMeta):
         *,
         use_guardrails: bool = True,
     ):
-        if use_guardrails:
-            computed_info = self._validation_pipeline.validate_single_post(
-                principal, post_request
-            )
-        else:
-            computed_info = (
-                self._validation_pipeline.validate_single_post_without_guardrails(
-                    principal, post_request
-                )
-            )
-        existing_post = self.get_standalone_post(principal, existing_post_id)
-        if not existing_post:
-            raise InvalidInputError("Post with update request does not exist")
-        self.validate_can_edit_post(
+        return self._reddit_scheduler.edit_standalone_post(
             principal,
-            existing_post["date_scheduled"],
-            post_request["scheduled_date"],
+            post_request,
             limits_config,
-        )
-        return self._post_scheduler.update_post_as_user(
-            principal, (post_request, computed_info), existing_post_id
+            existing_post_id,
+            self.get_post_limits_for_user,
+            use_guardrails=use_guardrails,
         )
 
     @require(Permission.DELETE_POSTS)
     def delete_scheduled_post(self, principal: Principal, post_id: str):
-        self._post_scheduler.delete_post(principal, post_id)
+        self._reddit_scheduler.delete_post(principal, post_id)
 
     def get_standalone_post(self, principal: Principal, post_id: str):
-        return self._post_scheduler.get_post(principal, post_id)
+        return self._reddit_scheduler.get_post(principal, post_id)
 
     def get_all_posts(
         self,
@@ -293,38 +272,29 @@ class Controller(metaclass=abc.ABCMeta):
         date_range: SimpleDateRange | None,
         no_page: bool,
     ):
-        posts = self._post_scheduler.get_posts(
+        return self._reddit_scheduler.get_all_posts(
             principal,
-            lifecycle=status,
-            accounts=accounts,
-            subreddits=subreddits,
-            file_id=file_id,
-            limit=limit,
-            order=order,
-            range_=date_range,
-            all_=no_page,
+            status,
+            accounts,
+            subreddits,
+            file_id,
+            limit,
+            order,
+            date_range,
+            no_page,
         )
 
-        return {
-            "posts": posts["posts"],
-            "cursor": self._cursor_manager.encrypt_cursor(posts["next_args"])
-            if posts["next_args"] is not None
-            else None,
-        }
-
     def get_all_posts_subsequent(self, principal: Principal, cursor: str):
-        args = self._cursor_manager.decrypt_cursor(cursor, QueryOpArgs)
-        posts = self._post_scheduler.get_posts_subsequent_page(principal, args)
-
-        return {
-            "posts": posts["posts"],
-            "cursor": self._cursor_manager.encrypt_cursor(posts["next_args"])
-            if posts["next_args"] is not None
-            else None,
-        }
+        return self._reddit_scheduler.get_all_posts_subsequent(principal, cursor)
 
     def get_failed_post_count(self, principal: Principal):
-        return self._post_scheduler.get_failure_count(principal)
+        return self._reddit_scheduler.get_failed_post_count(principal)
+
+    def get_post_limits_for_user(
+        self, principal: Principal, limits_config: LimitsModel
+    ):
+        subscription = self.subscription(principal)
+        return self.get_subscription_limits(principal, subscription, limits_config)
 
     def vaidate_can_schedule_post(
         self,
@@ -681,7 +651,7 @@ class Controller(metaclass=abc.ABCMeta):
         filename: str,
         entries: list[CsvCreatePostRequest],
     ):
-        self._importer.write_pending_posts(
+        self._reddit_scheduler.import_posts(
             principal,
             import_id,
             filename,
@@ -693,35 +663,29 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
     ):
-        return self._importer.get_all_active_import_sessions(principal)
+        return self._reddit_scheduler.get_open_import_sessions(principal)
 
     def get_open_import_session_count(self, principal: Principal):
         return self._usage_manager.get_open_reddit_import_session_count(principal.id)
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def get_import_record(self, principal: Principal, import_session_id: str):
-        return self._importer.get_import_session(principal, import_session_id)
+        return self._reddit_scheduler.get_import_record(principal, import_session_id)
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def get_imported_post(
         self, principal: Principal, import_session_id: str, index: int
     ):
-        dynamo_post = self._importer.get_pending_post(
+        return self._reddit_scheduler.get_imported_post(
             principal, import_session_id, index
         )
-        return dynamo_post
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def get_imported_posts(
         self, principal: Principal, import_session_id: str, target_timezone: str
     ):
-        posts = self._importer.get_imported_posts_from_session(
-            principal, import_session_id
-        )
-        return list(
-            self._validation_pipeline.validate_csv_posts_for_display(
-                principal, posts, import_session_id, target_timezone
-            )
+        return self._reddit_scheduler.get_imported_posts(
+            principal, import_session_id, target_timezone
         )
 
     @require(Permission.ACCESS_CSV_IMPORT)
@@ -732,11 +696,8 @@ class Controller(metaclass=abc.ABCMeta):
         indices: list[int],
         target_timezone: str,
     ):
-        posts = self._importer.get_pending_posts(principal, import_session_id, indices)
-        return list(
-            self._validation_pipeline.validate_csv_posts_for_display(
-                principal, posts, import_session_id, target_timezone
-            )
+        return self._reddit_scheduler.get_imported_posts_subset(
+            principal, import_session_id, indices, target_timezone
         )
 
     @require(Permission.ACCESS_CSV_IMPORT)
@@ -747,28 +708,21 @@ class Controller(metaclass=abc.ABCMeta):
         index: int,
         post: CreatePostRequest,
     ):
-        display_data = self._validation_pipeline.validate_single_post_for_display(
-            principal, post
+        return self._reddit_scheduler.update_imported_post(
+            principal, import_session_id, index, post
         )
-        self._importer.update_post(
-            principal,
-            import_session_id,
-            index,
-            post,
-        )
-        return post, display_data
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def delete_imported_post(self, principal: Principal, import_id: str, index: int):
-        self._importer.mark_post_as_deleted(principal, import_id, index)
+        self._reddit_scheduler.delete_imported_post(principal, import_id, index)
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def restore_imported_post(self, principal: Principal, import_id: str, index: int):
-        self._importer.mark_post_as_restored(principal, import_id, index)
+        self._reddit_scheduler.restore_imported_post(principal, import_id, index)
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def delete_open_import_session(self, principal: Principal, import_id: str):
-        self._importer.delete_import_session(principal, import_id)
+        self._reddit_scheduler.delete_open_import_session(principal, import_id)
         return import_id
 
     @require(Permission.SCHEDULE_POSTS)
@@ -779,80 +733,13 @@ class Controller(metaclass=abc.ABCMeta):
         target_timezone: str,
         limits_config: LimitsModel,
     ):
-        accepted: list[int] = []
-        to_schedule: list[
-            tuple[CsvCreatePostRequest, ComputedPostRequestInfoForScheduler]
-        ] = []
-
-        post_limit = self._get_monthly_post_limit_for_user(principal, limits_config)
-
-        limit_checker = (
-            UsageLimitTracker(
-                self._usage_manager,
-                principal.entity_id,
-                post_limit,
-            )
-            if post_limit is not None
-            else None
-        )
-
-        errors: dict[int, _ImportPostFailure] = {}
-        all_posts = [
-            post
-            for post in self._importer.get_imported_posts_from_session(
-                principal, import_id
-            )
-            if not post["marked_as_deleted"] and not post["marked_as_scheduled"]
-        ]
-        validated_posts = self._validation_pipeline.validate_csv_posts(
+        return self._reddit_scheduler.accept_imported_posts(
             principal,
-            all_posts,
             import_id,
             target_timezone,
+            limits_config,
+            self.get_post_limits_for_user,
         )
-        for post_stub in validated_posts:
-            post = post_stub["data"]
-            csv_index = int(post["csv_index"])
-            if post.get("errors"):
-                errors[csv_index] = {
-                    "title": post["content"]["title"],
-                    "subreddit": post["content"]["subreddit"],
-                    "error": "validation",
-                }
-                continue
-            post["scheduled_date"] = self._compute_scheduled_date_for_import(
-                post["scheduled_date"], target_timezone
-            )
-            if limit_checker:
-                try:
-                    limit_checker.push_post(post["scheduled_date"])
-                except LimitExceededError as e:
-                    errors[csv_index] = {
-                        "title": post["content"]["title"],
-                        "subreddit": post["content"]["subreddit"],
-                        "error": "usage",
-                        "period_start": e.period_start,
-                        "period_end": e.period_end,
-                    }
-                    continue
-            computed_data = post_stub["display"]
-            if not computed_data:
-                continue
-            to_schedule.append((post, computed_data))
-            self._importer.mark_post_as_scheduled(principal, import_id, csv_index)
-            accepted.append(csv_index)
-
-        self._post_scheduler.schedule_posts(principal, to_schedule)
-        self._importer.update_and_schedule_posts(
-            principal,
-            import_id,
-            [post for post, _info in to_schedule],
-        )
-
-        if len(all_posts) == len(to_schedule):
-            self._importer.delete_import_session(principal, import_id)
-
-        return accepted, errors
 
     def _compute_scheduled_date_for_import(
         self, scheduled_date_template: str, target_timezone: str
@@ -905,7 +792,7 @@ class Controller(metaclass=abc.ABCMeta):
             return None
 
         if data["deleted"]:
-            self._post_scheduler.mark_upload_as_deleted(principal, containing_post_id)
+            self._reddit_scheduler.mark_upload_as_deleted(principal, containing_post_id)
 
         return data
 
@@ -933,7 +820,7 @@ class Controller(metaclass=abc.ABCMeta):
                     principal, url
                 )
 
-        self._post_scheduler.mark_upload_as_deleted(principal, containing_post_id)
+        self._reddit_scheduler.mark_upload_as_deleted(principal, containing_post_id)
 
     def _get_redgifs_access_token(self, principal: Principal, username: str | None):
         if username is None:

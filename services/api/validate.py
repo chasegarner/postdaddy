@@ -1,8 +1,9 @@
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 import logging
 from typing import Literal, TypedDict, cast
 
 from indexing.handlers.subreddits.handler import SubredditPostsHandler
+from shared.config import BusinessLimits, LimitsModel, PersonalLimits
 from shared.content.filesystem import ContentFilesystem, FileRecord, UploadcareUrlGetter
 from shared.error import ResourceNotFoundError, ValidationError
 from shared.post_model import (
@@ -21,6 +22,7 @@ from shared.reddit import authorization as reddit_authorization
 from shared.reddit.accessor import RedditConnectionsAccessor
 from shared.reddit.client import RedditSecret
 from shared.reddit.validator import ContentValidator
+from shared.usage import UsageLimitTracker, UsageManager
 from shared.util import is_in_future_with_minute_offset_iso_as_local
 
 logger = logging.getLogger(__name__)
@@ -518,3 +520,78 @@ def _make_post_request_info_for_display(
         post_info["loading_time"] = loading_time
 
     return post_info
+
+
+class LimitChecker:
+    def __init__(self, usage_manager: UsageManager):
+        self._usage_manager = usage_manager
+
+    def vaidate_can_schedule_post(
+        self,
+        principal: Principal,
+        scheduled_date: str,
+        limits_config: LimitsModel,
+        post_limits_getter: Callable[
+            [Principal, LimitsModel], PersonalLimits | BusinessLimits
+        ],
+    ):
+        monthly_post_limit = self._get_monthly_post_limit_for_user(
+            principal, limits_config, post_limits_getter
+        )
+        if monthly_post_limit is None:
+            return
+        UsageLimitTracker(
+            self._usage_manager, principal.entity_id, monthly_post_limit
+        ).validate_can_schedule_post(scheduled_date)
+
+    def validate_can_edit_post(
+        self,
+        principal: Principal,
+        old_scheduled_date: str,
+        new_scheduled_date: str,
+        limits_config: LimitsModel,
+        post_limits_getter: Callable[
+            [Principal, LimitsModel], PersonalLimits | BusinessLimits
+        ],
+    ):
+        monthly_post_limit = self._get_monthly_post_limit_for_user(
+            principal, limits_config, post_limits_getter
+        )
+        if monthly_post_limit is None:
+            return
+        UsageLimitTracker(
+            self._usage_manager, principal.entity_id, monthly_post_limit
+        ).validate_can_edit_post(old_scheduled_date, new_scheduled_date)
+
+    def _get_monthly_post_limit_for_user(
+        self,
+        principal: Principal,
+        limits_config: LimitsModel,
+        post_limits_getter: Callable[
+            [Principal, LimitsModel], PersonalLimits | BusinessLimits
+        ],
+    ):
+        subscription_limits = post_limits_getter(principal, limits_config)
+        return subscription_limits["monthly_posts"]
+
+    def get_incremental_limit_tracker(
+        self,
+        principal: Principal,
+        limits_config: LimitsModel,
+        post_limits_getter: Callable[
+            [Principal, LimitsModel], PersonalLimits | BusinessLimits
+        ],
+    ):
+        post_limit = self._get_monthly_post_limit_for_user(
+            principal, limits_config, post_limits_getter
+        )
+
+        return (
+            UsageLimitTracker(
+                self._usage_manager,
+                principal.entity_id,
+                post_limit,
+            )
+            if post_limit is not None
+            else None
+        )
