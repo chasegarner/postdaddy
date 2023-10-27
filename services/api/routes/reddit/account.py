@@ -75,7 +75,7 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
         flag_data.flags = flag_data.flags | UserFlag.ONBOARDING
 
     return redirect_found(
-        f"https://app.{DOMAIN_NAME}/?reddit_account={quote_plus(user)}"
+        f"https://app.{DOMAIN_NAME}/?reddit_account={quote_plus(user)}&onboarding=1"
         if is_first
         else f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_account={quote_plus(user)}"
     )

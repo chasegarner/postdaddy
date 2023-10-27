@@ -5,34 +5,56 @@ import {
   generateNotification,
   NotificationType,
 } from "../context/NotificationContext";
+import { useActionModal } from "./ActionDialog";
+import { AccountConnectedModal } from "../views/Onboarding/AccountConnectedModal";
 
 export function RedditMessageLoader() {
   const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const { pushModal } = useActionModal();
+
   React.useEffect(() => {
+    const isOnboarding = searchParams.get("onboarding") !== null;
     const account = searchParams.get("reddit_account");
     const errorCode = searchParams.get("reddit_error");
     const errorMessage = errorMessages[errorCode as ConnectionError] ?? null;
 
+    function clearParameters() {
+      if (errorCode !== null || account !== null) {
+        searchParams.delete("reddit_account");
+        searchParams.delete("reddit_error");
+        searchParams.delete("onboarding");
+        setSearchParams(searchParams);
+      }
+    }
+
     if (account !== null && account.trim() !== "") {
-      generateNotification(
-        {
-          title: "Account Connected",
-          description: (
-            <Text>
-              Successfully connected account{" "}
-              <Text as="span" fontWeight="semibold">
-                {account}
-              </Text>{" "}
-              to PostDaddy.
-            </Text>
-          ),
-          type: NotificationType.Success,
-          hasClose: true,
-        },
-        toast,
-      );
+      if (isOnboarding) {
+        pushModal(AccountConnectedModal, {
+          accountName: account,
+          clearState: clearParameters,
+        });
+      } else {
+        generateNotification(
+          {
+            title: "Account Connected",
+            description: (
+              <Text>
+                Successfully connected account{" "}
+                <Text as="span" fontWeight="semibold">
+                  {account}
+                </Text>{" "}
+                to PostDaddy.
+              </Text>
+            ),
+            type: NotificationType.Success,
+            hasClose: true,
+          },
+          toast,
+        );
+        clearParameters();
+      }
     } else if (errorMessage !== null) {
       generateNotification(
         {
@@ -43,12 +65,7 @@ export function RedditMessageLoader() {
         },
         toast,
       );
-    }
-
-    if (errorCode !== null || account !== null) {
-      searchParams.delete("reddit_account");
-      searchParams.delete("reddit_error");
-      setSearchParams(searchParams);
+      clearParameters();
     }
   }, []);
 

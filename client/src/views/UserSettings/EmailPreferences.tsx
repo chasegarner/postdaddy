@@ -50,9 +50,9 @@ const emailTypes: MarketingEmailData[] = [
     type: "product_offers",
   },
   {
-    title: "Surveys & Feedback Requests",
+    title: "Feedback Requests & Surveys",
     description:
-      "Tell us what you think, and get rewarded for helping to make PostDaddy better.",
+      "Tell us what you think, and get rewarded for helping us make PostDaddy better.",
     code: "feedback",
     type: "product_feedback",
   },
