@@ -7,6 +7,7 @@ module.exports = {
     sourceType: "module",
   },
   plugins: [
+    "@tanstack/query",
     "@typescript-eslint",
     "immutable",
     "jsx-a11y",
@@ -18,6 +19,7 @@ module.exports = {
   ],
   extends: [
     "eslint:all",
+    "plugin:@tanstack/eslint-plugin-query/recommended",
     "plugin:@typescript-eslint/recommended",
     "plugin:eslint-comments/recommended",
     "plugin:jsx-a11y/strict",

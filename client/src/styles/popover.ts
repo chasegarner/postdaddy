@@ -1,4 +1,4 @@
-import type { ComponentStyleConfig } from "@chakra-ui/theme";
+import { ComponentStyleConfig } from "@chakra-ui/react";
 
 export const correctedZIndexPopover: ComponentStyleConfig = {
   baseStyle: {
