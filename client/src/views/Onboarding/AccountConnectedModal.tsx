@@ -12,7 +12,6 @@ import {
   Stack,
   Text,
   useColorModeValue,
-  useDisclosure,
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
@@ -40,7 +39,7 @@ export function AccountConnectedModal(props: Props) {
   const isDesktop = useIsDesktop();
   const toast = useToast();
 
-  const connectButtonRef = React.useRef(null);
+  const createPostButtonRef = React.useRef(null);
   const linkColor = useColorModeValue("blue.600", "blue.200");
   const iconColor = useColorModeValue("black", "white");
 
@@ -48,7 +47,7 @@ export function AccountConnectedModal(props: Props) {
     <Modal
       closeOnEsc={false}
       closeOnOverlayClick={false}
-      initialFocusRef={connectButtonRef}
+      initialFocusRef={createPostButtonRef}
       isCentered={!isDesktop}
       isOpen={isOpen}
       onClose={onClose}
@@ -64,7 +63,7 @@ export function AccountConnectedModal(props: Props) {
           <Stack spacing="4">
             <Text>
               You can now schedule posts to Reddit with{" "}
-              <Text fontWeight={"semibold"} as="span">
+              <Text fontWeight="semibold" as="span">
                 u/{accountName}!
               </Text>
             </Text>
@@ -75,7 +74,7 @@ export function AccountConnectedModal(props: Props) {
             <Text>
               If you need more posts or need to connect more Reddit accounts,{" "}
               <Link
-                fontWeight={"medium"}
+                fontWeight="medium"
                 color={linkColor}
                 onClick={() => {
                   clearState();
@@ -96,12 +95,12 @@ export function AccountConnectedModal(props: Props) {
           <Stack
             flex={1}
             justify={isDesktop ? "right" : undefined}
-            align={"stretch"}
-            direction={"column-reverse"}
+            align="stretch"
+            direction="column-reverse"
             spacing={2}
           >
             <Button
-              variant={"outline"}
+              variant="outline"
               onClick={() => {
                 generateNotification(
                   {
@@ -139,7 +138,7 @@ export function AccountConnectedModal(props: Props) {
                 onClose();
               }}
               flexGrow={1}
-              ref={connectButtonRef}
+              ref={createPostButtonRef}
             >
               Create Post
             </Button>

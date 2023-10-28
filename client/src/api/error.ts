@@ -41,6 +41,13 @@ export function getTypedApiErrorMessage(
   return error.error;
 }
 
+export function getTypedErrorResponse(error: TypedApiErrorType) {
+  if (typeof error === "string" || Array.isArray(error) || !("type" in error)) {
+    return undefined;
+  }
+  return error;
+}
+
 export function getApiErrorMessage(error: GeneralApiErrorType) {
   if (typeof error === "string") {
     return error;

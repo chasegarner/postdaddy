@@ -64,9 +64,9 @@ function buildRemainingPostCountString(
 ) {
   const shortDate = makeShortFormatDate(periodEnd, timezone, use24HourTime);
   if (remainingPosts <= 0) {
-    return `You have no posts remaining (resets on ${shortDate}).`;
+    return `You have no posts remaining in the current period (resets on ${shortDate}).`;
   }
   return `You have ${remainingPosts.toLocaleString()} post${
     remainingPosts === 1 ? "" : "s"
-  } remaining (resets on ${shortDate}).`;
+  } remaining in the current period (resets on ${shortDate}).`;
 }

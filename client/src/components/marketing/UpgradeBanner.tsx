@@ -47,7 +47,7 @@ export function UpgradeBanner(props: Props) {
     <Flex
       borderLeftWidth={8}
       borderLeftColor={accentColor}
-      rounded={"lg"}
+      rounded="lg"
       backgroundColor={backgroundColor}
       py="4"
       pl="0"
@@ -59,19 +59,19 @@ export function UpgradeBanner(props: Props) {
         pl={4}
         gap={isDesktop ? 4 : 2}
         direction={isDesktop ? "row" : "column"}
-        justify={"space-between"}
+        justify="space-between"
         align={isDesktop ? "center" : "stretch"}
       >
         <Stack spacing={0.5} flexGrow={1}>
           <Text
             color={titleColor}
             fontSize={isDesktop ? "md" : "sm"}
-            fontWeight={"bold"}
+            fontWeight="bold"
           >
             {title}
           </Text>
           <Text
-            maxWidth={"2xl"}
+            maxWidth="2xl"
             // color={textColor}
             // fontWeight={"medium"}
             fontSize={isDesktop ? "md" : "sm"}
@@ -79,7 +79,7 @@ export function UpgradeBanner(props: Props) {
             {description}
           </Text>
         </Stack>
-        <Stack justify={"stretch"} direction={"row"}>
+        <Stack justify="stretch" direction="row">
           {action !== undefined && (
             <Button
               onClick={action.onClick}
@@ -92,7 +92,7 @@ export function UpgradeBanner(props: Props) {
           {closable !== undefined && (
             <Button
               colorScheme="green"
-              variant={"ghost"}
+              variant="ghost"
               size={isDesktop ? "md" : "sm"}
               onClick={() => {
                 if (closable !== undefined) {

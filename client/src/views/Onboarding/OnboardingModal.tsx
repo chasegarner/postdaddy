@@ -75,7 +75,7 @@ export function OnboardingModal() {
         </ModalHeader>
         <ModalBody>
           <Stack spacing="5" pb="4">
-            <Text fontWeight={"medium"}>
+            <Text fontWeight="medium">
               To use PostDaddy, connect a Reddit account.
             </Text>
             <OrderedList pb="2" pl="4" spacing="2">

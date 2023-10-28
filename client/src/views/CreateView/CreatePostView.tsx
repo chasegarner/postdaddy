@@ -12,17 +12,21 @@ import { StandalonePostForm } from "./StandalonePostForm";
 import {
   NotificationType,
   generateNotification,
-  showApiError,
   showTypedApiError,
 } from "../../context/NotificationContext";
 import { setPageTitle } from "../../utilities/title";
 import { sleep } from "../../utilities/async";
+import { getTypedErrorResponse } from "../../api/error";
+import { useActionModal } from "../../components/ActionDialog";
+import { OutOfPostsModal } from "./components/OutOfPostsModal";
 
 export function CreatePostView() {
   const appContext = useApplicationContext();
   const timezone = appContext.user.settings.timezone ?? undefined;
   const [searchParams] = useSearchParams();
   const contextDispatch = useContextDispatch();
+
+  const { pushModal } = useActionModal();
 
   const initialHour = getInitialHour(searchParams.get("hour"));
   const initialMinutes = getInitialMinutes(searchParams.get("minutes"));
@@ -94,7 +98,18 @@ export function CreatePostView() {
           );
           return true;
         }
-        showTypedApiError(toast, appContext, "Post Failed", response, false);
+        const typedError = getTypedErrorResponse(response);
+        if (
+          typedError !== undefined &&
+          typedError.type == "post-limit-exceeded"
+        ) {
+          pushModal(OutOfPostsModal, {
+            dateRange: typedError.error.date_range,
+            limit: typedError.error.limit,
+          });
+        } else {
+          showTypedApiError(toast, appContext, "Post Failed", response, false);
+        }
         return false;
       }}
       showCancelButton={false}

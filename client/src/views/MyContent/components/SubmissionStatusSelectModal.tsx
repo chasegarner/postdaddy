@@ -83,10 +83,10 @@ export function SubmissionStatusSelectModal(props: SelectOnlyProps) {
                 <SubredditAutoCompleteInput
                   isLoading={false}
                   isDisabled={selectedSubredditFilter === "any"}
-                  onChange={async (value) => {
+                  onChange={(value) => {
                     setSelectedSubreddit(value.trim());
                   }}
-                  onSubmit={async (value) => {
+                  onSubmit={(value) => {
                     setSelectedSubreddit(value);
                   }}
                   showNsfw={user.settings.show_nsfw_in_autocomplete}

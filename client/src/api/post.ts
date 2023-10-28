@@ -128,7 +128,7 @@ export async function deleteAllScheduledPosts(): AsyncApiResponse<DeleteSchedule
   return makeApiResponse(response);
 }
 
-interface SubscriptionPostLimitError {
+export interface SubscriptionPostLimitError {
   status: "error";
   type: "post-limit-exceeded";
   error: {
