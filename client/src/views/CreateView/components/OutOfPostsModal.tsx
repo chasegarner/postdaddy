@@ -48,7 +48,7 @@ export function OutOfPostsModal(props: Props) {
 
   const activeButtonRef = React.useRef(null);
 
-  const maxPosts = 10_000;
+  const maxPosts = 2500;
 
   return (
     <Modal

@@ -8,7 +8,7 @@ from shared.subscription import Subscription
 
 
 class _ContentPreviouslyUsedWarning(TypedDict):
-    type: Literal["content-previously-used"]
+    type: Literal["global-content-previously-used"]
 
 
 @dataclass(frozen=True)
@@ -18,9 +18,14 @@ class ContentPreviouslyUsedStrategy:
     def check(
         self,
         principal: Principal,
+        operation: Literal["create", "edit"],
         post: CreatePostRequest,
         user_subscription: Subscription | None,
     ) -> _ContentPreviouslyUsedWarning | None:
+        if operation == "edit":
+            # BUG: If a user changes the file while editing the post, this warning won't be raised
+            return
+
         if user_subscription is not None:
             return
 
@@ -30,7 +35,7 @@ class ContentPreviouslyUsedStrategy:
         if not self.reddit_metadata_manager.is_file_used(principal.id, file_id):
             return
 
-        return {"type": "content-previously-used"}
+        return {"type": "global-content-previously-used"}
 
 
 class PostWarningsPipeline:
@@ -40,13 +45,14 @@ class PostWarningsPipeline:
     def run(
         self,
         principal: Principal,
+        operation: Literal["create", "edit"],
         post: CreatePostRequest,
         user_subscription: Subscription | None,
     ):
         return [
             result
             for result in (
-                strategy.check(principal, post, user_subscription)
+                strategy.check(principal, operation, post, user_subscription)
                 for strategy in self._strategies
             )
             if result is not None

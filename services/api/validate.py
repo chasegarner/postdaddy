@@ -22,6 +22,7 @@ from shared.reddit import authorization as reddit_authorization
 from shared.reddit.accessor import RedditConnectionsAccessor
 from shared.reddit.client import RedditSecret
 from shared.reddit.validator import ContentValidator
+from shared.subscription import Subscription
 from shared.usage import UsageLimitTracker, UsageManager
 from shared.util import is_in_future_with_minute_offset_iso_as_local
 
@@ -530,13 +531,15 @@ class LimitChecker:
         self,
         principal: Principal,
         scheduled_date: str,
+        subscription: Subscription | None,
         limits_config: LimitsModel,
         post_limits_getter: Callable[
-            [Principal, LimitsModel], PersonalLimits | BusinessLimits
+            [Principal, Subscription | None, LimitsModel],
+            PersonalLimits | BusinessLimits,
         ],
     ):
         monthly_post_limit = self._get_monthly_post_limit_for_user(
-            principal, limits_config, post_limits_getter
+            principal, subscription, limits_config, post_limits_getter
         )
         if monthly_post_limit is None:
             return
@@ -549,13 +552,15 @@ class LimitChecker:
         principal: Principal,
         old_scheduled_date: str,
         new_scheduled_date: str,
+        subscription: Subscription | None,
         limits_config: LimitsModel,
         post_limits_getter: Callable[
-            [Principal, LimitsModel], PersonalLimits | BusinessLimits
+            [Principal, Subscription | None, LimitsModel],
+            PersonalLimits | BusinessLimits,
         ],
     ):
         monthly_post_limit = self._get_monthly_post_limit_for_user(
-            principal, limits_config, post_limits_getter
+            principal, subscription, limits_config, post_limits_getter
         )
         if monthly_post_limit is None:
             return
@@ -566,24 +571,28 @@ class LimitChecker:
     def _get_monthly_post_limit_for_user(
         self,
         principal: Principal,
+        subscription: Subscription | None,
         limits_config: LimitsModel,
         post_limits_getter: Callable[
-            [Principal, LimitsModel], PersonalLimits | BusinessLimits
+            [Principal, Subscription | None, LimitsModel],
+            PersonalLimits | BusinessLimits,
         ],
     ):
-        subscription_limits = post_limits_getter(principal, limits_config)
+        subscription_limits = post_limits_getter(principal, subscription, limits_config)
         return subscription_limits["monthly_posts"]
 
     def get_incremental_limit_tracker(
         self,
         principal: Principal,
+        subscription: Subscription | None,
         limits_config: LimitsModel,
         post_limits_getter: Callable[
-            [Principal, LimitsModel], PersonalLimits | BusinessLimits
+            [Principal, Subscription | None, LimitsModel],
+            PersonalLimits | BusinessLimits,
         ],
     ):
         post_limit = self._get_monthly_post_limit_for_user(
-            principal, limits_config, post_limits_getter
+            principal, subscription, limits_config, post_limits_getter
         )
 
         return (

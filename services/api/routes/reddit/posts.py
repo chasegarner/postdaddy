@@ -3,6 +3,7 @@ import logging
 from typing import TypedDict
 
 from api.controller import Controller
+from api.high_level_scheduler import PostWarnings
 from api.request import create_standalone_post, get_posts_request
 from api.router import get_app_config, get_controller, router
 from shared.dynamo import LogicError
@@ -94,6 +95,7 @@ def schedule_new_post(context: RequestContext, principal: Principal):
             post_request,
             get_app_config()["limits"],
             use_guardrails=post_request.get("guardrails", True),
+            bypass_warnings=post_request.get("bypass_warnings", False),
         )
     except LimitExceededError as e:
         raise TypedErrorResponse(
@@ -104,6 +106,8 @@ def schedule_new_post(context: RequestContext, principal: Principal):
                 "limit": e.post_limit,
             },
         )
+    except PostWarnings as e:
+        return respond(HTTPStatus.OK, {"status": "warnings", "warnings": e.warnings})
 
     return success({"created": post})
 
@@ -121,6 +125,7 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
             get_app_config()["limits"],
             context.query_params["id"],
             use_guardrails=post_request.get("guardrails", True),
+            bypass_warnings=post_request.get("bypass_warnings", False),
         )
     except LimitExceededError as e:
         raise TypedErrorResponse(
@@ -131,12 +136,8 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
                 "limit": e.post_limit,
             },
         )
-
-    # ignore_warnings = request.get("ignore_warnings", False)
-
-    # if not ignore_warnings:
-    #     warnings = self._get_post_warnings(principal, full_post)
-    #     return warnings
+    except PostWarnings as e:
+        return respond(HTTPStatus.OK, {"status": "warnings", "warnings": e.warnings})
 
     return success({"updated": post})
 

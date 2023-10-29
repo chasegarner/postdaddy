@@ -35,7 +35,7 @@ class CreatePostRequest(TypedDict):
     scheduled_date: str
     content: _CreatePostRequestPayload
     deletion_options: RedditDeletionOptions | None
-    ignore_warnings: NotRequired[bool]
+    bypass_warnings: NotRequired[bool]
     guardrails: NotRequired[bool]
 
 

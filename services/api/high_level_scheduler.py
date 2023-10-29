@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict, cast
 from zoneinfo import ZoneInfo
 
 from api.validate import LimitChecker, RedditValidationPipeline
@@ -18,6 +18,7 @@ from shared.post_model import (
 )
 from shared.principal import Principal
 from shared.scheduler import PostScheduler
+from shared.subscription import Subscription, SubscriptionManager
 from shared.types import SimpleDateRange
 from shared.usage import LimitExceededError
 from shared.util import get_datetime_from_iso_string, get_iso_time_string
@@ -40,6 +41,12 @@ class _ValidationImportPostFailure(TypedDict):
 _ImportPostFailure = _UsageImportPostFailure | _ValidationImportPostFailure
 
 
+class PostWarnings(Exception):
+    def __init__(self, warnings: dict[str, Any], *args: object) -> None:
+        super().__init__(*args)
+        self.warnings = warnings
+
+
 @dataclass(frozen=True)
 class RedditHighLevelScheduler:
     scheduler: PostScheduler
@@ -48,6 +55,7 @@ class RedditHighLevelScheduler:
     limit_checker: LimitChecker
     cursor_manager: CursorManager
     warning_pipeline: PostWarningsPipeline
+    subscription_manager: SubscriptionManager
 
     def schedule_standalone_post(
         self,
@@ -55,23 +63,33 @@ class RedditHighLevelScheduler:
         post_request: CreatePostRequest,
         limits_config: LimitsModel,
         post_limits_getter: Callable[
-            [Principal, LimitsModel], PersonalLimits | BusinessLimits
+            [Principal, Subscription | None, LimitsModel],
+            PersonalLimits | BusinessLimits,
         ],
         *,
         use_guardrails: bool = True,
+        bypass_warnings: bool = False,
     ):
-        # TODO (PD-15): Generate a list of warnings if "ignore_warnings" is False. Cancel and
-        # return the warnings if any exist.
         if use_guardrails:
             computed_info = self.validator.validate_single_post(principal, post_request)
         else:
             computed_info = self.validator.validate_single_post_without_guardrails(
                 principal, post_request
             )
+        subscription = self.subscription_manager.get_subscription(principal.entity_id)
         self.limit_checker.validate_can_schedule_post(
-            principal, post_request["scheduled_date"], limits_config, post_limits_getter
+            principal,
+            post_request["scheduled_date"],
+            subscription,
+            limits_config,
+            post_limits_getter,
         )
-        # self.warning_pipeline.run(principal, post_request, )
+        if not bypass_warnings and (
+            warnings := self.warning_pipeline.run(
+                principal, "create", post_request, subscription
+            )
+        ):
+            raise PostWarnings(cast(dict[str, Any], warnings))
         return self.scheduler.schedule_posts(principal, [(post_request, computed_info)])
 
     def edit_standalone_post(
@@ -81,10 +99,12 @@ class RedditHighLevelScheduler:
         limits_config: LimitsModel,
         existing_post_id: str,
         post_limits_getter: Callable[
-            [Principal, LimitsModel], PersonalLimits | BusinessLimits
+            [Principal, Subscription | None, LimitsModel],
+            PersonalLimits | BusinessLimits,
         ],
         *,
         use_guardrails: bool = True,
+        bypass_warnings: bool = False,
     ):
         if use_guardrails:
             computed_info = self.validator.validate_single_post(principal, post_request)
@@ -95,13 +115,21 @@ class RedditHighLevelScheduler:
         existing_post = self.scheduler.get_post(principal, existing_post_id)
         if not existing_post:
             raise InvalidInputError("Post with update request does not exist")
+        subscription = self.subscription_manager.get_subscription(principal.entity_id)
         self.limit_checker.validate_can_edit_post(
             principal,
             existing_post["date_scheduled"],
             post_request["scheduled_date"],
+            subscription,
             limits_config,
             post_limits_getter,
         )
+        if not bypass_warnings and (
+            warnings := self.warning_pipeline.run(
+                principal, "edit", post_request, subscription
+            )
+        ):
+            raise PostWarnings(cast(dict[str, Any], warnings))
         return self.scheduler.update_post_as_user(
             principal, (post_request, computed_info), existing_post_id
         )
@@ -247,7 +275,8 @@ class RedditHighLevelScheduler:
         target_timezone: str,
         limits_config: LimitsModel,
         post_limits_getter: Callable[
-            [Principal, LimitsModel], PersonalLimits | BusinessLimits
+            [Principal, Subscription | None, LimitsModel],
+            PersonalLimits | BusinessLimits,
         ],
     ):
         accepted: list[int] = []
@@ -255,8 +284,9 @@ class RedditHighLevelScheduler:
             tuple[CsvCreatePostRequest, ComputedPostRequestInfoForScheduler]
         ] = []
 
+        subscription = self.subscription_manager.get_subscription(principal.entity_id)
         limit_checker = self.limit_checker.get_incremental_limit_tracker(
-            principal, limits_config, post_limits_getter
+            principal, subscription, limits_config, post_limits_getter
         )
 
         errors: dict[int, _ImportPostFailure] = {}

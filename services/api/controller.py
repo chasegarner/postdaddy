@@ -162,6 +162,7 @@ class Controller(metaclass=abc.ABCMeta):
             LimitChecker(usage_manager),
             cursor_manager,
             PostWarningsPipeline(reddit_metadata_manager),
+            subscription_manager,
         )
 
     # @functools.cached_property
@@ -194,13 +195,15 @@ class Controller(metaclass=abc.ABCMeta):
         limits_config: LimitsModel,
         *,
         use_guardrails: bool = True,
+        bypass_warnings: bool = False,
     ):
         return self._reddit_scheduler.schedule_standalone_post(
             principal,
             post_request,
             limits_config,
-            self.get_post_limits_for_user,
+            self.get_subscription_limits,
             use_guardrails=use_guardrails,
+            bypass_warnings=bypass_warnings,
         )
 
     def _get_post_warnings(self, principal: Principal, post: CreatePostRequest):
@@ -228,14 +231,16 @@ class Controller(metaclass=abc.ABCMeta):
         existing_post_id: str,
         *,
         use_guardrails: bool = True,
+        bypass_warnings: bool = False,
     ):
         return self._reddit_scheduler.edit_standalone_post(
             principal,
             post_request,
             limits_config,
             existing_post_id,
-            self.get_post_limits_for_user,
+            self.get_subscription_limits,
             use_guardrails=use_guardrails,
+            bypass_warnings=bypass_warnings,
         )
 
     @require(Permission.DELETE_POSTS)
@@ -274,12 +279,6 @@ class Controller(metaclass=abc.ABCMeta):
 
     def get_failed_post_count(self, principal: Principal):
         return self._reddit_scheduler.get_failed_post_count(principal)
-
-    def get_post_limits_for_user(
-        self, principal: Principal, limits_config: LimitsModel
-    ):
-        subscription = self.subscription(principal)
-        return self.get_subscription_limits(principal, subscription, limits_config)
 
     def get_post_analytics(
         self,
@@ -683,7 +682,7 @@ class Controller(metaclass=abc.ABCMeta):
             import_id,
             target_timezone,
             limits_config,
-            self.get_post_limits_for_user,
+            self.get_subscription_limits,
         )
 
     def _compute_scheduled_date_for_import(
