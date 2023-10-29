@@ -4,6 +4,7 @@ from typing import Literal, TypedDict
 from zoneinfo import ZoneInfo
 
 from api.validate import LimitChecker, RedditValidationPipeline
+from api.warnings_pipeline import PostWarningsPipeline
 from shared.config import BusinessLimits, LimitsModel, PersonalLimits
 from shared.dynamo import QueryOpArgs
 from shared.error import InvalidInputError
@@ -46,7 +47,7 @@ class RedditHighLevelScheduler:
     importer: RedditPostImporter
     limit_checker: LimitChecker
     cursor_manager: CursorManager
-    # warning_validator: RedditWarningPipeline (PD-?)
+    warning_pipeline: PostWarningsPipeline
 
     def schedule_standalone_post(
         self,
@@ -70,6 +71,7 @@ class RedditHighLevelScheduler:
         self.limit_checker.validate_can_schedule_post(
             principal, post_request["scheduled_date"], limits_config, post_limits_getter
         )
+        # self.warning_pipeline.run(principal, post_request, )
         return self.scheduler.schedule_posts(principal, [(post_request, computed_info)])
 
     def edit_standalone_post(

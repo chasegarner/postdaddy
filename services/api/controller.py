@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 from api.high_level_scheduler import RedditHighLevelScheduler
 from api.validate import LimitChecker, RedditValidationPipeline
+from api.warnings_pipeline import PostWarningsPipeline
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
 from shared.config import LimitsModel
 from shared.content.filesystem import (
@@ -160,6 +161,7 @@ class Controller(metaclass=abc.ABCMeta):
             importer,
             LimitChecker(usage_manager),
             cursor_manager,
+            PostWarningsPipeline(reddit_metadata_manager),
         )
 
     # @functools.cached_property
