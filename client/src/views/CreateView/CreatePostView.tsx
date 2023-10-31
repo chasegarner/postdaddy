@@ -7,7 +7,7 @@ import {
   useContextDispatch,
 } from "../../context/UserInfoContext";
 import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
-import { submitForm } from "./shared";
+import { createPost } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
   NotificationType,
@@ -19,6 +19,7 @@ import { sleep } from "../../utilities/async";
 import { getTypedErrorResponse } from "../../api/error";
 import { useActionModal } from "../../components/ActionDialog";
 import { OutOfPostsModal } from "./components/OutOfPostsModal";
+import { TypedApiErrorOrWarningType } from "../../api/post";
 
 export function CreatePostView() {
   const appContext = useApplicationContext();
@@ -76,10 +77,9 @@ export function CreatePostView() {
         comment: "",
       }}
       onSubmit={async (state, validationRules) => {
-        const [success, response] = await submitForm(
+        const [success, response] = await createPost(
           state,
           validationRules,
-          undefined,
           timezone,
         );
         if (success) {
@@ -98,15 +98,19 @@ export function CreatePostView() {
           );
           return true;
         }
-        const typedError = getTypedErrorResponse(response);
         if (
-          typedError !== undefined &&
-          typedError.type == "post-limit-exceeded"
+          typeof response === "string" ||
+          Array.isArray(response) ||
+          !("type" in response)
         ) {
+          showTypedApiError(toast, appContext, "Post Failed", response, false);
+        } else if (response.type == "post-limit-exceeded") {
           pushModal(OutOfPostsModal, {
-            dateRange: typedError.error.date_range,
-            limit: typedError.error.limit,
+            dateRange: response.error.date_range,
+            limit: response.error.limit,
           });
+        } else if (response.type === "warnings") {
+          alert("Post has warnings...");
         } else {
           showTypedApiError(toast, appContext, "Post Failed", response, false);
         }
@@ -118,6 +122,13 @@ export function CreatePostView() {
       title="Create Post"
     />
   );
+}
+
+export function getTypedPostResponse(error: TypedApiErrorOrWarningType) {
+  if (typeof error === "string" || Array.isArray(error) || !("type" in error)) {
+    return undefined;
+  }
+  return error;
 }
 
 function getNextDayOfWeek(

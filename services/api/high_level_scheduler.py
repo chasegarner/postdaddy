@@ -86,7 +86,10 @@ class RedditHighLevelScheduler:
         )
         if not bypass_warnings and (
             warnings := self.warning_pipeline.run(
-                principal, "create", post_request, subscription
+                principal,
+                new_post=post_request,
+                existing_post=None,
+                subscription=subscription,
             )
         ):
             raise PostWarnings(cast(dict[str, Any], warnings))
@@ -126,7 +129,10 @@ class RedditHighLevelScheduler:
         )
         if not bypass_warnings and (
             warnings := self.warning_pipeline.run(
-                principal, "edit", post_request, subscription
+                principal,
+                new_post=post_request,
+                existing_post=existing_post,
+                subscription=subscription,
             )
         ):
             raise PostWarnings(cast(dict[str, Any], warnings))

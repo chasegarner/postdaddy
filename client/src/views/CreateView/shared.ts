@@ -18,19 +18,7 @@ import { DeletionOptions } from "../../model/posts";
 // I've put them in here so I don't have to nuke the contents of the content box in the form if it's a title only
 // subreddit.
 
-export async function submitForm(
-  state: CreateStandalonePostState,
-  validationRules: RedditPostValidationRules | undefined,
-  id: string | undefined,
-  timezone: string | undefined,
-) {
-  if (id === undefined) {
-    return await createPost(state, validationRules, timezone);
-  }
-  return await editPost(state, validationRules, id, timezone);
-}
-
-async function createPost(
+export async function createPost(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
   timezone: string | undefined,
@@ -44,7 +32,7 @@ async function createPost(
   return await createStandalonePost(payload);
 }
 
-async function editPost(
+export async function editPost(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
   id: string,

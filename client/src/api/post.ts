@@ -20,6 +20,20 @@ import { makeVeryShortFormatDate } from "../utilities/date";
 import { ApplicationContext } from "./context";
 import { TypedApiErrorType } from "./error";
 
+type ContentUsedWarning = {
+  code: "global-content-previously-used";
+};
+
+type PostWarning = ContentUsedWarning;
+
+export type PostWarnings = {
+  status: "partial";
+  type: "warnings";
+  warnings: PostWarning[];
+};
+
+export type TypedApiErrorOrWarningType = TypedApiErrorType | PostWarnings;
+
 export interface CreateStandalonePostPayload {
   account: string;
   scheduled_date: string;
@@ -27,6 +41,7 @@ export interface CreateStandalonePostPayload {
   content: PostRequestContent;
   deletion_options: DeletionOptions | undefined;
   guardrails?: boolean;
+  bypass_warnings?: boolean;
 }
 
 export interface CreateStandalonePostResponse extends GenericSuccessResponse {
@@ -35,7 +50,7 @@ export interface CreateStandalonePostResponse extends GenericSuccessResponse {
 
 export async function createStandalonePost(
   payload: CreateStandalonePostPayload,
-): AsyncApiResponse<CreateStandalonePostResponse, TypedApiErrorType> {
+): AsyncApiResponse<CreateStandalonePostResponse, TypedApiErrorOrWarningType> {
   const response = await runPostRequest(
     getApiEndpoint("reddit/posts"),
     payload,
@@ -50,7 +65,7 @@ export interface EditStandalonePostResponse extends GenericSuccessResponse {
 export async function editStandalonePost(
   id: string,
   payload: CreateStandalonePostPayload,
-): AsyncApiResponse<EditStandalonePostResponse, TypedApiErrorType> {
+): AsyncApiResponse<EditStandalonePostResponse, TypedApiErrorOrWarningType> {
   const response = await runPutRequest(
     getApiEndpoint("reddit/posts"),
     payload,

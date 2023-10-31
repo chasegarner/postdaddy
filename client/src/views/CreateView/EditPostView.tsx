@@ -21,7 +21,7 @@ import {
 } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
-import { submitForm } from "./shared";
+import { editPost } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
   NotificationType,
@@ -186,7 +186,10 @@ export function EditPostView() {
         flairId: existingPost.content.flair ?? undefined,
       }}
       onSubmit={async (state, validationRules) => {
-        const [success, response] = await submitForm(
+        if (params["postId"] === undefined) {
+          return false;
+        }
+        const [success, response] = await editPost(
           state,
           validationRules,
           params["postId"],
@@ -206,12 +209,29 @@ export function EditPostView() {
           );
           return true;
         }
-        showTypedApiError(
-          toast,
-          applicationContext,
-          "Failed to update post.",
-          response,
-        );
+        if (
+          typeof response === "string" ||
+          Array.isArray(response) ||
+          !("type" in response)
+        ) {
+          showTypedApiError(
+            toast,
+            applicationContext,
+            "Update Failed",
+            response,
+            false,
+          );
+        } else if (response.type === "warnings") {
+          alert("Post has warnings...");
+        } else {
+          showTypedApiError(
+            toast,
+            applicationContext,
+            "Update Failed",
+            response,
+            false,
+          );
+        }
         return false;
       }}
       showCancelButton

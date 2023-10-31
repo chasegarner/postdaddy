@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal, TypedDict
 
-from shared.post_model import CreatePostRequest
+from shared.post_model import CreatePostRequest, UserVisiblePost
 from shared.principal import Principal
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.subscription import Subscription
@@ -18,19 +18,25 @@ class ContentPreviouslyUsedStrategy:
     def check(
         self,
         principal: Principal,
-        operation: Literal["create", "edit"],
-        post: CreatePostRequest,
-        user_subscription: Subscription | None,
+        *,
+        new_post: CreatePostRequest,
+        existing_post: UserVisiblePost | None,
+        subscription: Subscription | None,
     ) -> _ContentPreviouslyUsedWarning | None:
-        if operation == "edit":
-            # BUG: If a user changes the file while editing the post, this warning won't be raised
+        if subscription is not None:
             return
 
-        if user_subscription is not None:
+        if (file_id := new_post["content"].get("file_id")) is None:
             return
 
-        if (file_id := post["content"].get("file_id")) is None:
-            return
+        if (
+            existing_post is not None
+            and existing_post["content"]["body"]["type"] == "media"
+        ):
+            new_file_id = new_post["content"].get("file_id")
+            old_file_id = existing_post["content"]["body"]["info"]["file_id"]
+            if new_file_id is not None and new_file_id == old_file_id:
+                return
 
         if not self.reddit_metadata_manager.is_file_used(principal.id, file_id):
             return
@@ -45,14 +51,20 @@ class PostWarningsPipeline:
     def run(
         self,
         principal: Principal,
-        operation: Literal["create", "edit"],
-        post: CreatePostRequest,
-        user_subscription: Subscription | None,
+        *,
+        new_post: CreatePostRequest,
+        existing_post: UserVisiblePost | None = None,
+        subscription: Subscription | None,
     ):
         return [
             result
             for result in (
-                strategy.check(principal, operation, post, user_subscription)
+                strategy.check(
+                    principal,
+                    new_post=new_post,
+                    existing_post=existing_post,
+                    subscription=subscription,
+                )
                 for strategy in self._strategies
             )
             if result is not None

@@ -107,7 +107,10 @@ def schedule_new_post(context: RequestContext, principal: Principal):
             },
         )
     except PostWarnings as e:
-        return respond(HTTPStatus.OK, {"status": "warnings", "warnings": e.warnings})
+        return respond(
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+            {"status": "partial", "type": "warnings", "warnings": e.warnings},
+        )
 
     return success({"created": post})
 
@@ -137,7 +140,10 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
             },
         )
     except PostWarnings as e:
-        return respond(HTTPStatus.OK, {"status": "warnings", "warnings": e.warnings})
+        return respond(
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+            {"status": "partial", "type": "warnings", "warnings": e.warnings},
+        )
 
     return success({"updated": post})
 

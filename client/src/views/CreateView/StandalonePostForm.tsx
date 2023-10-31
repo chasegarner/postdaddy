@@ -184,6 +184,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       managed.validationRules!,
     );
     if (success) {
+      queryClient.invalidateQueries([Query.QueueSubredditFilters]);
       managed.formik.resetForm();
     }
     setSubmitting(false);
