@@ -20,6 +20,7 @@ import { getTypedErrorResponse } from "../../api/error";
 import { useActionModal } from "../../components/ActionDialog";
 import { OutOfPostsModal } from "./components/OutOfPostsModal";
 import { TypedApiErrorOrWarningType } from "../../api/post";
+import { NonUniquePostLinkModal } from "./components/NonUniquePostLinkModal";
 
 export function CreatePostView() {
   const appContext = useApplicationContext();
@@ -76,11 +77,12 @@ export function CreatePostView() {
         addComment: false,
         comment: "",
       }}
-      onSubmit={async (state, validationRules) => {
+      onSubmit={async (state, validationRules, bypassWarnings, retry) => {
         const [success, response] = await createPost(
           state,
           validationRules,
           timezone,
+          bypassWarnings,
         );
         if (success) {
           // The use of sleep(...) here and below is to allow Dynamo GSIs time to become fully consistent.
@@ -110,7 +112,9 @@ export function CreatePostView() {
             limit: response.error.limit,
           });
         } else if (response.type === "warnings") {
-          alert("Post has warnings...");
+          pushModal(NonUniquePostLinkModal, {
+            submitAnyway: async () => await retry(true),
+          });
         } else {
           showTypedApiError(toast, appContext, "Post Failed", response, false);
         }

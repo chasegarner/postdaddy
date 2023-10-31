@@ -59,6 +59,8 @@ interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   onSubmit: (
     state: Yup.InferType<T>,
     rules: RedditPostValidationRules | undefined,
+    bypassWarnings: boolean,
+    retry: (bypassWarnings: boolean) => Promise<void>,
   ) => Promise<boolean>;
 }
 
@@ -107,23 +109,40 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     actionButtonDisabledReason = "Post not updated";
   }
 
-  const submitPost = async () => {
+  async function submitPostImpl(
+    bypassWarnings: boolean,
+    retry: (bypassWarnings: boolean) => Promise<void>,
+  ) {
     setSubmitting(true);
     const errors = await managed.formik.validateForm();
     if (Object.keys(errors).length > 0) {
       setSubmitting(false);
-      return;
+      return false;
     }
     const success = await props.onSubmit(
       managed.formik.values,
       managed.validationRules,
+      bypassWarnings,
+      retry,
     );
     if (success) {
       queryClient.invalidateQueries([Query.QueueSubredditFilters]);
-      navigate(getLastView(), { replace: true });
     }
     setSubmitting(false);
-  };
+    return success;
+  }
+
+  async function submitPost(bypassWarnings: boolean) {
+    if (await submitPostImpl(bypassWarnings, submitPost)) {
+      navigate(getLastView(), { replace: true });
+    }
+  }
+
+  async function submitPostAndClearForm(bypassWarnings: boolean) {
+    if (await submitPostImpl(bypassWarnings, submitPostAndClearForm)) {
+      managed.formik.resetForm();
+    }
+  }
 
   const showGuardrailsOffModal = (action: () => Promise<void>) => {
     const subreddit = managed.formik.values.subreddit;
@@ -162,9 +181,9 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       isLoading={submitting}
       onClick={async () => {
         if (managed.guardrailsOff) {
-          showGuardrailsOffModal(submitPost);
+          showGuardrailsOffModal(() => submitPost(false));
         } else {
-          await submitPost();
+          await submitPost(false);
         }
       }}
       width={isDesktop ? undefined : "100%"}
@@ -172,23 +191,6 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       {`${actionLabel} Post`}
     </Button>
   );
-  const submitPostAndClearForm = async () => {
-    setSubmitting(true);
-    const errors = await managed.formik.validateForm();
-    if (Object.keys(errors).length > 0) {
-      setSubmitting(false);
-      return;
-    }
-    const success = await props.onSubmit(
-      managed.formik.values,
-      managed.validationRules!,
-    );
-    if (success) {
-      queryClient.invalidateQueries([Query.QueueSubredditFilters]);
-      managed.formik.resetForm();
-    }
-    setSubmitting(false);
-  };
 
   const secondaryButton = (
     <Button
@@ -197,9 +199,9 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       isLoading={submitting}
       onClick={async () => {
         if (managed.guardrailsOff) {
-          showGuardrailsOffModal(submitPostAndClearForm);
+          showGuardrailsOffModal(() => submitPostAndClearForm(false));
         } else {
-          await submitPostAndClearForm();
+          await submitPostAndClearForm(false);
         }
       }}
       width={isDesktop ? undefined : "100%"}

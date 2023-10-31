@@ -31,6 +31,8 @@ import {
 } from "../../context/NotificationContext";
 import { setPageTitle } from "../../utilities/title";
 import { sleep } from "../../utilities/async";
+import { NonUniquePostLinkModal } from "./components/NonUniquePostLinkModal";
+import { useActionModal } from "../../components/ActionDialog";
 
 export function EditPostView() {
   const params = useParams<{ postId: string }>();
@@ -42,6 +44,8 @@ export function EditPostView() {
   const { timezone } = useDatePreferences();
   const applicationContext = useApplicationContext();
   const contextDispatch = useContextDispatch();
+
+  const { pushModal } = useActionModal();
 
   const toast = useToast();
 
@@ -185,7 +189,7 @@ export function EditPostView() {
         comment: commentBody,
         flairId: existingPost.content.flair ?? undefined,
       }}
-      onSubmit={async (state, validationRules) => {
+      onSubmit={async (state, validationRules, bypassWarnings, retry) => {
         if (params["postId"] === undefined) {
           return false;
         }
@@ -194,6 +198,7 @@ export function EditPostView() {
           validationRules,
           params["postId"],
           timezone,
+          bypassWarnings,
         );
         if (success) {
           await sleep(2_000);
@@ -222,7 +227,9 @@ export function EditPostView() {
             false,
           );
         } else if (response.type === "warnings") {
-          alert("Post has warnings...");
+          pushModal(NonUniquePostLinkModal, {
+            submitAnyway: async () => await retry(true),
+          });
         } else {
           showTypedApiError(
             toast,

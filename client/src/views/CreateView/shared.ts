@@ -22,11 +22,13 @@ export async function createPost(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
   timezone: string | undefined,
+  bypassWarnings: boolean,
 ) {
   const payload = buildCreatePostRequestFromFormState(
     state,
     validationRules,
     timezone,
+    bypassWarnings,
   );
 
   return await createStandalonePost(payload);
@@ -37,11 +39,13 @@ export async function editPost(
   validationRules: RedditPostValidationRules | undefined,
   id: string,
   timezone: string | undefined,
+  bypassWarnings: boolean,
 ) {
   const payload = buildCreatePostRequestFromFormState(
     state,
     validationRules,
     timezone,
+    bypassWarnings,
   );
   return await editStandalonePost(id, payload);
 }
@@ -50,6 +54,7 @@ export function buildCreatePostRequestFromFormState(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
   timezone: string | undefined,
+  bypassWarnings: boolean,
 ): CreateStandalonePostPayload {
   let link: string | null = null;
   let text: string | null = null;
@@ -124,6 +129,7 @@ export function buildCreatePostRequestFromFormState(
     },
     deletion_options: deletionOptions,
     guardrails: validationRules !== undefined,
+    bypass_warnings: bypassWarnings ? true : undefined,
   };
 }
 

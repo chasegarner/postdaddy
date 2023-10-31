@@ -52,13 +52,25 @@ export function NonUniquePostLinkModal(props: Props) {
       <ModalOverlay />
       <ModalContent>
         <ModalHeader userSelect="none" pb={2}>
-          <Text>...</Text>
+          <Text>Media Previously Scheduled</Text>
         </ModalHeader>
         <ModalCloseButton />
         <ModalBody>
           <Stack spacing="4">
             {/* TODO: When draft posting is available, change the behavior from opening a new window to saving as a draft and navigating directly to the subscriptions pane. Better yet, support upgrading inline.*/}
-            <Text></Text>
+            <Text>
+              You have previously scheduled a post or posts that use this media.
+              Each post will share the same link to the media.
+            </Text>
+            <Text>
+              Depending on the moderator settings on this subreddit, this post
+              could be automatically marked as spam if Reddit detects that the
+              link has been used previously.
+            </Text>
+            <Text>
+              Upgrade to a paid plan to unlock automatic, unique media links for
+              all your posts, or submit the post anyway.
+            </Text>
           </Stack>
         </ModalBody>
         <ModalFooter>
@@ -70,21 +82,24 @@ export function NonUniquePostLinkModal(props: Props) {
             spacing={2}
           >
             <Button
-              rightIcon={<FaExternalLinkAlt />}
-              colorScheme="green"
-              onClick={() => window.open(Paths.Subscription, "_blank")}
+              colorScheme="blue"
               ref={activeButtonRef}
-            >
-              See Subscription Options
-            </Button>
-            <Button
-              variant="outline"
               onClick={async () => {
                 onClose();
                 await submitAnyway();
               }}
             >
               Submit anyway
+            </Button>
+            <Button
+              variant={"outline"}
+              rightIcon={<FaExternalLinkAlt />}
+              onClick={() => {
+                window.open(Paths.Subscription, "_blank");
+                onClose();
+              }}
+            >
+              See Subscription Options
             </Button>
           </Stack>
         </ModalFooter>
