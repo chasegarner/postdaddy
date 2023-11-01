@@ -2,7 +2,7 @@ import abc
 from collections.abc import Callable, Mapping
 from datetime import datetime
 import logging
-from typing import Any, Literal
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from api.high_level_scheduler import RedditHighLevelScheduler
@@ -43,7 +43,6 @@ from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 from shared.scheduler import PostScheduler
-from shared.settings import SettingsAccessor
 from shared.subscription import Subscription, SubscriptionManager
 from shared.teams import Permission, TeamManager, TeamMetadata, require
 from shared.thirdparty.imgvault import authorizer as imgvault_authorizer
@@ -63,7 +62,6 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         *,
         connections_accessor: RedditConnectionsAccessor,
-        settings_accessor: SettingsAccessor,
         subscription_manager: SubscriptionManager,
         post_scheduler: PostScheduler,
         usage_manager: UsageManager,
@@ -90,7 +88,6 @@ class Controller(metaclass=abc.ABCMeta):
         content_deleter: ContentDeleter,
     ):
         self._reddit_accessor = connections_accessor
-        self._settings_accessor = settings_accessor
         self._subscription_manager = subscription_manager
         self._usage_manager = usage_manager
         self._reddit_secret = reddit_secret
@@ -392,12 +389,6 @@ class Controller(metaclass=abc.ABCMeta):
         return self._usage_manager.get_post_count_for_period(
             principal.entity_id, date_to_query, "scheduled"
         )
-
-    def get_base_settings(self, principal: Principal):
-        return self._settings_accessor.get_settings(principal.user.id)
-
-    def update_base_settings(self, principal: Principal, settings: dict[str, Any]):
-        return self._settings_accessor.set_settings(principal.user.id, settings)
 
     def _get_reddit_session(self, principal: Principal, reddit_account_name: str):
         try:

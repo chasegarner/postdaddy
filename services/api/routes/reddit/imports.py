@@ -4,7 +4,13 @@ import logging
 from typing import NotRequired, TypedDict
 
 from api.request import create_standalone_post, import_csv, normalize_csv
-from api.router import get_app_config, get_controller, get_enc_key, router
+from api.router import (
+    get_app_config,
+    get_controller,
+    get_enc_key,
+    router,
+    user_operations_controller,
+)
 from shared.common_routing import resolve_timezone
 from shared.principal import Principal
 from shared.routing import (
@@ -29,7 +35,8 @@ def get_imported_posts(context: RequestContext, principal: Principal):
 
     if import_id := request.get("import_id"):
         timezone = resolve_timezone(
-            request.get("localzone"), controller.get_base_settings(principal)
+            request.get("localzone"),
+            user_operations_controller.get_settings(principal.user),
         )
 
         result = controller.get_imported_posts(principal, import_id, timezone)
@@ -58,7 +65,8 @@ def reload_pending_posts(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
     timezone = resolve_timezone(
-        request.get("localzone"), controller.get_base_settings(principal)
+        request.get("localzone"),
+        user_operations_controller.get_settings(principal.user),
     )
 
     posts = controller.get_imported_posts_subset(
@@ -167,7 +175,8 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
 
     timezone = resolve_timezone(
-        request.get("localzone"), controller.get_base_settings(principal)
+        request.get("localzone"),
+        user_operations_controller.get_settings(principal.user),
     )
 
     accepted, errors = controller.accept_imported_posts(

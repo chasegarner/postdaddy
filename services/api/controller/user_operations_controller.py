@@ -1,8 +1,10 @@
 from contextlib import contextmanager
+from typing import Any
 
 from shared.emails import EmailUpdater
 from shared.flags import FlagAccessor, UserFlag
 from shared.marketing.model import MarketingEmailType
+from shared.settings import SettingsAccessor
 from shared.user import User, UserManager
 
 
@@ -10,13 +12,15 @@ class UserOperationsController:
     def __init__(
         self,
         *,
-        user_manager: UserManager,
         email_updater: EmailUpdater,
         flag_accessor: FlagAccessor,
+        settings_accessor: SettingsAccessor,
+        user_manager: UserManager,
     ):
-        self._user_manager = user_manager
         self._email_updater = email_updater
         self._flag_accessor = flag_accessor
+        self._settings_accessor = settings_accessor
+        self._user_manager = user_manager
 
     def update_user_name(self, user: User, auth_token: str, name: str):
         self._user_manager.update_name(user, name.strip(), auth_token)
@@ -56,6 +60,12 @@ class UserOperationsController:
 
     def unsubscribe_user_from_list(self, user: User, email_type: MarketingEmailType):
         self._user_manager.unsubscribe_user_from_list(user, email_type)
+
+    def get_settings(self, user: User):
+        return self._settings_accessor.get_settings(user.id)
+
+    def update_settings(self, user: User, settings: dict[str, Any]):
+        return self._settings_accessor.set_settings(user.id, settings)
 
     def get_user_flags(self, user: User):
         return self._flag_accessor.get_flags(user.id)

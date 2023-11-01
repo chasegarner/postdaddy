@@ -50,7 +50,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
             "profile_picture": get_gravitar(user.email),
             # "teams": associations["memberships"],
             # "invites": associations["invites"],
-            "settings": controller.get_base_settings(principal),
+            "settings": user_operations_controller.get_settings(principal.user),
             "emails": {
                 "product_offers": user.marketing["preferences"]["product_offers"],
                 "product_updates": user.marketing["preferences"]["product_updates"],
@@ -145,7 +145,6 @@ def get_reddit_post_stats(_context: RequestContext, principal: AuthenticatedPrin
 
 @router.authorized_route("/settings", method=HttpMethod.PUT)
 def update_account_settings(context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
     new_settings = context.body
     if not isinstance(new_settings, dict):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
@@ -155,7 +154,7 @@ def update_account_settings(context: RequestContext, principal: Principal):
         if not isinstance(value, (int | str | bool)) and value is not None:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
     new_settings = cast(dict[str, str | int | bool], new_settings)
-    controller.update_base_settings(principal, new_settings)
+    user_operations_controller.update_settings(principal.user, new_settings)
     return success()
 
 

@@ -299,7 +299,6 @@ def _imgvault_uploader_builder(user_key: ImgvaultKey):
 def _build_user_controller():
     return UserController(
         connections_accessor=_reddit_connections_accessor,
-        settings_accessor=_settings_accessor,
         subscription_manager=_subscription_manager,
         post_scheduler=_post_scheduler,
         usage_manager=_usage_manager,
@@ -339,16 +338,16 @@ def _build_files_controller():
 
 def _build_user_operations_controller():
     return UserOperationsController(
-        user_manager=_user_manager,
         email_updater=_email_updater,
         flag_accessor=_flag_accessor,
+        settings_accessor=_settings_accessor,
+        user_manager=_user_manager,
     )
 
 
 def _build_team_controller():
     return TeamController(
         connections_accessor=_reddit_connections_accessor,
-        settings_accessor=_settings_accessor,
         subscription_manager=_subscription_manager,
         post_scheduler=_post_scheduler,
         usage_manager=_usage_manager,
