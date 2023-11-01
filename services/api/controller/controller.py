@@ -14,7 +14,6 @@ from shared.content.filesystem import ContentFilesystem
 from shared.deletion import ContentDeleter, EventAlreadyRunningError
 from shared.error import (
     ConflictError,
-    LimitError,
     PermissionsError,
     PreconditionError,
     ResourceNotFoundError,
@@ -44,7 +43,7 @@ from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 from shared.scheduler import PostScheduler
 from shared.subscription import Subscription, SubscriptionManager
-from shared.teams import Permission, TeamManager, TeamMetadata, require
+from shared.teams import Permission, require
 from shared.thirdparty.imgvault import authorizer as imgvault_authorizer
 from shared.thirdparty.imgvault.api import ImgvaultKey
 from shared.thirdparty.imgvault.uploader import DeletionInfo
@@ -52,7 +51,7 @@ from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
 from shared.types import SimpleDateRange
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
-from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time_string
+from shared.util import get_datetime_from_iso_string, get_iso_time_string
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +67,6 @@ class Controller(metaclass=abc.ABCMeta):
         importer: RedditPostImporter,
         reddit_secret: RedditSecret,
         event_manager: EventManager,
-        team_manager: TeamManager,
         analytics_manager: AnalyticsManager,
         subreddit_manager: SubredditManager,
         content_manager: ContentFilesystem,
@@ -92,7 +90,6 @@ class Controller(metaclass=abc.ABCMeta):
         self._usage_manager = usage_manager
         self._reddit_secret = reddit_secret
         self._event_manager = event_manager
-        self._team_manager = team_manager
         self._analytics_manager = analytics_manager
         self._subreddit_manager = subreddit_manager
         self._content_manager = content_manager
@@ -697,40 +694,6 @@ class Controller(metaclass=abc.ABCMeta):
     def unfavorite_subreddit(self, principal: Principal, subreddit_name: str):
         return self._subreddit_manager.unfavorite_subreddit(principal, subreddit_name)
 
-    def get_memberships_and_invites(
-        self, principal: Principal, override_id: str | None
-    ):
-        all_associations = self._team_manager.get_memberships_and_invites_for_user(
-            override_id if override_id else principal.user.id
-        )
-        memberships = all_associations["teams"]
-        invites = all_associations["invites"]
-        return {
-            "memberships": [
-                {
-                    "name": membership.team_name,
-                    "id": membership.team_id,
-                    "description": membership.team_description,
-                    "role": membership.user_role,
-                    "contexts": [
-                        {"name": context.context_name, "id": context.context_id}
-                        for context in membership.contexts
-                    ],
-                }
-                for membership in memberships
-            ],
-            "invites": [
-                {
-                    "name": invite.requesting_team_name,
-                    "id": invite.requesting_team_id,
-                    "requestor_name": invite.requestor_name,
-                    "requestor_email": invite.requestor_email,
-                    "date_invited": invite.date_invited,
-                }
-                for invite in invites
-            ],
-        }
-
     def link_reddit_and_redgifs_account(
         self, principal: Principal, reddit_username: str, redgifs_username: str
     ):
@@ -820,86 +783,6 @@ class UserController(Controller):
             return False
         else:
             return True
-
-    def _can_create_team(self):
-        return True
-
-    def create_team(self, principal: Principal, name: str, description: str):
-        # Should this logic (checking subscriptions) be one level up? (yes)
-        if not self._can_create_team():
-            raise LimitError("User cannot create a new team", False)
-        return self._team_manager.create_new_team(
-            principal.user.id, TeamMetadata(name, description)
-        )
-
-    def update_team(
-        self,
-        principal: Principal,
-        team_id: str,
-        name: str | None,
-        description: str | None,
-    ):
-        self._team_manager.update_team_metadata(
-            principal.user.id, team_id, name, description
-        )
-
-    def get_users_in_team(self, principal: Principal, team_id: str):
-        records = self._team_manager.get_team_users(team_id, principal.user.id)
-        return [
-            {
-                "name": record.name if not record.pending else "",
-                "email": record.email,
-                "image": get_gravitar(record.email) if not record.pending else "",
-                "confirmed": not record.pending,
-                "role": record.role,
-                "id": record.id,
-            }
-            for record in records
-        ]
-
-    def delete_team(self, principal: Principal, team_id: str):
-        return self._team_manager.delete_team(principal.user.id, team_id)
-
-    def invite_users_to_team(
-        self,
-        principal: Principal,
-        email_addresses: list[str],
-        team_id: str,
-        contexts: list[str],
-    ):
-        return self._team_manager.invite_users_to_team(
-            principal.entity_id, email_addresses, team_id, contexts, principal.user.id
-        )
-
-    def delete_users_from_team(
-        self, principal: Principal, emails: list[str], team_id: str
-    ):
-        return self._team_manager.delete_users_from_team(
-            emails, team_id, principal.user.id
-        )
-
-    def promote_user_to_admin(
-        self, principal: Principal, team_id: str, promotee_user_id: str
-    ):
-        return self._team_manager.promote_user_to_admin(
-            team_id=team_id, promoter_id=principal.user.id, promotee_id=promotee_user_id
-        )
-
-    def demote_user_to_member(
-        self, principal: Principal, team_id: str, demotee_user_id: str
-    ):
-        return self._team_manager.demote_user_to_member(
-            team_id=team_id, demoter_id=principal.user.id, demotee_id=demotee_user_id
-        )
-
-    def accept_team_invite(self, principal: Principal, team_id: str):
-        self._team_manager.accept_invite(principal.user.id, team_id)
-
-    def deny_team_invite(self, principal: Principal, team_id: str):
-        self._team_manager.deny_invite(principal.user.id, team_id)
-
-    def leave_team(self, principal: Principal, team_id: str):
-        self._team_manager.leave_team(principal.user.id, team_id)
 
 
 class TeamController(Controller):

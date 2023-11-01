@@ -5,6 +5,7 @@ import logging
 from api.admin_controller import AdminController
 from api.controller.controller import TeamController, UserController
 from api.controller.files_controller import FilesController
+from api.controller.team_operations_controller import TeamOperationsController
 from api.controller.user_operations_controller import UserOperationsController
 from api.validate import FileValidator, RedditValidationPipeline
 from indexing.handlers.subreddits.handler import (
@@ -305,7 +306,6 @@ def _build_user_controller():
         importer=_reddit_post_importer,
         reddit_secret=_reddit_secret,
         event_manager=_event_manager,
-        team_manager=_team_manager,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
         content_manager=_content_manager,
@@ -345,6 +345,10 @@ def _build_user_operations_controller():
     )
 
 
+def _build_team_operations_controller():
+    return TeamOperationsController(team_manager=_team_manager)
+
+
 def _build_team_controller():
     return TeamController(
         connections_accessor=_reddit_connections_accessor,
@@ -354,7 +358,6 @@ def _build_team_controller():
         importer=_reddit_post_importer,
         reddit_secret=_reddit_secret,
         event_manager=_event_manager,
-        team_manager=_team_manager,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
         content_manager=_content_manager,
@@ -382,6 +385,7 @@ team_controller = _build_team_controller()
 admin_controller = _build_admin_controller()
 files_controller = _build_files_controller()
 user_operations_controller = _build_user_operations_controller()
+team_operations_controller = _build_team_operations_controller()
 router = PrincipalRouter(
     make_principal_builder(_user_manager, _team_manager), development=IN_DEV_STAGE
 )
