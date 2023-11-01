@@ -143,9 +143,19 @@ class RedditPostImporter:
         self,
         principal: Principal,
         import_session_id: str,
-        filename: str,
+        csv_filename: str,
         posts: list[CsvCreatePostRequest],
+        filenames_to_file_ids_map: dict[str, str | None],
     ):
+        # In-place modification
+        for i in range(len(posts)):
+            filename = posts[i]["content"]["file_id"]
+            if not filename:
+                continue
+            matching_file_id = filenames_to_file_ids_map[filename.lower()]
+            if matching_file_id is not None:
+                posts[i]["content"]["file_id"] = matching_file_id
+
         # This entry point assumes that posts have been validated syntactically and semantically in the pipeline.
         upload_date = get_iso_time_string()
 
@@ -153,7 +163,7 @@ class RedditPostImporter:
             principal,
             import_session_id,
             len(posts),
-            filename,
+            csv_filename,
             upload_date,
         )
         temp_posts = _add_table_keys_to_post_stubs(principal, import_session_id, posts)

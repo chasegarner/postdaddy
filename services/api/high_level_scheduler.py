@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from api.validate import LimitChecker, RedditValidationPipeline
 from api.warnings_pipeline import PostWarningsPipeline
 from shared.config import BusinessLimits, LimitsModel, PersonalLimits
+from shared.content.filesystem import ContentFilesystem
 from shared.dynamo import QueryOpArgs
 from shared.error import InvalidInputError
 from shared.importer import RedditPostImporter
@@ -56,6 +57,7 @@ class RedditHighLevelScheduler:
     cursor_manager: CursorManager
     warning_pipeline: PostWarningsPipeline
     subscription_manager: SubscriptionManager
+    content_manager: ContentFilesystem
 
     def schedule_standalone_post(
         self,
@@ -195,14 +197,19 @@ class RedditHighLevelScheduler:
         self,
         principal: Principal,
         import_id: str,
-        filename: str,
+        csv_filename: str,
         entries: list[CsvCreatePostRequest],
     ):
+        filenames_to_file_ids_map = self.content_manager.get_file_ids_from_filenames(
+            principal.id,
+            [
+                entry["content"]["file_id"].lower()
+                for entry in entries
+                if entry["content"]["file_id"] is not None
+            ],
+        )
         self.importer.write_pending_posts(
-            principal,
-            import_id,
-            filename,
-            entries,
+            principal, import_id, csv_filename, entries, filenames_to_file_ids_map
         )
 
     def get_open_import_sessions(

@@ -1,7 +1,7 @@
 from http import HTTPStatus
 from typing import Literal, NotRequired, TypedDict
 
-from api.router import get_app_config, get_controller, router
+from api.router import files_controller, get_app_config, router
 from shared.content.filesystem import ContentClassification, ContentType
 from shared.post_model import LifecycleStatus
 from shared.principal import Principal
@@ -16,8 +16,7 @@ class _BaseUpdateRequest(TypedDict):
 
 @router.authorized_route("/content/upload/get-link", method=HttpMethod.GET)
 def get_signed_upload_url(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
-    params = controller.get_signed_upload_url_params(
+    params = files_controller.get_signed_upload_url_params(
         principal, get_app_config()["limits"]
     )
     if params:
@@ -35,8 +34,7 @@ def update_filename(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected id and filename")
 
-    controller = get_controller(principal)
-    updated_file = controller.update_content_filename(
+    updated_file = files_controller.update_content_filename(
         principal, request["id"], request["name"]
     )
 
@@ -53,8 +51,7 @@ def add_tag(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected ids and tags")
 
-    controller = get_controller(principal)
-    tag = controller.add_tag_to_file(principal, request["id"], request["tag"])
+    tag = files_controller.add_tag_to_file(principal, request["id"], request["tag"])
 
     return success({"added": tag})
 
@@ -65,8 +62,9 @@ def delete_tag(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected ids and tags")
 
-    controller = get_controller(principal)
-    tag = controller.delete_tag_from_file(principal, request["id"], request["tag"])
+    tag = files_controller.delete_tag_from_file(
+        principal, request["id"], request["tag"]
+    )
 
     return success({"deleted": tag})
 
@@ -81,8 +79,7 @@ def update_comment(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected id and comment")
 
-    controller = get_controller(principal)
-    updated_file = controller.update_content_comment(
+    updated_file = files_controller.update_content_comment(
         principal, request["id"], request["comment"]
     )
 
@@ -99,8 +96,7 @@ def update_content_classification(context: RequestContext, principal: Principal)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected id and classification")
 
-    controller = get_controller(principal)
-    updated_file = controller.update_content_classification(
+    updated_file = files_controller.update_content_classification(
         principal, request["id"], request["classification"]
     )
 
@@ -143,8 +139,7 @@ def get_all_content(context: RequestContext, principal: Principal):
     else:
         subreddit_filter = None
 
-    controller = get_controller(principal)
-    all_files_and_cursor = controller.get_all_files(
+    all_files_and_cursor = files_controller.get_all_files(
         principal,
         sort_by=request["by"],
         ascending=request["order"] == "ascending",
@@ -167,8 +162,7 @@ def get_all_content_subsequent(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid cursor")
 
-    controller = get_controller(principal)
-    all_files_and_cursor = controller.get_all_files_subsequent(
+    all_files_and_cursor = files_controller.get_all_files_subsequent(
         principal, request["next"]
     )
     return success(all_files_and_cursor)
@@ -185,8 +179,7 @@ def get_single_file(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing content ID")
 
-    controller = get_controller(principal)
-    file_info = controller.get_single_file(principal, request["id"])
+    file_info = files_controller.get_single_file(principal, request["id"])
 
     if file_info is None:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Content not found")
@@ -209,8 +202,7 @@ def check_for_file_dependencies(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing content IDs")
 
-    controller = get_controller(principal)
-    file_id_to_dep_counts = controller.check_content_files_for_dependencies(
+    file_id_to_dep_counts = files_controller.check_content_files_for_dependencies(
         principal, request["files"]
     )
 
@@ -241,16 +233,14 @@ def delete_files(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing content IDs")
 
-    controller = get_controller(principal)
-    controller.delete_content_files(principal, request["files"])
+    files_controller.delete_content_files(principal, request["files"])
 
     return success({"files": request["files"]})
 
 
 @router.authorized_route("/content/tags", method=HttpMethod.GET)
 def get_all_tags(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
-    tags = controller.get_all_content_tags(principal)
+    tags = files_controller.get_all_content_tags(principal)
 
     return success({"tags": tags})
 
@@ -268,7 +258,6 @@ def get_upload_status(context: RequestContext, principal: Principal):
 
     ids = request["ids"].split(",")
 
-    controller = get_controller(principal)
-    items = controller.get_file_upload_status_codes(principal, ids)
+    items = files_controller.get_file_upload_status_codes(principal, ids)
 
     return success({"items": items})

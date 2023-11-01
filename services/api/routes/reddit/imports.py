@@ -140,7 +140,6 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
 
     import_id = make_short_uuid()
 
-    controller.resolve_import_filenames_to_file_ids(principal, import_results)
     controller.import_posts(principal, import_id, parts[1], import_results)
 
     return respond(

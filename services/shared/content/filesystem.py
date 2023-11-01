@@ -1017,8 +1017,13 @@ class ContentFilesystem:
     ):
         return [_make_user_visible_file(file_record) for file_record in file_records]
 
-    def get_file_ids_from_filenames(self, principal_id: str, filenames: Iterable[str]):
+    def get_file_ids_from_filenames(
+        self, principal_id: str, filenames: Iterable[str]
+    ) -> dict[str, str | None]:
         filenames = {filename.lower() for filename in filenames}
+
+        if not filenames:
+            return {}
 
         results: dict[str, str | None] = {filename: None for filename in filenames}
 

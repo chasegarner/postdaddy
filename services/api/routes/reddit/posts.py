@@ -2,7 +2,7 @@ from http import HTTPStatus
 import logging
 from typing import TypedDict
 
-from api.controller import Controller
+from api.controller.controller import Controller
 from api.high_level_scheduler import PostWarnings
 from api.request import create_standalone_post, get_posts_request
 from api.router import get_app_config, get_controller, router

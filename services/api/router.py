@@ -3,8 +3,9 @@ from http import HTTPStatus
 import logging
 
 from api.admin_controller import AdminController
-from api.controller import TeamController, UserController
-from api.user_operations_controller import UserOperationsController
+from api.controller.controller import TeamController, UserController
+from api.controller.files_controller import FilesController
+from api.controller.user_operations_controller import UserOperationsController
 from api.validate import FileValidator, RedditValidationPipeline
 from indexing.handlers.subreddits.handler import (
     SubredditMetadataHandler,
@@ -308,10 +309,8 @@ def _build_user_controller():
         team_manager=_team_manager,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
-        uc_authorizer=_uc_authorizer,
         content_manager=_content_manager,
         reddit_metadata_manager=_reddit_metadata_manager,
-        tag_manager=_tag_manager,
         content_validator=_content_validator,
         validation_pipeline=_validation_pipeline,
         account_filter_tracker=_reddit_account_filter_tracker,
@@ -323,6 +322,18 @@ def _build_user_controller():
         imgvault_uploader_builder=_imgvault_uploader_builder,
         cursor_manager=_cursor_manager,
         content_deleter=_content_deleter,
+    )
+
+
+def _build_files_controller():
+    return FilesController(
+        content_manager=_content_manager,
+        cursor_manager=_cursor_manager,
+        reddit_metadata_manager=_reddit_metadata_manager,
+        subscription_manager=_subscription_manager,
+        tag_manager=_tag_manager,
+        uc_authorizer=_uc_authorizer,
+        usage_manager=_usage_manager,
     )
 
 
@@ -347,10 +358,8 @@ def _build_team_controller():
         team_manager=_team_manager,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
-        uc_authorizer=_uc_authorizer,
         content_manager=_content_manager,
         reddit_metadata_manager=_reddit_metadata_manager,
-        tag_manager=_tag_manager,
         content_validator=_content_validator,
         validation_pipeline=_validation_pipeline,
         account_filter_tracker=_reddit_account_filter_tracker,
@@ -372,6 +381,7 @@ def _build_admin_controller():
 user_controller = _build_user_controller()
 team_controller = _build_team_controller()
 admin_controller = _build_admin_controller()
+files_controller = _build_files_controller()
 user_operations_controller = _build_user_operations_controller()
 router = PrincipalRouter(
     make_principal_builder(_user_manager, _team_manager), development=IN_DEV_STAGE

@@ -6,6 +6,7 @@ from typing import cast
 from api.context_types import ApplicationContextResponse
 from api.router import (
     crisp_key,
+    files_controller,
     get_app_config,
     get_controller,
     router,
@@ -160,8 +161,7 @@ def update_account_settings(context: RequestContext, principal: Principal):
 
 @router.authorized_route("/usage/files", method=HttpMethod.GET)
 def get_file_usage(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
-    stats = controller.get_file_usage_stats(principal)
+    stats = files_controller.get_file_usage_stats(principal)
     return success(
         {
             "stats": stats,

@@ -1,9 +1,8 @@
 import abc
 from collections.abc import Callable, Mapping
 from datetime import datetime
-import functools
 import logging
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 from api.high_level_scheduler import RedditHighLevelScheduler
@@ -11,26 +10,10 @@ from api.validate import LimitChecker, RedditValidationPipeline
 from api.warnings_pipeline import PostWarningsPipeline
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
 from shared.config import LimitsModel
-from shared.content.filesystem import (
-    ContentClassification,
-    ContentFilesystem,
-    ContentFilters,
-    ContentType,
-    FileDoesNotExistError,
-    FilenameInUseError,
-    FileRecord,
-    FileSortBy,
-    InvalidTagValueError,
-    TagLimitExceededError,
-    TooManyTagsError,
-)
-from shared.content.tags import TagManager
-from shared.content.uc import UcAuthorizer
+from shared.content.filesystem import ContentFilesystem
 from shared.deletion import ContentDeleter, EventAlreadyRunningError
-from shared.dynamo import QueryOpArgs
 from shared.error import (
     ConflictError,
-    InvalidInputError,
     LimitError,
     PermissionsError,
     PreconditionError,
@@ -55,10 +38,7 @@ from shared.reddit.authorization import (
     RedditServiceUnavaliableError,
 )
 from shared.reddit.client import RedditSecret
-from shared.reddit.file_metadata import (
-    RedditMetadataManager,
-    RedditPostDestinationFilter,
-)
+from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
@@ -78,16 +58,6 @@ from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time
 logger = logging.getLogger(__name__)
 
 
-class _InnerFilesCursor(TypedDict):
-    query: QueryOpArgs
-    sr: None
-
-
-class _FilesCursor(TypedDict):
-    files: list[FileRecord]
-    cursor: str | None
-
-
 class Controller(metaclass=abc.ABCMeta):
     def __init__(
         self,
@@ -103,10 +73,8 @@ class Controller(metaclass=abc.ABCMeta):
         team_manager: TeamManager,
         analytics_manager: AnalyticsManager,
         subreddit_manager: SubredditManager,
-        uc_authorizer: UcAuthorizer,
         content_manager: ContentFilesystem,
         reddit_metadata_manager: RedditMetadataManager,
-        tag_manager: TagManager,
         content_validator: ContentValidator,
         validation_pipeline: RedditValidationPipeline,
         account_filter_tracker: CategoryFilterTracker,
@@ -130,10 +98,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._team_manager = team_manager
         self._analytics_manager = analytics_manager
         self._subreddit_manager = subreddit_manager
-        self._uc_authorizer = uc_authorizer
         self._content_manager = content_manager
-        self._reddit_metadata_manager = reddit_metadata_manager
-        self._tag_manager = tag_manager
         self._content_validator = content_validator
         self._account_filter_tracker = account_filter_tracker
         self._subreddit_filter_tracker = subreddit_filter_tracker
@@ -152,6 +117,7 @@ class Controller(metaclass=abc.ABCMeta):
             cursor_manager,
             PostWarningsPipeline(reddit_metadata_manager),
             subscription_manager,
+            content_manager,
         )
 
     # @functools.cached_property
@@ -194,22 +160,6 @@ class Controller(metaclass=abc.ABCMeta):
             use_guardrails=use_guardrails,
             bypass_warnings=bypass_warnings,
         )
-
-    def _get_post_warnings(self, principal: Principal, post: CreatePostRequest):
-        warnings: list[str] = []
-        if file_id := post["content"]["file_id"]:
-            duplicates = (
-                self._reddit_metadata_manager.get_all_file_post_instances_for_subreddit(
-                    principal.id, file_id, post["content"]["subreddit"]
-                )
-            )
-            # TODO (PD-15): Make thorough error messaging
-            if duplicates:
-                warnings.append(
-                    "This media has been posted to the same Subreddit before"
-                )
-
-        return warnings
 
     @require(Permission.EDIT_POSTS)
     def edit_standalone_post(
@@ -443,9 +393,6 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, date_to_query, "scheduled"
         )
 
-    def get_file_usage_stats(self, principal: Principal):
-        return self._usage_manager.get_file_quota_info(principal.id)
-
     def get_base_settings(self, principal: Principal):
         return self._settings_accessor.get_settings(principal.user.id)
 
@@ -519,43 +466,18 @@ class Controller(metaclass=abc.ABCMeta):
             )
         return self._content_validator.provide_flair(session, subreddit_name)
 
-    def resolve_import_filenames_to_file_ids(
-        self, principal: Principal, entries: list[CsvCreatePostRequest]
-    ):
-        # The controller probably isn't the best place to do this, but it'll do for now
-        # file_id is actually still a filename at this point, just a design limitation
-        all_filenames = [
-            entry["content"]["file_id"].lower()
-            for entry in entries
-            if entry["content"]["file_id"] is not None
-        ]
-        if not all_filenames:
-            return
-        all_file_ids = self._content_manager.get_file_ids_from_filenames(
-            principal.id, all_filenames
-        )
-
-        # In-place modification
-        for i in range(len(entries)):
-            filename = entries[i]["content"]["file_id"]
-            if not filename:
-                continue
-            matching_file_id = all_file_ids[filename.lower()]
-            if matching_file_id is not None:
-                entries[i]["content"]["file_id"] = matching_file_id
-
     @require(Permission.ACCESS_CSV_IMPORT)
     def import_posts(
         self,
         principal: Principal,
         import_id: str,
-        filename: str,
+        csv_filename: str,
         entries: list[CsvCreatePostRequest],
     ):
         self._reddit_scheduler.import_posts(
             principal,
             import_id,
-            filename,
+            csv_filename,
             entries,
         )
 
@@ -783,181 +705,6 @@ class Controller(metaclass=abc.ABCMeta):
 
     def unfavorite_subreddit(self, principal: Principal, subreddit_name: str):
         return self._subreddit_manager.unfavorite_subreddit(principal, subreddit_name)
-
-    @require(Permission.UPLOAD_CONTENT)
-    def get_signed_upload_url_params(
-        self, principal: Principal, limits_config: LimitsModel
-    ):
-        subscription = self.subscription(principal)
-        storage_bytes = self.get_subscription_limits(
-            principal, subscription, limits_config
-        )["storage_bytes"]
-        if (
-            storage_bytes
-            and self.get_file_usage_stats(principal)["size"] >= storage_bytes
-        ):
-            return None
-        return self._uc_authorizer.get_signed_upload_parameters(principal)
-
-    def get_all_files(
-        self,
-        principal: Principal,
-        *,
-        sort_by: FileSortBy,
-        ascending: bool,
-        tag: str | None,
-        content_type: ContentType | None,
-        content_classification: ContentClassification | None,
-        subreddit_filter: RedditPostDestinationFilter | None,
-    ) -> _FilesCursor:
-        filters: ContentFilters = {}
-        if tag:
-            filters["tags"] = [tag]
-        if content_type:
-            filters["types"] = [content_type]
-        if content_classification:
-            filters["classifications"] = [content_classification]
-
-        if subreddit_filter:
-            filter_function = functools.partial(
-                self._reddit_metadata_manager.make_destination_filter, subreddit_filter
-            )
-        else:
-            filter_function = None
-
-        subreddit_metadata_key = (
-            f"reddit_destination_{subreddit_filter['subreddit'].lower()}"
-            if subreddit_filter and subreddit_filter["subreddit"] is not None
-            else "reddit_destination"
-        )
-
-        files_data = self._content_manager.get_files(
-            principal.id,
-            sort_by,
-            ascending,
-            filters,
-            {subreddit_metadata_key: filter_function} if filter_function else None,
-        )
-
-        cursor = {"query": files_data["next_args"], "sr": subreddit_filter}
-
-        return {
-            "files": files_data["files"],
-            "cursor": self._cursor_manager.encrypt_cursor(cursor)
-            if files_data["next_args"] is not None
-            else None,
-        }
-
-    def get_all_files_subsequent(
-        self, principal: Principal, cursor: str
-    ) -> _FilesCursor:
-        decrypted_cursor = self._cursor_manager.decrypt_cursor(
-            cursor, _InnerFilesCursor
-        )
-
-        files_data = self._content_manager.get_files_subsequent(
-            principal.id, decrypted_cursor["query"], metadata_filters=None
-        )
-
-        next_cursor = {"query": files_data["next_args"], "sr": decrypted_cursor["sr"]}
-
-        return {
-            "files": files_data["files"],
-            "cursor": self._cursor_manager.encrypt_cursor(next_cursor)
-            if files_data["next_args"] is not None
-            else None,
-        }
-
-    def get_single_file(self, principal: Principal, file_id: str):
-        return self._content_manager.get_file_info(principal.id, file_id)
-
-    def get_all_content_tags(self, principal: Principal):
-        return self._tag_manager.get_tags_list(principal.id)
-
-    @require(Permission.EDIT_CONTENT)
-    def update_content_filename(
-        self, principal: Principal, file_id: str, new_filename: str
-    ):
-        try:
-            return self._content_manager.update_filename(
-                principal.id, file_id, new_filename
-            )
-        except FileDoesNotExistError as e:
-            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
-        except FilenameInUseError as e:
-            raise ConflictError(f'The name "{e.filename}" is in use by another file.')
-
-    def add_tag_to_file(
-        self,
-        principal: Principal,
-        file_id: str,
-        tag_to_add: str,
-    ):
-        try:
-            return self._content_manager.add_tag_to_file(
-                principal.id, file_id, tag_to_add
-            )
-        except FileDoesNotExistError as e:
-            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
-        except InvalidTagValueError as e:
-            raise InvalidInputError(f'Tag "{e.tag_value}" is not valid')
-        except TagLimitExceededError as e:
-            raise InvalidInputError(
-                f"Cannot assign more than {e.limit} tags per account"
-            )
-        except TooManyTagsError as e:
-            raise InvalidInputError(f"Cannot assign more than {e.limit} tags per file")
-
-    def delete_tag_from_file(
-        self,
-        principal: Principal,
-        file_id: str,
-        tag_to_delete: str,
-    ):
-        try:
-            return self._content_manager.delete_tag_from_file(
-                principal.id, file_id, tag_to_delete
-            )
-        except FileDoesNotExistError as e:
-            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
-
-    @require(Permission.EDIT_CONTENT)
-    def update_content_comment(
-        self, principal: Principal, file_id: str, new_comment: str
-    ):
-        try:
-            return self._content_manager.update_file(
-                principal.id, file_id, {"comment": new_comment}
-            )
-        except FileDoesNotExistError as e:
-            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
-
-    @require(Permission.EDIT_CONTENT)
-    def update_content_classification(
-        self,
-        principal: Principal,
-        file_id: str,
-        new_classification: ContentClassification,
-    ):
-        try:
-            return self._content_manager.update_file(
-                principal.id, file_id, {"classification": new_classification}
-            )
-        except FileDoesNotExistError as e:
-            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
-
-    @require(Permission.DELETE_CONTENT)
-    def delete_content_files(self, principal: Principal, file_ids: list[str]):
-        return self._content_manager.delete_files(principal.id, file_ids)
-
-    @require(Permission.DELETE_CONTENT)
-    def check_content_files_for_dependencies(
-        self, principal: Principal, file_ids: list[str]
-    ):
-        return self._content_manager.get_post_dependency_counts(principal.id, file_ids)
-
-    def get_file_upload_status_codes(self, principal: Principal, file_ids: list[str]):
-        return self._content_manager.get_upload_status_codes(principal.id, file_ids)
 
     def get_memberships_and_invites(
         self, principal: Principal, override_id: str | None
