@@ -1,7 +1,7 @@
 from http import HTTPStatus
 from typing import Literal, TypedDict
 
-from api.router import get_controller, router
+from api.router import router, user_operations_controller
 from shared.marketing.model import MarketingEmailType
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
@@ -19,16 +19,16 @@ def update_name_on_account(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Name required")
 
-    controller = get_controller(principal)
-    controller.update_user_name(principal, request["name"])
+    user_operations_controller.update_user_name(
+        principal.user, principal.auth_token, request["name"]
+    )
 
     return success()
 
 
 @router.authorized_route("/user/email/update", method=HttpMethod.PUT)
 def update_email_address(context: RequestContext, principal: AuthenticatedPrincipal):
-    controller = get_controller(principal)
-    controller.request_update_email_address(
+    user_operations_controller.request_update_email_address(
         principal.user,
         context.body["new_email"],
     )
@@ -44,7 +44,7 @@ def confirm_email_address(context: RequestContext, principal: AuthenticatedPrinc
         auth_id = context.body["auth_id"]
     except KeyError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
-    result = get_controller(principal).confirm_update_email_address(
+    result = user_operations_controller.confirm_update_email_address(
         principal.user, auth_id
     )
     if not result:
@@ -56,7 +56,7 @@ def confirm_email_address(context: RequestContext, principal: AuthenticatedPrinc
 def resend_confirmation_email(
     _context: RequestContext, principal: AuthenticatedPrincipal
 ):
-    get_controller(principal).resend_confirm_email_update_email(principal.user)
+    user_operations_controller.resend_confirm_email_update_email(principal.user)
     return success()
 
 
@@ -70,11 +70,10 @@ def update_password(context: RequestContext, principal: Principal):
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST, "Password is less than minimum length"
         )
-    controller = get_controller(principal)
-    controller.update_user_password(
-        principal,
-        context.body["old_password"],
-        context.body["new_password"],
+    user_operations_controller.update_user_password(
+        auth_token=principal.auth_token,
+        previous_password=old_password,
+        new_password=new_password,
     )
     return success()
 
@@ -90,9 +89,9 @@ def subscribe_user_to_markering_email(context: RequestContext, principal: Princi
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing list type")
 
-    controller = get_controller(principal)
-
-    controller.subscribe_user_to_list(principal, MarketingEmailType(request["type"]))
+    user_operations_controller.subscribe_user_to_list(
+        principal.user, MarketingEmailType(request["type"])
+    )
 
     return success()
 
@@ -106,10 +105,8 @@ def unsubscribe_user_from_markering_email(
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing list type")
 
-    controller = get_controller(principal)
-
-    controller.unsubscribe_user_from_list(
-        principal, MarketingEmailType(request["type"])
+    user_operations_controller.unsubscribe_user_from_list(
+        principal.user, MarketingEmailType(request["type"])
     )
 
     return success()

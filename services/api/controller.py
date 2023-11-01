@@ -1,6 +1,5 @@
 import abc
 from collections.abc import Callable, Mapping
-from contextlib import contextmanager
 from datetime import datetime
 import functools
 import logging
@@ -29,7 +28,6 @@ from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.deletion import ContentDeleter, EventAlreadyRunningError
 from shared.dynamo import QueryOpArgs
-from shared.emails import EmailUpdater
 from shared.error import (
     ConflictError,
     InvalidInputError,
@@ -40,9 +38,7 @@ from shared.error import (
     ServiceUnavaliableError,
 )
 from shared.event_manager import EventManager
-from shared.flags import FlagAccessor, UserFlag
 from shared.importer import RedditPostImporter
-from shared.marketing.model import MarketingEmailType
 from shared.pagination import CursorManager
 from shared.post_model import (
     CreatePostRequest,
@@ -77,7 +73,6 @@ from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
 from shared.types import SimpleDateRange
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
-from shared.user import User, UserManager
 from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time_string
 
 logger = logging.getLogger(__name__)
@@ -106,7 +101,6 @@ class Controller(metaclass=abc.ABCMeta):
         reddit_secret: RedditSecret,
         event_manager: EventManager,
         team_manager: TeamManager,
-        email_updater: EmailUpdater,
         analytics_manager: AnalyticsManager,
         subreddit_manager: SubredditManager,
         uc_authorizer: UcAuthorizer,
@@ -117,8 +111,6 @@ class Controller(metaclass=abc.ABCMeta):
         validation_pipeline: RedditValidationPipeline,
         account_filter_tracker: CategoryFilterTracker,
         subreddit_filter_tracker: CategoryFilterTracker,
-        user_manager: UserManager,
-        flag_accessor: FlagAccessor,
         redgifs_connections_accessor: redgifs_authorizer.RedgifsConnectionsAccessor,
         imgur_uploader: UploadHandler[None, str],
         redgifs_uploader_builder: Callable[[str], UploadHandler[str, str]],
@@ -136,7 +128,6 @@ class Controller(metaclass=abc.ABCMeta):
         self._reddit_secret = reddit_secret
         self._event_manager = event_manager
         self._team_manager = team_manager
-        self._email_updater = email_updater
         self._analytics_manager = analytics_manager
         self._subreddit_manager = subreddit_manager
         self._uc_authorizer = uc_authorizer
@@ -146,8 +137,6 @@ class Controller(metaclass=abc.ABCMeta):
         self._content_validator = content_validator
         self._account_filter_tracker = account_filter_tracker
         self._subreddit_filter_tracker = subreddit_filter_tracker
-        self._user_manager = user_manager
-        self._flag_accessor = flag_accessor
         self._redgifs_connections_accessor = redgifs_connections_accessor
         self._imgur_uploader = imgur_uploader
         self._imgvault_connections_accessor = imgvault_connections_accessor
@@ -463,28 +452,6 @@ class Controller(metaclass=abc.ABCMeta):
     def update_base_settings(self, principal: Principal, settings: dict[str, Any]):
         return self._settings_accessor.set_settings(principal.user.id, settings)
 
-    def get_user_flags(self, principal: Principal):
-        return self._flag_accessor.get_flags(principal.user.id)
-
-    def set_user_flags(
-        self,
-        principal: Principal,
-        *,
-        set_flags: UserFlag | None = None,
-        unset_flags: UserFlag | None = None,
-    ):
-        return self._flag_accessor.set_flags(
-            principal.user.id, set_flags=set_flags, unset_flags=unset_flags
-        )
-
-    @contextmanager
-    def update_user_flags(
-        self,
-        principal: Principal,
-    ):
-        with self._flag_accessor.update_user_flags(principal.user.id) as current_flags:
-            yield current_flags
-
     def _get_reddit_session(self, principal: Principal, reddit_account_name: str):
         try:
             session = self._reddit_accessor.get_authorized_session(
@@ -501,16 +468,6 @@ class Controller(metaclass=abc.ABCMeta):
                 f'Reddit account "{reddit_account_name}" must be relinked to PostDaddy'
             )
         return session
-
-    def subscribe_user_to_list(
-        self, principal: Principal, email_type: MarketingEmailType
-    ):
-        self._user_manager.subscribe_user_to_list(principal.user, email_type)
-
-    def unsubscribe_user_from_list(
-        self, principal: Principal, email_type: MarketingEmailType
-    ):
-        self._user_manager.unsubscribe_user_from_list(principal.user, email_type)
 
     def _get_non_specific_reddit_session(self, principal: Principal):
         try:
@@ -1001,41 +958,6 @@ class Controller(metaclass=abc.ABCMeta):
 
     def get_file_upload_status_codes(self, principal: Principal, file_ids: list[str]):
         return self._content_manager.get_upload_status_codes(principal.id, file_ids)
-
-    def update_user_name(self, principal: Principal, name: str):
-        self._user_manager.update_name(
-            principal.user, name.strip(), principal.auth_token
-        )
-
-    def request_update_email_address(
-        self,
-        user: User,
-        new_email: str,
-    ):
-        return self._email_updater.update_email_address(
-            user,
-            new_email,
-            user.email,
-            user.email_verified,
-        )
-
-    def resend_confirm_email_update_email(self, user: User):
-        if not user.email_verified:
-            self._email_updater.resend_confirm_email_message(user.id, user.email)
-
-    def confirm_update_email_address(self, user: User, confirmation_id: str):
-        return self._email_updater.confirm_change_record(
-            user,
-            confirmation_id,
-            user.email_verified,
-        )
-
-    def update_user_password(
-        self, principal: Principal, previous_password: str, new_password: str
-    ):
-        return self._user_manager.update_password(
-            principal.auth_token, previous_password, new_password
-        )
 
     def get_memberships_and_invites(
         self, principal: Principal, override_id: str | None

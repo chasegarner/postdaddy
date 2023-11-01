@@ -4,7 +4,13 @@ import logging
 from typing import cast
 
 from api.context_types import ApplicationContextResponse
-from api.router import crisp_key, get_app_config, get_controller, router
+from api.router import (
+    crisp_key,
+    get_app_config,
+    get_controller,
+    router,
+    user_operations_controller,
+)
 from shared.flags import UserFlag
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
@@ -30,7 +36,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     subscription_limits = controller.get_subscription_limits(
         principal, subscription, limits_config
     )
-    user_flags = controller.get_user_flags(principal)
+    user_flags = user_operations_controller.get_user_flags(principal.user)
     (
         scheduled_count,
         period_boundaries,

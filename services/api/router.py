@@ -4,6 +4,7 @@ import logging
 
 from api.admin_controller import AdminController
 from api.controller import TeamController, UserController
+from api.user_operations_controller import UserOperationsController
 from api.validate import FileValidator, RedditValidationPipeline
 from indexing.handlers.subreddits.handler import (
     SubredditMetadataHandler,
@@ -305,7 +306,6 @@ def _build_user_controller():
         reddit_secret=_reddit_secret,
         event_manager=_event_manager,
         team_manager=_team_manager,
-        email_updater=_email_updater,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
         uc_authorizer=_uc_authorizer,
@@ -316,8 +316,6 @@ def _build_user_controller():
         validation_pipeline=_validation_pipeline,
         account_filter_tracker=_reddit_account_filter_tracker,
         subreddit_filter_tracker=_subreddit_filter_tracker,
-        user_manager=_user_manager,
-        flag_accessor=_flag_accessor,
         redgifs_connections_accessor=_redgifs_connections_accessor,
         imgur_uploader=_imgur_uploader,
         redgifs_uploader_builder=_redgifs_uploader_builder,
@@ -325,6 +323,14 @@ def _build_user_controller():
         imgvault_uploader_builder=_imgvault_uploader_builder,
         cursor_manager=_cursor_manager,
         content_deleter=_content_deleter,
+    )
+
+
+def _build_user_operations_controller():
+    return UserOperationsController(
+        user_manager=_user_manager,
+        email_updater=_email_updater,
+        flag_accessor=_flag_accessor,
     )
 
 
@@ -339,7 +345,6 @@ def _build_team_controller():
         reddit_secret=_reddit_secret,
         event_manager=_event_manager,
         team_manager=_team_manager,
-        email_updater=_email_updater,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
         uc_authorizer=_uc_authorizer,
@@ -350,8 +355,6 @@ def _build_team_controller():
         validation_pipeline=_validation_pipeline,
         account_filter_tracker=_reddit_account_filter_tracker,
         subreddit_filter_tracker=_subreddit_filter_tracker,
-        user_manager=_user_manager,
-        flag_accessor=_flag_accessor,
         redgifs_connections_accessor=_redgifs_connections_accessor,
         imgur_uploader=_imgur_uploader,
         redgifs_uploader_builder=_redgifs_uploader_builder,
@@ -369,6 +372,7 @@ def _build_admin_controller():
 user_controller = _build_user_controller()
 team_controller = _build_team_controller()
 admin_controller = _build_admin_controller()
+user_operations_controller = _build_user_operations_controller()
 router = PrincipalRouter(
     make_principal_builder(_user_manager, _team_manager), development=IN_DEV_STAGE
 )

@@ -8,6 +8,7 @@ from api.router import (
     get_app_config,
     get_controller,
     router,
+    user_operations_controller,
 )
 from shared.config import get_reddit_blacklist
 from shared.flags import UserFlag
@@ -29,8 +30,9 @@ from shared.tc import trycast
 
 @router.authorized_route("/reddit/skip-onboard", method=HttpMethod.POST)
 def skip_reddit_onboarding(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
-    controller.set_user_flags(principal, set_flags=UserFlag.ONBOARDING)
+    user_operations_controller.set_user_flags(
+        principal.user, set_flags=UserFlag.ONBOARDING
+    )
     return success()
 
 
@@ -70,7 +72,7 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
             f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_error={quote_plus(e.reason)}"
         )
 
-    with controller.update_user_flags(principal) as flag_data:
+    with user_operations_controller.update_user_flags(principal.user) as flag_data:
         is_first = not (flag_data.flags & UserFlag.ONBOARDING)
         flag_data.flags = flag_data.flags | UserFlag.ONBOARDING
 
