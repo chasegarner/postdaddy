@@ -2,7 +2,7 @@
 from http import HTTPStatus
 from typing import Any, TypedDict
 
-from api.router import get_controller, router
+from api.router import controller, router
 from shared.principal import Principal
 from shared.routing import (
     ErrorResponse,
@@ -17,8 +17,6 @@ from shared.util import is_none_or_empty_string
 @router.authorized_route("/reddit/subreddit/rules", method=HttpMethod.GET)
 def get_subreddit_rules(context: RequestContext, principal: Principal):
     subreddit_name, reddit_account_name = _get_params(context)
-
-    controller = get_controller(principal)
 
     rules = controller.get_subreddit_metadata(
         principal, subreddit_name, reddit_account_name
@@ -43,8 +41,6 @@ class GetLinkFlairRequest(TypedDict):
 @router.authorized_route("/reddit/subreddit/link-flair", method=HttpMethod.GET)
 def get_link_flair(context: RequestContext, principal: Principal):
     subreddit_name, account_name = _get_params(context)
-
-    controller = get_controller(principal)
 
     flair = controller.get_subreddit_link_flair(principal, subreddit_name, account_name)
 

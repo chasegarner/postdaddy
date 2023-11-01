@@ -2,13 +2,7 @@ from http import HTTPStatus
 from typing import TypedDict
 from urllib.parse import quote_plus
 
-from api.router import (
-    DOMAIN_NAME,
-    get_app_config,
-    get_controller,
-    router,
-    user_controller,
-)
+from api.router import DOMAIN_NAME, controller, get_app_config, router
 from shared.principal import Principal
 from shared.routing import (
     ErrorResponse,
@@ -24,7 +18,6 @@ from shared.thirdparty.redgifs.authorizer import AuthorizationError
 
 @router.authorized_route("/redgifs/connect-account", method=HttpMethod.POST)
 def stage_redgifs_connection(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
     redirect_url = controller.initiate_connect_redgifs_account(principal)
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
@@ -36,7 +29,7 @@ def stage_redgifs_connection(_context: RequestContext, principal: Principal):
 def connect_redgifs_account(context: RequestContext):
     config = get_app_config()
     try:
-        user = user_controller.connect_redgifs_account(
+        user = controller.connect_redgifs_account(
             context.query_params, config["limits"]
         )
     except AuthorizationError as e:
@@ -59,14 +52,12 @@ def delete_redgifs_account_connection(context: RequestContext, principal: Princi
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
 
-    controller = get_controller(principal)
     controller.delete_redgifs_account_connection(principal, request["username"])
     return success({"deleted": request["username"]})
 
 
 @router.authorized_route("/redgifs/accounts", method=HttpMethod.GET)
 def get_available_reddit_accounts(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
     accounts = controller.get_connected_redgifs_accounts(principal)
     return success({"accounts": accounts})
 
@@ -81,8 +72,6 @@ def get_redgifs_account_settings(context: RequestContext, principal: Principal):
 
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing Redgifs account")
-
-    controller = get_controller(principal)
 
     return success(
         {

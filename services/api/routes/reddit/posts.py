@@ -5,7 +5,7 @@ from typing import TypedDict
 from api.controller.controller import Controller
 from api.high_level_scheduler import PostWarnings
 from api.request import create_standalone_post, get_posts_request
-from api.router import get_app_config, get_controller, router
+from api.router import controller, get_app_config, router
 from shared.dynamo import LogicError
 from shared.post_model import LifecycleStatus
 from shared.principal import Principal
@@ -25,7 +25,6 @@ logger = logging.getLogger(__name__)
 
 @router.authorized_route("/reddit/posts", method=HttpMethod.GET)
 def get_posts(context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
     try:
         post_id = context.query_params["id"]
     except KeyError:
@@ -80,14 +79,12 @@ def get_account_filters(context: RequestContext, principal: Principal):
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad status")
     else:
         status = None
-    controller = get_controller(principal)
     return success({"accounts": controller.get_account_filters(principal, status)})
 
 
 @router.authorized_route("/reddit/posts", method=HttpMethod.POST)
 def schedule_new_post(context: RequestContext, principal: Principal):
     post_request = create_standalone_post.validate_standalone_post_request(context)
-    controller = get_controller(principal)
 
     try:
         post = controller.schedule_standalone_post(
@@ -118,8 +115,6 @@ def schedule_new_post(context: RequestContext, principal: Principal):
 @router.authorized_route("/reddit/posts", method=HttpMethod.PUT)
 def edit_scheduled_post(context: RequestContext, principal: Principal):
     post_request = create_standalone_post.validate_standalone_post_request(context)
-
-    controller = get_controller(principal)
 
     try:
         post = controller.edit_standalone_post(
@@ -155,8 +150,6 @@ def delete_scheduled_post(context: RequestContext, principal: Principal):
     except KeyError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Request missing id field")
 
-    controller = get_controller(principal)
-
     try:
         controller.delete_scheduled_post(principal, post_id)
     except LogicError as e:
@@ -171,6 +164,5 @@ def delete_scheduled_post(context: RequestContext, principal: Principal):
 
 @router.authorized_route("/reddit/posts/all", method=HttpMethod.DELETE)
 def delete_all_scheduled_posts(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
     controller.request_delete_all_scheduled_posts(principal)
     return respond(HTTPStatus.ACCEPTED, {"status": "enqueued"})

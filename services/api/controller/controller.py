@@ -1,4 +1,3 @@
-import abc
 from collections.abc import Callable, Mapping
 from datetime import datetime
 import logging
@@ -56,7 +55,7 @@ from shared.util import get_datetime_from_iso_string, get_iso_time_string
 logger = logging.getLogger(__name__)
 
 
-class Controller(metaclass=abc.ABCMeta):
+class Controller:
     def __init__(
         self,
         *,
@@ -249,12 +248,6 @@ class Controller(metaclass=abc.ABCMeta):
             )
             < account_limit
         )
-
-    @abc.abstractmethod
-    def can_access_reddit_account(
-        self, principal: Principal, account_name: str
-    ) -> bool:
-        raise NotImplementedError
 
     @require(Permission.ADD_REDDIT_ACCOUNTS)
     def initiate_connect_reddit_account(self, principal: Principal):
@@ -773,21 +766,3 @@ class Controller(metaclass=abc.ABCMeta):
         self._reddit_accessor.clear_linked_redgifs_account(
             principal.entity_id, reddit_settings["username"]
         )
-
-
-class UserController(Controller):
-    def can_access_reddit_account(self, principal: Principal, account_name: str):
-        try:
-            self._reddit_accessor.get_account_info(principal.user.id, account_name)
-        except NonExistentConnectionError:
-            return False
-        else:
-            return True
-
-
-class TeamController(Controller):
-    def can_access_reddit_account(self, principal: Principal, account_name: str):
-        # TODO (PD-10): Check that user has access to context and that reddit account is within the context
-        return True
-
-    # TODO (PD-10): Enable permissions to only let users delete/edit posts they've created.

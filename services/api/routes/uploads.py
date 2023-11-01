@@ -1,7 +1,7 @@
 from http import HTTPStatus
 from typing import NotRequired, TypedDict
 
-from api.router import get_controller, router
+from api.router import controller, router
 from shared.post_model import ThirdPartyUploadProvider
 from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
@@ -21,8 +21,6 @@ def get_uploaded_content_data(context: RequestContext, principal: Principal):
 
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid content request")
-
-    controller = get_controller(principal)
 
     info = controller.get_uploaded_content_data(
         principal,
@@ -44,8 +42,6 @@ def delete_uploaded_content(context: RequestContext, principal: Principal):
 
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid delete request")
-
-    controller = get_controller(principal)
 
     controller.delete_uploaded_content(
         principal,

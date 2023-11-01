@@ -1,7 +1,7 @@
 from http import HTTPStatus
 from typing import NotRequired, TypedDict
 
-from api.router import get_controller, router
+from api.router import controller, router
 from shared.error import ResourceNotFoundError
 from shared.post_model import LifecycleStatus
 from shared.principal import Principal
@@ -11,7 +11,6 @@ from shared.tc import trycast
 
 @router.authorized_route("/reddit/subreddits/list/drafts", method=HttpMethod.GET)
 def get_draft_subreddit_filters(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.DRAFT, limit=15
     )
@@ -21,7 +20,6 @@ def get_draft_subreddit_filters(_context: RequestContext, principal: Principal):
 
 @router.authorized_route("/reddit/subreddits/list/scheduled", method=HttpMethod.GET)
 def get_scheduled_subreddit_filters(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.SCHEDULED, limit=15
     )
@@ -31,7 +29,6 @@ def get_scheduled_subreddit_filters(_context: RequestContext, principal: Princip
 
 @router.authorized_route("/reddit/subreddits/list/attention", method=HttpMethod.GET)
 def get_attention_subreddit_filters(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.ATTENTION, limit=15
     )
@@ -41,7 +38,6 @@ def get_attention_subreddit_filters(_context: RequestContext, principal: Princip
 
 @router.authorized_route("/reddit/subreddits/list/completed", method=HttpMethod.GET)
 def get_completed_subreddit_filters(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.COMPLETED, limit=15
     )
@@ -61,8 +57,6 @@ def get_subreddit_info_for_user(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request body")
 
-    controller = get_controller(principal)
-
     data = controller.get_subreddit_data_for_user(principal, request["name"])
 
     return success({"data": data})
@@ -75,8 +69,6 @@ def set_subreddit_as_favorite(context: RequestContext, principal: Principal):
 
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request body")
-
-    controller = get_controller(principal)
 
     try:
         normalized_subreddit_name = controller.favorite_subreddit(
@@ -95,8 +87,6 @@ def set_subreddit_as_unfavorited(context: RequestContext, principal: Principal):
 
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request body")
-
-    controller = get_controller(principal)
 
     try:
         normalized_subreddit_name = controller.unfavorite_subreddit(
@@ -127,8 +117,6 @@ def get_subreddit_autocompletions(context: RequestContext, principal: Principal)
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid status")
     else:
         status = None
-
-    controller = get_controller(principal)
 
     if request["query"].strip() == "":
         subreddits = controller.get_recent_subreddit_filter_autocompletions(

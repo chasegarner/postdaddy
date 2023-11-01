@@ -5,8 +5,8 @@ from urllib.parse import quote_plus
 from api.router import (
     DOMAIN_NAME,
     build_principal_from_account_connection_response,
+    controller,
     get_app_config,
-    get_controller,
     router,
     user_operations_controller,
 )
@@ -38,7 +38,6 @@ def skip_reddit_onboarding(_context: RequestContext, principal: Principal):
 
 @router.authorized_route("/reddit/connect-account", method=HttpMethod.POST)
 def stage_reddit_connection(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
     redirect_url = controller.initiate_connect_reddit_account(principal)
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
@@ -50,7 +49,6 @@ def stage_reddit_connection(_context: RequestContext, principal: Principal):
 )
 def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     response = _validate_reddit_response(context)
-    controller = get_controller(principal)
 
     if principal.entity_id == "PostDaddy":
         try:
@@ -103,7 +101,6 @@ def check_for_pending_posts_before_removing_connection(
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
 
-    controller = get_controller(principal)
     number_of_scheduled_posts = controller.get_scheduled_post_count_for_account(
         principal, request["username"]
     )
@@ -116,14 +113,12 @@ def delete_reddit_account_connection(context: RequestContext, principal: Princip
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
 
-    controller = get_controller(principal)
     controller.delete_reddit_account_connection(principal, request["username"])
     return success({"deleted": request["username"]})
 
 
 @router.authorized_route("/reddit/context/accounts", method=HttpMethod.GET)
 def get_available_reddit_accounts(_context: RequestContext, principal: Principal):
-    controller = get_controller(principal)
     accounts = controller.get_connected_reddit_accounts(principal)
     return respond(HTTPStatus.OK, body=accounts)
 
@@ -140,8 +135,6 @@ def link_redgifs_account_to_reddit_account(
     request = trycast(_LinkRedgifsToRedditAccountRequest, context.body)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
-
-    controller = get_controller(principal)
 
     redgifs_account_name = controller.link_reddit_and_redgifs_account(
         principal, request["reddit"], request["redgifs"]
@@ -162,8 +155,6 @@ def unlink_redgifs_account_from_reddit_account(
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
 
-    controller = get_controller(principal)
-
     controller.unlink_reddit_and_redgifs_account(principal, request["reddit"])
 
     return success()
@@ -179,8 +170,6 @@ def get_reddit_account_settings(context: RequestContext, principal: Principal):
 
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing Reddit account")
-
-    controller = get_controller(principal)
 
     return success(
         {

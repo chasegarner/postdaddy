@@ -3,7 +3,7 @@ from http import HTTPStatus
 import logging
 
 from api.admin_controller import AdminController
-from api.controller.controller import TeamController, UserController
+from api.controller.controller import Controller
 from api.controller.files_controller import FilesController
 from api.controller.team_operations_controller import TeamOperationsController
 from api.controller.user_operations_controller import UserOperationsController
@@ -35,7 +35,6 @@ from shared.internal_analytics.customers import CustomerAnalyticsManager
 from shared.internal_analytics.ip_resolver import IpInfoResolver
 from shared.oauth import OauthAccountConnectionAdapter
 from shared.pagination import CursorManager
-from shared.principal import Principal
 from shared.reddit.authorization import RedditConnectionsAccessor, TokenGetter
 from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.file_metadata import RedditMetadataManager
@@ -249,12 +248,6 @@ _customer_analytics_manager = CustomerAnalyticsManager(
 _app_config: RootConfig = get_main_configuration()
 
 
-def get_controller(principal: Principal):
-    if principal.entity_id.startswith("t"):
-        return team_controller
-    return user_controller
-
-
 def get_app_config():
     global _app_config  # noqa: PLW0603
     _app_config = get_main_configuration()
@@ -297,8 +290,8 @@ def _imgvault_uploader_builder(user_key: ImgvaultKey):
     )
 
 
-def _build_user_controller():
-    return UserController(
+def _build_controller():
+    return Controller(
         connections_accessor=_reddit_connections_accessor,
         subscription_manager=_subscription_manager,
         post_scheduler=_post_scheduler,
@@ -349,39 +342,11 @@ def _build_team_operations_controller():
     return TeamOperationsController(team_manager=_team_manager)
 
 
-def _build_team_controller():
-    return TeamController(
-        connections_accessor=_reddit_connections_accessor,
-        subscription_manager=_subscription_manager,
-        post_scheduler=_post_scheduler,
-        usage_manager=_usage_manager,
-        importer=_reddit_post_importer,
-        reddit_secret=_reddit_secret,
-        event_manager=_event_manager,
-        analytics_manager=_analytics_manager,
-        subreddit_manager=_subreddit_manager,
-        content_manager=_content_manager,
-        reddit_metadata_manager=_reddit_metadata_manager,
-        content_validator=_content_validator,
-        validation_pipeline=_validation_pipeline,
-        account_filter_tracker=_reddit_account_filter_tracker,
-        subreddit_filter_tracker=_subreddit_filter_tracker,
-        redgifs_connections_accessor=_redgifs_connections_accessor,
-        imgur_uploader=_imgur_uploader,
-        redgifs_uploader_builder=_redgifs_uploader_builder,
-        imgvault_connections_accessor=_imgvault_connecitons_accessor,
-        imgvault_uploader_builder=_imgvault_uploader_builder,
-        cursor_manager=_cursor_manager,
-        content_deleter=_content_deleter,
-    )
-
-
 def _build_admin_controller():
     return AdminController(customer_analytics_manager=_customer_analytics_manager)
 
 
-user_controller = _build_user_controller()
-team_controller = _build_team_controller()
+controller = _build_controller()
 admin_controller = _build_admin_controller()
 files_controller = _build_files_controller()
 user_operations_controller = _build_user_operations_controller()

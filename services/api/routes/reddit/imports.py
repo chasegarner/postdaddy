@@ -5,8 +5,8 @@ from typing import NotRequired, TypedDict
 
 from api.request import create_standalone_post, import_csv, normalize_csv
 from api.router import (
+    controller,
     get_app_config,
-    get_controller,
     get_enc_key,
     router,
     user_operations_controller,
@@ -31,7 +31,6 @@ logger = logging.getLogger(__name__)
 @router.authorized_route("/reddit/posts/import", method=HttpMethod.GET)
 def get_imported_posts(context: RequestContext, principal: Principal):
     request = import_csv.validate_get_csv_import_results_request(context)
-    controller = get_controller(principal)
 
     if import_id := request.get("import_id"):
         timezone = resolve_timezone(
@@ -63,7 +62,6 @@ def reload_pending_posts(context: RequestContext, principal: Principal):
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing params")
 
-    controller = get_controller(principal)
     timezone = resolve_timezone(
         request.get("localzone"),
         user_operations_controller.get_settings(principal.user),
@@ -91,8 +89,6 @@ def authorize_upload(context: RequestContext, principal: Principal):
 @router.authorized_route("/reddit/posts/import", method=HttpMethod.POST)
 def import_posts_from_csv(context: RequestContext, principal: Principal):
     # TODO: Rate-limit this call, especially because it can be abused.
-
-    controller = get_controller(principal)
 
     if controller.get_open_import_session_count(principal) > 20:
         raise TypedErrorResponse(HTTPStatus.INSUFFICIENT_STORAGE, "limit-exceeded")
@@ -160,7 +156,6 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
 def delete_import_session(context: RequestContext, principal: Principal):
     request = import_csv.validate_delete_open_session_request(context)
 
-    controller = get_controller(principal)
     deleted_session = controller.delete_open_import_session(
         principal, request["import_id"]
     )
@@ -171,8 +166,6 @@ def delete_import_session(context: RequestContext, principal: Principal):
 @router.authorized_route("/reddit/posts/import/accept", method=HttpMethod.POST)
 def accept_imported_posts(context: RequestContext, principal: Principal):
     request = import_csv.validate_accept_csv_import_results_request(context)
-
-    controller = get_controller(principal)
 
     timezone = resolve_timezone(
         request.get("localzone"),
@@ -195,7 +188,6 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
 @router.authorized_route("/reddit/posts/import/delete", method=HttpMethod.PUT)
 def mark_pending_import_as_deleted(context: RequestContext, principal: Principal):
     request = import_csv.validate_delete_restore_pending_post_request(context)
-    controller = get_controller(principal)
 
     controller.delete_imported_post(principal, request["import_id"], request["index"])
 
@@ -205,7 +197,6 @@ def mark_pending_import_as_deleted(context: RequestContext, principal: Principal
 @router.authorized_route("/reddit/posts/import/restore", method=HttpMethod.PUT)
 def mark_pending_import_as_restored(context: RequestContext, principal: Principal):
     request = import_csv.validate_delete_restore_pending_post_request(context)
-    controller = get_controller(principal)
 
     controller.restore_imported_post(principal, request["import_id"], request["index"])
 
@@ -216,7 +207,6 @@ def mark_pending_import_as_restored(context: RequestContext, principal: Principa
 def update_pending_post(context: RequestContext, principal: Principal):
     request = create_standalone_post.validate_update_pending_post_request(context)
 
-    controller = get_controller(principal)
     existing_post = controller.get_imported_post(
         principal, request["import_id"], request["index"]
     )

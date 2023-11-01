@@ -5,10 +5,10 @@ from typing import cast
 
 from api.context_types import ApplicationContextResponse
 from api.router import (
+    controller,
     crisp_key,
     files_controller,
     get_app_config,
-    get_controller,
     router,
     user_operations_controller,
 )
@@ -23,7 +23,6 @@ logger = logging.getLogger(__name__)
 
 @router.authorized_route("/context", method=HttpMethod.GET)
 def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
-    controller = get_controller(principal)
     limits_config = get_app_config()["limits"]
     user = principal.user
     reddit_accounts = controller.get_connected_reddit_accounts(principal)
@@ -128,7 +127,6 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
 
 @router.authorized_route("/context/reddit/post_stats", method=HttpMethod.GET)
 def get_reddit_post_stats(_context: RequestContext, principal: AuthenticatedPrincipal):
-    controller = get_controller(principal)
     scheduled_count = controller.get_scheduled_post_count_for_period(
         principal,
         now(),
