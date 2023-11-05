@@ -20,15 +20,19 @@ import {
 import { FaExternalLinkAlt } from "react-icons/fa";
 import { makeVeryShortFormatDate } from "../../../utilities/date";
 import { Paths } from "../../../routes";
+import { ContentUsedWarning } from "../../../api/post";
 
 type OwnProps = {
   submitAnyway: () => Promise<void>;
+  subreddit: string;
+  warning: ContentUsedWarning;
 };
 
 type Props = ManagableDialogProps & OwnProps;
 
 export function NonUniquePostLinkModal(props: Props) {
-  const { submitAnyway, isOpen, onClose, onCloseComplete } = props;
+  const { submitAnyway, subreddit, warning, isOpen, onClose, onCloseComplete } =
+    props;
 
   const appContext = useApplicationContext();
   const isDesktop = useIsDesktop();
@@ -59,13 +63,14 @@ export function NonUniquePostLinkModal(props: Props) {
           <Stack spacing="4">
             {/* TODO: When draft posting is available, change the behavior from opening a new window to saving as a draft and navigating directly to the subscriptions pane. Better yet, support upgrading inline.*/}
             <Text>
-              You have previously scheduled a post or posts that use this media.
-              Each post will share the same link to the media.
+              You have previously scheduled a post or posts that use{" "}
+              {warning.filename === null ? "this file" : warning.filename}. In
+              some cases, each post may use the same link to this media.
             </Text>
             <Text>
-              Depending on the moderator settings on this subreddit, this post
+              Depending on the moderator settings for r/{subreddit}, this post
               could be automatically marked as spam if Reddit detects that the
-              link has been used previously.
+              link has been posted previously.
             </Text>
             <Text>
               Upgrade to a paid plan to unlock automatic, unique media links for

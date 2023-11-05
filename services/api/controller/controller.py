@@ -108,7 +108,10 @@ class Controller:
             importer,
             LimitChecker(usage_manager),
             cursor_manager,
-            PostWarningsPipeline(reddit_metadata_manager),
+            PostWarningsPipeline(
+                content_filesystem=content_manager,
+                reddit_metadata_manager=reddit_metadata_manager,
+            ),
             subscription_manager,
             content_manager,
         )

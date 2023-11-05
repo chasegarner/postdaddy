@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal, TypedDict
 
+from shared.content.filesystem import ContentFilesystem
 from shared.post_model import CreatePostRequest, UserVisiblePost
 from shared.principal import Principal
 from shared.reddit.file_metadata import RedditMetadataManager
@@ -9,10 +10,12 @@ from shared.subscription import Subscription
 
 class _ContentPreviouslyUsedWarning(TypedDict):
     type: Literal["global-content-previously-used"]
+    filename: str | None
 
 
 @dataclass(frozen=True)
 class ContentPreviouslyUsedStrategy:
+    content_filesystem: ContentFilesystem
     reddit_metadata_manager: RedditMetadataManager
 
     def check(
@@ -41,12 +44,26 @@ class ContentPreviouslyUsedStrategy:
         if not self.reddit_metadata_manager.is_file_used(principal.id, file_id):
             return
 
-        return {"type": "global-content-previously-used"}
+        file_info = self.content_filesystem.get_file_info(principal.id, file_id)
+
+        filename = file_info["filename"] if file_info else None
+
+        return {
+            "type": "global-content-previously-used",
+            "filename": filename,
+        }
 
 
 class PostWarningsPipeline:
-    def __init__(self, reddit_metadata_manager: RedditMetadataManager):
-        self._strategies = [ContentPreviouslyUsedStrategy(reddit_metadata_manager)]
+    def __init__(
+        self,
+        *,
+        content_filesystem: ContentFilesystem,
+        reddit_metadata_manager: RedditMetadataManager,
+    ):
+        self._strategies = [
+            ContentPreviouslyUsedStrategy(content_filesystem, reddit_metadata_manager)
+        ]
 
     def run(
         self,

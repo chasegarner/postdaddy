@@ -20,8 +20,9 @@ import { makeVeryShortFormatDate } from "../utilities/date";
 import { ApplicationContext } from "./context";
 import { TypedApiErrorType } from "./error";
 
-type ContentUsedWarning = {
+export type ContentUsedWarning = {
   code: "global-content-previously-used";
+  filename: string | null;
 };
 
 type PostWarning = ContentUsedWarning;
