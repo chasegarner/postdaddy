@@ -11,6 +11,7 @@ from shared.subscription import Subscription
 class _ContentPreviouslyUsedWarning(TypedDict):
     type: Literal["global-content-previously-used"]
     filename: str | None
+    post_count: int
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,11 @@ class ContentPreviouslyUsedStrategy:
             if new_file_id is not None and new_file_id == old_file_id:
                 return
 
-        if not self.reddit_metadata_manager.is_file_used(principal.id, file_id):
+        usage_count = self.reddit_metadata_manager.get_file_usage_count(
+            principal.id, file_id
+        )
+
+        if usage_count <= 0:
             return
 
         file_info = self.content_filesystem.get_file_info(principal.id, file_id)
@@ -51,6 +56,7 @@ class ContentPreviouslyUsedStrategy:
         return {
             "type": "global-content-previously-used",
             "filename": filename,
+            "post_count": usage_count,
         }
 
 

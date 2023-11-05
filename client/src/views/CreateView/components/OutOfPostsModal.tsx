@@ -71,8 +71,8 @@ export function OutOfPostsModal(props: Props) {
           <Stack spacing="4">
             {/* TODO: When draft posting is available, change the behavior from opening a new window to saving as a draft and navigating directly to the subscriptions pane. Better yet, support upgrading inline.*/}
             <Text>
-              You've reached your post limit of {limit.toLocaleString()} for the
-              selected period (
+              You've reached your limit of {limit.toLocaleString()} post
+              {limit === 1 ? "" : "s"} for the selected period (
               {`${makeVeryShortFormatDate(
                 dateRange.start,
                 timezone,

@@ -21,6 +21,7 @@ import { useActionModal } from "../../components/ActionDialog";
 import { OutOfPostsModal } from "./components/OutOfPostsModal";
 import { TypedApiErrorOrWarningType } from "../../api/post";
 import { NonUniquePostLinkModal } from "./components/NonUniquePostLinkModal";
+import { PostWarningsModal } from "./components/PostWarningsModal";
 
 export function CreatePostView() {
   const appContext = useApplicationContext();
@@ -112,9 +113,21 @@ export function CreatePostView() {
             limit: response.error.limit,
           });
         } else if (response.type === "warnings") {
-          pushModal(NonUniquePostLinkModal, {
-            submitAnyway: async () => await retry(true),
-          });
+          if (
+            response.warnings.length === 1 &&
+            response.warnings[0]?.type === "global-content-previously-used"
+          ) {
+            pushModal(NonUniquePostLinkModal, {
+              submitAnyway: async () => await retry(true),
+              subreddit: state.subreddit,
+              warning: response.warnings[0],
+            });
+          } else {
+            pushModal(PostWarningsModal, {
+              submitAnyway: async () => await retry(true),
+              warnings: response.warnings,
+            });
+          }
         } else {
           showTypedApiError(toast, appContext, "Post Failed", response, false);
         }

@@ -123,13 +123,13 @@ class RedditMetadataManager:
     ):
         pass
 
-    def is_file_used(self, principal_id: str, file_id: str):
+    def get_file_usage_count(self, principal_id: str, file_id: str):
         usage_metadata = self._filesystem.get_file_metadata(
             principal_id, file_id, self._make_destination_metadata_key(None)
         )
 
         if usage_metadata is None:
-            return False
+            return 0
 
         scheduled_post_count: Decimal | int = usage_metadata.get(
             LifecycleStatus.SCHEDULED, 0
@@ -141,9 +141,7 @@ class RedditMetadataManager:
             LifecycleStatus.ATTENTION, 0
         )
 
-        return (
-            int(scheduled_post_count + completed_post_count + attention_post_count) > 0
-        )
+        return int(scheduled_post_count + completed_post_count + attention_post_count)
 
     def make_destination_filter(
         self,

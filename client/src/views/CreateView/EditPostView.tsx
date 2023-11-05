@@ -33,6 +33,7 @@ import { setPageTitle } from "../../utilities/title";
 import { sleep } from "../../utilities/async";
 import { NonUniquePostLinkModal } from "./components/NonUniquePostLinkModal";
 import { useActionModal } from "../../components/ActionDialog";
+import { PostWarningsModal } from "./components/PostWarningsModal";
 
 export function EditPostView() {
   const params = useParams<{ postId: string }>();
@@ -227,9 +228,21 @@ export function EditPostView() {
             false,
           );
         } else if (response.type === "warnings") {
-          pushModal(NonUniquePostLinkModal, {
-            submitAnyway: async () => await retry(true),
-          });
+          if (
+            response.warnings.length === 1 &&
+            response.warnings[0]?.type === "global-content-previously-used"
+          ) {
+            pushModal(NonUniquePostLinkModal, {
+              submitAnyway: async () => await retry(true),
+              subreddit: state.subreddit,
+              warning: response.warnings[0],
+            });
+          } else {
+            pushModal(PostWarningsModal, {
+              submitAnyway: async () => await retry(true),
+              warnings: response.warnings,
+            });
+          }
         } else {
           showTypedApiError(
             toast,

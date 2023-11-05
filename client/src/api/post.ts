@@ -21,11 +21,12 @@ import { ApplicationContext } from "./context";
 import { TypedApiErrorType } from "./error";
 
 export type ContentUsedWarning = {
-  code: "global-content-previously-used";
+  type: "global-content-previously-used";
   filename: string | null;
+  post_count: number;
 };
 
-type PostWarning = ContentUsedWarning;
+export type PostWarning = ContentUsedWarning;
 
 export type PostWarnings = {
   status: "partial";
