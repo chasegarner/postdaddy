@@ -47,6 +47,7 @@ def provision_subscription(
             email_address,
             event,
         )
+        raise
 
     subscription_id = subscription["id"]
     subscription_manager.write_subscription(

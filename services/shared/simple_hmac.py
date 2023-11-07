@@ -4,7 +4,7 @@ import hmac
 
 def validate_hmac(secret_key: str, message: str, supplied_hmac: str):
     computed_hmac = generate_hmac(secret_key, message)
-    return computed_hmac == supplied_hmac
+    return hmac.compare_digest(computed_hmac, supplied_hmac)
 
 
 def generate_hmac(secret_key: str, message: str):

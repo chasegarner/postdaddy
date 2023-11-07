@@ -37,7 +37,7 @@ export function PostCountUpgradeBanner(props: Props) {
     return (
       <UpgradeBanner
         title="Schedule more posts!"
-        description={`${postsString} Upgrade to a paid plan for more posts, more connected Reddit accounts, and unique links for content posts!`}
+        description={`${postsString} Upgrade to a paid plan for more posts, more connected Reddit accounts, and unique links for all content posts!`}
         flexProps={{ mb: 8 }}
         action={{
           text: "Learn More",
