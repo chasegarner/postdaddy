@@ -1,4 +1,4 @@
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 
 class LemonsqueezyApiHeaders(
@@ -11,3 +11,19 @@ class LemonsqueezyApiHeaders(
 ):
     accept: Literal["application/vnd.api+json"]
     authorization: str
+
+
+class _LemonsqueezyApiErrorJsonApi(TypedDict):
+    version: Literal["1.0"]
+
+
+class _LemonsqueezyApiErrorDetails(TypedDict):
+    detail: str
+    status: str
+    title: str
+    code: NotRequired[str]
+
+
+class LemonsqueezyApiError(TypedDict):
+    jsonapi: _LemonsqueezyApiErrorJsonApi
+    errors: list[_LemonsqueezyApiErrorDetails]
