@@ -46,7 +46,6 @@ from shared.scheduler import PostScheduler
 from shared.secret import get_secret, get_typed_secret
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
-from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
 from shared.thirdparty.imgur import ImgurClient
@@ -166,8 +165,6 @@ _team_manager = TeamManager(
     _event_manager,
 )
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
-_stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
-_stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
 _email_updater = EmailUpdater(
     _pending_authorizations_table_adapter,
     _user_manager,
