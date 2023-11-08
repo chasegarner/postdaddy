@@ -53,9 +53,8 @@ if STAGE == "localstack":
 
 IN_DEV_STAGE = STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
-TEMP_PAYMENT_TABLE_NAME = require("TEMP_PAYMENT_TABLE_NAME")
 SECONDS_IN_AN_HOUR = 3600
-STRIPE_EVENT_QUEUE_URL = require("STRIPE_EVENT_QUEUE_URL")
+PAYMENT_WEBHOOKS_QUEUE_URL = require("PAYMENT_WEBHOOKS_QUEUE_URL")
 UNAUTHORIZED_PATHS = frozenset(["/process-event"])
 _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _USER_POOL_ID = require("USER_POOL_ID")
@@ -723,7 +722,7 @@ def _enqueue_item(message: dict[str, Any]):
 
     sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
     sqs_adapter.send_message(
-        QueueUrl=STRIPE_EVENT_QUEUE_URL,
+        QueueUrl=PAYMENT_WEBHOOKS_QUEUE_URL,
         MessageBody=serialized_message,
         MessageAttributes={
             "Version": {"StringValue": "0", "DataType": "String"},

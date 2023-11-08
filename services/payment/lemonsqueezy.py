@@ -12,7 +12,7 @@ from shared.util import require
 
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
-tracer = Tracer(service="LemonsqueezyWebhookProcessor")
+tracer = Tracer(service="PaymentWebhookProcessor")
 
 _LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
 
@@ -85,4 +85,4 @@ def _get_sqs_string_message_attribute(raw_message: SqsMessage, attribute_name: s
 
 
 def _handle_lemonsqueezy_webhook(webhook_event_name: str, raw_webhook: dict[str, Any]):
-    pass
+    logger.error("Received a %s webhook event; %s", webhook_event_name, raw_webhook)

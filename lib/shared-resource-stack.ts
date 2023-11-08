@@ -54,6 +54,7 @@ export class SharedResourceStack extends Stack {
 
   redditApplicationSecret: ISecret;
   stripeSecret: ISecret;
+  lemonsqueezySecret: ISecret;
   ucSecret: ISecret;
   encKeySecret: ISecret;
   crispSecret: ISecret;
@@ -392,6 +393,12 @@ export class SharedResourceStack extends Stack {
       this,
       "StripeKeys",
       "StripeKeys",
+    );
+
+    this.lemonsqueezySecret = Secret.fromSecretNameV2(
+      this,
+      "LemonsqueezyKeys",
+      "LemonsqueezyKeys",
     );
 
     this.ucSecret = Secret.fromSecretNameV2(

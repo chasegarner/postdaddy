@@ -1,12 +1,7 @@
 import { HttpApi, HttpNoneAuthorizer } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
-import {
-  AttributeType,
-  BillingMode,
-  ITable,
-  Table,
-} from "aws-cdk-lib/aws-dynamodb";
+import { ITable } from "aws-cdk-lib/aws-dynamodb";
 import { HttpMethod } from "aws-cdk-lib/aws-events";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
@@ -21,14 +16,16 @@ import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
+import { SqsSendMessageIntegration } from "./sqs-http-integration";
 
 interface PaymentServiceStackProps extends StackProps {
   stage: string;
   webDomainName: string;
-  subscriptionsTable: Table;
+  subscriptionsTable: ITable;
   userPoolId: string;
   userPoolArn: string;
   stripeSecret: ISecret;
+  lemonsqueezySecret: ISecret;
   mainApi: HttpApi;
   hooksApi: HttpApi;
   usersTable: ITable;
@@ -43,14 +40,12 @@ export class PaymentServiceStack extends Stack {
   constructor(scope: Construct, id: string, props: PaymentServiceStackProps) {
     super(scope, id, props);
 
-    const paymentIdTableName = "StripeTemporaryPaymentIdTable";
-
-    const stripeEventDlq = new Queue(this, "StripeEventsDLQ", {
+    const paymentWebhooksDlq = new Queue(this, "PaymentWebhooksDlq", {
       fifo: true,
     });
-    const stripeEventsQueue = new Queue(this, "StripeEventsQueue", {
+    const paymentWebhooksQueue = new Queue(this, "PaymentWebhooksQueue", {
       deadLetterQueue: {
-        queue: stripeEventDlq,
+        queue: paymentWebhooksDlq,
         maxReceiveCount: 3,
       },
       visibilityTimeout: Duration.minutes(1),
@@ -69,8 +64,7 @@ export class PaymentServiceStack extends Stack {
       environment: {
         STAGE: props.stage,
         DOMAIN_NAME: props.webDomainName,
-        TEMP_PAYMENT_TABLE_NAME: paymentIdTableName,
-        STRIPE_EVENT_QUEUE_URL: stripeEventsQueue.queueUrl,
+        PAYMENT_WEBHOOKS_QUEUE_URL: paymentWebhooksQueue.queueUrl,
         USER_POOL_ID: props.userPoolId,
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
@@ -112,13 +106,6 @@ export class PaymentServiceStack extends Stack {
       new Policy(this, "PaymentLambdaPolicy", {
         statements: [
           new PolicyStatement({
-            actions: ["secretsmanager:GetSecretValue"],
-            resources: [
-              "arn:aws:secretsmanager:us-west-2:030855387310:secret:Stripe-Q6NuiC",
-            ],
-            effect: Effect.ALLOW,
-          }),
-          new PolicyStatement({
             actions: [
               "appconfig:GetConfiguration",
               "appconfig:StartConfigurationSession",
@@ -157,7 +144,7 @@ export class PaymentServiceStack extends Stack {
     props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
 
     props.stripeSecret.grantRead(lambda);
-    stripeEventsQueue.grantSendMessages(lambda);
+    paymentWebhooksQueue.grantSendMessages(lambda);
     props.eventsQueue.grantSendMessages(lambda);
 
     const subscriptionRoutesLambdaIntegration = new HttpLambdaIntegration(
@@ -183,38 +170,6 @@ export class PaymentServiceStack extends Stack {
       authorizer: new HttpNoneAuthorizer(),
     });
 
-    const stripeListenerLambdaIntegration = new HttpLambdaIntegration(
-      "StripeListenerLambdaIntegration",
-      lambda,
-    );
-
-    props.hooksApi.addRoutes({
-      path: "/stripe",
-      integration: stripeListenerLambdaIntegration,
-      methods: [HttpMethod.POST],
-    });
-
-    const stripeTempPaymentTable = new Table(this, "StripeTemporaryPayment", {
-      tableName: paymentIdTableName,
-      partitionKey: {
-        name: "client_reference_id",
-        type: AttributeType.STRING,
-      },
-      timeToLiveAttribute: "ttl",
-      billingMode: BillingMode.PAY_PER_REQUEST,
-      removalPolicy:
-        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
-      deletionProtection: true,
-    });
-
-    stripeTempPaymentTable.grant(
-      lambda,
-      "dynamodb:GetItem",
-      "dynamodb:PutItem",
-      "dynamodb:UpdateItem",
-      "dynamodb:DeleteItem",
-    );
-
     props.subscriptionsTable.grant(
       lambda,
       "dynamodb:GetItem",
@@ -224,27 +179,27 @@ export class PaymentServiceStack extends Stack {
       "dynamodb:DeleteItem",
     );
 
-    const stripeEventHandlerLambda = new DockerImageFunction(
+    const paymentWebhookProcessorLambda = new DockerImageFunction(
       this,
-      "StripeEventHandlerLambda",
+      "PaymentWebhookProcessorLambda",
       {
         memorySize: 1024,
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
           {
-            cmd: ["payment.listener.handler"],
+            cmd: ["payment.lemonsqueezy.handler"],
           },
         ),
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
-          POST_QUEUE_URL: stripeEventsQueue.queueUrl,
-          STRIPE_SECRET_NAME: props.stripeSecret.secretName,
+          POST_QUEUE_URL: paymentWebhooksQueue.queueUrl,
+          LEMONSQUEEZY_SECRET_NAME: props.lemonsqueezySecret.secretName,
           SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
           EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
           EVENT_TABLE_NAME: props.eventTable.tableName,
           AWS_EMF_NAMESPACE: "PostDaddy",
-          AWS_EMF_SERVICE_NAME: "PaymentsListener",
+          AWS_EMF_SERVICE_NAME: "PaymentWebhookProcessor",
         },
         timeout: Duration.seconds(20),
         tracing: Tracing.ACTIVE,
@@ -252,17 +207,17 @@ export class PaymentServiceStack extends Stack {
     );
     this.listenerServiceLogGroup = new LogGroup(
       this,
-      "StripeEventHandlerLambdaLogGroup",
+      "PaymentWebhookProcessorLambdaLogGroup",
       {
-        logGroupName: `/aws/lambda/${stripeEventHandlerLambda.functionName}`,
+        logGroupName: `/aws/lambda/${paymentWebhookProcessorLambda.functionName}`,
         retention: RetentionDays.INFINITE,
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       },
     );
 
-    stripeEventHandlerLambda.role?.attachInlinePolicy(
-      new Policy(this, "StripeEventHandlerLambdaInlinePolicy", {
+    paymentWebhookProcessorLambda.role?.attachInlinePolicy(
+      new Policy(this, "PaymentWebhookProcessorLambdaInlinePolicy", {
         statements: [
           new PolicyStatement({
             actions: [
@@ -277,12 +232,12 @@ export class PaymentServiceStack extends Stack {
       }),
     );
 
-    props.stripeSecret.grantRead(stripeEventHandlerLambda);
+    props.lemonsqueezySecret.grantRead(paymentWebhookProcessorLambda);
 
-    props.eventsQueue.grantSendMessages(stripeEventHandlerLambda);
+    props.eventsQueue.grantSendMessages(paymentWebhookProcessorLambda);
 
     props.subscriptionsTable.grant(
-      stripeEventHandlerLambda,
+      paymentWebhookProcessorLambda,
       "dynamodb:GetItem",
       "dynamodb:Query",
       "dynamodb:PutItem",
@@ -290,12 +245,32 @@ export class PaymentServiceStack extends Stack {
       "dynamodb:DeleteItem",
     );
 
-    const sqsEventSource = new SqsEventSource(stripeEventsQueue, {
+    const sqsEventSource = new SqsEventSource(paymentWebhooksQueue, {
       reportBatchItemFailures: true,
       batchSize: 2,
     });
-    stripeEventHandlerLambda.addEventSource(sqsEventSource);
+    paymentWebhookProcessorLambda.addEventSource(sqsEventSource);
 
-    stripeEventsQueue.grantConsumeMessages(stripeEventHandlerLambda);
+    props.hooksApi.addRoutes({
+      path: "/payments",
+      integration: new SqsSendMessageIntegration(
+        this,
+        "PaymentQueueLambdaIntegration",
+        {
+          queue: paymentWebhooksQueue,
+          messageAttributeMapping: {
+            Signature: {
+              DataType: "String",
+              StringValue: "${request.header.X-Signature}",
+            },
+            EventType: {
+              DataType: "String",
+              StringValue: "${request.header.X-Event-Name}",
+            },
+          },
+        },
+      ),
+      methods: [HttpMethod.POST],
+    });
   }
 }

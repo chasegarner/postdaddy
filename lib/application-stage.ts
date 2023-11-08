@@ -514,6 +514,7 @@ export class ApplicationStage extends Stage {
         userPoolId,
         userPoolArn,
         stripeSecret: sharedResourceStack.stripeSecret,
+        lemonsqueezySecret: sharedResourceStack.lemonsqueezySecret,
         mainApi: baseApiStack.api,
         hooksApi: hooksApiStack.api,
         usersTable: sharedResourceStack.usersTable,
