@@ -16,7 +16,6 @@ export enum Paths {
   Teams = "/settings/teams",
   ManageTeam = "/team/manage",
   ConfirmEmail = "/email/confirm",
-  CreateNewSubscription = "/subscription/create",
   ConfirmSubscription = "/subscription/confirm",
   SubredditInsights = "/insights/subreddit",
   CreatorInsights = "/insights/creator",

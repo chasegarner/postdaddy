@@ -7,7 +7,6 @@ import {
 } from "./context/UserInfoContext";
 import { LoadingView } from "./views/LoadingView";
 import { useColorMode } from "@chakra-ui/react";
-import { loadStripeContext, useStripeContext } from "./context/StripeContext";
 import { clearAllSpoofing } from "./team";
 import { AuthorizationErrorView } from "./views/Errors/AuthorizationErrorView";
 import { GeneralApiErrorType } from "./api/base";
@@ -23,7 +22,6 @@ export function App() {
   const { loggedIn } = useLoggedIn();
 
   const userInfo = useUserInfo();
-  const stripeInfo = useStripeContext();
   const { colorMode, toggleColorMode } = useColorMode();
 
   function updateColorMode() {
@@ -52,7 +50,7 @@ export function App() {
 
   React.useEffect(() => {
     getContextOnInitialPageLoad();
-    prepareStripe();
+    window.createLemonSqueezy();
   }, []);
 
   React.useEffect(() => {
@@ -85,10 +83,6 @@ export function App() {
         setProblem(response);
       }
     }
-  }
-
-  async function prepareStripe() {
-    await loadStripeContext(stripeInfo.dispatch);
   }
 
   if (problem) {

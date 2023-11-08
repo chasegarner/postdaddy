@@ -76,6 +76,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
       state,
       validationRules,
       "UTC",
+      true,
     );
 
     const [success, response] = await props.updateRow(payload, props.index);
@@ -142,7 +143,12 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           reactive={false}
           validationRules={managed.validationRules}
         />
-        <FormTitleInput formik={managed.formik} />
+        <FormTitleInput
+          formik={managed.formik}
+          overriddenLength={
+            managed.validationRules?.title_max_length ?? undefined
+          }
+        />
         {managed.formik.values.type === "text" && (
           <FormTextBodyInput
             formik={managed.formik}

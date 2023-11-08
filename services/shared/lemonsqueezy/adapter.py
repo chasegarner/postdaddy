@@ -1,11 +1,21 @@
 from typing import Literal, TypedDict, cast
 
+from shared.config import PaymentPeriod, PricingCategories
 from shared.dynamo import DynamoAdapter
 from shared.lemonsqueezy.common import LemonsqueezyApiHeaders
 
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "sk"
 _CUSTOMER_KEY = "customer"
+
+
+class PostDaddySubscriptionMetadata(TypedDict):
+    user_id: str
+    plan: str  # TODO: Stronger type
+    period: PaymentPeriod
+    pricing_tier: str | None
+    category: PricingCategories
+    comp: bool
 
 
 class LemonsqueezyKeys(TypedDict):
@@ -37,6 +47,11 @@ class LemonsqueezyAdapter:
         region: str | None = None,
         country: str | None = None,
         status: Literal["archive"] | None = None,
+    ):
+        pass
+
+    def create_subscription_checkout(
+        self, variant_id: str, subscription_metadata: PostDaddySubscriptionMetadata
     ):
         pass
 

@@ -81,11 +81,7 @@ export function PickSubscriptionView() {
         makeButtonText={() => "Subscribe"}
         prices={prices}
         selectAction={(plan, monthly) => {
-          navigate(
-            `${Paths.CreateNewSubscription}?plan=${plan}&period=${
-              monthly ? "monthly" : "annual"
-            }`,
-          );
+          // TODO (Payment migration)
         }}
       />
       {prices && <CommonFeaturesView />}

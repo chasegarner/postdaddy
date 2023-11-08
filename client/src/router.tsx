@@ -10,7 +10,6 @@ import { CompletedPostView } from "./views/ScheduledPosts/CompletedPostView";
 import { ConfirmEmailView } from "./views/ConfirmEmailView";
 import { FailedPostsView } from "./views/ScheduledPosts/FailedPostsView";
 import { NotFoundView } from "./components/NotFoundView";
-import { HighLevelSubscriptionPaymentView } from "./views/Subscription/SubscriptionPaymentView";
 import { SubredditInsightsView } from "./views/Insights/SubredditInsightsView";
 import { BulkImportHomeView } from "./views/BulkImport/BulkImportHomeView";
 import { BulkImportConfirmView } from "./views/BulkImport/BulkImportConfirmView";
@@ -29,7 +28,6 @@ import {
 import { ErrorBoundary } from "./ErrorBoundary";
 import { ApplicationErrorView } from "./views/Errors/ApplicationErrorView";
 import { UserInfoProvider } from "./context/UserInfoContext";
-import { StripeProvider } from "./context/StripeContext";
 import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provider";
 import { buttonTheme } from "./styles/button";
 import App from "./App";
@@ -149,20 +147,6 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: Paths.CreateNewSubscription,
-        element: (
-          <motion.div
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            initial={{ opacity: 0 }}
-            key="importLayout"
-          >
-            <HighLevelSubscriptionPaymentView />
-            <ScrollToTop />
-          </motion.div>
-        ),
-      },
-      {
         path: Paths.ChangeSubscription,
         element: (
           <motion.div
@@ -263,16 +247,12 @@ function TopLevelLayout() {
       <ChakraProvider theme={theTheme}>
         <ErrorBoundary fallback={<ApplicationErrorView />}>
           <UserInfoProvider>
-            <StripeProvider>
-              <ActionStackProvider>
-                <ColorModeScript
-                  initialColorMode={storedColorMode ?? "system"}
-                />
-                <AnimatePresence mode="wait">
-                  <App />
-                </AnimatePresence>
-              </ActionStackProvider>
-            </StripeProvider>
+            <ActionStackProvider>
+              <ColorModeScript initialColorMode={storedColorMode ?? "system"} />
+              <AnimatePresence mode="wait">
+                <App />
+              </AnimatePresence>
+            </ActionStackProvider>
           </UserInfoProvider>
         </ErrorBoundary>
       </ChakraProvider>

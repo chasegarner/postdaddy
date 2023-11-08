@@ -29,7 +29,6 @@ import {
   NotificationType,
   showApiError,
 } from "../../../context/NotificationContext";
-import { useStripeContext } from "../../../context/StripeContext";
 import { PaymentCard } from "../../../model/subscriptions";
 import { useActionModal } from "../../../components/ActionDialog";
 
@@ -42,7 +41,6 @@ export function PaymentMethodCard(props: Props) {
     PaymentCard | null | "error" | undefined
   >();
 
-  const stripeContext = useStripeContext();
   const toast = useToast();
   const { showAlert } = useActionModal();
 
@@ -81,40 +79,15 @@ export function PaymentMethodCard(props: Props) {
         <Button
           isDisabled={paymentMethodLoading}
           isLoading={paymentChangeLoading}
-          loadingText="Redirecting to Stripe..."
+          loadingText="Loading..."
           onClick={async () => {
-            if (!stripeContext.state.stripe) {
-              generateNotification(
-                {
-                  title: "Can't update payment method",
-                  description:
-                    "Could not connect to Stripe. Please try again later.",
-                  type: NotificationType.Error,
-                  hasClose: true,
-                },
-                toast,
-                false,
-              );
-              return;
-            }
             setPaymentChangeLoading(true);
             const [success, response] = await initiatePaymentMethodChange();
             if (!success) {
               showApiError(toast, "Can't update payment method", response);
               return;
             }
-            const { error } =
-              await stripeContext.state.stripe.redirectToCheckout({
-                sessionId: response.session_id,
-              });
-
-            if (error) {
-              showAlert(
-                "Error",
-                error.message ??
-                  "Failed to connect to Stripe. Please try again later.",
-              );
-            }
+            // TODO (Payment migration)
             setPaymentChangeLoading(false);
           }}
         >
@@ -146,17 +119,6 @@ function PaymentMethod({
     </HStack>
   );
 }
-
-const cardTypeMap: Record<string, string> = {
-  visa: "Visa",
-  mastercard: "Mastercard",
-  amex: "American Express",
-  discover: "Discover",
-  diners: "Diners Club",
-  jcb: "JCB",
-  unionpay: "UnionPay",
-  unknown: "Unknown",
-} as const;
 
 const creditCardIconMap: Record<string, IconType> = {
   visa: FaCcVisa,

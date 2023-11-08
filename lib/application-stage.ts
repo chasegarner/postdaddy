@@ -65,8 +65,6 @@ export class ApplicationStage extends Stage {
     );
     const imgurClientId = "4682dce69de7062";
 
-    const stripePublishableKey = props.stageConfig.stripePublishableKey;
-
     const originVerifyToken = "dd0bb5142d0399d53fb5a53ca44ba43c";
 
     const subdomains = [
@@ -163,7 +161,6 @@ export class ApplicationStage extends Stage {
         hostedZone: certificateStack.hostedZone,
         countryWhitelist,
         authApiEndpoint,
-        stripePublishableKey,
         rum: props.stageConfig.rum,
         crossRegionReferences: true,
         stage: props.stage,

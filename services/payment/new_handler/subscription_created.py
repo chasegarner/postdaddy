@@ -1,13 +1,15 @@
 import logging
 from typing import cast
 
-from payment.new_handler.types import PostDaddySubscriptionMetadata
 from shared.alerts import send_notification
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
 from shared.events.account import SubscriptionCreatedEvent
 from shared.events.model import EventType
-from shared.lemonsqueezy.adapter import HighLevelLemonsqueezyAdapter
+from shared.lemonsqueezy.adapter import (
+    HighLevelLemonsqueezyAdapter,
+    PostDaddySubscriptionMetadata,
+)
 from shared.lemonsqueezy.objects.subscription import (
     LemonsqueezySubscriptionWithRelationships,
 )

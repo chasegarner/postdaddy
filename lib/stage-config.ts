@@ -39,7 +39,6 @@ export interface StageConfig {
   countryWhitelistPerCapita: string[];
   countryWhitelistForConvenience: string[];
   hostedZoneId: string;
-  stripePublishableKey: string;
   codestarRoleArn: string;
   rum: RumConfig;
 }
