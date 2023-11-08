@@ -7,7 +7,7 @@ from typing import Any, Generic, TypeVar
 from urllib.parse import parse_qs
 
 from shared.tc import trycast
-from shared.types import LambdaSqsEvent, SqsMessageAttributes
+from shared.types import LambdaSqsEvent, SqsMessage, SqsMessageAttributes
 
 T = TypeVar("T")
 
@@ -22,8 +22,8 @@ class Message:
 
     def get_attribute(self, attribute_name: str):
         attribute_value = self._attributes.get(attribute_name)
-        if not attribute_value:
-            raise AttributeError(name=attribute_name)
+        if attribute_value is None:
+            return None
         return attribute_value["stringValue"]
 
     def get_body_as(self, type_: type[T]) -> T | None:
@@ -63,7 +63,7 @@ class SqsRouter(Generic[T]):
         self,
         route_resolver: RouteResolver[T],
         *,
-        validator: RequestValidator | None = None
+        validator: RequestValidator | None = None,
     ):
         self._resolver = route_resolver
         self._validator = validator
@@ -74,22 +74,12 @@ class SqsRouter(Generic[T]):
         failures: list[str] = []
 
         for record in records:
-            try:
-                body_contents = json.loads(record["body"])
-            except ValueError:
-                try:
-                    body_contents = parse_qs(record["body"])
-                except ValueError:
-                    logger.critical(
-                        "Could not parse message body; body: %s", record["body"]
-                    )
-                    continue
-            try:
-                message = Message(
-                    body_contents,
-                    record["body"],
-                    record["messageAttributes"],
+            if not (message := create_high_level_message(record)):
+                logger.critical(
+                    "Could not parse message body; body: %s", record["body"]
                 )
+                continue
+            try:
                 if not self._validate_message(message):
                     continue
                 completed_normally = self._run_route(message)
@@ -133,3 +123,18 @@ class SqsRouter(Generic[T]):
 
 def _generate_batch_item_failures(failed_ids: list[str]):
     return [{"itemIdentifier": id_} for id_ in failed_ids]
+
+
+def create_high_level_message(record: SqsMessage):
+    try:
+        body_contents = json.loads(record["body"])
+    except ValueError:
+        try:
+            body_contents = parse_qs(record["body"])
+        except ValueError:
+            return None
+    return Message(
+        body_contents,
+        record["body"],
+        record["messageAttributes"],
+    )

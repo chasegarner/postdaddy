@@ -86,13 +86,13 @@ _app_config: RootConfig = get_main_configuration()
 
 
 def _validate_hook(_message: Message):
+    # TODO: This is a security flaw
     return True
 
 
 def _resolve_route(message: Message):
-    try:
-        target: str = message.get_attribute("Path")
-    except KeyError:
+    target = message.get_attribute("Path")
+    if target is None:
         logger.info("Could not find webhook event type in message payload")
         return None
 

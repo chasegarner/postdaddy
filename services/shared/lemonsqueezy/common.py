@@ -27,3 +27,16 @@ class _LemonsqueezyApiErrorDetails(TypedDict):
 class LemonsqueezyApiError(TypedDict):
     jsonapi: _LemonsqueezyApiErrorJsonApi
     errors: list[_LemonsqueezyApiErrorDetails]
+
+
+class _LemonsqueezyRelationshipLinks(TypedDict):
+    related: str
+    self: str
+
+
+class LemonsqueezyRelationshipLinksItem(TypedDict):
+    links: _LemonsqueezyRelationshipLinks
+
+
+class LemonsqueezySelfLinks(TypedDict):
+    self: str

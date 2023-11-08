@@ -8,6 +8,11 @@ _SORT_KEY_NAME = "sk"
 _CUSTOMER_KEY = "stripe_customer"
 
 
+class LemonsqueezyKeys(TypedDict):
+    api_key: str
+    signing_secret: str
+
+
 class _CustomerRow(TypedDict):
     id: str
     sk: Literal["customer"]

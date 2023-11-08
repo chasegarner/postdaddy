@@ -47,7 +47,7 @@ class _LemonsqueezyCheckoutAttributesCheckoutData(TypedDict):
 
 class _LemonsqueezyCheckoutAttributesPreview(TypedDict):
     currency: str
-    currency_rate: float
+    currency_rate: str
     subtotal: int
     discount_total: int
     tax: int

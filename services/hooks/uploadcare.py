@@ -116,9 +116,9 @@ class ExpectedMetadata(TypedDict):
 
 
 def _validate_hook(message: Message):
-    try:
-        signature_header: str = message.get_attribute("Signature")
-    except:
+    signature_header = message.get_attribute("Signature")
+
+    if signature_header is None:
         logger.info("Request missing signature")
         return False
 
