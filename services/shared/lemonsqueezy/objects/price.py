@@ -1,5 +1,10 @@
 from typing import Literal, TypedDict
 
+from shared.lemonsqueezy.common import (
+    LemonsqueezyRelationshipLinksItem,
+    LemonsqueezySelfLinks,
+)
+
 
 class _LemonsqueezyPriceAttributesTiers(TypedDict):
     last_unit: int | Literal["inf"]
@@ -32,3 +37,12 @@ class LemonsqueezyPrice(TypedDict):
     type: Literal["prices"]
     id: str
     attributes: _LemonsqueezyPriceAttributes
+
+
+class _LemonsqueezyPriceRelationships(TypedDict):
+    variant: LemonsqueezyRelationshipLinksItem
+
+
+class LemonsqueezyPriceWithRelationships(LemonsqueezyPrice):
+    relationships: _LemonsqueezyPriceRelationships
+    links: LemonsqueezySelfLinks

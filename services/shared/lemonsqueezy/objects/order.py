@@ -1,5 +1,10 @@
 from typing import Literal, TypedDict
 
+from shared.lemonsqueezy.common import (
+    LemonsqueezyRelationshipLinksItem,
+    LemonsqueezySelfLinks,
+)
+
 
 class _OrderItem(TypedDict):
     id: int
@@ -55,3 +60,23 @@ class LemonsqueezyOrder(TypedDict):
     type: Literal["orders"]
     id: int
     attributes: _LemonsqueezyOrderAttributes
+
+
+class _LemonsqueezyOrderRelationships(
+    TypedDict(
+        "_LemonsqueezyOrderRelationshipsHyphenatedAttributes",
+        {
+            "order-items": LemonsqueezyRelationshipLinksItem,
+            "license-keys": LemonsqueezyRelationshipLinksItem,
+            "discount-redemptions": LemonsqueezyRelationshipLinksItem,
+        },
+    ),
+):
+    store: LemonsqueezyRelationshipLinksItem
+    customer: LemonsqueezyRelationshipLinksItem
+    subscriptions: LemonsqueezyRelationshipLinksItem
+
+
+class LemonsqueezyOrderWithRelationships(LemonsqueezyOrder):
+    relationships: _LemonsqueezyOrderRelationships
+    links: LemonsqueezySelfLinks

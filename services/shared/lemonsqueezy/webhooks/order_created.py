@@ -1,37 +1,13 @@
-from typing import NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
-from shared.lemonsqueezy.common import (
-    LemonsqueezyRelationshipLinksItem,
-    LemonsqueezySelfLinks,
-)
-from shared.lemonsqueezy.objects.order import LemonsqueezyOrder
+from shared.lemonsqueezy.objects.order import LemonsqueezyOrderWithRelationships
 
 
 class _MetaInformation(TypedDict):
-    event_name: str
+    event_name: Literal["order_created"]
     custom_data: NotRequired[dict[str, str]]
 
 
-class _LemonsqueezyOrderRelationships(
-    TypedDict(
-        "_LemonsqueezyHyphenatedAttributes",
-        {
-            "order-items": LemonsqueezyRelationshipLinksItem,
-            "license-keys": LemonsqueezyRelationshipLinksItem,
-            "discount-redemptions": LemonsqueezyRelationshipLinksItem,
-        },
-    ),
-):
-    store: LemonsqueezyRelationshipLinksItem
-    customer: LemonsqueezyRelationshipLinksItem
-    subscriptions: LemonsqueezyRelationshipLinksItem
-
-
-class _LemonsqueezyCreateProductWebhookData(LemonsqueezyOrder):
-    relationships: _LemonsqueezyOrderRelationships
-    links: LemonsqueezySelfLinks
-
-
-class LemonsqueezyCreateProductWebhookEvent(TypedDict):
+class LemonsqueezyOrderCreatedWebhook(TypedDict):
     meta: _MetaInformation
-    data: _LemonsqueezyCreateProductWebhookData
+    data: LemonsqueezyOrderWithRelationships

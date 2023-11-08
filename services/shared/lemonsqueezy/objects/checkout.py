@@ -1,5 +1,10 @@
 from typing import Literal, NotRequired, TypedDict
 
+from shared.lemonsqueezy.common import (
+    LemonsqueezyRelationshipLinksItem,
+    LemonsqueezySelfLinks,
+)
+
 
 class _LemonsqueezyCheckoutAttributesProductOptions:
     name: str
@@ -81,3 +86,13 @@ class LemonsqueezyCheckout(TypedDict):
     type: Literal["checkouts"]
     id: str
     attributes: _LemonsqueezyCheckoutAttributes
+
+
+class _LemonsqueezyCheckoutRelationships(TypedDict):
+    store: LemonsqueezyRelationshipLinksItem
+    variant: LemonsqueezyRelationshipLinksItem
+
+
+class LemonsqueezyCheckoutWithRelationships(LemonsqueezyCheckout):
+    relationships: _LemonsqueezyCheckoutRelationships
+    links: LemonsqueezySelfLinks

@@ -1,5 +1,10 @@
 from typing import Literal, TypedDict
 
+from shared.lemonsqueezy.common import (
+    LemonsqueezyRelationshipLinksItem,
+    LemonsqueezySelfLinks,
+)
+
 
 class _LemonsqueezyCustomerAttributesUrls(TypedDict):
     customer_portal: str | None
@@ -36,3 +41,21 @@ class LemonsqueezyCustomer(TypedDict):
     type: Literal["customers"]
     id: int
     attributes: _LemonsqueezyCustomerAttributes
+
+
+class _LemonsqueezyCustomerRelationships(
+    TypedDict(
+        "_LemonsqueezyCustomerRelationshipsHyphenatedAttributes",
+        {
+            "license-keys": LemonsqueezyRelationshipLinksItem,
+        },
+    )
+):
+    store: LemonsqueezyRelationshipLinksItem
+    orders: LemonsqueezyRelationshipLinksItem
+    subscriptions: LemonsqueezyRelationshipLinksItem
+
+
+class LemonsqueezyCustomerWithRelationships(LemonsqueezyCustomer):
+    relationships: _LemonsqueezyCustomerRelationships
+    links: LemonsqueezySelfLinks
