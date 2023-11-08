@@ -10,11 +10,7 @@ from shared.config import (
 )
 from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError, PreconditionError
-from shared.util import (
-    get_datetime_from_epoch,
-    get_iso_time_string,
-    get_iso_time_string_from_epoch,
-)
+from shared.util import get_datetime_from_iso_string, get_iso_time_string
 
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "sk"
@@ -24,18 +20,16 @@ _COMPLIMENTARY_SUBSCRIPTION_KEY = "comp"
 
 class BasicCardPaymentInfo(TypedDict):
     brand: str
-    country: str
     last4: str
-    wallet_type: str | None
-    expiry_month: int
-    expiry_year: int
+    update_payment_method_url: str
 
 
 class UserVisibleCardInfo(TypedDict):
     brand: str
     last_4: str
-    exp_month: int
-    exp_year: int
+    update_url: str
+    # exp_month: int
+    # exp_year: int
 
 
 class _TermsBase(TypedDict, total=False):
@@ -75,7 +69,9 @@ PendingUpdate = _PendingUpdateCancellation | _PendingUpdateDowngrade
 class RawSubscriptionRow(TypedDict):
     id: str
     sk: Literal["subscription"]
-    stripe_id: str
+    type_id: str
+    product_id: str
+    variant_id: str
     owner: str
     next_billing_date: str
     expiry_date: str
@@ -86,6 +82,9 @@ class RawSubscriptionRow(TypedDict):
     pending_updates: PendingUpdate | None
     start_date: str
     comp: bool
+    external_status: Literal[
+        "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
+    ]
 
 
 class RawComplimentarySubscriptionRow(TypedDict):
@@ -115,12 +114,6 @@ class Subscription:
     def is_canceled(self):
         return self.next is None
 
-    # Unused, since I'm letting Stripe events track subscriptions. If a subscription isn't paid up for 5 days,
-    # it's canceled automatically.
-    # def is_active(self):
-    #     expiry_time = get_datetime_from_iso_string(self._expiry_date)
-    #     return expiry_time < datetime.utcnow().replace(tzinfo=timezone.utc)
-
 
 class SubscriptionManager:
     def __init__(
@@ -133,67 +126,82 @@ class SubscriptionManager:
         self,
         *,
         entity_id: str,
-        stripe_subscription_id: str,
+        subscription_id: str,
+        product_id: str,
+        variant_id: str,
         plan: SubscriptionTypeLiteral,
         period: SubscriptionPeriod,
-        start_date: int,
-        period_end_date: int,
+        start_date: str,
+        period_end_date: str,
         pricing_tier: str | None,
+        external_status: Literal[
+            "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
+        ],
         comp: bool,
     ):
         return self._write_subscription(
             entity_id,
-            stripe_subscription_id,
+            subscription_id,
+            product_id,
+            variant_id,
             plan,
             period,
             start_date,
             period_end_date,
             pricing_tier,
+            external_status,
             comp,
         )
 
     def _write_subscription(
         self,
         entity_id: str,
-        stripe_subscription_id: str,
+        subscription_id: str,
+        product_id: str,
+        variant_id: str,
         plan: SubscriptionTypeLiteral,
         period: SubscriptionPeriod,
-        start_date: int,
-        period_end_date: int,
+        start_date: str,
+        period_end_date: str,
         pricing_tier: str | None,
+        external_status: Literal[
+            "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
+        ],
         comp: bool,
     ):
         next_billing_date, expiry_date = _compute_expiry_date_string(
             period_end_date, period
         )
-        start_date_str = get_iso_time_string_from_epoch(start_date)
         subscription_row: RawSubscriptionRow = {
             _PARTITION_KEY_NAME: entity_id,
             _SORT_KEY_NAME: _SUBSCRIPTION_KEY,
             "next_billing_date": next_billing_date,
             "expiry_date": expiry_date,
             "plan": plan,
-            "stripe_id": stripe_subscription_id,
+            "type_id": subscription_id,
+            "product_id": product_id,
+            "variant_id": variant_id,
             "period": period,
             "owner": entity_id,
             "card_info": None,
             "pricing_tier": pricing_tier,
             "pending_updates": None,
-            "start_date": start_date_str,
+            "start_date": start_date,
             # Complimentary subscriptions can't be their own pricing tier since pricing tiers allow jumping between
             # subscription types.
             "comp": comp,
+            "external_status": external_status,
         }
 
         self._data_handle.write(subscription_row)
 
     def update_subscription_end_date(
         self,
-        stripe_subscription_id: str,
-        period_end_date: int,
+        subscription_id: str,
+        period_end_date: str,
     ):
-        existing_subscription = self._get_subscription_row_from_stripe_id(
-            stripe_subscription_id
+        existing_subscription = self._get_subscription_row_from_subscription_id(
+            subscription_id
         )
         next_billing_date, expiry_date = _compute_expiry_date_string(
             period_end_date, existing_subscription["period"]
@@ -216,19 +224,19 @@ class SubscriptionManager:
         *,
         brand: str,
         last4: str,
-        expiry_month: int,
-        expiry_year: int,
-        country: str,
-        wallet_type: str | None,
+        update_payment_method_url: str,
     ):
-        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        subscription_row = self._get_subscription_row_from_subscription_id(
+            subscription_id
+        )
         card_info: BasicCardPaymentInfo = {
             "brand": brand,
             "last4": last4,
-            "expiry_month": expiry_month,
-            "expiry_year": expiry_year,
-            "country": country,
-            "wallet_type": wallet_type,
+            # "expiry_month": expiry_month,
+            # "expiry_year": expiry_year,
+            # "country": country,
+            # "wallet_type": wallet_type,
+            "update_payment_method_url": update_payment_method_url,
         }
         self._data_handle.update(
             {
@@ -249,7 +257,7 @@ class SubscriptionManager:
 
         return Subscription(
             owner=entity_id,
-            id=subscription_row["stripe_id"],
+            id=subscription_row["type_id"],
             plan=subscription_row["plan"],
             start_date=subscription_row["start_date"],
             billing_date=subscription_row["next_billing_date"],
@@ -282,11 +290,11 @@ class SubscriptionManager:
             return config["business"][subscription.plan]
         return config["personal"][subscription.plan]
 
-    def get_stripe_subscription_id(self, entity_id: str):
+    def get_subscription_id(self, entity_id: str):
         row = self._get_subscription_row(entity_id)
         if not row:
             return None
-        return row["stripe_id"]
+        return row["type_id"]
 
     def get_subscription_card_info(self, entity_id: str) -> UserVisibleCardInfo | None:
         row = self._get_subscription_row(entity_id)
@@ -295,8 +303,9 @@ class SubscriptionManager:
         card: UserVisibleCardInfo = {
             "brand": row["card_info"]["brand"],
             "last_4": row["card_info"]["last4"],
-            "exp_month": row["card_info"]["expiry_month"],
-            "exp_year": row["card_info"]["expiry_year"],
+            # "exp_month": row["card_info"]["expiry_month"],
+            # "exp_year": row["card_info"]["expiry_year"],
+            "update_url": row["card_info"]["update_payment_method_url"],
         }
         return card
 
@@ -305,7 +314,7 @@ class SubscriptionManager:
         entity_id: str,
         new_plan: SubscriptionTypeLiteral,
         new_period: SubscriptionPeriod,
-        new_end_date: int,
+        new_end_date: str,
         amount: int,
         currency: str,
     ):
@@ -339,7 +348,9 @@ class SubscriptionManager:
         )
 
     def cancel_subscription(self, subscription_id: str):
-        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        subscription_row = self._get_subscription_row_from_subscription_id(
+            subscription_id
+        )
         cancellation_action: _PendingUpdateCancellation = {
             "type": "cancel",
         }
@@ -353,7 +364,9 @@ class SubscriptionManager:
         )
 
     def restore_subscription(self, subscription_id: str):
-        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        subscription_row = self._get_subscription_row_from_subscription_id(
+            subscription_id
+        )
         self._data_handle.update(
             {
                 "name": _PARTITION_KEY_NAME,
@@ -373,7 +386,9 @@ class SubscriptionManager:
         plan_downgrade: bool,
         period_downgrade: bool,
     ):
-        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        subscription_row = self._get_subscription_row_from_subscription_id(
+            subscription_id
+        )
         downgrade_action: _PendingUpdateDowngrade = {
             "type": "downgrade",
             "new_plan": new_plan,
@@ -394,13 +409,15 @@ class SubscriptionManager:
     def get_pending_subscription_updates(
         self, subscription_id: str
     ) -> PendingUpdate | None:
-        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        subscription_row = self._get_subscription_row_from_subscription_id(
+            subscription_id
+        )
         return subscription_row["pending_updates"]
 
-    def _get_subscription_row_from_stripe_id(self, subscription_id: str):
+    def _get_subscription_row_from_subscription_id(self, subscription_id: str):
         subscription_row = self._data_handle.read_from_index(
-            index_name="ByStripeId",
-            partition_key={"name": "stripe_id", "value": subscription_id},
+            index_name="ByTypeId",
+            partition_key={"name": "type_id", "value": subscription_id},
             sort_key={"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
             type_=RawSubscriptionRow,
         )
@@ -411,7 +428,9 @@ class SubscriptionManager:
         return subscription_row
 
     def delete_subscription(self, subscription_id: str):
-        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        subscription_row = self._get_subscription_row_from_subscription_id(
+            subscription_id
+        )
         self._data_handle.delete(
             {
                 "name": _PARTITION_KEY_NAME,
@@ -454,17 +473,15 @@ class SubscriptionManager:
         )
 
 
-def _compute_expiry_date_string(end_epoch: int, period: SubscriptionPeriod):
-    end_period = get_datetime_from_epoch(end_epoch)
+def _compute_expiry_date_string(end_date: str, period: SubscriptionPeriod):
+    end_period = get_datetime_from_iso_string(end_date)
     if period == "monthly":
         expiry_datetime = end_period + relativedelta(days=2)
     elif period == "annual":
         expiry_datetime = end_period + relativedelta(days=5)
     else:
         raise RuntimeError("Unrecognized subscription time period")
-    return get_iso_time_string_from_epoch(end_epoch), get_iso_time_string(
-        expiry_datetime
-    )
+    return end_date, get_iso_time_string(expiry_datetime)
 
 
 def _compute_next_from_pending_update(

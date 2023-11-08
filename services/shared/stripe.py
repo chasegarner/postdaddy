@@ -46,7 +46,7 @@ _CUSTOMER_KEY = "stripe_customer"
 class _CustomerRow(TypedDict):
     id: str
     sk: Literal["stripe_customer"]
-    stripe_id: str
+    type_id: str
 
 
 class _IncompleteSubscriptionRow(TypedDict):
@@ -79,7 +79,7 @@ class StripeManager:
     ):
         customer_row = self._get_stripe_info_for_user(user_id, billing_category)
         if customer_row:
-            return customer_row["stripe_id"]
+            return customer_row["type_id"]
         customer = self._create_customer(
             metadata={"user_id": user_id, "category": billing_category},
             email_address=email_address,
@@ -110,7 +110,7 @@ class StripeManager:
             return
         with contextlib.suppress(Exception):
             stripe.Customer.modify(
-                customer_row["stripe_id"],
+                customer_row["type_id"],
                 email=email_address,
                 api_key=self._keys["secret_key"],
             )
@@ -124,7 +124,7 @@ class StripeManager:
 
     def _get_customer_row_from_stripe_id(self, customer_id: str):
         customer = self._table_adapter.read_from_index(
-            index_name="ByStripeId",
+            index_name="ByTypeId",
             partition_key={"name": "stripe_id", "value": customer_id},
             sort_key={"name": _SORT_KEY_NAME, "value": _CUSTOMER_KEY},
             type_=_CustomerRow,

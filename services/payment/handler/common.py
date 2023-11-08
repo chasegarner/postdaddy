@@ -8,7 +8,7 @@ from shared.marketing.model import MarketingTier
 from shared.stripe import StripeManager
 from shared.stripe_types import Subscription
 from shared.subscription import SubscriptionManager
-from shared.util import get_iso_time_string
+from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 logger = logging.getLogger(__name__)
 
@@ -52,13 +52,18 @@ def provision_subscription(
     subscription_id = subscription["id"]
     subscription_manager.write_subscription(
         entity_id=user_id,
-        stripe_subscription_id=subscription_id,
+        subscription_id=subscription_id,
+        product_id="",
+        variant_id="",
         plan=price_metadata["plan"],
         period=price_metadata["period"],
-        start_date=subscription["current_period_start"],
-        period_end_date=subscription["current_period_end"],
+        start_date=get_iso_time_string_from_epoch(subscription["current_period_start"]),
+        period_end_date=get_iso_time_string_from_epoch(
+            subscription["current_period_end"]
+        ),
         pricing_tier=price_metadata.get("pricing_tier"),
         comp=subscription["items"]["data"][0]["price"]["unit_amount"] == 0,
+        external_status="active",
     )
 
     period = "annual" if price_metadata["period"] == "annual" else "monthly"
@@ -80,15 +85,16 @@ def update_cached_card_info_with_ids(
 
     payment_method = stripe_manager.get_payment_method(payment_method_id)
     if card := payment_method.get("card"):
-        wallet = card.get("wallet")
+        # wallet = card.get("wallet")
         subscription_manager.update_subscription_card_info(
             subscription_id,
             brand=card["brand"],
             last4=card["last4"],
-            expiry_month=card["exp_month"],
-            expiry_year=card["exp_year"],
-            country=card["country"],
-            wallet_type=wallet["type"] if wallet else None,
+            # expiry_month=card["exp_month"],
+            # expiry_year=card["exp_year"],
+            # country=card["country"],
+            # wallet_type=wallet["type"] if wallet else None,
+            update_payment_method_url="",
         )
 
 

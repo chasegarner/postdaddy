@@ -396,9 +396,7 @@ class _CancelSubscriptionRequest(TypedDict):
 
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
 def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-    subscription_id = _subscription_manager.get_stripe_subscription_id(
-        principal.user.id
-    )
+    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
 
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
@@ -437,9 +435,7 @@ def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincip
 def undo_cancel_subscription(
     _context: RequestContext, principal: AuthenticatedPrincipal
 ):
-    subscription_id = _subscription_manager.get_stripe_subscription_id(
-        principal.user.id
-    )
+    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
 
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
@@ -479,9 +475,7 @@ def initiate_change_payment_method(
     customer_id = _stripe_manager.get_stripe_id_for_user(
         user.id, user.email, "personal"
     )
-    subscription_id = _subscription_manager.get_stripe_subscription_id(
-        principal.user.id
-    )
+    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
     session_id = _stripe_manager.construct_update_payment_method_session(
@@ -561,9 +555,7 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
         is_downgrade = True
         plan_downgrade = True
 
-    subscription_id = _subscription_manager.get_stripe_subscription_id(
-        principal.user.id
-    )
+    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
 
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")

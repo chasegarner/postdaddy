@@ -7,6 +7,7 @@ from shared.event_manager import EventManager
 from shared.stripe import StripeManager
 from shared.stripe_types import PendingUpdate, SimplePlan, Subscription
 from shared.subscription import SubscriptionManager
+from shared.util import get_iso_time_string_from_epoch
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +101,7 @@ def handle(
             user_id,
             new_plan_metadata["plan"],
             new_plan_metadata["period"],
-            new_end_date,
+            get_iso_time_string_from_epoch(new_end_date),
             new_plan["amount"],
             new_plan["currency"],
         )

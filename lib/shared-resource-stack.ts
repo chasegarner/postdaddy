@@ -191,11 +191,12 @@ export class SharedResourceStack extends Stack {
     });
 
     this.subscriptionsTable.addGlobalSecondaryIndex({
+      // type_id is customer_id or subscription_id depending on the context
       partitionKey: {
-        name: "stripe_id",
+        name: "type_id",
         type: AttributeType.STRING,
       },
-      indexName: "ByStripeId",
+      indexName: "ByTypeId",
       sortKey: {
         name: "sk",
         type: AttributeType.STRING,
