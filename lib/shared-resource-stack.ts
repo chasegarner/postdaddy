@@ -191,6 +191,19 @@ export class SharedResourceStack extends Stack {
       timeToLiveAttribute: "ttl",
     });
 
+    // TODO: Delete this after prod deployment
+    this.subscriptionsTable.addGlobalSecondaryIndex({
+      partitionKey: {
+        name: "stripe_id",
+        type: AttributeType.STRING,
+      },
+      indexName: "ByStripeId",
+      sortKey: {
+        name: "sk",
+        type: AttributeType.STRING,
+      },
+    });
+
     this.subscriptionsTable.addGlobalSecondaryIndex({
       // type_id is customer_id or subscription_id depending on the context
       partitionKey: {
