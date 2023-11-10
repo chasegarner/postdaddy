@@ -34,12 +34,13 @@ import { HttpOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 import { IQueue } from "aws-cdk-lib/aws-sqs";
+import { StageName } from "./types";
 
 interface AuthenticationServiceStackProps extends StackProps {
   certificate: Certificate;
   hostedZone: IHostedZone;
   userPoolStack: UserPoolStack;
-  stage: string;
+  stage: StageName;
   webDomainName: string;
   pendingAuthorizationsTable: Table;
   alarmTopic: ITopic;

@@ -29,9 +29,10 @@ import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import path = require("path");
+import { StageName } from "./types";
 
 interface UserPoolStackProps extends StackProps {
-  stage: string;
+  stage: StageName;
   webDomainName: string;
   cognitoCustomDomainCertificate: ICertificate | undefined;
   hostedZone: IHostedZone;

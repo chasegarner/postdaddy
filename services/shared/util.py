@@ -4,13 +4,15 @@ from datetime import UTC, datetime, timedelta, tzinfo
 import decimal
 from hashlib import md5
 import os
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 import uuid
 from zoneinfo import ZoneInfo
 
 from dateutil.relativedelta import relativedelta
 import pytz
 import shortuuid
+
+from shared.types import ApplicationStageName, EffectiveApplicationStageName
 
 
 def now(zone_aware: bool = True):
@@ -80,6 +82,14 @@ def require(environment_variable_name: str):
         raise RuntimeError(
             f'Required environment variable "{environment_variable_name}" is not defined'
         )
+
+
+def get_application_stage_name():
+    return cast(ApplicationStageName, require("STAGE"))
+
+
+def get_effective_application_stage_name():
+    return cast(EffectiveApplicationStageName, require("EFFECTIVE_STAGE"))
 
 
 def is_none_or_empty_string(value: Any):

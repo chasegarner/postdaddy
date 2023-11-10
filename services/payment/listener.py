@@ -14,7 +14,7 @@ from shared.sqs import SqsAdapter
 from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaContext, LambdaSqsEvent
-from shared.util import require
+from shared.util import get_effective_application_stage_name, require
 
 from .handler import (
     checkout_session_completed,
@@ -26,6 +26,7 @@ from .handler import (
 )
 from .price import PricingManager
 
+_EFFECTIVE_STAGE = get_effective_application_stage_name()
 _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
@@ -40,8 +41,8 @@ _app_config: RootConfig = get_main_configuration()
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
 _stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
-_subscription_manager = SubscriptionManager(_subscription_table_adapter)
-_pricing_manager = PricingManager(_stripe_manager)
+_subscription_manager = SubscriptionManager(_subscription_table_adapter, _app_config)
+_pricing_manager = PricingManager(_stripe_manager, _EFFECTIVE_STAGE)
 _event_manager = EventManager(
     SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
 )

@@ -18,10 +18,11 @@ import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 import { SqsSendMessageIntegration } from "./sqs-http-integration";
+import { StageName } from "./types";
 
 interface UcHookServiceStackProps extends StackProps {
   api: HttpApi;
-  stage: string;
+  stage: StageName;
   alarmTopic: ITopic;
   userPoolId: string;
   contentFilesystemTable: Table;

@@ -20,6 +20,7 @@ from shared.config import (
 )
 from shared.error import PreconditionError
 from shared.stripe import StripeManager
+from shared.types import EffectiveApplicationStageName
 from shared.util import convert_simple_date_to_datetime
 
 from .model import Price, SaleDescription, UserFacingPrices
@@ -44,14 +45,19 @@ def _custom_key(
     *args: Any,
     **kwargs: Any,
 ):
+    if category == "business":
+        raise NotImplementedError
     pricing_config_str = json.dumps(pricing_config[category])
     key = hashkey(pricing_config_str, *args, **kwargs)
     return key
 
 
 class PricingManager:
-    def __init__(self, stripe_manager: StripeManager):
+    def __init__(
+        self, stripe_manager: StripeManager, stage: EffectiveApplicationStageName
+    ):
         self._stripe_manager = stripe_manager
+        self._stage: EffectiveApplicationStageName = stage
 
     # TODO: If a user wants in on a sale, they can cancel their subscription, then sign up again. Fix this later.
     def get_public_plan_user_facing_price_data(
@@ -72,13 +78,13 @@ class PricingManager:
             "prices": {
                 "annual": {
                     plan_type: lookup_key_to_price[
-                        ids["regular_price_keys"]["annual"][plan_type]
+                        ids["regular_price_keys"]["annual"][plan_type][self._stage]
                     ]
                     for plan_type in plan_types
                 },
                 "monthly": {
                     plan_type: lookup_key_to_price[
-                        ids["regular_price_keys"]["monthly"][plan_type]
+                        ids["regular_price_keys"]["monthly"][plan_type][self._stage]
                     ]
                     for plan_type in plan_types
                 },
@@ -90,13 +96,17 @@ class PricingManager:
                 "prices": {
                     "annual": {
                         plan_type: lookup_key_to_price[
-                            sales_info["sale_price_ids"]["annual"][plan_type]
+                            sales_info["sale_price_ids"]["annual"][plan_type][
+                                self._stage
+                            ]
                         ]
                         for plan_type in plan_types
                     },
                     "monthly": {
                         plan_type: lookup_key_to_price[
-                            sales_info["sale_price_ids"]["monthly"][plan_type]
+                            sales_info["sale_price_ids"]["monthly"][plan_type][
+                                self._stage
+                            ]
                         ]
                         for plan_type in plan_types
                     },
@@ -131,11 +141,15 @@ class PricingManager:
         ret: UserFacingPrices = {
             "prices": {
                 "annual": {
-                    plan_type: lookup_key_to_price[prices["annual"][plan_type]]
+                    plan_type: lookup_key_to_price[
+                        prices["annual"][plan_type][self._stage]
+                    ]
                     for plan_type in personal_plan_types
                 },
                 "monthly": {
-                    plan_type: lookup_key_to_price[prices["monthly"][plan_type]]
+                    plan_type: lookup_key_to_price[
+                        prices["monthly"][plan_type][self._stage]
+                    ]
                     for plan_type in personal_plan_types
                 },
             }
@@ -179,6 +193,8 @@ class PricingManager:
         pricing_config: PricingModel,
         category: PricingCategories,
     ):
+        if category == "business":
+            raise NotImplementedError
         results = self._stripe_manager.get_prices_by_lookup_keys(
             itertools.chain(
                 pricing_config[category]["prices"]["default"]["annual"].values(),
@@ -200,6 +216,8 @@ class PricingManager:
         category: PricingCategories,
         pricing_tier: str,
     ):
+        if category == "business":
+            raise NotImplementedError
         pricing_tier_list = pricing_config[category]["prices"]["tiers"]
         match = next(
             (item for item in pricing_tier_list if item["name"] == pricing_tier), None
@@ -255,6 +273,8 @@ class PricingManager:
         period: PaymentPeriod,
         tier: str | None,
     ):
+        if pricing_category == "business":
+            raise NotImplementedError
         complimentary_pricing = pricing_config[pricing_category]["prices"][
             "complimentary"
         ]
@@ -316,6 +336,8 @@ class PricingManager:
         period: PaymentPeriod,
         tier: str | None,
     ):
+        if pricing_category == "business":
+            raise NotImplementedError
         if tier:
             pricing_tier_list = pricing_config[pricing_category]["prices"]["tiers"]
             match = next(
@@ -355,6 +377,8 @@ def get_all_product_price_ids(
     category: PricingCategories,
     date: datetime | None = None,
 ) -> IntermediatePriceInfo:
+    if category == "business":
+        raise NotImplementedError
     if not date:
         date = _get_current_date_in_timezone(pricing_config["sale_timezone"])
     sale = _find_sale(pricing_config[category]["sales"], date)

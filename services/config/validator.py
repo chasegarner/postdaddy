@@ -21,8 +21,13 @@ from shared.config import (
 from shared.dynamo import DynamoAdapter
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
-from shared.util import convert_simple_date_to_datetime, require
+from shared.util import (
+    convert_simple_date_to_datetime,
+    get_effective_application_stage_name,
+    require,
+)
 
+_EFFECTIVE_STAGE = get_effective_application_stage_name()
 _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
@@ -64,7 +69,7 @@ def _validate_pricing_config(pricing_config: PricingModel):
     _validate_timezone(pricing_config["sale_timezone"])
     _validate_price_ids_in_stripe(pricing_config)
 
-    _validate_date_ranges(pricing_config["business"]["sales"])
+    # _validate_date_ranges(pricing_config["business"]["sales"])
     _validate_date_ranges(pricing_config["personal"]["sales"])
 
     _validate_plan_names_match_pricing_keys(pricing_config)
@@ -89,12 +94,12 @@ def _validate_price_ids_in_stripe(pricing_config: PricingModel):
 
 def _collect_all_price_ids(pricing_config: PricingModel):
     price_set: set[str] = set()
-    _append_prices(price_set, pricing_config["business"]["prices"]["default"])
+    # _append_prices(price_set, pricing_config["business"]["prices"]["default"])
     _append_prices(price_set, pricing_config["personal"]["prices"]["default"])
-    _append_prices(price_set, pricing_config["business"]["prices"]["complimentary"])
+    # _append_prices(price_set, pricing_config["business"]["prices"]["complimentary"])
     _append_prices(price_set, pricing_config["personal"]["prices"]["complimentary"])
-    for sale in pricing_config["business"]["prices"]["tiers"]:
-        _append_prices(price_set, sale["prices"])
+    # for sale in pricing_config["business"]["prices"]["tiers"]:
+    #     _append_prices(price_set, sale["prices"])
     for sale in pricing_config["personal"]["prices"]["tiers"]:
         _append_prices(price_set, sale["prices"])
     return price_set
@@ -102,7 +107,7 @@ def _collect_all_price_ids(pricing_config: PricingModel):
 
 def _append_prices(price_set: set[str], prices: PriceLookupKeys):
     for price in itertools.chain(prices["annual"].values(), prices["monthly"].values()):
-        price_set.add(price)
+        price_set.add(price[_EFFECTIVE_STAGE])
 
 
 def _validate_date_ranges(sales: list[Sale]):
@@ -135,6 +140,8 @@ def _validate_plan_names_match_pricing_keys(pricing_config: PricingModel):
 def _validate_subcategory_plan_names_match_pricing_keys(
     pricing_config: PricingModel, category: PricingCategories
 ):
+    if category == "business":
+        raise NotImplementedError
     known_plan_names = {plan["name"] for plan in pricing_config[category]["plans"]}
     _validate_keys(known_plan_names, pricing_config[category]["prices"]["default"])
     _validate_keys(
@@ -152,7 +159,7 @@ def _validate_keys(known_keys: set[str], prices: PriceLookupKeys):
 
 
 def _validate_sale_tier_prices_exist(pricing_config: PricingModel):
-    _validate_sale_tier_prices_exist_for_category(pricing_config["business"])
+    # _validate_sale_tier_prices_exist_for_category(pricing_config["business"])
     _validate_sale_tier_prices_exist_for_category(pricing_config["personal"])
 
 

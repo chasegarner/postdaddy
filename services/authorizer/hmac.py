@@ -6,9 +6,9 @@ from shared.routing import CaseInsensitiveStringMapping
 from shared.secret import get_secret
 from shared.simple_hmac import validate_hmac
 from shared.types import LambdaApiGatewayEvent
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
-STAGE = require("STAGE")
+STAGE = get_application_stage_name()
 APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
 _ORIGIN_VERIFY_TOKEN = require("ORIGIN_VERIFY_TOKEN")
 

@@ -25,9 +25,11 @@ import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
+import { StageName } from "./types";
+import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 
 interface Props extends StackProps {
-  stage: string;
+  stage: StageName;
   socialAccountsTable: Table;
   redditApplicationSecret: ISecret;
   redgifsSecret: ISecret;
@@ -104,6 +106,22 @@ export class RedditPostSubmissionServiceStack extends Stack {
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
+
+    lambda.role?.attachInlinePolicy(
+      new Policy(this, "RunnerServicePolicy", {
+        statements: [
+          new PolicyStatement({
+            actions: [
+              "appconfig:GetConfiguration",
+              "appconfig:StartConfigurationSession",
+              "appconfig:GetLatestConfiguration",
+            ],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
+        ],
+      }),
+    );
 
     profilingGroup.grantPublish(lambda);
 

@@ -9,11 +9,11 @@ from shared.routing import CaseInsensitiveStringMapping, load_cookies
 from shared.secret import get_secret
 from shared.simple_hmac import validate_hmac
 from shared.types import LambdaApiGatewayEvent
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
 from .key_fetch import UnknownKeyError, get_known_key
 
-STAGE = require("STAGE")
+STAGE = get_application_stage_name()
 
 if STAGE == "localstack":
     import boto3

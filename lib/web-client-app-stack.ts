@@ -18,9 +18,10 @@ import {
 import { BucketDeployment, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { Construct } from "constructs";
 import { RumConfig } from "./stage-config";
+import { StageName } from "./types";
 
 interface WebClientAppStackProps extends StackProps {
-  stage: string;
+  stage: StageName;
   webDomainName: string;
   baseApiEndpoint: string;
   authApiEndpoint: string;

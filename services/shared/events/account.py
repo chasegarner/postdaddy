@@ -45,7 +45,6 @@ class SubscriptionCreatedPayload(TypedDict):
     plan: SubscriptionTypeLiteral
     period: PaymentPeriod
     category: PricingCategories
-    tier: str | None
     timestamp: str
 
 

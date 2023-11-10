@@ -10,10 +10,11 @@ import {
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
 import { ApplicationConfigStack } from "./application-config-stack";
+import { StageName } from "./types";
 
 interface ConfigurationPipelineStackProps extends StackProps {
   pipelineName: string;
-  stage: string;
+  stage: StageName;
   appConfigStack: ApplicationConfigStack;
   codestarRoleArn: string;
 }

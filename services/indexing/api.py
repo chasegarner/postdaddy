@@ -43,9 +43,9 @@ from shared.sqs import SqsAdapter
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import NativeUserManager, ReadOnlyUserManager
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
-_STAGE = require("STAGE")
+_STAGE = get_application_stage_name()
 _IS_DEV = _STAGE != "prod"
 _USER_POOL_ID = require("USER_POOL_ID")
 _INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")

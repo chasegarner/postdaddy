@@ -7,9 +7,9 @@ from shared.emails import EmailSender
 from shared.notification_types import RedgifsConnectionNotificationMessage
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.types import LambdaContext, LambdaSqsEvent
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
-if require("STAGE") == "localstack":
+if get_application_stage_name() == "localstack":
     import boto3
 
     boto3.setup_default_session(region_name="us-west-2")

@@ -1,5 +1,7 @@
 from typing import Literal, TypedDict, cast
 
+import httpx
+
 from shared.config import PaymentPeriod, PricingCategories
 from shared.dynamo import DynamoAdapter
 from shared.lemonsqueezy.common import LemonsqueezyApiHeaders
@@ -13,7 +15,7 @@ class PostDaddySubscriptionMetadata(TypedDict):
     user_id: str
     plan: str  # TODO: Stronger type
     period: PaymentPeriod
-    pricing_tier: str | None
+    # pricing_tier: str | None
     category: PricingCategories
     comp: bool
 
@@ -53,6 +55,9 @@ class LemonsqueezyAdapter:
     def create_subscription_checkout(
         self, variant_id: str, subscription_metadata: PostDaddySubscriptionMetadata
     ):
+        pass
+
+    def get_price_data_for_variant(self, variant_id: str):
         pass
 
 

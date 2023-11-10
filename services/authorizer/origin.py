@@ -3,9 +3,9 @@ from typing import Any
 
 from shared.routing import CaseInsensitiveStringMapping
 from shared.types import LambdaApiGatewayEvent
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
-STAGE = require("STAGE")
+STAGE = get_application_stage_name()
 _ORIGIN_VERIFY_TOKEN = require("ORIGIN_VERIFY_TOKEN")
 
 if STAGE == "localstack":

@@ -16,9 +16,10 @@ import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 import * as path from "path";
+import { StageName } from "./types";
 
 interface AuthorizerServiceStackProps extends StackProps {
-  stage: string;
+  stage: StageName;
   alarmTopic: ITopic;
   userPoolId: string;
   appSecretKey: ISecret;
@@ -29,7 +30,7 @@ export class AuthorizerServiceStack extends Stack {
   private lambda: Function;
   private hmacAuthorizerLambda: Function;
   private originAuthorizerLambda: Function;
-  private stage: string;
+  private stage: StageName;
   constructor(
     scope: Construct,
     id: string,

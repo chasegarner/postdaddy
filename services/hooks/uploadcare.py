@@ -29,9 +29,11 @@ from shared.tc import trycast
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.usage import UsageManager
 from shared.user import NativeUserManager, UserDoesNotExistError
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
-if require("STAGE") == "localstack":
+_STAGE = get_application_stage_name()
+
+if _STAGE == "localstack":
     import boto3
 
     boto3.setup_default_session(region_name="us-west-2")
@@ -42,7 +44,6 @@ logger = logging.getLogger(__name__)
 tracer = Tracer(service="UcHookService")
 
 
-_STAGE = require("STAGE")
 _DOMAIN_NAME = require("DOMAIN_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
@@ -82,7 +83,9 @@ _tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None)
 _uc_deleter = UcDeleter(_uc_keys)
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
-_subscription_manager = SubscriptionManager(DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
+_subscription_manager = SubscriptionManager(
+    DynamoAdapter(_SUBSCRIPTION_TABLE_NAME), _app_config
+)
 _user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 _event_manager = EventManager(
     SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)

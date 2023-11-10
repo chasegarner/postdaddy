@@ -17,11 +17,12 @@ import { ARecord, IHostedZone, RecordTarget } from "aws-cdk-lib/aws-route53";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { Construct } from "constructs";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
+import { StageName } from "./types";
 
 interface HooksApiStackProps extends StackProps {
   webDomainName: string;
   certificate: Certificate;
-  stage: string;
+  stage: StageName;
   hostedZone: IHostedZone;
   countryWhitelist: string[];
   originVerifyToken: string;

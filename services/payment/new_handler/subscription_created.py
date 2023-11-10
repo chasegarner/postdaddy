@@ -75,7 +75,6 @@ def _provision_subscription(
             "plan": subscription_metadata["plan"],
             "period": subscription_metadata["period"],
             "category": "personal",
-            "tier": subscription_metadata["pricing_tier"],
             "timestamp": subscription["attributes"]["created_at"],
         },
     }
@@ -101,7 +100,6 @@ def _provision_subscription(
         period=subscription_metadata["period"],
         start_date=subscription["attributes"]["created_at"],
         period_end_date=subscription["attributes"]["renews_at"],
-        pricing_tier=subscription_metadata["pricing_tier"],
         comp=subscription_metadata["comp"],
         external_status="active",
     )

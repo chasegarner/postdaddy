@@ -17,11 +17,12 @@ import {
 } from "aws-cdk-lib/aws-cloudfront";
 import { HttpOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
+import { StageName } from "./types";
 
 interface BaseApiStackProps extends StackProps {
   webDomainName: string;
   certificate: Certificate;
-  stage: string;
+  stage: StageName;
   authorizerServiceStack: AuthorizerServiceStack;
   hostedZone: IHostedZone;
   countryWhitelist: string[];

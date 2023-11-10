@@ -9,9 +9,9 @@ from shared.marketing.model import MarketingEmailType
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.user import NativeUserManager
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
-if require("STAGE") == "localstack":
+if get_application_stage_name() == "localstack":
     import boto3
 
     boto3.setup_default_session(region_name="us-west-2")
@@ -21,8 +21,6 @@ logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 tracer = Tracer(service="UcHookService")
 
-
-_STAGE = require("STAGE")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 
 

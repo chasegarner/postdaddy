@@ -6,6 +6,7 @@ from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
 from shared.analytics import AnalyticsManager
+from shared.config import RootConfig, get_main_configuration
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
@@ -29,7 +30,7 @@ from shared.thirdparty.redgifs.authorizer import (
 )
 from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 from shared.uploads import UploadHandler
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
 from .context import SubmissionContext
 from .events.common import initialize_client
@@ -38,7 +39,7 @@ from .events.post import cancel_post, post_to_reddit, reschedule_post
 from .events.stats import update_post_stats, update_post_stats_no_op
 from .model import SubmissionServiceMessageTypes
 
-STAGE = require("STAGE")
+STAGE = get_application_stage_name()
 
 if STAGE == "localstack":
     import boto3
@@ -64,6 +65,7 @@ logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PostSubmitterService")
 
 
+_app_config: RootConfig = get_main_configuration()
 _social_accounts_adapter = DynamoAdapter(SOCIAL_ACCOUNTS_TABLE_NAME)
 _reddit_secret = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
 _redgifs_secret = get_typed_secret(REDGIFS_SECRET_NAME, RedgifsSecret)
@@ -82,7 +84,9 @@ _content_dynamo_adapter = DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME)
 _content_filesystem = ContentFilesystem(
     _content_dynamo_adapter, TagManager(_content_dynamo_adapter), None
 )
-_subscription_manager = SubscriptionManager(DynamoAdapter(SUBSCRIPTIONS_TABLE_NAME))
+_subscription_manager = SubscriptionManager(
+    DynamoAdapter(SUBSCRIPTIONS_TABLE_NAME), _app_config
+)
 _third_party_upload_tracker_table_adapter = DynamoAdapter(
     THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME
 )

@@ -157,3 +157,7 @@ class SocialAccountTokenRotationRecord(TypedDict):
 
 
 TOKEN_ROTATION_DIRECTIVE = "token_rotation"  # noqa: S105
+
+
+ApplicationStageName = Literal["dev", "beta", "prod", "localstack"]
+EffectiveApplicationStageName = Literal["dev", "beta", "prod"]

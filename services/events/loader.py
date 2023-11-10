@@ -11,9 +11,9 @@ from shared.types import (
     LambdaEventBridgeEvent,
     verify_running_in_eventbridge,
 )
-from shared.util import default_type_error_handler, require
+from shared.util import default_type_error_handler, get_application_stage_name, require
 
-DEBUG = require("STAGE") != "prod"
+DEBUG = get_application_stage_name() != "prod"
 EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 FIRE_DATE_INDEX_NAME = require("FIRE_DATE_INDEX_NAME")
 EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")

@@ -17,9 +17,10 @@ import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 import { SqsSendMessageIntegration } from "./sqs-http-integration";
+import { StageName, getEffectiveStageName } from "./types";
 
 interface PaymentServiceStackProps extends StackProps {
-  stage: string;
+  stage: StageName;
   webDomainName: string;
   subscriptionsTable: ITable;
   userPoolId: string;
@@ -63,6 +64,7 @@ export class PaymentServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
+        EFFECTIVE_STAGE: getEffectiveStageName(props.stage),
         DOMAIN_NAME: props.webDomainName,
         PAYMENT_WEBHOOKS_QUEUE_URL: paymentWebhooksQueue.queueUrl,
         USER_POOL_ID: props.userPoolId,

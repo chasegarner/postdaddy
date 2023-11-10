@@ -33,7 +33,6 @@ def provision_subscription(
             "plan": price_metadata["plan"],
             "period": price_metadata["period"],
             "category": "personal",
-            "tier": price_metadata.get("pricing_tier"),
             "timestamp": get_iso_time_string(),
         },
     }
@@ -61,7 +60,7 @@ def provision_subscription(
         period_end_date=get_iso_time_string_from_epoch(
             subscription["current_period_end"]
         ),
-        pricing_tier=price_metadata.get("pricing_tier"),
+        # pricing_tier=price_metadata.get("pricing_tier"),
         comp=subscription["items"]["data"][0]["price"]["unit_amount"] == 0,
         external_status="active",
     )

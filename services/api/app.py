@@ -6,12 +6,12 @@ from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
 from shared.types import LambdaApiGatewayEvent, LambdaContext
-from shared.util import require
+from shared.util import get_application_stage_name
 
 from . import routes  # type: ignore
 from .router import router
 
-if require("STAGE") == "localstack":
+if get_application_stage_name() == "localstack":
     import boto3
 
     boto3.setup_default_session(region_name="us-west-2")

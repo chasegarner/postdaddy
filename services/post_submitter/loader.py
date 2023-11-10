@@ -11,11 +11,11 @@ from shared.types import (
 )
 from shared.usage import UsageManager
 from shared.user import NativeUserManager
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
 from .enqueue import PostEnqueuer
 
-STAGE = require("STAGE")
+STAGE = get_application_stage_name()
 
 if STAGE == "localstack":
     import boto3
@@ -46,7 +46,9 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
     event_iso_date = event["time"]
 
     usage_manager = UsageManager(DynamoAdapter(USAGE_TABLE_NAME))
-    subscription_manager = SubscriptionManager(DynamoAdapter(SUBSCRIPTION_TABLE_NAME))
+    subscription_manager = SubscriptionManager(
+        DynamoAdapter(SUBSCRIPTION_TABLE_NAME), _app_config
+    )
 
     logger.info("Running post enqueue event for %s", event_iso_date)
     PostEnqueuer(

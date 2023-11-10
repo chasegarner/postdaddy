@@ -19,9 +19,10 @@ import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
+import { StageName } from "./types";
 
 interface TableWatcherServiceStackProps extends StackProps {
-  stage: string;
+  stage: StageName;
   postTable: Table;
   contentFilesystemTable: Table;
   eventsQueue: Queue;

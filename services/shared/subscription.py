@@ -6,6 +6,7 @@ from dateutil.relativedelta import relativedelta
 from shared.config import (
     LimitsModel,
     PaymentPeriod as SubscriptionPeriod,
+    RootConfig,
     SubscriptionTypeLiteral,
 )
 from shared.dynamo import DynamoAdapter
@@ -78,7 +79,7 @@ class RawSubscriptionRow(TypedDict):
     plan: SubscriptionTypeLiteral
     period: SubscriptionPeriod
     card_info: BasicCardPaymentInfo | None
-    pricing_tier: str | None
+    # pricing_tier: str | None
     pending_updates: PendingUpdate | None
     start_date: str
     comp: bool
@@ -119,8 +120,10 @@ class SubscriptionManager:
     def __init__(
         self,
         table_adapter: DynamoAdapter,
+        app_config: RootConfig,  # TODO: This should be a config getter so it can be updated
     ):
         self._data_handle = table_adapter
+        self._app_config = app_config
 
     def write_subscription(
         self,
@@ -133,7 +136,6 @@ class SubscriptionManager:
         period: SubscriptionPeriod,
         start_date: str,
         period_end_date: str,
-        pricing_tier: str | None,
         external_status: Literal[
             "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
         ],
@@ -148,7 +150,6 @@ class SubscriptionManager:
             period,
             start_date,
             period_end_date,
-            pricing_tier,
             external_status,
             comp,
         )
@@ -163,7 +164,6 @@ class SubscriptionManager:
         period: SubscriptionPeriod,
         start_date: str,
         period_end_date: str,
-        pricing_tier: str | None,
         external_status: Literal[
             "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
         ],
@@ -184,7 +184,7 @@ class SubscriptionManager:
             "period": period,
             "owner": entity_id,
             "card_info": None,
-            "pricing_tier": pricing_tier,
+            # "pricing_tier": pricing_tier,
             "pending_updates": None,
             "start_date": start_date,
             # Complimentary subscriptions can't be their own pricing tier since pricing tiers allow jumping between
@@ -253,7 +253,11 @@ class SubscriptionManager:
         if not subscription_row:
             return None
 
-        next_sub = _compute_next_from_pending_update(subscription_row)
+        pricing_tier = self._app_config["variant_id_to_pricing_tier"][
+            subscription_row["variant_id"]
+        ]
+
+        next_sub = _compute_next_from_pending_update(subscription_row, pricing_tier)
 
         return Subscription(
             owner=entity_id,
@@ -264,8 +268,8 @@ class SubscriptionManager:
             expiry_date=subscription_row["expiry_date"],
             _personal=not is_team,
             period=subscription_row["period"],
-            pricing_tier=subscription_row["pricing_tier"],
             next=next_sub,
+            pricing_tier=pricing_tier,
             comp=subscription_row["comp"],
         )
 
@@ -486,6 +490,7 @@ def _compute_expiry_date_string(end_date: str, period: SubscriptionPeriod):
 
 def _compute_next_from_pending_update(
     subscription: RawSubscriptionRow,
+    pricing_tier: str | None,
 ) -> SubscriptionTerms | None:
     update = subscription["pending_updates"]
     if update is None:
@@ -493,8 +498,8 @@ def _compute_next_from_pending_update(
             "plan": {"value": subscription["plan"]},
             "period": {"value": subscription["period"]},
         }
-        if subscription["pricing_tier"] is not None:
-            terms["pricing_tier"] = subscription["pricing_tier"]
+        if pricing_tier is not None:
+            terms["pricing_tier"] = pricing_tier
         return terms
     if update["type"] == "downgrade":
         terms: SubscriptionTerms = {
@@ -507,7 +512,7 @@ def _compute_next_from_pending_update(
                 "downgrade": update["period_downgrade"],
             },
         }
-        if subscription["pricing_tier"] is not None:
-            terms["pricing_tier"] = subscription["pricing_tier"]
+        if pricing_tier is not None:
+            terms["pricing_tier"] = pricing_tier
         return terms
     return None

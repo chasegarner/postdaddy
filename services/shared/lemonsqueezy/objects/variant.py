@@ -6,16 +6,6 @@ class _LemonsqueezyVariantAttributes(TypedDict):
     name: str
     slug: str
     description: str
-    price: int
-    is_subscription: bool
-    interval: Literal["day", "week", "month", "year"] | None
-    interval_count: int | None
-    has_free_trial: bool
-    trial_interval: Literal["day", "week", "month", "year"]
-    trial_interval_count: int
-    pay_what_you_want: bool
-    min_price: int
-    suggested_price: int
     has_license_keys: bool
     license_activation_limit: int
     is_license_limit_unlimited: bool

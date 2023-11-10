@@ -64,9 +64,9 @@ from shared.thirdparty.redgifs.uploader import RedgifsUploader
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
 from shared.user import NativeUserManager, UserManager
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
-_STAGE = require("STAGE")
+_STAGE = get_application_stage_name()
 # TODO: Should not be public
 IN_DEV_STAGE = _STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
@@ -108,6 +108,7 @@ _CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
+_app_config: RootConfig = get_main_configuration()
 _app_secrets = get_secret(_CURSOR_ENC_KEY_NAME)
 _enc_key = _app_secrets["key"].encode("ascii")
 _hmac_secret = _app_secrets["hmac"]
@@ -158,7 +159,7 @@ _settings_table_adapter = DynamoAdapter(_SETTINGS_TABLE_NAME)
 _settings_accessor = SettingsAccessor(_settings_table_adapter)
 _flag_accessor = FlagAccessor(_settings_table_adapter)
 _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
-_subscription_manager = SubscriptionManager(_subscription_table_adapter)
+_subscription_manager = SubscriptionManager(_subscription_table_adapter, _app_config)
 _team_manager = TeamManager(
     DynamoAdapter(_TEAM_TABLE_NAME),
     _native_user_manager,
@@ -242,7 +243,6 @@ _customer_analytics_manager = CustomerAnalyticsManager(
         _ip_resolver_secret["account_id"], _ip_resolver_secret["license_key"]
     ),
 )
-_app_config: RootConfig = get_main_configuration()
 
 
 def get_app_config():

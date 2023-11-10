@@ -10,9 +10,10 @@ import { ISecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
+import { StageName } from "./types";
 
 interface Props extends StackProps {
-  stage: string;
+  stage: StageName;
   alarmTopicArn: string;
 }
 

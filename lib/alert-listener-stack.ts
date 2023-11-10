@@ -17,9 +17,10 @@ import { LambdaDestination } from "aws-cdk-lib/aws-logs-destinations";
 import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 import path = require("path");
+import { StageName } from "./types";
 
 interface Props extends StackProps {
-  stage: string;
+  stage: StageName;
   notificationTopic: ITopic;
   alertTopic: ITopic;
   alarmTopic: ITopic;

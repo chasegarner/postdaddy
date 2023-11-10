@@ -20,13 +20,14 @@ import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 import path = require("path");
+import { StageName, getEffectiveStageName } from "./types";
 
 interface ApplicationConfigStackProps extends StackProps {
   pipelineName: string;
   stripeSecret: ISecret;
   subscriptionTable: Table;
   alarmTopic: ITopic;
-  stage: string;
+  stage: StageName;
 }
 
 export class ApplicationConfigStack extends Stack {
@@ -62,6 +63,8 @@ export class ApplicationConfigStack extends Stack {
       ),
       architecture: Architecture.ARM_64,
       environment: {
+        STAGE: props.stage,
+        EFFECTIVE_STAGE: getEffectiveStageName(props.stage),
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",

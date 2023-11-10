@@ -1,9 +1,10 @@
 import { Stack, StackProps } from "aws-cdk-lib";
 import { CfnWebACL } from "aws-cdk-lib/aws-wafv2";
 import { Construct } from "constructs";
+import { StageName } from "./types";
 
 interface Props extends StackProps {
-  stage: string;
+  stage: StageName;
 }
 
 // NOTE: This stack should always be created in us-east-1 because it uses CloudFront as the scope

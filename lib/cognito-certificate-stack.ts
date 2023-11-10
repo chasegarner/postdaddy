@@ -5,9 +5,10 @@ import {
 } from "aws-cdk-lib/aws-certificatemanager";
 import { IHostedZone } from "aws-cdk-lib/aws-route53";
 import { Construct } from "constructs";
+import { StageName } from "./types";
 
 interface Props extends StackProps {
-  stage: string;
+  stage: StageName;
   webDomainName: string;
   hostedZone: IHostedZone;
   regionalCertificate: Certificate;

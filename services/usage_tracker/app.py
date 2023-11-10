@@ -23,11 +23,11 @@ from shared.subscription import RawSubscriptionRow
 from shared.thirdparty.redgifs.authorizer import RawRedgifsUserInfoRecord
 from shared.types import LambdaContext
 from shared.usage import UsageManager
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
 # TODO: Subscription watcher should be both an audit log of subscription changes and a team user tracker.
 
-if require("STAGE") == "localstack":
+if get_application_stage_name() == "localstack":
     import boto3
 
     boto3.setup_default_session(region_name="us-west-2")

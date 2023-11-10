@@ -31,9 +31,10 @@ import { AccountConnectionTokenRotationServiceStack } from "./account-connection
 import { CleanupServiceStack } from "./cleanup-service-stack";
 import { WafStack } from "./waf-stack";
 import { ActiveCampaignHookProcessorStack } from "./active-campaign-hook-processor";
+import { StageName } from "./types";
 
 interface ApplicationStageProps extends StageProps {
-  stage: string;
+  stage: StageName;
   stageConfig: StageConfig;
   publishWebsites: boolean;
 }
@@ -42,7 +43,7 @@ interface ApplicationStageProps extends StageProps {
  * Deployable unit of web service this
  */
 export class ApplicationStage extends Stage {
-  stage: string;
+  stage: StageName;
   webDomainName: string;
   baseApiEndpoint: string;
 

@@ -36,7 +36,6 @@ class _ConversionInfo(TypedDict):
     plan: SubscriptionTypeLiteral
     period: PaymentPeriod
     category: PricingCategories
-    tier: NotRequired[str]
 
 
 class _UserLocationData(TypedDict):
@@ -383,7 +382,6 @@ class CustomerAnalyticsManager:
         subscription_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         subscription_period: PaymentPeriod,
-        subscription_pricing_tier: str | None,
         timestamp: str,
     ):
         conversion_info: _ConversionInfo = {
@@ -392,9 +390,6 @@ class CustomerAnalyticsManager:
             "plan": subscription_plan,
             "period": subscription_period,
         }
-
-        if subscription_pricing_tier:
-            conversion_info["tier"] = subscription_pricing_tier
 
         result = self._table_adapter.update_if(
             {"name": _PARTITION_KEY_NAME, "value": user_id},

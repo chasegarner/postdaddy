@@ -27,9 +27,9 @@ from shared.events.reddit import (
 from shared.post_model import DynamoStandalonePost
 from shared.sqs import SqsAdapter
 from shared.types import LambdaContext
-from shared.util import require
+from shared.util import get_application_stage_name, require
 
-if require("STAGE") == "localstack":
+if get_application_stage_name() == "localstack":
     import boto3
 
     boto3.setup_default_session(region_name="us-west-2")

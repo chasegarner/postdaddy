@@ -20,9 +20,10 @@ import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { LambdaSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
 import { Construct } from "constructs";
 import path = require("path");
+import { StageName } from "./types";
 
 interface Props extends StackProps {
-  stage: string;
+  stage: StageName;
   hostedZone: IPublicHostedZone;
   alarmTopic: ITopic;
 }

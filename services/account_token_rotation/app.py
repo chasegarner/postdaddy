@@ -16,11 +16,12 @@ from shared.types import (
 )
 from shared.util import (  # default_type_error_handler,
     compute_local_date_bounds,
+    get_application_stage_name,
     now,
     require,
 )
 
-_STAGE = require("STAGE")
+_STAGE = get_application_stage_name()
 
 
 if _STAGE == "localstack":

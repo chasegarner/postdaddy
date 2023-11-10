@@ -18,11 +18,12 @@ import { ITopic } from "aws-cdk-lib/aws-sns";
 import { IQueue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
+import { StageName } from "./types";
 
 interface Props extends StackProps {
   cleanupQueue: IQueue;
   cleanupDlq: IQueue;
-  stage: string;
+  stage: StageName;
   postTable: ITable;
   postTableIndexName: string;
   operationLockTable: ITable;

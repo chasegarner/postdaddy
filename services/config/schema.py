@@ -21,17 +21,26 @@ CONFIGURATION_SCHEMA = {
                 ],
             },
         },
+        "perStage": {
+            "type": "object",
+            "properties": {
+                "dev": {"type": "string"},
+                "beta": {"type": "string"},
+                "prod": {"type": "string"},
+            },
+            "required": ["dev", "beta", "prod"],
+        },
         "priceDetails": {
             "type": "object",
             "additionalProperties": False,
             "properties": {
                 "monthly": {
                     "type": "object",
-                    "additionalProperties": {"type": "string"},
+                    "additionalProperties": {"$ref": "#/definitions/perStage"},
                 },
                 "annual": {
                     "type": "object",
-                    "additionalProperties": {"type": "string"},
+                    "additionalProperties": {"$ref": "#/definitions/perStage"},
                 },
             },
             "required": ["monthly", "annual"],
@@ -93,70 +102,6 @@ CONFIGURATION_SCHEMA = {
             "type": "object",
             "additionalProperties": False,
             "properties": {
-                "business": {
-                    "type": "object",
-                    "additionalProperties": False,
-                    "properties": {
-                        "plans": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "additionalProperties": False,
-                                "properties": {
-                                    "name": {"type": "string"},
-                                    "buyable": {"type": "boolean"},
-                                },
-                                "required": ["name", "buyable"],
-                            },
-                        },
-                        "prices": {
-                            "type": "object",
-                            "additionalProperties": False,
-                            "properties": {
-                                "default": {"$ref": "#/definitions/priceDetails"},
-                                "complimentary": {"$ref": "#/definitions/priceDetails"},
-                                "tiers": {
-                                    "type": "array",
-                                    "items": {
-                                        "type": "object",
-                                        "additionalProperties": False,
-                                        "properties": {
-                                            "name": {"type": "string"},
-                                            "recurring": {"type": "boolean"},
-                                            "prices": {
-                                                "$ref": "#/definitions/priceDetails"
-                                            },
-                                        },
-                                        "required": ["name", "recurring", "prices"],
-                                    },
-                                },
-                            },
-                            "required": ["default", "complimentary", "tiers"],
-                        },
-                        "sales": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "additionalProperties": False,
-                                "properties": {
-                                    "title": {"type": "string"},
-                                    "description": {"type": "string"},
-                                    "start_date": {"type": "string", "format": "date"},
-                                    "end_date": {"type": "string", "format": "date"},
-                                    "tier": {"type": "string"},
-                                },
-                                "required": [
-                                    "title",
-                                    "description",
-                                    "start_date",
-                                    "end_date",
-                                    "tier",
-                                ],
-                            },
-                        },
-                    },
-                    "required": ["plans", "prices", "sales"],
-                },
                 "personal": {
                     "type": "object",
                     "additionalProperties": False,
@@ -168,9 +113,10 @@ CONFIGURATION_SCHEMA = {
                                 "additionalProperties": False,
                                 "properties": {
                                     "name": {"type": "string"},
+                                    "product_id": {"$ref": "#/definitions/perStage"},
                                     "buyable": {"type": "boolean"},
                                 },
-                                "required": ["name", "buyable"],
+                                "required": ["name", "product_id", "buyable"],
                             },
                         },
                         "prices": {
@@ -223,7 +169,7 @@ CONFIGURATION_SCHEMA = {
                 },
                 "sale_timezone": {"type": "string"},
             },
-            "required": ["business", "personal", "sale_timezone"],
+            "required": ["personal", "sale_timezone"],
         },
         "marketing": {
             "type": "object",

@@ -138,7 +138,6 @@ def run_confirm_subscription_event(
             subscription_plan=event["plan"],
             subscription_period=event["period"],
             subscription_category=event["category"],
-            subscription_pricing_tier=event["tier"],
             timestamp=event["timestamp"],
         )
     except Exception:

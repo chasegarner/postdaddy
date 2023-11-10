@@ -14,9 +14,10 @@ import { ITopic } from "aws-cdk-lib/aws-sns";
 import { IQueue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
+import { StageName } from "./types";
 
 interface Props extends StackProps {
-  stage: string;
+  stage: StageName;
   alarmTopic: ITopic;
   socialAccountsTable: ITable;
   socialAccountsTableTokenRotationIndexName: string;

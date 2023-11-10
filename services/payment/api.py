@@ -1,14 +1,11 @@
 # pyright: reportUnknownArgumentType=false
 
-from hashlib import md5
 from http import HTTPStatus
-import json
 import logging
 from typing import Any, Literal, TypedDict, cast
 
 from aws_lambda_powertools import Tracer
 import boto3
-from mypy_boto3_sqs import SQSClient
 
 from payment.churn import ChurnCode, ChurnTracker
 from shared.alerts import send_notification
@@ -41,11 +38,16 @@ from shared.subscription import SubscriptionManager, SubscriptionPeriod
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import NativeUserManager, ReadOnlyUserManager
-from shared.util import get_iso_time_string, require
+from shared.util import (
+    get_application_stage_name,
+    get_effective_application_stage_name,
+    get_iso_time_string,
+    require,
+)
 
 from .price import PricingManager
 
-STAGE = require("STAGE")
+STAGE = get_application_stage_name()
 
 if STAGE == "localstack":
     boto3.setup_default_session(region_name="us-west-2")
@@ -63,6 +65,7 @@ _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _CHURN_TABLE_NAME = require("CHURN_TABLE_NAME")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+_EFFECTIVE_STAGE = get_effective_application_stage_name()
 
 
 logger = logging.getLogger(__name__)
@@ -74,9 +77,10 @@ _email_sender = EmailSender(DOMAIN_NAME)
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
 _stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
-_pricing_manager = PricingManager(_stripe_manager)
+_pricing_manager = PricingManager(_stripe_manager, _EFFECTIVE_STAGE)
 _subscription_manager = SubscriptionManager(
     _subscription_table_adapter,
+    _app_config,
 )
 _user_manager = ReadOnlyUserManager(
     NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME)),
@@ -699,37 +703,6 @@ def get_payment_method(_context: RequestContext, principal: Principal):
 def confirm_subscription(_context: RequestContext, principal: Principal):
     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
     return success({"confirmed": existing_subscription is not None})
-
-
-@router.route("/stripe", method=HttpMethod.POST)
-def process_event(context: RequestContext):
-    event = _validate_webhook_data(context)
-    _enqueue_item(event)
-    return success()
-
-
-def _validate_webhook_data(context: RequestContext) -> dict[str, Any]:
-    sig_header = context.headers.get("stripe-signature")
-    if not sig_header:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing information")
-    return _stripe_manager.construct_event(context.raw_body, sig_header)
-
-
-def _enqueue_item(message: dict[str, Any]):
-    serialized_message = json.dumps(message)
-
-    deduplication_id = md5(serialized_message.encode("utf-8")).hexdigest()  # noqa: S324
-
-    sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
-    sqs_adapter.send_message(
-        QueueUrl=PAYMENT_WEBHOOKS_QUEUE_URL,
-        MessageBody=serialized_message,
-        MessageAttributes={
-            "Version": {"StringValue": "0", "DataType": "String"},
-        },
-        MessageDeduplicationId=deduplication_id,
-        MessageGroupId="default",
-    )
 
 
 class PaymentReferenceIdRecord(TypedDict):

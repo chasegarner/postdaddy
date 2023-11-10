@@ -29,9 +29,10 @@ import {
   Source,
 } from "aws-cdk-lib/aws-s3-deployment";
 import { Construct } from "constructs";
+import { StageName } from "./types";
 
 interface HomepageAppStackProps extends StackProps {
-  stage: string;
+  stage: StageName;
   webDomainName: string;
   baseApiEndpoint: string;
   authApiEndpoint: string;

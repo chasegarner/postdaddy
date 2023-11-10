@@ -17,9 +17,15 @@ PaymentPeriod = Literal["monthly", "annual"]
 SubscriptionTypeLiteral = str
 
 
+class _LookupKeyPerStage(TypedDict):
+    dev: str
+    beta: str
+    prod: str
+
+
 class PriceLookupKeys(TypedDict):
-    monthly: dict[SubscriptionTypeLiteral, str]
-    annual: dict[SubscriptionTypeLiteral, str]
+    monthly: dict[SubscriptionTypeLiteral, _LookupKeyPerStage]
+    annual: dict[SubscriptionTypeLiteral, _LookupKeyPerStage]
 
 
 class Sale(TypedDict):
@@ -54,7 +60,7 @@ class PricingCategory(TypedDict):
 
 
 class PricingModel(TypedDict):
-    business: PricingCategory
+    # business: PricingCategory
     personal: PricingCategory
     sale_timezone: str
 
@@ -136,7 +142,7 @@ class MarketingModel(TypedDict):
     referrals: _MarketingReferralsConfig
 
 
-class RootConfig(TypedDict):
+class _StaticRootConfig(TypedDict):
     pricing: PricingModel
     access: AccessModel
     limits: LimitsModel
@@ -144,7 +150,11 @@ class RootConfig(TypedDict):
     marketing: MarketingModel
 
 
-def get_configuration(config: str) -> RootConfig:
+class RootConfig(_StaticRootConfig):
+    variant_id_to_pricing_tier: dict[str, str]
+
+
+def get_configuration(config: str) -> _StaticRootConfig:
     logger.info("Loading configuration")
     app = "PostDaddy"
     env = "Main"
@@ -174,7 +184,14 @@ def get_configuration(config: str) -> RootConfig:
 
 
 def get_main_configuration() -> RootConfig:
-    return get_configuration("MainConfig")
+    static_config = get_configuration("MainConfig")
+
+    return {
+        **static_config,
+        "variant_id_to_pricing_tier": _build_variant_id_to_subscription_tier_map(
+            static_config["pricing"]
+        ),
+    }
 
 
 class AccessChecker:
@@ -257,10 +274,14 @@ def get_reddit_blacklist(config: RootConfig):
 
 
 def get_plan_types(config: PricingModel, category: PricingCategories):
+    if category == "business":
+        raise NotImplementedError
     return [plan["name"] for plan in config[category]["plans"]]
 
 
 def get_buyable_plan_types(config: PricingModel, category: PricingCategories):
+    if category == "business":
+        raise NotImplementedError
     return [plan["name"] for plan in config[category]["plans"] if plan["buyable"]]
 
 
@@ -350,3 +371,18 @@ def normalize_and_validate_referral(
         "medium": normalized_medium,
         "campaign": normalized_campaign,
     }
+
+
+def _build_variant_id_to_subscription_tier_map(pricing_config: PricingModel):
+    variant_id_to_subscription_tier: dict[str, str] = {}
+    for pricing_tier_data in pricing_config["personal"]["prices"]["tiers"]:
+        pricing_tier_name = pricing_tier_data["name"]
+        for per_stage in pricing_tier_data["prices"]["monthly"].values():
+            variant_id_to_subscription_tier[per_stage["dev"]] = pricing_tier_name
+            variant_id_to_subscription_tier[per_stage["beta"]] = pricing_tier_name
+            variant_id_to_subscription_tier[per_stage["prod"]] = pricing_tier_name
+        for per_stage in pricing_tier_data["prices"]["annual"].values():
+            variant_id_to_subscription_tier[per_stage["dev"]] = pricing_tier_name
+            variant_id_to_subscription_tier[per_stage["beta"]] = pricing_tier_name
+            variant_id_to_subscription_tier[per_stage["prod"]] = pricing_tier_name
+    return variant_id_to_subscription_tier

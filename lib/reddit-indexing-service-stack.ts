@@ -24,9 +24,10 @@ import { Construct } from "constructs";
 import path = require("path");
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { StageName } from "./types";
 
 interface Props extends StackProps {
-  stage: string;
+  stage: StageName;
   domainName: string;
   hostedZone: IHostedZone;
   authorizerServiceStack: AuthorizerServiceStack;
