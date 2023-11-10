@@ -18,7 +18,7 @@ from events.handlers import (
 )
 from events.handlers.reddit import post
 from shared.alerts import send_alarm
-from shared.config import get_main_configuration
+from shared.config import get_app_config
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
@@ -85,12 +85,6 @@ _ip_resolver_secret = get_secret(_MAXMIND_SECRET_NAME)
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 tracer = Tracer(service="EventRunnerService")
-
-
-def get_app_config():
-    global _app_config  # noqa: PLW0603
-    _app_config = get_main_configuration()
-    return _app_config
 
 
 _runner_context = RunnerContext(

@@ -8,7 +8,6 @@ from api.router import (
     controller,
     crisp_key,
     files_controller,
-    get_app_config,
     router,
     user_operations_controller,
 )
@@ -23,7 +22,6 @@ logger = logging.getLogger(__name__)
 
 @router.authorized_route("/context", method=HttpMethod.GET)
 def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
-    limits_config = get_app_config()["limits"]
     user = principal.user
     reddit_accounts = controller.get_connected_reddit_accounts(principal)
     redgifs_accounts = controller.get_connected_redgifs_accounts(principal)
@@ -33,9 +31,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     # )
     subscription = controller.subscription(principal)
     has_subscription_comp_offer = controller.has_subscription_comp_offer(principal)
-    subscription_limits = controller.get_subscription_limits(
-        principal, subscription, limits_config
-    )
+    subscription_limits = controller.get_subscription_limits(principal, subscription)
     user_flags = user_operations_controller.get_user_flags(principal.user)
     (
         scheduled_count,

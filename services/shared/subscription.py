@@ -4,9 +4,8 @@ from typing import Any, Literal, NotRequired, TypedDict, cast
 from dateutil.relativedelta import relativedelta
 
 from shared.config import (
-    LimitsModel,
+    AppConfigGetter,
     PaymentPeriod as SubscriptionPeriod,
-    RootConfig,
     SubscriptionTypeLiteral,
 )
 from shared.dynamo import DynamoAdapter
@@ -120,10 +119,10 @@ class SubscriptionManager:
     def __init__(
         self,
         table_adapter: DynamoAdapter,
-        app_config: RootConfig,  # TODO: This should be a config getter so it can be updated
+        app_config_getter: AppConfigGetter,
     ):
         self._data_handle = table_adapter
-        self._app_config = app_config
+        self._app_config_getter = app_config_getter
 
     def write_subscription(
         self,
@@ -253,7 +252,7 @@ class SubscriptionManager:
         if not subscription_row:
             return None
 
-        pricing_tier = self._app_config["variant_id_to_pricing_tier"][
+        pricing_tier = self._app_config_getter()["variant_id_to_pricing_tier"][
             subscription_row["variant_id"]
         ]
 
@@ -283,16 +282,16 @@ class SubscriptionManager:
     def get_limits(
         self,
         subscription: Subscription | None,
-        config: LimitsModel,
         email_verified: bool,
     ):
+        limits_config = self._app_config_getter()["limits"]
         if not subscription:
             if email_verified:
-                return config["personal"]["trial"]
-            return config["personal"]["unverified_trial"]
+                return limits_config["personal"]["trial"]
+            return limits_config["personal"]["unverified_trial"]
         if not subscription.is_personal():
-            return config["business"][subscription.plan]
-        return config["personal"][subscription.plan]
+            return limits_config["business"][subscription.plan]
+        return limits_config["personal"][subscription.plan]
 
     def get_subscription_id(self, entity_id: str):
         row = self._get_subscription_row(entity_id)

@@ -10,12 +10,12 @@ import pytz
 
 from config.schema import CONFIGURATION_SCHEMA
 from shared.config import (
-    MarketingModel,
+    AppConfig,
+    MarketingConfig,
     PriceLookupKeys,
     PricingCategories,
     PricingCategory,
-    PricingModel,
-    RootConfig,
+    PricingConfig,
     Sale,
 )
 from shared.dynamo import DynamoAdapter
@@ -60,12 +60,12 @@ def _validate_config(raw_data: dict[str, Any]):
         jsonschema.validate(raw_data, CONFIGURATION_SCHEMA)
     except jsonschema.exceptions.ValidationError:
         raise RuntimeError("Config doesn't match the schema")
-    instance = cast(RootConfig, raw_data)
+    instance = cast(AppConfig, raw_data)
     _validate_pricing_config(instance["pricing"])
     _validate_marketing_config(instance["marketing"])
 
 
-def _validate_pricing_config(pricing_config: PricingModel):
+def _validate_pricing_config(pricing_config: PricingConfig):
     _validate_timezone(pricing_config["sale_timezone"])
     _validate_price_ids_in_stripe(pricing_config)
 
@@ -81,7 +81,7 @@ def _validate_timezone(timezone: str):
         raise RuntimeError(f'Invalid timezone: "{timezone}"')
 
 
-def _validate_price_ids_in_stripe(pricing_config: PricingModel):
+def _validate_price_ids_in_stripe(pricing_config: PricingConfig):
     price_ids = list(_collect_all_price_ids(pricing_config))
 
     prices = _stripe_manager.get_prices_by_lookup_keys(price_ids)
@@ -92,7 +92,7 @@ def _validate_price_ids_in_stripe(pricing_config: PricingModel):
         )
 
 
-def _collect_all_price_ids(pricing_config: PricingModel):
+def _collect_all_price_ids(pricing_config: PricingConfig):
     price_set: set[str] = set()
     # _append_prices(price_set, pricing_config["business"]["prices"]["default"])
     _append_prices(price_set, pricing_config["personal"]["prices"]["default"])
@@ -132,13 +132,13 @@ def _validate_date_range(start_date_str: str, end_date_str: str):
         )
 
 
-def _validate_plan_names_match_pricing_keys(pricing_config: PricingModel):
+def _validate_plan_names_match_pricing_keys(pricing_config: PricingConfig):
     _validate_subcategory_plan_names_match_pricing_keys(pricing_config, "business")
     _validate_subcategory_plan_names_match_pricing_keys(pricing_config, "personal")
 
 
 def _validate_subcategory_plan_names_match_pricing_keys(
-    pricing_config: PricingModel, category: PricingCategories
+    pricing_config: PricingConfig, category: PricingCategories
 ):
     if category == "business":
         raise NotImplementedError
@@ -158,7 +158,7 @@ def _validate_keys(known_keys: set[str], prices: PriceLookupKeys):
         raise RuntimeError("Monthly pricing plans don't match known plans")
 
 
-def _validate_sale_tier_prices_exist(pricing_config: PricingModel):
+def _validate_sale_tier_prices_exist(pricing_config: PricingConfig):
     # _validate_sale_tier_prices_exist_for_category(pricing_config["business"])
     _validate_sale_tier_prices_exist_for_category(pricing_config["personal"])
 
@@ -170,7 +170,7 @@ def _validate_sale_tier_prices_exist_for_category(pricing_category: PricingCateg
             raise RuntimeError(f"Sale tier {sale['tier']} doesn't exist")
 
 
-def _validate_marketing_config(marketing_config: MarketingModel):
+def _validate_marketing_config(marketing_config: MarketingConfig):
     product_updates_id = marketing_config["lists"]["product_updates_id"]
     leads_id = marketing_config["lists"]["leads_id"]
     personal_customers_id = marketing_config["lists"]["personal_customers_id"]

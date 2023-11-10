@@ -6,7 +6,7 @@ from typing import Any
 from aws_lambda_powertools import Tracer
 
 from shared.alerts import send_alarm
-from shared.config import PricingModel, RootConfig, get_main_configuration
+from shared.config import PricingConfig, get_app_config
 from shared.dynamo import DynamoAdapter
 from shared.event_manager import EventManager
 from shared.secret import get_typed_secret
@@ -37,11 +37,10 @@ logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PaymentListenerService")
 
-_app_config: RootConfig = get_main_configuration()
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
 _stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
-_subscription_manager = SubscriptionManager(_subscription_table_adapter, _app_config)
+_subscription_manager = SubscriptionManager(_subscription_table_adapter, get_app_config)
 _pricing_manager = PricingManager(_stripe_manager, _EFFECTIVE_STAGE)
 _event_manager = EventManager(
     SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
@@ -50,9 +49,9 @@ _event_manager = EventManager(
 
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
-    global _app_config  # noqa: PLW0603
-    _app_config = get_main_configuration()
     records = event["Records"]
+
+    app_config = get_app_config()
 
     failures: list[str] = []
 
@@ -65,7 +64,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
                 _stripe_manager,
                 _event_manager,
                 _pricing_manager,
-                _app_config["pricing"],
+                app_config["pricing"],
             )
         except Exception as e:
             logger.exception("Failed to process subscription/payment event")
@@ -89,7 +88,7 @@ def _handle_stripe_event(
     stripe_manager: StripeManager,
     event_manager: EventManager,
     pricing_manager: PricingManager,
-    pricing_config: PricingModel,
+    pricing_config: PricingConfig,
 ):
     logger.info("Received %s event", event["type"])
     if event["type"] == "customer.subscription.created":

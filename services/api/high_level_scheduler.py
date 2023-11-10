@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 from api.validate import LimitChecker, RedditValidationPipeline
 from api.warnings_pipeline import PostWarningsPipeline
-from shared.config import BusinessLimits, LimitsModel, PersonalLimits
+from shared.config import BusinessLimits, PersonalLimits
 from shared.content.filesystem import ContentFilesystem
 from shared.dynamo import QueryOpArgs
 from shared.error import InvalidInputError
@@ -63,9 +63,8 @@ class RedditHighLevelScheduler:
         self,
         principal: Principal,
         post_request: CreatePostRequest,
-        limits_config: LimitsModel,
         post_limits_getter: Callable[
-            [Principal, Subscription | None, LimitsModel],
+            [Principal, Subscription | None],
             PersonalLimits | BusinessLimits,
         ],
         *,
@@ -83,7 +82,6 @@ class RedditHighLevelScheduler:
             principal,
             post_request["scheduled_date"],
             subscription,
-            limits_config,
             post_limits_getter,
         )
         if not bypass_warnings and (
@@ -101,10 +99,9 @@ class RedditHighLevelScheduler:
         self,
         principal: Principal,
         post_request: CreatePostRequest,
-        limits_config: LimitsModel,
         existing_post_id: str,
         post_limits_getter: Callable[
-            [Principal, Subscription | None, LimitsModel],
+            [Principal, Subscription | None],
             PersonalLimits | BusinessLimits,
         ],
         *,
@@ -126,7 +123,6 @@ class RedditHighLevelScheduler:
             existing_post["date_scheduled"],
             post_request["scheduled_date"],
             subscription,
-            limits_config,
             post_limits_getter,
         )
         if not bypass_warnings and (
@@ -286,9 +282,8 @@ class RedditHighLevelScheduler:
         principal: Principal,
         import_id: str,
         target_timezone: str,
-        limits_config: LimitsModel,
         post_limits_getter: Callable[
-            [Principal, Subscription | None, LimitsModel],
+            [Principal, Subscription | None],
             PersonalLimits | BusinessLimits,
         ],
     ):
@@ -299,7 +294,7 @@ class RedditHighLevelScheduler:
 
         subscription = self.subscription_manager.get_subscription(principal.entity_id)
         limit_checker = self.limit_checker.get_incremental_limit_tracker(
-            principal, subscription, limits_config, post_limits_getter
+            principal, subscription, post_limits_getter
         )
 
         errors: dict[int, _ImportPostFailure] = {}

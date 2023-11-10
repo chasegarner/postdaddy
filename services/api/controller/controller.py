@@ -8,7 +8,7 @@ from api.high_level_scheduler import RedditHighLevelScheduler
 from api.validate import LimitChecker, RedditValidationPipeline
 from api.warnings_pipeline import PostWarningsPipeline
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
-from shared.config import LimitsModel
+from shared.config import LimitsConfig
 from shared.content.filesystem import ContentFilesystem
 from shared.deletion import ContentDeleter, EventAlreadyRunningError
 from shared.error import (
@@ -132,10 +132,9 @@ class Controller:
         self,
         principal: Principal,
         subscription: Subscription | None,
-        limits_config: LimitsModel,
     ):
         return self._subscription_manager.get_limits(
-            subscription, limits_config, principal.user.email_verified
+            subscription, principal.user.email_verified
         )
 
     @require(Permission.SCHEDULE_POSTS)
@@ -143,7 +142,6 @@ class Controller:
         self,
         principal: Principal,
         post_request: CreatePostRequest,
-        limits_config: LimitsModel,
         *,
         use_guardrails: bool = True,
         bypass_warnings: bool = False,
@@ -151,7 +149,6 @@ class Controller:
         return self._reddit_scheduler.schedule_standalone_post(
             principal,
             post_request,
-            limits_config,
             self.get_subscription_limits,
             use_guardrails=use_guardrails,
             bypass_warnings=bypass_warnings,
@@ -162,7 +159,6 @@ class Controller:
         self,
         principal: Principal,
         post_request: CreatePostRequest,
-        limits_config: LimitsModel,
         existing_post_id: str,
         *,
         use_guardrails: bool = True,
@@ -171,7 +167,6 @@ class Controller:
         return self._reddit_scheduler.edit_standalone_post(
             principal,
             post_request,
-            limits_config,
             existing_post_id,
             self.get_subscription_limits,
             use_guardrails=use_guardrails,
@@ -236,13 +231,13 @@ class Controller:
     def can_link_new_social_account(
         self,
         principal: Principal,
-        limits_config: LimitsModel,
+        limits_config: LimitsConfig,
         service_name: Literal["reddit", "redgifs"],
     ):
         subscription = self.subscription(principal)
-        account_limit = self.get_subscription_limits(
-            principal, subscription, limits_config
-        )["reddit_accounts"]
+        account_limit = self.get_subscription_limits(principal, subscription)[
+            "reddit_accounts"
+        ]
         if not account_limit:
             return True
         return (
@@ -272,7 +267,7 @@ class Controller:
         self,
         principal: Principal,
         authorization_response: RedditAuthorizationResponse,
-        limits_config: LimitsModel,
+        limits_config: LimitsConfig,
         blacklist: set[str],
     ):
         relink_only = not self.can_link_new_social_account(
@@ -341,7 +336,7 @@ class Controller:
         return url
 
     def connect_redgifs_account(
-        self, response: Mapping[str, str], limits_config: LimitsModel
+        self, response: Mapping[str, str], limits_config: LimitsConfig
     ):
         (
             principal,
@@ -538,13 +533,12 @@ class Controller:
         principal: Principal,
         import_id: str,
         target_timezone: str,
-        limits_config: LimitsModel,
+        limits_config: LimitsConfig,
     ):
         return self._reddit_scheduler.accept_imported_posts(
             principal,
             import_id,
             target_timezone,
-            limits_config,
             self.get_subscription_limits,
         )
 

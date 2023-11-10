@@ -3,7 +3,7 @@ from dataclasses import KW_ONLY, dataclass
 from functools import cached_property
 
 from shared.cognito import HighLevelCognitoClient
-from shared.config import RootConfig
+from shared.config import AppConfig
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.content.uc_types import UcKeys
@@ -52,7 +52,7 @@ class RunnerContext:
     subscription_table_name: str
     base_api_endpoint: str
     usage_table_name: str
-    config_getter: Callable[[], RootConfig]
+    config_getter: Callable[[], AppConfig]
     user_pool_id: str
     customer_analytics_table_name: str
     maxmind_secret: dict[str, str]

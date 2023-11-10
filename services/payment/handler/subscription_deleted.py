@@ -3,7 +3,7 @@ from typing import Any, Literal, TypedDict, cast
 
 from payment.handler.types import RequestData
 from payment.price import PricingManager
-from shared.config import PricingModel
+from shared.config import PricingConfig
 from shared.error import InvalidInputError
 from shared.event_manager import EventManager
 from shared.events.account import SubscriptionDeletedEvent as EmSubscriptionDeletedEvent
@@ -37,7 +37,7 @@ def handle(
     stripe_manager: StripeManager,
     event_manager: EventManager,
     pricing_manager: PricingManager,
-    pricing_config: PricingModel,
+    pricing_config: PricingConfig,
 ):
     event = cast(SubscriptionDeletedEvent, raw_event)
     subscription = event["data"]["object"]

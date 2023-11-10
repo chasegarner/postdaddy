@@ -1,9 +1,11 @@
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import timedelta
 import json
 import logging
 from typing import Literal, TypedDict, cast
 
+from cachetools import TTLCache, cached
+from cachetools.keys import hashkey
 import httpx
 
 from shared.reddit import ContentPeriod
@@ -59,7 +61,7 @@ class PricingCategory(TypedDict):
     sales: list[Sale]
 
 
-class PricingModel(TypedDict):
+class PricingConfig(TypedDict):
     # business: PricingCategory
     personal: PricingCategory
     sale_timezone: str
@@ -71,7 +73,7 @@ class StageList(TypedDict):
     prod: list[str] | None
 
 
-class AccessModel(TypedDict):
+class AccessConfig(TypedDict):
     whitelist: StageList
     blacklist: StageList
     reddit_blacklist: list[str]
@@ -88,7 +90,7 @@ class BusinessLimits(PersonalLimits):
     team_members: int
 
 
-class LimitsModel(TypedDict):
+class LimitsConfig(TypedDict):
     business: Mapping[SubscriptionTypeLiteral, BusinessLimits]
     personal: Mapping[
         SubscriptionTypeLiteral,
@@ -108,7 +110,7 @@ class _SubredditIndexingConfig(TypedDict):
     posts: _PostIndexingConfig
 
 
-class IndexingModel(TypedDict):
+class IndexingConfig(TypedDict):
     subreddit: _SubredditIndexingConfig
 
 
@@ -136,25 +138,28 @@ class _MarketingReferralsConfig(TypedDict):
     sources: list[_MarketingReferralsSourceConfig]
 
 
-class MarketingModel(TypedDict):
+class MarketingConfig(TypedDict):
     lists: _MarketingListConfig
     fields: _MarketingFieldsConfig
     referrals: _MarketingReferralsConfig
 
 
-class _StaticRootConfig(TypedDict):
-    pricing: PricingModel
-    access: AccessModel
-    limits: LimitsModel
-    indexing: IndexingModel
-    marketing: MarketingModel
+class _StaticAppConfig(TypedDict):
+    pricing: PricingConfig
+    access: AccessConfig
+    limits: LimitsConfig
+    indexing: IndexingConfig
+    marketing: MarketingConfig
 
 
-class RootConfig(_StaticRootConfig):
+class AppConfig(_StaticAppConfig):
     variant_id_to_pricing_tier: dict[str, str]
 
 
-def get_configuration(config: str) -> _StaticRootConfig:
+AppConfigGetter = Callable[[], AppConfig]
+
+
+def get_configuration(config: str) -> _StaticAppConfig:
     logger.info("Loading configuration")
     app = "PostDaddy"
     env = "Main"
@@ -183,7 +188,8 @@ def get_configuration(config: str) -> _StaticRootConfig:
         raise ConfigurationLoadError
 
 
-def get_main_configuration() -> RootConfig:
+@cached(cache=TTLCache(maxsize=1, ttl=600), key=hashkey)
+def get_app_config() -> AppConfig:
     static_config = get_configuration("MainConfig")
 
     return {
@@ -212,7 +218,7 @@ class AccessChecker:
         return True
 
     @classmethod
-    def from_config(cls, config: RootConfig, stage: str):
+    def from_config(cls, config: AppConfig, stage: str):
         try:
             access_config = config["access"]
         except KeyError:
@@ -229,7 +235,7 @@ def _clean_access_list_item(item: str):
     return item.strip().lower()
 
 
-def _get_access_whitelist(config: AccessModel, stage: str) -> list[str] | None:
+def _get_access_whitelist(config: AccessConfig, stage: str) -> list[str] | None:
     try:
         whitelist = config["whitelist"]
     except KeyError:
@@ -249,7 +255,7 @@ def _get_access_whitelist(config: AccessModel, stage: str) -> list[str] | None:
             return stage_whitelist
 
 
-def _get_access_blacklist(config: AccessModel, stage: str) -> list[str] | None:
+def _get_access_blacklist(config: AccessConfig, stage: str) -> list[str] | None:
     try:
         whitelist = config["blacklist"]
     except KeyError:
@@ -266,27 +272,27 @@ def _get_access_blacklist(config: AccessModel, stage: str) -> list[str] | None:
 
 
 def get_access_checker(stage: str):
-    return AccessChecker.from_config(get_main_configuration(), stage)
+    return AccessChecker.from_config(get_app_config(), stage)
 
 
-def get_reddit_blacklist(config: RootConfig):
+def get_reddit_blacklist(config: AppConfig):
     return {account.lower() for account in config["access"]["reddit_blacklist"]}
 
 
-def get_plan_types(config: PricingModel, category: PricingCategories):
+def get_plan_types(config: PricingConfig, category: PricingCategories):
     if category == "business":
         raise NotImplementedError
     return [plan["name"] for plan in config[category]["plans"]]
 
 
-def get_buyable_plan_types(config: PricingModel, category: PricingCategories):
+def get_buyable_plan_types(config: PricingConfig, category: PricingCategories):
     if category == "business":
         raise NotImplementedError
     return [plan["name"] for plan in config[category]["plans"] if plan["buyable"]]
 
 
 def is_personal_subscription_downgrade(
-    config: PricingModel,
+    config: PricingConfig,
     old_subscription: SubscriptionTypeLiteral,
     new_subscription: SubscriptionTypeLiteral,
 ):
@@ -299,16 +305,16 @@ def is_personal_subscription_downgrade(
     return False
 
 
-def get_subreddit_autocomplete_indexing_period(config: RootConfig):
+def get_subreddit_autocomplete_indexing_period(config: AppConfig):
     return _get_indexing_hours(config["indexing"]["subreddit"]["autocomplete"])
 
 
-def get_subreddit_metadata_indexing_period(config: RootConfig):
+def get_subreddit_metadata_indexing_period(config: AppConfig):
     return _get_indexing_hours(config["indexing"]["subreddit"]["metadata"])
 
 
 def get_subreddit_posts_indexing_period(
-    config: RootConfig,
+    config: AppConfig,
 ) -> dict[ContentPeriod, timedelta]:
     post_index_periods = config["indexing"]["subreddit"]["posts"]
     return {
@@ -334,7 +340,7 @@ class _Referral(TypedDict):
 
 
 def normalize_and_validate_referral(
-    config: RootConfig, source: str | None, medium: str | None, campaign: str | None
+    config: AppConfig, source: str | None, medium: str | None, campaign: str | None
 ) -> _Referral:
     if source is None:
         return {"source": None, "medium": None, "campaign": None}
@@ -373,7 +379,7 @@ def normalize_and_validate_referral(
     }
 
 
-def _build_variant_id_to_subscription_tier_map(pricing_config: PricingModel):
+def _build_variant_id_to_subscription_tier_map(pricing_config: PricingConfig):
     variant_id_to_subscription_tier: dict[str, str] = {}
     for pricing_tier_data in pricing_config["personal"]["prices"]["tiers"]:
         pricing_tier_name = pricing_tier_data["name"]

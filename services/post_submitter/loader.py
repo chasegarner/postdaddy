@@ -1,6 +1,6 @@
 import logging
 
-from shared.config import RootConfig, get_main_configuration
+from shared.config import AppConfig, get_app_config
 from shared.dynamo import DynamoAdapter
 from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
@@ -33,7 +33,7 @@ _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
-_app_config: RootConfig = get_main_configuration()
+_app_config: AppConfig = get_app_config()
 _user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 _post_scheduler = PostScheduler(DynamoAdapter(POST_TABLE_NAME), DATE_INDEX_NAME)
 
@@ -41,13 +41,11 @@ _post_scheduler = PostScheduler(DynamoAdapter(POST_TABLE_NAME), DATE_INDEX_NAME)
 # TODO: Metric the total time of this operation
 @verify_running_in_eventbridge
 def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
-    global _app_config  # noqa: PLW0603
-    _app_config = get_main_configuration()
     event_iso_date = event["time"]
 
     usage_manager = UsageManager(DynamoAdapter(USAGE_TABLE_NAME))
     subscription_manager = SubscriptionManager(
-        DynamoAdapter(SUBSCRIPTION_TABLE_NAME), _app_config
+        DynamoAdapter(SUBSCRIPTION_TABLE_NAME), get_app_config
     )
 
     logger.info("Running post enqueue event for %s", event_iso_date)

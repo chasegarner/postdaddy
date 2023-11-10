@@ -1,7 +1,7 @@
 from http import HTTPStatus
 from typing import Literal, NotRequired, TypedDict
 
-from api.router import files_controller, get_app_config, router
+from api.router import files_controller, router
 from shared.content.filesystem import ContentClassification, ContentType
 from shared.post_model import LifecycleStatus
 from shared.principal import Principal
@@ -16,9 +16,7 @@ class _BaseUpdateRequest(TypedDict):
 
 @router.authorized_route("/content/upload/get-link", method=HttpMethod.GET)
 def get_signed_upload_url(_context: RequestContext, principal: Principal):
-    params = files_controller.get_signed_upload_url_params(
-        principal, get_app_config()["limits"]
-    )
+    params = files_controller.get_signed_upload_url_params(principal)
     if params:
         return success({"params": params})
     return respond(HTTPStatus.PAYMENT_REQUIRED, {"status": "limit_exceeded"})

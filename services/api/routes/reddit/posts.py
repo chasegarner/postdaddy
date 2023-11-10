@@ -5,7 +5,7 @@ from typing import TypedDict
 from api.controller.controller import Controller
 from api.high_level_scheduler import PostWarnings
 from api.request import create_standalone_post, get_posts_request
-from api.router import controller, get_app_config, router
+from api.router import controller, router
 from shared.dynamo import LogicError
 from shared.post_model import LifecycleStatus
 from shared.principal import Principal
@@ -90,7 +90,6 @@ def schedule_new_post(context: RequestContext, principal: Principal):
         post = controller.schedule_standalone_post(
             principal,
             post_request,
-            get_app_config()["limits"],
             use_guardrails=post_request.get("guardrails", True),
             bypass_warnings=post_request.get("bypass_warnings", False),
         )
@@ -120,7 +119,6 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
         post = controller.edit_standalone_post(
             principal,
             post_request,
-            get_app_config()["limits"],
             context.query_params["id"],
             use_guardrails=post_request.get("guardrails", True),
             bypass_warnings=post_request.get("bypass_warnings", False),

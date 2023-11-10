@@ -3,7 +3,7 @@ from typing import TypedDict
 
 from aws_lambda_powertools import Tracer
 
-from shared.config import MarketingModel, RootConfig, get_main_configuration
+from shared.config import MarketingConfig, get_app_config
 from shared.dynamo import DynamoAdapter
 from shared.marketing.model import MarketingEmailType
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
@@ -80,7 +80,6 @@ def _get_fields(data: dict[str, str]):
 
 
 _user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
-_app_config: RootConfig = get_main_configuration()
 
 
 def _validate_hook(_message: Message):
@@ -109,8 +108,6 @@ router = SqsRouter(route_resolver, validator=_validate_hook)
 
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
-    global _app_config  # noqa: PLW0603
-    _app_config = get_main_configuration()
     return router.run(event)
 
 
@@ -118,8 +115,10 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 def synchronize_unsubscribe_user(message: Message):
     unsubscription = UnsubscriptionMessage(message.json_body)
 
+    app_config = get_app_config()
+
     user = unsubscription.contact
-    user_id = user["fields"][_app_config["marketing"]["fields"]["user_id"]]
+    user_id = user["fields"][app_config["marketing"]["fields"]["user_id"]]
 
     list_id = unsubscription.list["id"]
 
@@ -132,7 +131,7 @@ def synchronize_unsubscribe_user(message: Message):
     )
 
     marketing_email_type = _get_marketing_email_type_for_list_id(
-        _app_config["marketing"], list_id
+        app_config["marketing"], list_id
     )
 
     if marketing_email_type is None:
@@ -146,7 +145,7 @@ def synchronize_unsubscribe_user(message: Message):
     return True
 
 
-def _get_marketing_email_type_for_list_id(config: MarketingModel, list_id: int):
+def _get_marketing_email_type_for_list_id(config: MarketingConfig, list_id: int):
     if list_id in {
         config["lists"]["leads_id"],
         config["lists"]["personal_customers_id"],

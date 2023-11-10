@@ -6,7 +6,7 @@ from mypy_boto3_sqs import SQSClient
 
 from shared.alerts import send_alarm
 from shared.analytics import RedditPostAnalyticsRow
-from shared.config import LimitsModel
+from shared.config import LimitsConfig
 from shared.dynamo import DynamoItemType
 from shared.post_model import DynamoPostDeletion, DynamoStandalonePost, LifecycleStatus
 from shared.scheduler import PostScheduler
@@ -38,7 +38,7 @@ class PostEnqueuer:
         self._subscription_manager = subscription_manager
         self._user_manager = user_manager
 
-    def enqueue_for_timestamp(self, iso_timestamp: str, limits_config: LimitsModel):
+    def enqueue_for_timestamp(self, iso_timestamp: str, limits_config: LimitsConfig):
         # TODO: Metric the number of pages per run event
         last_key = self._enqueue_page(iso_timestamp, limits_config)
         while last_key is not None:  # type: ignore
@@ -47,7 +47,7 @@ class PostEnqueuer:
     def _enqueue_page(
         self,
         iso_timestamp: str,
-        limits_config: LimitsModel,
+        limits_config: LimitsConfig,
         last_key: DynamoItemType | None = None,
     ):
         items, last_key = self._scheduler.get_items_to_enqueue(iso_timestamp, last_key)
@@ -68,14 +68,13 @@ class PostEnqueuer:
         return last_key
 
     def _enqueue_scheduled_post(
-        self, item: DynamoStandalonePost, limits_config: LimitsModel
+        self, item: DynamoStandalonePost, limits_config: LimitsConfig
     ):
         subscription = self._subscription_manager.get_subscription(
             item[_ENTITY_ID_LITERAL]
         )
         entity_post_limit = self._subscription_manager.get_limits(
             subscription,
-            limits_config,
             self._user_manager.get_user(item[_ENTITY_ID_LITERAL]).email_verified,
         )["monthly_posts"]
 

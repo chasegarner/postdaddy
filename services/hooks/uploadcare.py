@@ -3,7 +3,7 @@ from typing import TypedDict, cast
 
 from aws_lambda_powertools import Tracer
 
-from shared.config import RootConfig, get_main_configuration
+from shared.config import get_app_config
 from shared.content.filesystem import (
     ContentClassification,
     ContentFilesystem,
@@ -75,7 +75,6 @@ _ALLOWED_MIME_TYPES = frozenset(
 _FIFTEEN_MINUTES_IN_MILLISECONDS = 900000
 _TWENTY_MEGABYTES_IN_BYTES = int(2e7)
 
-_app_config: RootConfig = get_main_configuration()
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
 _uc_authorizer = UcAuthorizer(_uc_keys, _STAGE)
 _content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
@@ -84,7 +83,7 @@ _content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None
 _uc_deleter = UcDeleter(_uc_keys)
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 _subscription_manager = SubscriptionManager(
-    DynamoAdapter(_SUBSCRIPTION_TABLE_NAME), _app_config
+    DynamoAdapter(_SUBSCRIPTION_TABLE_NAME), get_app_config
 )
 _user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 _event_manager = EventManager(
@@ -170,8 +169,6 @@ router = SqsRouter(route_resolver, validator=_validate_hook)
 
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
-    global _app_config  # noqa: PLW0603
-    _app_config = get_main_configuration()
     return router.run(event)
 
 
@@ -235,9 +232,7 @@ def handle_file_uploaded(message: Message):
         tracer.put_metadata("upload_status", "bad_user")
         _content_manager.record_file_upload_status(file_id, filename, "bad_user")
         return True
-    limits = _subscription_manager.get_limits(
-        subscription, _app_config["limits"], is_user_email_verified
-    )
+    limits = _subscription_manager.get_limits(subscription, is_user_email_verified)
     allowed_limit = limits["storage_bytes"]
 
     if allowed_limit is not None:

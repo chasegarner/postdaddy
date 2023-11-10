@@ -16,8 +16,7 @@ from shared.analytics import AnalyticsManager
 from shared.cognito import HighLevelCognitoClient
 from shared.common_routing import make_principal_builder
 from shared.config import (
-    RootConfig,
-    get_main_configuration,
+    get_app_config,
     get_subreddit_metadata_indexing_period,
     get_subreddit_posts_indexing_period,
 )
@@ -108,7 +107,6 @@ _CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
-_app_config: RootConfig = get_main_configuration()
 _app_secrets = get_secret(_CURSOR_ENC_KEY_NAME)
 _enc_key = _app_secrets["key"].encode("ascii")
 _hmac_secret = _app_secrets["hmac"]
@@ -159,7 +157,7 @@ _settings_table_adapter = DynamoAdapter(_SETTINGS_TABLE_NAME)
 _settings_accessor = SettingsAccessor(_settings_table_adapter)
 _flag_accessor = FlagAccessor(_settings_table_adapter)
 _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
-_subscription_manager = SubscriptionManager(_subscription_table_adapter, _app_config)
+_subscription_manager = SubscriptionManager(_subscription_table_adapter, get_app_config)
 _team_manager = TeamManager(
     DynamoAdapter(_TEAM_TABLE_NAME),
     _native_user_manager,
@@ -243,12 +241,6 @@ _customer_analytics_manager = CustomerAnalyticsManager(
         _ip_resolver_secret["account_id"], _ip_resolver_secret["license_key"]
     ),
 )
-
-
-def get_app_config():
-    global _app_config  # noqa: PLW0603
-    _app_config = get_main_configuration()
-    return _app_config
 
 
 def get_enc_key():

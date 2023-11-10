@@ -1,7 +1,6 @@
 import functools
 from typing import TypedDict
 
-from shared.config import LimitsModel
 from shared.content.filesystem import (
     ContentClassification,
     ContentFilesystem,
@@ -61,12 +60,10 @@ class FilesController:
         self._usage_manager = usage_manager
 
     @require(Permission.UPLOAD_CONTENT)
-    def get_signed_upload_url_params(
-        self, principal: Principal, limits_config: LimitsModel
-    ):
+    def get_signed_upload_url_params(self, principal: Principal):
         subscription = self._subscription_manager.get_subscription(principal.entity_id)
         storage_bytes = self._subscription_manager.get_limits(
-            subscription, limits_config, principal.user.email_verified
+            subscription, principal.user.email_verified
         )["storage_bytes"]
         if (
             storage_bytes

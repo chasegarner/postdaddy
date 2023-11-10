@@ -6,7 +6,7 @@ from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
 from shared.analytics import AnalyticsManager
-from shared.config import RootConfig, get_main_configuration
+from shared.config import get_app_config
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
@@ -65,7 +65,6 @@ logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PostSubmitterService")
 
 
-_app_config: RootConfig = get_main_configuration()
 _social_accounts_adapter = DynamoAdapter(SOCIAL_ACCOUNTS_TABLE_NAME)
 _reddit_secret = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
 _redgifs_secret = get_typed_secret(REDGIFS_SECRET_NAME, RedgifsSecret)
@@ -85,7 +84,7 @@ _content_filesystem = ContentFilesystem(
     _content_dynamo_adapter, TagManager(_content_dynamo_adapter), None
 )
 _subscription_manager = SubscriptionManager(
-    DynamoAdapter(SUBSCRIPTIONS_TABLE_NAME), _app_config
+    DynamoAdapter(SUBSCRIPTIONS_TABLE_NAME), get_app_config
 )
 _third_party_upload_tracker_table_adapter = DynamoAdapter(
     THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME

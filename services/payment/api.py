@@ -12,9 +12,8 @@ from shared.alerts import send_notification
 from shared.cognito import HighLevelCognitoClient
 from shared.common_routing import make_user_principal_builder
 from shared.config import (
-    RootConfig,
+    get_app_config,
     get_buyable_plan_types,
-    get_main_configuration,
     is_personal_subscription_downgrade,
 )
 from shared.dynamo import DynamoAdapter
@@ -72,7 +71,6 @@ logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PaymentService")
 
-_app_config: RootConfig = get_main_configuration()
 _email_sender = EmailSender(DOMAIN_NAME)
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
@@ -80,7 +78,7 @@ _stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
 _pricing_manager = PricingManager(_stripe_manager, _EFFECTIVE_STAGE)
 _subscription_manager = SubscriptionManager(
     _subscription_table_adapter,
-    _app_config,
+    get_app_config,
 )
 _user_manager = ReadOnlyUserManager(
     NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME)),
@@ -97,8 +95,6 @@ router = PrincipalRouter(
 
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
-    global _app_config  # noqa: PLW0603
-    _app_config = get_main_configuration()
     tracer.put_annotation(
         "operation", f'{event["requestContext"]["http"]["method"]} {event["rawPath"]}'
     )
@@ -111,12 +107,13 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 
 @router.route("/public/subscription/prices", method=HttpMethod.GET)
 def get_prices(_context: RequestContext):
+    app_config = get_app_config()
     price_info = _pricing_manager.get_public_plan_user_facing_price_data(
-        _app_config["pricing"], category="personal"
+        app_config["pricing"], category="personal"
     )
     filtered_plans = {
         plan_type: plan_features
-        for plan_type, plan_features in _app_config["limits"]["personal"].items()
+        for plan_type, plan_features in app_config["limits"]["personal"].items()
         if plan_type in price_info["prices"]["annual"]
     }
     return success(
@@ -132,12 +129,13 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
     subscription = _subscription_manager.get_subscription(principal.user.id)
     if subscription is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User does not have a subscription")
+    app_config = get_app_config()
     price_info, buyable_caveat = _pricing_manager.get_personal_user_upgrade_pricing(
-        _app_config["pricing"], subscription.plan, subscription.pricing_tier
+        app_config["pricing"], subscription.plan, subscription.pricing_tier
     )
     filtered_plans = {
         plan_type: plan_features
-        for plan_type, plan_features in _app_config["limits"]["personal"].items()
+        for plan_type, plan_features in app_config["limits"]["personal"].items()
         if plan_type in price_info["prices"]["annual"]
     }
     return success(
@@ -162,9 +160,9 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid subscription request")
 
-    if request["plan"] not in get_buyable_plan_types(
-        _app_config["pricing"], "personal"
-    ):
+    app_config = get_app_config()
+
+    if request["plan"] not in get_buyable_plan_types(app_config["pricing"], "personal"):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
 
     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
@@ -175,7 +173,7 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
         normal_price,
         sale_price,
     ) = _pricing_manager.get_price_and_sale_price_for_product_types(
-        pricing_config=_app_config["pricing"],
+        pricing_config=app_config["pricing"],
         pricing_category="personal",
         subscription_plan=request["plan"],
         period=request["period"],
@@ -194,7 +192,7 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
 
     data: dict[str, Any] = {
         **subscription_info,
-        "features": _app_config["limits"]["personal"][request["plan"]],
+        "features": app_config["limits"]["personal"][request["plan"]],
         "price": {
             "amount": normal_price["unit_amount"],
             "currency": normal_price["currency"],
@@ -315,8 +313,10 @@ def get_complimentary_subscription(
     ):
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
 
+    app_config = get_app_config()
+
     price = _pricing_manager.get_price_for_product_type_and_tier(
-        pricing_config=_app_config["pricing"],
+        pricing_config=app_config["pricing"],
         pricing_category="personal",
         subscription_plan=comp["plan"],
         period=comp["period"],
@@ -328,7 +328,7 @@ def get_complimentary_subscription(
             "subscription": {
                 "plan": comp["plan"],
                 "period": comp["period"],
-                "features": _app_config["limits"]["personal"][comp["plan"]],
+                "features": app_config["limits"]["personal"][comp["plan"]],
             },
             "normal_price": price,
         }
@@ -350,8 +350,10 @@ def accept_complimentary_subscription(
     ):
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
 
+    app_config = get_app_config()
+
     price = _pricing_manager.get_stripe_price_for_complimentary_subscription(
-        pricing_config=_app_config["pricing"],
+        pricing_config=app_config["pricing"],
         pricing_category="personal",
         subscription_plan=comp["plan"],
         period=comp["period"],
@@ -501,8 +503,9 @@ def get_next_payment(_context: RequestContext, principal: Principal):
         price_func = _pricing_manager.get_complimentary_price_for_tier
     else:
         price_func = _pricing_manager.get_price_for_product_type_and_tier
+    app_config = get_app_config()
     price = price_func(
-        pricing_config=_app_config["pricing"],
+        pricing_config=app_config["pricing"],
         pricing_category="personal",
         subscription_plan=next_update["plan"]["value"],
         period=next_update["period"]["value"],
@@ -523,9 +526,9 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
 
-    if request["plan"] not in get_buyable_plan_types(
-        _app_config["pricing"], "personal"
-    ):
+    app_config = get_app_config()
+
+    if request["plan"] not in get_buyable_plan_types(app_config["pricing"], "personal"):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
 
     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
@@ -553,7 +556,7 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
         is_downgrade = True
         period_downgrade = True
     if is_personal_subscription_downgrade(
-        _app_config["pricing"], existing_subscription.plan, request["plan"]
+        app_config["pricing"], existing_subscription.plan, request["plan"]
     ):
         is_downgrade = True
         plan_downgrade = True
@@ -588,7 +591,7 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
             )
 
     price_id = _pricing_manager.get_price_id_for_product_type_and_tier(
-        pricing_config=_app_config["pricing"],
+        pricing_config=app_config["pricing"],
         pricing_category="personal",
         subscription_plan=request["plan"],
         period=request["period"],

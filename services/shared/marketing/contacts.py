@@ -1,7 +1,7 @@
 from collections.abc import Callable
 
 # from shared.alerts import send_alarm
-from shared.config import MarketingModel
+from shared.config import MarketingConfig
 from shared.marketing import exceptions as marketing_exceptions
 from shared.marketing.active_campaign import ActiveCampaignAdapter
 from shared.marketing.model import MarketingEmailType, MarketingTier
@@ -12,7 +12,7 @@ class ContactManager:
     def __init__(
         self,
         active_campaign_adapter: ActiveCampaignAdapter | None,
-        marketing_configuration_getter: Callable[[], MarketingModel],
+        marketing_configuration_getter: Callable[[], MarketingConfig],
     ):
         self._active_campaign_adapter = active_campaign_adapter
         self._marketing_configuration_getter = marketing_configuration_getter
@@ -185,7 +185,7 @@ class ContactManager:
         )
 
 
-def _get_list_id_for_marketing_tier(tier: MarketingTier, config: MarketingModel):
+def _get_list_id_for_marketing_tier(tier: MarketingTier, config: MarketingConfig):
     match tier:
         case MarketingTier.LEAD:
             return config["lists"]["leads_id"]

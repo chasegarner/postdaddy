@@ -13,7 +13,7 @@ from shared.config import (
     PriceLookupKeys,
     PricingCategories,
     PricingCategory,
-    PricingModel,
+    PricingConfig,
     Sale,
     SubscriptionTypeLiteral,
     get_buyable_plan_types,
@@ -40,7 +40,7 @@ class IntermediatePriceInfo(TypedDict):
 
 def _custom_key(
     _self: Any,
-    pricing_config: PricingModel,
+    pricing_config: PricingConfig,
     category: PricingCategories,
     *args: Any,
     **kwargs: Any,
@@ -62,7 +62,7 @@ class PricingManager:
     # TODO: If a user wants in on a sale, they can cancel their subscription, then sign up again. Fix this later.
     def get_public_plan_user_facing_price_data(
         self,
-        pricing_config: PricingModel,
+        pricing_config: PricingConfig,
         *,
         category: PricingCategories,
         date: datetime | None = None,
@@ -116,7 +116,7 @@ class PricingManager:
 
     def get_personal_user_upgrade_pricing(
         self,
-        pricing_config: PricingModel,
+        pricing_config: PricingConfig,
         current_plan: SubscriptionTypeLiteral,
         pricing_tier: str | None,
     ):
@@ -159,7 +159,7 @@ class PricingManager:
     @cached(cache=TTLCache(maxsize=5, ttl=300), key=_custom_key)
     def _get_user_facing_price_data(
         self,
-        pricing_config: PricingModel,
+        pricing_config: PricingConfig,
         category: PricingCategories,
         date: datetime | None,
     ):
@@ -190,7 +190,7 @@ class PricingManager:
 
     def _get_default_prices(
         self,
-        pricing_config: PricingModel,
+        pricing_config: PricingConfig,
         category: PricingCategories,
     ):
         if category == "business":
@@ -212,7 +212,7 @@ class PricingManager:
 
     def _get_prices_for_tier(
         self,
-        pricing_config: PricingModel,
+        pricing_config: PricingConfig,
         category: PricingCategories,
         pricing_tier: str,
     ):
@@ -245,7 +245,7 @@ class PricingManager:
     def get_price_and_sale_price_for_product_types(
         self,
         *,
-        pricing_config: PricingModel,
+        pricing_config: PricingConfig,
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
@@ -267,7 +267,7 @@ class PricingManager:
     def get_stripe_price_for_complimentary_subscription(
         self,
         *,
-        pricing_config: PricingModel,
+        pricing_config: PricingConfig,
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
@@ -286,7 +286,7 @@ class PricingManager:
     def get_complimentary_price_for_tier(
         self,
         *,
-        pricing_config: PricingModel,
+        pricing_config: PricingConfig,
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
@@ -308,7 +308,7 @@ class PricingManager:
     def get_price_for_product_type_and_tier(
         self,
         *,
-        pricing_config: PricingModel,
+        pricing_config: PricingConfig,
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
@@ -330,7 +330,7 @@ class PricingManager:
     def _get_price_for_product_type_and_tier(
         self,
         *,
-        pricing_config: PricingModel,
+        pricing_config: PricingConfig,
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
@@ -356,7 +356,7 @@ class PricingManager:
     def get_price_id_for_product_type_and_tier(
         self,
         *,
-        pricing_config: PricingModel,
+        pricing_config: PricingConfig,
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
@@ -373,7 +373,7 @@ class PricingManager:
 
 
 def get_all_product_price_ids(
-    pricing_config: PricingModel,
+    pricing_config: PricingConfig,
     category: PricingCategories,
     date: datetime | None = None,
 ) -> IntermediatePriceInfo:
