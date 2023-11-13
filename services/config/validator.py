@@ -82,6 +82,7 @@ def _validate_timezone(timezone: str):
 
 
 def _validate_price_ids_in_stripe(pricing_config: PricingConfig):
+    return  # TODO: Reimplement with similar functionality with LS
     price_ids = list(_collect_all_price_ids(pricing_config))
 
     prices = _stripe_manager.get_prices_by_lookup_keys(price_ids)

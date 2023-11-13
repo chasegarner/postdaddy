@@ -1,5 +1,11 @@
 from typing import Literal, TypedDict
 
+from shared.lemonsqueezy.common import (
+    LemonsqueezyRelationshipLinksItem,
+    LemonsqueezySelfLinks,
+)
+from shared.lemonsqueezy.objects.price import LemonsqueezyPriceWithRelationships
+
 
 class _LemonsqueezyVariantAttributes(TypedDict):
     product_id: int
@@ -24,3 +30,26 @@ class LemonsqueezyVariant(TypedDict):
     type: Literal["variants"]
     id: str
     attributes: _LemonsqueezyVariantAttributes
+
+
+class _LemonsqueezyVariantRelationships(
+    TypedDict(
+        "_LemonsqueezyVariantRelationshipsHyphenatedAttributes",
+        {
+            "price-model": LemonsqueezyRelationshipLinksItem,
+        },
+    )
+):
+    product: LemonsqueezyRelationshipLinksItem
+    files: LemonsqueezyRelationshipLinksItem
+
+
+class LemonsqueezyVariantWithRelationships(LemonsqueezyVariant):
+    relationships: _LemonsqueezyVariantRelationships
+    links: LemonsqueezySelfLinks
+
+
+# TODO: This doesn't account for the added data field under
+# data->relationships->price-model->data
+class LemonsqueezyVariantWithPriceModel(LemonsqueezyVariantWithRelationships):
+    included: list[LemonsqueezyPriceWithRelationships]
