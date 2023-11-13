@@ -38,34 +38,34 @@ class PendingUpdate(TypedDict):
     subscription_items: list[_PendingUpdateSubscriptionItem]
 
 
-class _Recurring(TypedDict):
-    aggregate_usage: Any
-    interval: str
-    interval_count: int
-    trial_period_days: int | None
-    usage_type: str
+# class _Recurring(TypedDict):
+#     aggregate_usage: Any
+#     interval: str
+#     interval_count: int
+#     trial_period_days: int | None
+#     usage_type: str
 
 
 class Price(TypedDict):
     id: str
-    object: Literal["price"]
-    active: bool
-    billing_scheme: str
-    created: int
+    # object: Literal["price"]
+    # active: bool
+    # billing_scheme: str
+    # created: int
     currency: str
-    custom_unit_amount: str | None
-    livemode: bool
+    # custom_unit_amount: str | None
+    # livemode: bool
     lookup_key: str
-    metadata: dict[str, str]
-    nickname: str | None
-    product: str
-    recurring: _Recurring | None
-    tax_behavior: str
-    tiers_mode: str | None
-    transform_quantity: int | None
-    type: str
+    # metadata: dict[str, str]
+    # nickname: str | None
+    # product: str
+    # recurring: _Recurring | None
+    # tax_behavior: str
+    # tiers_mode: str | None
+    # transform_quantity: int | None
+    # type: str
     unit_amount: int
-    unit_amount_decimal: str
+    # unit_amount_decimal: str
 
 
 class _SubscriptionItem(TypedDict):

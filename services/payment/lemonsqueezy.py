@@ -4,7 +4,7 @@ from typing import Any
 
 from aws_lambda_powertools import Tracer
 
-from shared.lemonsqueezy.adapter import LemonsqueezyKeys
+from shared.lemonsqueezy.ls import LemonsqueezyKeys
 from shared.secret import get_typed_secret
 from shared.simple_hmac import validate_hmac
 from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage

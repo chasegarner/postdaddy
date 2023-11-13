@@ -6,7 +6,7 @@ from shared.error import PreconditionError
 from shared.event_manager import EventManager
 from shared.events.account import SubscriptionCreatedEvent
 from shared.events.model import EventType
-from shared.lemonsqueezy.adapter import (
+from shared.lemonsqueezy.ls import (
     HighLevelLemonsqueezyAdapter,
     PostDaddySubscriptionMetadata,
 )

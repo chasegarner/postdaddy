@@ -1,10 +1,7 @@
-from collections.abc import Mapping
-from typing import Literal, TypedDict, cast
+from typing import Literal, cast
 
 import httpx
 
-from shared.config import PaymentPeriod, PricingCategories
-from shared.dynamo import DynamoAdapter
 from shared.lemonsqueezy.common import LemonsqueezyApiHeaders
 from shared.lemonsqueezy.objects.customer import LemonsqueezyCustomerWithRelationships
 from shared.lemonsqueezy.objects.subscription import (
@@ -24,31 +21,6 @@ from shared.lemonsqueezy.responses.create_checkout import (
     LemonsqueezyCreateCheckoutResponse,
 )
 
-_PARTITION_KEY_NAME = "id"
-_SORT_KEY_NAME = "sk"
-_CUSTOMER_KEY = "customer"
-
-
-class PostDaddySubscriptionMetadata(TypedDict):
-    user_id: str
-    plan: str  # TODO: Stronger type
-    period: PaymentPeriod
-    # pricing_tier: str | None
-    category: PricingCategories
-    comp: bool
-
-
-class LemonsqueezyKeys(TypedDict):
-    api_key: str
-    signing_secret: str
-
-
-class _CustomerRow(TypedDict):
-    id: str
-    sk: Literal["customer"]
-    type_id: str
-
-
 _LEMONSQUEEZY_CHECKOUTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/checkouts"
 _LEMONSQUEEZY_CUSTOMERS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/customers"
 _LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT = (
@@ -59,17 +31,16 @@ _LEMONSQUEEZY_VARIANTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/variants"
 
 class LemonsqueezyAdapter:
     def __init__(self, api_key: str, store_id: str):
-        self._api_headers: LemonsqueezyApiHeaders = {
+        headers: LemonsqueezyApiHeaders = {
             "accept": "application/vnd.api+json",
             "content-type": "application/vnd.api+json",
             "authorization": f"Bearer {api_key}",
         }
+        self._api_headers = cast(dict[str, str], headers)
         self._store_id = store_id
         # TODO: For some reason, setting headers in the client doesn't work.
         # They still need to be set on each request.
-        self._http_client = httpx.Client(
-            headers=cast(Mapping[str, str], self._api_headers), timeout=5
-        )
+        self._http_client = httpx.Client(headers=self._api_headers, timeout=5)
 
     def update_customer(
         self,
@@ -108,7 +79,7 @@ class LemonsqueezyAdapter:
             "PATCH",
             f"{_LEMONSQUEEZY_CUSTOMERS_API_ENDPOINT}/{customer_id}",
             json=request_data,
-            headers=cast(Mapping[str, str], self._api_headers),
+            headers=self._api_headers,
         )
 
         response = self._make_api_call(request)
@@ -159,7 +130,7 @@ class LemonsqueezyAdapter:
             "POST",
             f"{_LEMONSQUEEZY_CHECKOUTS_API_ENDPOINT}",
             json=request_data,
-            headers=cast(Mapping[str, str], self._api_headers),
+            headers=self._api_headers,
         )
 
         response = self._make_api_call(request)
@@ -178,7 +149,7 @@ class LemonsqueezyAdapter:
         request = httpx.Request(
             "DELETE",
             f"{_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT}/{subscription_id}",
-            headers=cast(Mapping[str, str], self._api_headers),
+            headers=self._api_headers,
         )
 
         response = self._make_api_call(request)
@@ -204,7 +175,7 @@ class LemonsqueezyAdapter:
         request = httpx.Request(
             "PATCH",
             f"{_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT}/{subscription_id}",
-            headers=cast(Mapping[str, str], self._api_headers),
+            headers=self._api_headers,
             json=request_data,
         )
 
@@ -223,7 +194,7 @@ class LemonsqueezyAdapter:
         request = httpx.Request(
             "GET",
             f"{_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT}/{subscription_id}",
-            headers=cast(Mapping[str, str], self._api_headers),
+            headers=self._api_headers,
         )
 
         response = self._make_api_call(request)
@@ -241,7 +212,7 @@ class LemonsqueezyAdapter:
         request = httpx.Request(
             "GET",
             f"{_LEMONSQUEEZY_VARIANTS_API_ENDPOINT}/{variant_id}?include=price-model",
-            headers=cast(Mapping[str, str], self._api_headers),
+            headers=self._api_headers,
         )
 
         response = self._make_api_call(request)
@@ -300,58 +271,3 @@ class LemonsqueezyResponseClientError(LemonsqueezyResponseError):
 
 class LemonsqueezyResponseServerError(LemonsqueezyResponseError):
     pass
-
-
-class _LemonsqueezyCachedUpdatePaymentMethodRow(TypedDict):
-    pass
-
-
-class HighLevelLemonsqueezyAdapter:
-    def __init__(
-        self,
-        lemonsqueezy_adapter: LemonsqueezyAdapter,
-        subscription_table_adapter: DynamoAdapter,
-    ):
-        self._lemonsqueezy = lemonsqueezy_adapter
-        self._subscription_table_adapter = subscription_table_adapter
-
-    def create_customer(self, user_id: str, customer_id: str):
-        customer_row: _CustomerRow = {
-            _PARTITION_KEY_NAME: user_id,
-            _SORT_KEY_NAME: _CUSTOMER_KEY,
-            "type_id": customer_id,
-        }
-        self._subscription_table_adapter.write(customer_row)
-
-    def get_customer_id_for_user(self, user_id: str):
-        raw_customer_row = self._subscription_table_adapter.read(
-            {"name": _PARTITION_KEY_NAME, "value": user_id},
-            {"name": _SORT_KEY_NAME, "value": _CUSTOMER_KEY},
-        )
-        customer_row = cast(_CustomerRow | None, raw_customer_row)
-
-        return customer_row["type_id"] if customer_row else None
-
-    def update_customer_email_address_if_exists(self, user_id: str, email_address: str):
-        customer_id = self.get_customer_id_for_user(user_id)
-        if not customer_id:
-            return
-        try:
-            self._lemonsqueezy.update_customer(customer_id, email=email_address)
-        except LemonsqueezyApiError:
-            # TODO: Handle exceptions
-            pass
-
-    def create_checkout_for_subscription_variant(
-        self, subscription_metadata: PostDaddySubscriptionMetadata
-    ):
-        pass
-
-    def cancel_subscription(self, user_id: str):
-        pass
-
-    def resume_subscription(self, user_id: str):
-        pass
-
-    def generate_update_payment_method_url(self, user_id: str):
-        pass
