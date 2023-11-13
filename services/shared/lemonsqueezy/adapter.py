@@ -7,9 +7,21 @@ from shared.config import PaymentPeriod, PricingCategories
 from shared.dynamo import DynamoAdapter
 from shared.lemonsqueezy.common import LemonsqueezyApiHeaders
 from shared.lemonsqueezy.objects.customer import LemonsqueezyCustomerWithRelationships
+from shared.lemonsqueezy.objects.subscription import (
+    LemonsqueezySubscriptionWithRelationships,
+)
 from shared.lemonsqueezy.objects.variant import LemonsqueezyVariantWithPriceModel
+from shared.lemonsqueezy.requests.cancel_subscription import (
+    LemonsqueezyResumeSubscriptionRequest,
+)
+from shared.lemonsqueezy.requests.create_checkout import (
+    LemonsqueezyCreateCheckoutRequest,
+)
 from shared.lemonsqueezy.requests.update_customer import (
     LemonsqueezyUpdateCustomerRequest,
+)
+from shared.lemonsqueezy.responses.create_checkout import (
+    LemonsqueezyCreateCheckoutResponse,
 )
 
 _PARTITION_KEY_NAME = "id"
@@ -37,17 +49,22 @@ class _CustomerRow(TypedDict):
     type_id: str
 
 
+_LEMONSQUEEZY_CHECKOUTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/checkouts"
 _LEMONSQUEEZY_CUSTOMERS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/customers"
+_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT = (
+    "https://api.lemonsqueezy.com/v1/subscriptions"
+)
 _LEMONSQUEEZY_VARIANTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/variants"
 
 
 class LemonsqueezyAdapter:
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str, store_id: str):
         self._api_headers: LemonsqueezyApiHeaders = {
             "accept": "application/vnd.api+json",
             "content-type": "application/vnd.api+json",
             "authorization": f"Bearer {api_key}",
         }
+        self._store_id = store_id
         # TODO: For some reason, setting headers in the client doesn't work.
         # They still need to be set on each request.
         self._http_client = httpx.Client(
@@ -88,18 +105,137 @@ class LemonsqueezyAdapter:
             request_data["data"]["attributes"]["status"] = status
 
         request = httpx.Request(
-            "PATCH", f"{_LEMONSQUEEZY_CUSTOMERS_API_ENDPOINT}/{customer_id}"
+            "PATCH",
+            f"{_LEMONSQUEEZY_CUSTOMERS_API_ENDPOINT}/{customer_id}",
+            json=request_data,
+            headers=cast(Mapping[str, str], self._api_headers),
         )
 
         response = self._make_api_call(request)
-        customer_data: LemonsqueezyCustomerWithRelationships = response.json()
+
+        try:
+            customer_data: LemonsqueezyCustomerWithRelationships = response.json()
+        except ValueError:
+            raise LemonsqueezyAssertionError
 
         return customer_data
 
     def create_subscription_checkout(
-        self, variant_id: str, custom_metadata: Mapping[str, str]
+        self,
+        variant_id: int,
+        *,
+        enabled_variants: list[int] | None = None,
+        success_redirect_url: str,
+        custom_metadata: dict[str, str],
     ):
-        pass
+        request_data: LemonsqueezyCreateCheckoutRequest = {
+            "data": {
+                "type": "checkouts",
+                "attributes": {
+                    "checkout_data": {
+                        "custom": custom_metadata,
+                    },
+                    "product_options": {
+                        "redirect_url": success_redirect_url,
+                        "enabled_variants": [variant_id]
+                        if enabled_variants is None
+                        else enabled_variants,
+                    },
+                    "expires_at": "get_iso_time_string_with_seconds_offset(86_400)",
+                },
+                "relationships": {
+                    "store": {
+                        "data": {
+                            "id": self._store_id,
+                            "type": "stores",
+                        }
+                    },
+                    "variant": {"data": {"id": str(variant_id), "type": "variants"}},
+                },
+            }
+        }
+
+        request = httpx.Request(
+            "POST",
+            f"{_LEMONSQUEEZY_CHECKOUTS_API_ENDPOINT}",
+            json=request_data,
+            headers=cast(Mapping[str, str], self._api_headers),
+        )
+
+        response = self._make_api_call(request)
+
+        try:
+            new_checkout_data: LemonsqueezyCreateCheckoutResponse = response.json()
+        except ValueError:
+            raise LemonsqueezyAssertionError
+
+        try:
+            return new_checkout_data["data"]["attributes"]["url"]
+        except (AttributeError, KeyError, ValueError):
+            raise LemonsqueezyAssertionError
+
+    def cancel_subscription(self, subscription_id: str):
+        request = httpx.Request(
+            "DELETE",
+            f"{_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT}/{subscription_id}",
+            headers=cast(Mapping[str, str], self._api_headers),
+        )
+
+        response = self._make_api_call(request)
+
+        try:
+            subscription_data: LemonsqueezySubscriptionWithRelationships = (
+                response.json()
+            )
+        except ValueError:
+            raise LemonsqueezyAssertionError
+
+        return subscription_data
+
+    def resume_subscription(self, subscription_id: str):
+        request_data: LemonsqueezyResumeSubscriptionRequest = {
+            "data": {
+                "type": "subscriptions",
+                "id": subscription_id,
+                "attributes": {"cancelled": False},
+            }
+        }
+
+        request = httpx.Request(
+            "PATCH",
+            f"{_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT}/{subscription_id}",
+            headers=cast(Mapping[str, str], self._api_headers),
+            json=request_data,
+        )
+
+        response = self._make_api_call(request)
+
+        try:
+            subscription_data: LemonsqueezySubscriptionWithRelationships = (
+                response.json()
+            )
+        except ValueError:
+            raise LemonsqueezyAssertionError
+
+        return subscription_data
+
+    def get_subscription(self, subscription_id: str):
+        request = httpx.Request(
+            "GET",
+            f"{_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT}/{subscription_id}",
+            headers=cast(Mapping[str, str], self._api_headers),
+        )
+
+        response = self._make_api_call(request)
+
+        try:
+            subscription_data: LemonsqueezySubscriptionWithRelationships = (
+                response.json()
+            )
+        except ValueError:
+            raise LemonsqueezyAssertionError
+
+        return subscription_data
 
     def get_price_data_for_variant(self, variant_id: str):
         request = httpx.Request(
@@ -109,14 +245,18 @@ class LemonsqueezyAdapter:
         )
 
         response = self._make_api_call(request)
-        variant_data: LemonsqueezyVariantWithPriceModel = response.json()
+
+        try:
+            variant_data: LemonsqueezyVariantWithPriceModel = response.json()
+        except ValueError:
+            raise LemonsqueezyAssertionError
 
         try:
             return variant_data["included"][0]
         except (IndexError, KeyError):
             raise LemonsqueezyAssertionError
 
-    def _make_api_call(self, request: httpx.Request):
+    def _make_api_call(self, request: httpx.Request) -> httpx.Response:
         try:
             response = self._http_client.send(request)
         except httpx.TimeoutException:
@@ -162,6 +302,10 @@ class LemonsqueezyResponseServerError(LemonsqueezyResponseError):
     pass
 
 
+class _LemonsqueezyCachedUpdatePaymentMethodRow(TypedDict):
+    pass
+
+
 class HighLevelLemonsqueezyAdapter:
     def __init__(
         self,
@@ -201,4 +345,13 @@ class HighLevelLemonsqueezyAdapter:
     def create_checkout_for_subscription_variant(
         self, subscription_metadata: PostDaddySubscriptionMetadata
     ):
+        pass
+
+    def cancel_subscription(self, user_id: str):
+        pass
+
+    def resume_subscription(self, user_id: str):
+        pass
+
+    def generate_update_payment_method_url(self, user_id: str):
         pass

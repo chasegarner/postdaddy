@@ -117,7 +117,4 @@ def _update_cached_card_info(
         subscription["id"],
         brand=subscription["attributes"]["card_brand"],
         last4=subscription["attributes"]["card_last_four"],
-        update_payment_method_url=subscription["attributes"]["urls"][
-            "update_payment_method"
-        ],
     )

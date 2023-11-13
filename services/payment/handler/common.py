@@ -93,7 +93,6 @@ def update_cached_card_info_with_ids(
             # expiry_year=card["exp_year"],
             # country=card["country"],
             # wallet_type=wallet["type"] if wallet else None,
-            update_payment_method_url="",
         )
 
 

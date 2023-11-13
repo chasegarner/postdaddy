@@ -21,13 +21,11 @@ _COMPLIMENTARY_SUBSCRIPTION_KEY = "comp"
 class BasicCardPaymentInfo(TypedDict):
     brand: str
     last4: str
-    update_payment_method_url: str
 
 
 class UserVisibleCardInfo(TypedDict):
     brand: str
     last_4: str
-    update_url: str
     # exp_month: int
     # exp_year: int
 
@@ -223,7 +221,6 @@ class SubscriptionManager:
         *,
         brand: str,
         last4: str,
-        update_payment_method_url: str,
     ):
         subscription_row = self._get_subscription_row_from_subscription_id(
             subscription_id
@@ -235,7 +232,6 @@ class SubscriptionManager:
             # "expiry_year": expiry_year,
             # "country": country,
             # "wallet_type": wallet_type,
-            "update_payment_method_url": update_payment_method_url,
         }
         self._data_handle.update(
             {
@@ -308,7 +304,6 @@ class SubscriptionManager:
             "last_4": row["card_info"]["last4"],
             # "exp_month": row["card_info"]["expiry_month"],
             # "exp_year": row["card_info"]["expiry_year"],
-            "update_url": row["card_info"]["update_payment_method_url"],
         }
         return card
 
