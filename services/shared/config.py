@@ -19,15 +19,15 @@ PaymentPeriod = Literal["monthly", "annual"]
 SubscriptionTypeLiteral = str
 
 
-class _LookupKeyPerStage(TypedDict):
+class LookupKeyPerStage(TypedDict):
     dev: str
     beta: str
     prod: str
 
 
 class PriceLookupKeys(TypedDict):
-    monthly: dict[SubscriptionTypeLiteral, _LookupKeyPerStage]
-    annual: dict[SubscriptionTypeLiteral, _LookupKeyPerStage]
+    monthly: dict[SubscriptionTypeLiteral, LookupKeyPerStage]
+    annual: dict[SubscriptionTypeLiteral, LookupKeyPerStage]
 
 
 class Sale(TypedDict):

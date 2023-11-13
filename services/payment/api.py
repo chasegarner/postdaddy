@@ -352,7 +352,7 @@ def accept_complimentary_subscription(
 
     app_config = get_app_config()
 
-    price = _pricing_manager.get_stripe_price_for_complimentary_subscription(
+    price = _pricing_manager.get_raw_price_for_complimentary_subscription(
         pricing_config=app_config["pricing"],
         pricing_category="personal",
         subscription_plan=comp["plan"],

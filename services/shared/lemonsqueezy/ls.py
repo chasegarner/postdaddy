@@ -35,17 +35,17 @@ class _CustomerRow(TypedDict):
 #     pass
 
 
-# class _LemonsqueezyCachedPriceData(TypedDict):
-#     id: Literal["subscription-price"]
-#     sk: str
-#     price_id: str
-#     unit_amount: str
+class _LemonsqueezyCachedPriceData(TypedDict):
+    id: Literal["subscription-price"]
+    sk: str
+    price_id: str
+    unit_amount: int
 
 
-# class _SimplePrice(TypedDict):
-#     id: str
-#     unit_amount: str
-#     currency: Literal["usd"]
+class _SimplePrice(TypedDict):
+    id: str
+    unit_amount: int
+    currency: Literal["usd"]
 
 
 class HighLevelLemonsqueezyAdapter:
@@ -98,7 +98,7 @@ class HighLevelLemonsqueezyAdapter:
     def generate_update_payment_method_url(self, user_id: str):
         pass
 
-    def get_prices_by_variant_ids(self, keys: Iterable[str]):
+    def get_prices_by_variant_ids(self, keys: Iterable[str]) -> list[_SimplePrice]:
         # Query for existing prices with batch_read
         # Fill in the gaps with API calls
         pass

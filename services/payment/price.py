@@ -9,6 +9,7 @@ from cachetools.keys import hashkey
 import pytz
 
 from shared.config import (
+    LookupKeyPerStage,
     PaymentPeriod,
     PriceLookupKeys,
     PricingCategories,
@@ -19,7 +20,7 @@ from shared.config import (
     get_buyable_plan_types,
 )
 from shared.error import PreconditionError
-from shared.stripe import StripeManager
+from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter
 from shared.types import EffectiveApplicationStageName
 from shared.util import convert_simple_date_to_datetime
 
@@ -54,9 +55,11 @@ def _custom_key(
 
 class PricingManager:
     def __init__(
-        self, stripe_manager: StripeManager, stage: EffectiveApplicationStageName
+        self,
+        lemonsqueezy_adapter: HighLevelLemonsqueezyAdapter,
+        stage: EffectiveApplicationStageName,
     ):
-        self._stripe_manager = stripe_manager
+        self._lemonsqueezy_adapter = lemonsqueezy_adapter
         self._stage: EffectiveApplicationStageName = stage
 
     # TODO: If a user wants in on a sale, they can cancel their subscription, then sign up again. Fix this later.
@@ -67,7 +70,7 @@ class PricingManager:
         category: PricingCategories,
         date: datetime | None = None,
     ) -> UserFacingPrices:
-        ids, lookup_key_to_price = self._get_user_facing_price_data(
+        ids, variant_id_to_price = self._get_user_facing_price_data(
             pricing_config, category, date=date
         )
         sales_info = ids.get("sale_info")
@@ -77,13 +80,13 @@ class PricingManager:
         ret: UserFacingPrices = {
             "prices": {
                 "annual": {
-                    plan_type: lookup_key_to_price[
+                    plan_type: variant_id_to_price[
                         ids["regular_price_keys"]["annual"][plan_type][self._stage]
                     ]
                     for plan_type in plan_types
                 },
                 "monthly": {
-                    plan_type: lookup_key_to_price[
+                    plan_type: variant_id_to_price[
                         ids["regular_price_keys"]["monthly"][plan_type][self._stage]
                     ]
                     for plan_type in plan_types
@@ -95,7 +98,7 @@ class PricingManager:
                 "info": sales_info["sale_description"],
                 "prices": {
                     "annual": {
-                        plan_type: lookup_key_to_price[
+                        plan_type: variant_id_to_price[
                             sales_info["sale_price_ids"]["annual"][plan_type][
                                 self._stage
                             ]
@@ -103,7 +106,7 @@ class PricingManager:
                         for plan_type in plan_types
                     },
                     "monthly": {
-                        plan_type: lookup_key_to_price[
+                        plan_type: variant_id_to_price[
                             sales_info["sale_price_ids"]["monthly"][plan_type][
                                 self._stage
                             ]
@@ -121,12 +124,12 @@ class PricingManager:
         pricing_tier: str | None,
     ):
         if pricing_tier:
-            tier, lookup_key_to_price = self._get_prices_for_tier(
+            tier, variant_id_to_price = self._get_prices_for_tier(
                 pricing_config, "personal", pricing_tier
             )
             prices = tier["prices"]
         else:
-            lookup_key_to_price = self._get_default_prices(pricing_config, "personal")
+            variant_id_to_price = self._get_default_prices(pricing_config, "personal")
             prices = pricing_config["personal"]["prices"]["default"]
 
         personal_plan_types = get_buyable_plan_types(pricing_config, "personal")
@@ -141,13 +144,13 @@ class PricingManager:
         ret: UserFacingPrices = {
             "prices": {
                 "annual": {
-                    plan_type: lookup_key_to_price[
+                    plan_type: variant_id_to_price[
                         prices["annual"][plan_type][self._stage]
                     ]
                     for plan_type in personal_plan_types
                 },
                 "monthly": {
-                    plan_type: lookup_key_to_price[
+                    plan_type: variant_id_to_price[
                         prices["monthly"][plan_type][self._stage]
                     ]
                     for plan_type in personal_plan_types
@@ -165,28 +168,40 @@ class PricingManager:
     ):
         ids = get_all_product_price_ids(pricing_config, category, date=date)
         sales_info = ids.get("sale_info")
-        results = self._stripe_manager.get_prices_by_lookup_keys(
+        results = self._lemonsqueezy_adapter.get_prices_by_variant_ids(
             itertools.chain(
-                ids["regular_price_keys"]["annual"].values(),
-                ids["regular_price_keys"]["monthly"].values(),
-                sales_info["sale_price_ids"]["annual"].values(),
-                sales_info["sale_price_ids"]["monthly"].values(),
+                _get_price_ids_from_chunk(
+                    ids["regular_price_keys"]["annual"], self._stage
+                ),
+                _get_price_ids_from_chunk(
+                    ids["regular_price_keys"]["monthly"], self._stage
+                ),
+                _get_price_ids_from_chunk(
+                    sales_info["sale_price_ids"]["annual"], self._stage
+                ),
+                _get_price_ids_from_chunk(
+                    sales_info["sale_price_ids"]["monthly"], self._stage
+                ),
             )
             if sales_info
             else itertools.chain(
-                ids["regular_price_keys"]["annual"].values(),
-                ids["regular_price_keys"]["monthly"].values(),
+                _get_price_ids_from_chunk(
+                    ids["regular_price_keys"]["annual"], self._stage
+                ),
+                _get_price_ids_from_chunk(
+                    ids["regular_price_keys"]["monthly"], self._stage
+                ),
             )
         )
-        lookup_key_to_price: dict[str, Price] = {
-            product["lookup_key"]: {
+        variant_id_to_price: dict[str, Price] = {
+            product["id"]: {
                 "amount": product["unit_amount"],
                 "currency": product["currency"],
             }
             for product in results
         }
 
-        return ids, lookup_key_to_price
+        return ids, variant_id_to_price
 
     def _get_default_prices(
         self,
@@ -195,20 +210,25 @@ class PricingManager:
     ):
         if category == "business":
             raise NotImplementedError
-        results = self._stripe_manager.get_prices_by_lookup_keys(
+        results = self._lemonsqueezy_adapter.get_prices_by_variant_ids(
             itertools.chain(
-                pricing_config[category]["prices"]["default"]["annual"].values(),
-                pricing_config[category]["prices"]["default"]["monthly"].values(),
+                _get_price_ids_from_chunk(
+                    pricing_config[category]["prices"]["default"]["annual"], self._stage
+                ),
+                _get_price_ids_from_chunk(
+                    pricing_config[category]["prices"]["default"]["monthly"],
+                    self._stage,
+                ),
             )
         )
-        lookup_key_to_price: dict[str, Price] = {
-            product["lookup_key"]: {
+        variant_id_to_price: dict[str, Price] = {
+            product["id"]: {
                 "amount": product["unit_amount"],
                 "currency": product["currency"],
             }
             for product in results
         }
-        return lookup_key_to_price
+        return variant_id_to_price
 
     def _get_prices_for_tier(
         self,
@@ -224,23 +244,23 @@ class PricingManager:
         )
         if not match:
             raise PreconditionError("Invalid pricing tier")
-        results = self._stripe_manager.get_prices_by_lookup_keys(
+        results = self._lemonsqueezy_adapter.get_prices_by_variant_ids(
             itertools.chain(
-                match["prices"]["annual"].values(),
-                match["prices"]["monthly"].values(),
+                _get_price_ids_from_chunk(match["prices"]["annual"], self._stage),
+                _get_price_ids_from_chunk(match["prices"]["monthly"], self._stage),
             )
         )
-        lookup_key_to_price: dict[str, Price] = {
-            product["lookup_key"]: {
+        variant_id_to_price: dict[str, Price] = {
+            product["id"]: {
                 "amount": product["unit_amount"],
                 "currency": product["currency"],
             }
             for product in results
         }
-        return match, lookup_key_to_price
+        return match, variant_id_to_price
 
     def _get_prices(self, price_key_list: list[str]):
-        return self._stripe_manager.get_prices_by_lookup_keys(price_key_list)
+        return self._lemonsqueezy_adapter.get_prices_by_variant_ids(price_key_list)
 
     def get_price_and_sale_price_for_product_types(
         self,
@@ -252,19 +272,23 @@ class PricingManager:
         date: datetime | None = None,
     ):
         pricing = get_all_product_price_ids(pricing_config, pricing_category, date)
-        lookup_key = pricing["regular_price_keys"][period][subscription_plan]
+        variant_id = pricing["regular_price_keys"][period][subscription_plan][
+            self._stage
+        ]
 
         if sale := pricing.get("sale_info"):
-            sale_lookup_key = sale["sale_price_ids"][period][subscription_plan]
-            prices = self._stripe_manager.get_prices_by_lookup_keys(
-                [lookup_key, sale_lookup_key]
+            sale_variant_id = sale["sale_price_ids"][period][subscription_plan][
+                self._stage
+            ]
+            prices = self._lemonsqueezy_adapter.get_prices_by_variant_ids(
+                [variant_id, sale_variant_id]
             )
             return prices[1], prices[0]
 
-        prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
+        prices = self._lemonsqueezy_adapter.get_prices_by_variant_ids([variant_id])
         return prices[0], None
 
-    def get_stripe_price_for_complimentary_subscription(
+    def get_raw_price_for_complimentary_subscription(
         self,
         *,
         pricing_config: PricingConfig,
@@ -278,9 +302,9 @@ class PricingManager:
         complimentary_pricing = pricing_config[pricing_category]["prices"][
             "complimentary"
         ]
-        lookup_key = complimentary_pricing[period][subscription_plan]
+        variant_id = complimentary_pricing[period][subscription_plan][self._stage]
 
-        prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
+        prices = self._lemonsqueezy_adapter.get_prices_by_variant_ids([variant_id])
         return prices[0]
 
     def get_complimentary_price_for_tier(
@@ -292,7 +316,7 @@ class PricingManager:
         period: PaymentPeriod,
         tier: str | None,
     ) -> Price:
-        stripe_price = self.get_stripe_price_for_complimentary_subscription(
+        raw_price = self.get_raw_price_for_complimentary_subscription(
             pricing_config=pricing_config,
             pricing_category=pricing_category,
             subscription_plan=subscription_plan,
@@ -301,8 +325,8 @@ class PricingManager:
         )
 
         return {
-            "amount": stripe_price["unit_amount"],
-            "currency": stripe_price["currency"],
+            "amount": raw_price["unit_amount"],
+            "currency": raw_price["currency"],
         }
 
     def get_price_for_product_type_and_tier(
@@ -345,12 +369,12 @@ class PricingManager:
             )
             if not match:
                 raise PreconditionError("Invalid pricing tier")
-            lookup_key = match["prices"][period][subscription_plan]
+            variant_id = match["prices"][period][subscription_plan][self._stage]
         else:
-            lookup_key = pricing_config[pricing_category]["prices"]["default"][period][
+            variant_id = pricing_config[pricing_category]["prices"]["default"][period][
                 subscription_plan
-            ]
-        prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
+            ][self._stage]
+        prices = self._lemonsqueezy_adapter.get_prices_by_variant_ids([variant_id])
         return prices[0]
 
     def get_price_id_for_product_type_and_tier(
@@ -425,3 +449,12 @@ def _find_sale(sales: list[Sale], current_date: datetime):
         if current_date >= start_date and current_date <= end_date:
             return sale
     return None
+
+
+def _get_price_ids_from_chunk(
+    pricing_data: dict[SubscriptionTypeLiteral, LookupKeyPerStage],
+    stage: EffectiveApplicationStageName,
+):
+    return [
+        variant_id_per_stage[stage] for variant_id_per_stage in pricing_data.values()
+    ]
