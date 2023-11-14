@@ -70,6 +70,7 @@ export class ApplicationConfigStack extends Stack {
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "AppConfigValidator",
       },
+      timeout: Duration.seconds(30),
     });
     new LogGroup(this, "AppConfigValidationLambdaLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,
@@ -93,7 +94,13 @@ export class ApplicationConfigStack extends Stack {
     }).addAlarmAction(alarmAction);
 
     props.lemonsqueezySecret.grantRead(lambda);
-    props.subscriptionTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
+    props.subscriptionTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:Query",
+      "dynamodb:BatchGetItem",
+    );
 
     const permission: Permission = {
       action: "lambda:InvokeFunction",

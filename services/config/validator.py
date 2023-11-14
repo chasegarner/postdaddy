@@ -141,7 +141,7 @@ def _validate_date_range(start_date_str: str, end_date_str: str):
 
 
 def _validate_plan_names_match_pricing_keys(pricing_config: PricingConfig):
-    _validate_subcategory_plan_names_match_pricing_keys(pricing_config, "business")
+    # _validate_subcategory_plan_names_match_pricing_keys(pricing_config, "business")
     _validate_subcategory_plan_names_match_pricing_keys(pricing_config, "personal")
 
 

@@ -133,6 +133,7 @@ export class PaymentServiceStack extends Stack {
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
+      "dynamodb:BatchGetItem",
     );
 
     props.churnTable.grant(
