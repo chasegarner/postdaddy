@@ -21,6 +21,12 @@ from shared.emails import EmailSender
 from shared.event_manager import EventManager
 from shared.events.account import ConversionConsideredEvent
 from shared.events.model import EventType
+from shared.lemonsqueezy.api import LemonsqueezyAdapter
+from shared.lemonsqueezy.ls import (
+    HighLevelLemonsqueezyAdapter,
+    LemonsqueezyKeys,
+    NoSubscriptionError,
+)
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import (
     ErrorResponse,
@@ -32,7 +38,6 @@ from shared.routing import (
 )
 from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
-from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager, SubscriptionPeriod
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent, LambdaContext
@@ -57,7 +62,7 @@ DOMAIN_NAME = require("DOMAIN_NAME")
 SECONDS_IN_AN_HOUR = 3600
 PAYMENT_WEBHOOKS_QUEUE_URL = require("PAYMENT_WEBHOOKS_QUEUE_URL")
 UNAUTHORIZED_PATHS = frozenset(["/process-event"])
-_STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
+_LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
 _USER_POOL_ID = require("USER_POOL_ID")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
@@ -72,10 +77,16 @@ logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PaymentService")
 
 _email_sender = EmailSender(DOMAIN_NAME)
-_stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
+_lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
 _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
-_stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
-_pricing_manager = PricingManager(_stripe_manager, _EFFECTIVE_STAGE)
+_lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
+    LemonsqueezyAdapter(
+        api_key=_lemonsqueezy_secret["api_key"],
+        store_id=_lemonsqueezy_secret["store_id"],
+    ),
+    _subscription_table_adapter,
+)
+_pricing_manager = PricingManager(_lemonsqueezy_adapter, _EFFECTIVE_STAGE)
 _subscription_manager = SubscriptionManager(
     _subscription_table_adapter,
     get_app_config,
@@ -468,28 +479,16 @@ def _restore_subscription(subscription_id: str, principal: AuthenticatedPrincipa
 
 
 @router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
-def initiate_change_payment_method(
+def get_update_payment_method_url(
     _context: RequestContext, principal: AuthenticatedPrincipal
 ):
-    if ":8081" in DOMAIN_NAME:
-        scheme = "http"
-    else:
-        scheme = "https"
-
-    user = principal.user
-    customer_id = _stripe_manager.get_stripe_id_for_user(
-        user.id, user.email, "personal"
-    )
-    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
-    if not subscription_id:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
-    session_id = _stripe_manager.construct_update_payment_method_session(
-        customer_id=customer_id,
-        subscription_id=subscription_id,
-        success_url=f"{scheme}://app.{DOMAIN_NAME}/settings/subscription?payment_updated=true",
-        cancel_url=f"{scheme}://app.{DOMAIN_NAME}/settings/subscription",
-    )
-    return success({"session_id": session_id})
+    try:
+        update_url = _lemonsqueezy_adapter.get_update_payment_method_url(
+            principal.user.id
+        )
+    except NoSubscriptionError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
+    return success({"update_url": update_url})
 
 
 @router.authorized_route("/subscription/payment/next", method=HttpMethod.GET)
@@ -500,7 +499,7 @@ def get_next_payment(_context: RequestContext, principal: Principal):
     if (next_update := subscription.next) is None:
         return success({"next": None})
     if subscription.comp:
-        price_func = _pricing_manager.get_complimentary_price_for_tier
+        price_func = _pricing_manager.get_raw_price_for_complimentary_subscription
     else:
         price_func = _pricing_manager.get_price_for_product_type_and_tier
     app_config = get_app_config()
@@ -590,13 +589,13 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
                 }
             )
 
-    price_id = _pricing_manager.get_price_id_for_product_type_and_tier(
+    price_id = _pricing_manager.get_price_for_product_type_and_tier(
         pricing_config=app_config["pricing"],
         pricing_category="personal",
         subscription_plan=request["plan"],
         period=request["period"],
         tier=existing_subscription.pricing_tier,
-    )
+    )["id"]
 
     if is_downgrade:
         if request["confirm"]:

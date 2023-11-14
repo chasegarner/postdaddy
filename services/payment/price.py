@@ -24,7 +24,7 @@ from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter
 from shared.types import EffectiveApplicationStageName
 from shared.util import convert_simple_date_to_datetime
 
-from .model import Price, SaleDescription, UserFacingPrices
+from .model import SaleDescription, UserFacingPrices
 
 logger = logging.getLogger(__name__)
 
@@ -193,15 +193,7 @@ class PricingManager:
                 ),
             )
         )
-        variant_id_to_price: dict[str, Price] = {
-            product["id"]: {
-                "amount": product["unit_amount"],
-                "currency": product["currency"],
-            }
-            for product in results
-        }
-
-        return ids, variant_id_to_price
+        return ids, results
 
     def _get_default_prices(
         self,
@@ -221,14 +213,7 @@ class PricingManager:
                 ),
             )
         )
-        variant_id_to_price: dict[str, Price] = {
-            product["id"]: {
-                "amount": product["unit_amount"],
-                "currency": product["currency"],
-            }
-            for product in results
-        }
-        return variant_id_to_price
+        return results
 
     def _get_prices_for_tier(
         self,
@@ -250,14 +235,7 @@ class PricingManager:
                 _get_price_ids_from_chunk(match["prices"]["monthly"], self._stage),
             )
         )
-        variant_id_to_price: dict[str, Price] = {
-            product["id"]: {
-                "amount": product["unit_amount"],
-                "currency": product["currency"],
-            }
-            for product in results
-        }
-        return match, variant_id_to_price
+        return match, results
 
     def _get_prices(self, price_key_list: list[str]):
         return self._lemonsqueezy_adapter.get_prices_by_variant_ids(price_key_list)
@@ -283,10 +261,10 @@ class PricingManager:
             prices = self._lemonsqueezy_adapter.get_prices_by_variant_ids(
                 [variant_id, sale_variant_id]
             )
-            return prices[1], prices[0]
+            return prices[variant_id], prices[sale_variant_id]
 
-        prices = self._lemonsqueezy_adapter.get_prices_by_variant_ids([variant_id])
-        return prices[0], None
+        normal_price = self._lemonsqueezy_adapter.get_price_by_variant_id(variant_id)
+        return normal_price, None
 
     def get_raw_price_for_complimentary_subscription(
         self,
@@ -304,54 +282,10 @@ class PricingManager:
         ]
         variant_id = complimentary_pricing[period][subscription_plan][self._stage]
 
-        prices = self._lemonsqueezy_adapter.get_prices_by_variant_ids([variant_id])
-        return prices[0]
-
-    def get_complimentary_price_for_tier(
-        self,
-        *,
-        pricing_config: PricingConfig,
-        pricing_category: PricingCategories,
-        subscription_plan: SubscriptionTypeLiteral,
-        period: PaymentPeriod,
-        tier: str | None,
-    ) -> Price:
-        raw_price = self.get_raw_price_for_complimentary_subscription(
-            pricing_config=pricing_config,
-            pricing_category=pricing_category,
-            subscription_plan=subscription_plan,
-            period=period,
-            tier=tier,
-        )
-
-        return {
-            "amount": raw_price["unit_amount"],
-            "currency": raw_price["currency"],
-        }
+        price = self._lemonsqueezy_adapter.get_price_by_variant_id(variant_id)
+        return price
 
     def get_price_for_product_type_and_tier(
-        self,
-        *,
-        pricing_config: PricingConfig,
-        pricing_category: PricingCategories,
-        subscription_plan: SubscriptionTypeLiteral,
-        period: PaymentPeriod,
-        tier: str | None,
-    ) -> Price:
-        price = self._get_price_for_product_type_and_tier(
-            pricing_config=pricing_config,
-            pricing_category=pricing_category,
-            subscription_plan=subscription_plan,
-            period=period,
-            tier=tier,
-        )
-
-        return {
-            "amount": price["unit_amount"],
-            "currency": price["currency"],
-        }
-
-    def _get_price_for_product_type_and_tier(
         self,
         *,
         pricing_config: PricingConfig,
@@ -374,26 +308,8 @@ class PricingManager:
             variant_id = pricing_config[pricing_category]["prices"]["default"][period][
                 subscription_plan
             ][self._stage]
-        prices = self._lemonsqueezy_adapter.get_prices_by_variant_ids([variant_id])
-        return prices[0]
-
-    def get_price_id_for_product_type_and_tier(
-        self,
-        *,
-        pricing_config: PricingConfig,
-        pricing_category: PricingCategories,
-        subscription_plan: SubscriptionTypeLiteral,
-        period: PaymentPeriod,
-        tier: str | None,
-    ):
-        price = self._get_price_for_product_type_and_tier(
-            pricing_config=pricing_config,
-            pricing_category=pricing_category,
-            subscription_plan=subscription_plan,
-            period=period,
-            tier=tier,
-        )
-        return price["id"]
+        price = self._lemonsqueezy_adapter.get_price_by_variant_id(variant_id)
+        return price
 
 
 def get_all_product_price_ids(

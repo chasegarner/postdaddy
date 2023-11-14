@@ -30,7 +30,7 @@ _LEMONSQUEEZY_VARIANTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/variants"
 
 
 class LemonsqueezyAdapter:
-    def __init__(self, api_key: str, store_id: str):
+    def __init__(self, *, api_key: str, store_id: str):
         headers: LemonsqueezyApiHeaders = {
             "accept": "application/vnd.api+json",
             "content-type": "application/vnd.api+json",
@@ -239,6 +239,8 @@ class LemonsqueezyAdapter:
 
         if response.status_code >= 500:
             raise LemonsqueezyResponseServerError
+        elif response.status_code == 404:
+            raise LemonsqueezyDataNotFoundError
         elif response.status_code >= 300:
             raise LemonsqueezyResponseClientError
 
@@ -257,7 +259,7 @@ class LemonsqueezyRequestError(LemonsqueezyApiError):
     pass
 
 
-class LemonsqueezyAssertionError(LemonsqueezyApiError):
+class LemonsqueezyAssertionError(Exception):
     pass
 
 
@@ -266,6 +268,10 @@ class LemonsqueezyResponseError(LemonsqueezyApiError):
 
 
 class LemonsqueezyResponseClientError(LemonsqueezyResponseError):
+    pass
+
+
+class LemonsqueezyDataNotFoundError(LemonsqueezyResponseClientError):
     pass
 
 

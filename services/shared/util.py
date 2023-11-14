@@ -252,3 +252,9 @@ class DateRange:
             get_datetime_from_iso_string(start_date),
             get_datetime_from_iso_string(end_date),
         )
+
+
+def get_epoch_with_offset(delta: timedelta, *, reference_date: datetime | None = None):
+    if not reference_date:
+        reference_date = now()
+    return int((reference_date + delta).timestamp())

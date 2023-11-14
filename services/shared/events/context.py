@@ -12,6 +12,8 @@ from shared.emails import EmailSender
 from shared.event_manager import EventManager
 from shared.internal_analytics.customers import CustomerAnalyticsManager
 from shared.internal_analytics.ip_resolver import IpInfoResolver
+from shared.lemonsqueezy.api import LemonsqueezyAdapter
+from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
 from shared.marketing import ActiveCampaignSecret
 from shared.marketing.active_campaign import ActiveCampaignAdapter
 from shared.marketing.contacts import ContactManager
@@ -19,7 +21,6 @@ from shared.reddit.authorization import RedditConnectionsAccessor
 from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.scheduler import PostScheduler
-from shared.stripe import StripeKeys, StripeManager
 from shared.teams import TeamManager
 from shared.thirdparty.redgifs.authorizer import (
     RedgifsAuthorizer,
@@ -36,7 +37,7 @@ class RunnerContext:
     reddit_secret: RedditSecret
     redgifs_secret: RedgifsSecret
     active_campaign_secret: ActiveCampaignSecret | None
-    stripe_secret: StripeKeys
+    lemonsqueezy_secret: LemonsqueezyKeys
     social_accounts_adapter: DynamoAdapter
     post_table_name: str
     post_table_index_name: str
@@ -122,9 +123,13 @@ class RunnerContext:
         )
 
     @cached_property
-    def stripe_manager(self):
-        return StripeManager(
-            self.stripe_secret, DynamoAdapter(self.subscription_table_name)
+    def lemonsqueezy_adapter(self):
+        return HighLevelLemonsqueezyAdapter(
+            LemonsqueezyAdapter(
+                api_key=self.lemonsqueezy_secret["api_key"],
+                store_id=self.lemonsqueezy_secret["store_id"],
+            ),
+            DynamoAdapter(self.subscription_table_name),
         )
 
     @cached_property

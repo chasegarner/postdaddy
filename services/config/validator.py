@@ -19,8 +19,9 @@ from shared.config import (
     Sale,
 )
 from shared.dynamo import DynamoAdapter
+from shared.lemonsqueezy.api import LemonsqueezyAdapter
+from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
 from shared.secret import get_typed_secret
-from shared.stripe import StripeKeys, StripeManager
 from shared.util import (
     convert_simple_date_to_datetime,
     get_effective_application_stage_name,
@@ -28,10 +29,17 @@ from shared.util import (
 )
 
 _EFFECTIVE_STAGE = get_effective_application_stage_name()
-_STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
+_LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
-_stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
-_stripe_manager = StripeManager(_stripe_secret, DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
+
+_lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
+_lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
+    LemonsqueezyAdapter(
+        api_key=_lemonsqueezy_secret["api_key"],
+        store_id=_lemonsqueezy_secret["store_id"],
+    ),
+    DynamoAdapter(_SUBSCRIPTION_TABLE_NAME),
+)
 
 
 logger = logging.getLogger(__name__)
@@ -82,10 +90,9 @@ def _validate_timezone(timezone: str):
 
 
 def _validate_price_ids_in_stripe(pricing_config: PricingConfig):
-    return  # TODO: Reimplement with similar functionality with LS
     price_ids = list(_collect_all_price_ids(pricing_config))
 
-    prices = _stripe_manager.get_prices_by_lookup_keys(price_ids)
+    prices = _lemonsqueezy_adapter.get_prices_by_variant_ids(price_ids)
 
     if len(prices) != len(price_ids):
         raise RuntimeError(

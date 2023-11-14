@@ -295,17 +295,18 @@ class DynamoAdapter:
         *,
         consistent: bool = False,
     ) -> T | None:
-        keys_u = cast(dict[str, Any], keys)
-        data = self._table.get_item(Key=keys_u, ConsistentRead=consistent).get("Item")
+        data = self._table.get_item(Key=keys, ConsistentRead=consistent).get("Item")
         if data is None:  # type: ignore
             return None
         # TODO: Only run trycast in beta? And normal cast in prod? Or maybe emit a log error but keep going?
         ob = trycast(type_, data)
         if ob is None:
-            raise ShapeError(
-                f"Object retrieved from Dynamo does not match expected shape of '{type_.__name__}'; received <{data}>"
+            logger.error(
+                'Object retrieved from Dynamo does not match expected shape of "%s"; received <%s>',
+                type_.__name__,
+                data,
             )
-        return ob
+        return cast(type_, ob)
 
     def read_from_index(
         self,

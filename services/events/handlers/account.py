@@ -54,12 +54,12 @@ def run_user_email_address_updated_event(
     context: RunnerContext, user_id: str, event: UserEmailAddressUpdatedEventPayload
 ) -> bool:
     try:
-        context.stripe_manager.update_customer_email_address(
-            user_id, event["email_address"], "personal"
+        context.lemonsqueezy_adapter.update_customer_email_address_if_exists(
+            user_id, event["email_address"]
         )
     except Exception:
         logger.exception(
-            "Failed to update a user's email address in Stripe; user %s (%s)",
+            "Failed to update a user's email address in Lemonsqueezy; user %s (%s)",
             user_id,
             event["email_address"],
         )

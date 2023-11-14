@@ -101,13 +101,13 @@ def handle(
         # This is annoying because I have to load the whole config in this service just to get the price id.
         # It makes sense because I want to store as little stripe data in subscriptions as possible, but
         # maybe rethink this another time.
-        new_price_id = pricing_manager.get_price_id_for_product_type_and_tier(
+        new_price_id = pricing_manager.get_price_for_product_type_and_tier(
             pricing_config=pricing_config,
             pricing_category="personal",
             subscription_plan=updates["new_plan"],
             period=updates["new_period"],
             tier=updates["pricing_tier"],
-        )
+        )["id"]
         stripe_manager.create_subsequent_subscription(
             subscription["customer"],
             new_price_id,

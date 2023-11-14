@@ -1,14 +1,24 @@
 from collections.abc import Iterable
+from datetime import timedelta
+from decimal import Decimal
 from typing import Literal, TypedDict, cast
 
 from shared.config import PaymentPeriod, PricingCategories
 from shared.dynamo import DynamoAdapter
-from shared.lemonsqueezy.api import LemonsqueezyAdapter, LemonsqueezyApiError
+from shared.lemonsqueezy.api import (
+    LemonsqueezyAdapter,
+    LemonsqueezyApiError,
+    LemonsqueezyAssertionError,
+    LemonsqueezyDataNotFoundError,
+)
+from shared.subscription import SubscriptionManager
+from shared.util import get_epoch_with_offset
 
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "sk"
 _CUSTOMER_KEY = "customer"
-_SUBSCRIPTION_PRICE_PARTITION_KEY_VALUE = "subscription-price"
+_SUBSCRIPTION_PRICE_PARTITION_KEY_VALUE = "ls_subscription-price"
+_UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE = "ls_update-payment-method"
 
 
 class PostDaddySubscriptionMetadata(TypedDict):
@@ -23,6 +33,7 @@ class PostDaddySubscriptionMetadata(TypedDict):
 class LemonsqueezyKeys(TypedDict):
     api_key: str
     signing_secret: str
+    store_id: str
 
 
 class _CustomerRow(TypedDict):
@@ -31,31 +42,38 @@ class _CustomerRow(TypedDict):
     type_id: str
 
 
-# class _LemonsqueezyCachedUpdatePaymentMethodRow(TypedDict):
-#     pass
+class _LemonsqueezyCachedUpdatePaymentMethodRow(TypedDict):
+    id: str
+    sk: Literal["ls_update-payment-method"]
+    url: str
+    ttl: int | Decimal
 
 
 class _LemonsqueezyCachedPriceData(TypedDict):
-    id: Literal["subscription-price"]
+    id: Literal["ls_subscription-price"]
     sk: str
-    price_id: str
-    unit_amount: int
+    unit_amount: int | Decimal
 
 
 class _SimplePrice(TypedDict):
     id: str
-    unit_amount: int
+    amount: int
     currency: Literal["usd"]
 
 
 class HighLevelLemonsqueezyAdapter:
     def __init__(
         self,
+        *,
         lemonsqueezy_adapter: LemonsqueezyAdapter,
-        subscription_table_adapter: DynamoAdapter,
+        subscription_manager: SubscriptionManager,
+        data_table_adapter: DynamoAdapter,
     ):
         self._lemonsqueezy = lemonsqueezy_adapter
-        self._subscription_table_adapter = subscription_table_adapter
+        self._subscription_manager = subscription_manager
+        # Should be the subscriptions table
+        self._data_table_adapter = data_table_adapter
+        self._simple_price_by_variant_id: dict[str, _SimplePrice] = {}
 
     def create_customer(self, user_id: str, customer_id: str):
         customer_row: _CustomerRow = {
@@ -63,10 +81,10 @@ class HighLevelLemonsqueezyAdapter:
             _SORT_KEY_NAME: _CUSTOMER_KEY,
             "type_id": customer_id,
         }
-        self._subscription_table_adapter.write(customer_row)
+        self._data_table_adapter.write(customer_row)
 
     def get_customer_id_for_user(self, user_id: str):
-        raw_customer_row = self._subscription_table_adapter.read(
+        raw_customer_row = self._data_table_adapter.read(
             {"name": _PARTITION_KEY_NAME, "value": user_id},
             {"name": _SORT_KEY_NAME, "value": _CUSTOMER_KEY},
         )
@@ -95,10 +113,162 @@ class HighLevelLemonsqueezyAdapter:
     def resume_subscription(self, user_id: str):
         pass
 
-    def generate_update_payment_method_url(self, user_id: str):
-        pass
+    def get_update_payment_method_url(self, entity_id: str) -> str:
+        existing_subscription = self._subscription_manager.get_subscription(entity_id)
+        if not existing_subscription:
+            raise NoSubscriptionError
 
-    def get_prices_by_variant_ids(self, keys: Iterable[str]) -> list[_SimplePrice]:
-        # Query for existing prices with batch_read
-        # Fill in the gaps with API calls
-        pass
+        cached_update_payment_method_row = self._data_table_adapter.read_typed(
+            {
+                _PARTITION_KEY_NAME: entity_id,
+                _SORT_KEY_NAME: _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE,
+            },
+            _LemonsqueezyCachedUpdatePaymentMethodRow,
+        )
+
+        if cached_update_payment_method_row:
+            return cached_update_payment_method_row["url"]
+
+        latest_subscription_data = self._lemonsqueezy.get_subscription(
+            existing_subscription.id
+        )
+        latest_update_payment_method_url = latest_subscription_data["attributes"][
+            "urls"
+        ]["update_payment_method"]
+
+        # TODO: If a subscription is updated, delete the cached payment method update row immediately?
+
+        new_cached_update_payment_method_row: _LemonsqueezyCachedUpdatePaymentMethodRow = {
+            _PARTITION_KEY_NAME: entity_id,
+            _SORT_KEY_NAME: _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE,
+            "url": latest_update_payment_method_url,
+            # Lemonsqueezy invalidates the URL after 24 hours, so 12 gives plenty of time for the TTL to expire the row
+            "ttl": get_epoch_with_offset(timedelta(hours=12)),
+        }
+
+        self._data_table_adapter.write(new_cached_update_payment_method_row)
+
+        return latest_update_payment_method_url
+
+    def get_price_by_variant_id(self, variant_id: str) -> _SimplePrice:
+        if locally_cached_price := self._simple_price_by_variant_id.get(variant_id):
+            return locally_cached_price
+
+        cached_price_row = self._data_table_adapter.read_typed(
+            {
+                _PARTITION_KEY_NAME: _SUBSCRIPTION_PRICE_PARTITION_KEY_VALUE,
+                _SORT_KEY_NAME: variant_id,
+            },
+            _LemonsqueezyCachedPriceData,
+        )
+
+        unit_amount = (
+            int(cached_price_row["unit_amount"])
+            if cached_price_row
+            else self._get_unit_amount_by_variant_id_and_cache(variant_id)
+        )
+
+        price: _SimplePrice = {
+            "id": variant_id,
+            "amount": unit_amount,
+            "currency": "usd",
+        }
+        self._simple_price_by_variant_id[variant_id] = price
+
+        return price
+
+    def _get_unit_amount_by_variant_id_and_cache(self, variant_id: str):
+        try:
+            price_data = self._lemonsqueezy.get_price_data_for_variant(variant_id)
+        except LemonsqueezyDataNotFoundError:
+            raise PriceVariantNotFoundError
+        except LemonsqueezyApiError:
+            raise ServiceUnavailableError
+        except LemonsqueezyAssertionError:
+            raise InternalError
+
+        unit_amount = price_data["attributes"]["unit_price"]
+
+        new_cached_price_row: _LemonsqueezyCachedPriceData = {
+            _PARTITION_KEY_NAME: _SUBSCRIPTION_PRICE_PARTITION_KEY_VALUE,
+            _SORT_KEY_NAME: variant_id,
+            "unit_amount": unit_amount,
+        }
+
+        self._data_table_adapter.write(new_cached_price_row)
+
+        return unit_amount
+
+    def get_prices_by_variant_ids(
+        self, variant_ids: Iterable[str]
+    ) -> dict[str, _SimplePrice]:
+        variant_ids = list(variant_ids)
+
+        local_cache_loaded_price_data: dict[str, _SimplePrice] = {}
+        variant_ids_to_read_from_table: list[str] = []
+
+        for variant_id in variant_ids:
+            if variant_id in self._simple_price_by_variant_id:
+                local_cache_loaded_price_data[
+                    variant_id
+                ] = self._simple_price_by_variant_id[variant_id]
+            else:
+                variant_ids_to_read_from_table.append(variant_id)
+
+        price_table_entries = cast(
+            list[_LemonsqueezyCachedPriceData],
+            self._data_table_adapter.batch_read(
+                [
+                    {
+                        _PARTITION_KEY_NAME: _SUBSCRIPTION_PRICE_PARTITION_KEY_VALUE,
+                        _SORT_KEY_NAME: variant_id,
+                    }
+                    for variant_id in variant_ids_to_read_from_table
+                ]
+            ),
+        )
+
+        table_loaded_price_data: dict[str, _SimplePrice] = {
+            price_item[_SORT_KEY_NAME]: {
+                "id": price_item[_SORT_KEY_NAME],
+                "amount": int(price_item["unit_amount"]),
+                "currency": "usd",
+            }
+            for price_item in price_table_entries
+        }
+
+        known_price_data = {**local_cache_loaded_price_data, **table_loaded_price_data}
+
+        for variant_id in variant_ids:
+            if variant_id not in known_price_data:
+                known_price_data[variant_id] = {
+                    "id": variant_id,
+                    "amount": self._get_unit_amount_by_variant_id_and_cache(variant_id),
+                    "currency": "usd",
+                }
+            if variant_id not in self._simple_price_by_variant_id:
+                self._simple_price_by_variant_id[variant_id] = known_price_data[
+                    variant_id
+                ]
+
+        return known_price_data
+
+
+class PaymentOperationError(Exception):
+    pass
+
+
+class NoSubscriptionError(PaymentOperationError):
+    pass
+
+
+class PriceVariantNotFoundError(PaymentOperationError):
+    pass
+
+
+class ServiceUnavailableError(PaymentOperationError):
+    pass
+
+
+class InternalError(PaymentOperationError):
+    pass

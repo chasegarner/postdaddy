@@ -32,12 +32,12 @@ from shared.events.model import (
     RawScheduledEvent,
     generate_batch_item_failures,
 )
+from shared.lemonsqueezy.ls import LemonsqueezyKeys
 from shared.marketing import ActiveCampaignSecret
 from shared.metrics import MetricConstants, Timer, use_metrics
 from shared.reddit.client import RedditSecret
 from shared.secret import get_optional_typed_secret, get_secret, get_typed_secret
 from shared.sqs import SqsAdapter
-from shared.stripe import StripeKeys
 from shared.thirdparty.redgifs.authorizer import RedgifsSecret
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import get_iso_time_string, require
@@ -51,7 +51,7 @@ NextEventTimeHandler = Callable[
 _REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 _REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
 _ACTIVE_CAMPAIGN_SECRET_NAME = require("ACTIVE_CAMPAIGN_SECRET_NAME")
-_STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
+_LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
 _DOMAIN_NAME = require("DOMAIN_NAME")
 _BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
 _SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
@@ -73,9 +73,9 @@ _USER_POOL_ID = require("USER_POOL_ID")
 _CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
 _MAXMIND_SECRET_NAME = require("MAXMIND_SECRET_NAME")
 
+_lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _redgifs_secret = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
-_stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _active_campaign_secret = get_optional_typed_secret(
     _ACTIVE_CAMPAIGN_SECRET_NAME, ActiveCampaignSecret
 )
@@ -91,7 +91,7 @@ _runner_context = RunnerContext(
     reddit_secret=_reddit_secret,
     redgifs_secret=_redgifs_secret,
     active_campaign_secret=_active_campaign_secret,
-    stripe_secret=_stripe_secret,
+    lemonsqueezy_secret=_lemonsqueezy_secret,
     social_accounts_adapter=DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME),
     post_table_name=_POST_TABLE_NAME,
     post_table_index_name=_POST_TABLE_INDEX_NAME,
