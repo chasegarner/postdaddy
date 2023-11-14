@@ -52,7 +52,6 @@ def provision_subscription(
     subscription_manager.write_subscription(
         entity_id=user_id,
         subscription_id=subscription_id,
-        product_id="",
         variant_id="",
         plan=price_metadata["plan"],
         period=price_metadata["period"],

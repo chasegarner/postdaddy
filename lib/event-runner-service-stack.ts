@@ -45,7 +45,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   subredditManagerTable: Table;
   filterTrackerTable: Table;
   usageTable: ITable;
-  stripeSecret: ISecret;
+  lemonsqueezySecret: ISecret;
   subscriptionTable: ITable;
   activeCampaignSecret: ISecret;
   customerAnalyticsTable: ITable;
@@ -100,7 +100,7 @@ export class EventRunnerServiceStack extends Stack {
         FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
         USAGE_TABLE_NAME: props.usageTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
-        STRIPE_SECRET_NAME: props.stripeSecret.secretName,
+        LEMONSQUEEZY_SECRET_NAME: props.lemonsqueezySecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         ACTIVE_CAMPAIGN_SECRET_NAME: props.activeCampaignSecret.secretName,
         MAXMIND_SECRET_NAME: props.maxmindSecret.secretName,
@@ -243,7 +243,7 @@ export class EventRunnerServiceStack extends Stack {
     props.redditApplicationSecret.grantRead(lambda);
     props.redgifsSecret.grantRead(lambda);
     props.ucSecret.grantRead(lambda);
-    props.stripeSecret.grantRead(lambda);
+    props.lemonsqueezySecret.grantRead(lambda);
     props.activeCampaignSecret.grantRead(lambda);
     props.maxmindSecret.grantRead(lambda);
 

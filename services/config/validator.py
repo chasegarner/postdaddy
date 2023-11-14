@@ -19,7 +19,7 @@ from shared.config import (
     Sale,
 )
 from shared.dynamo import DynamoAdapter
-from shared.lemonsqueezy.api import LemonsqueezyAdapter
+from shared.lemonsqueezy.base import LemonsqueezyAdapter
 from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
 from shared.secret import get_typed_secret
 from shared.util import (

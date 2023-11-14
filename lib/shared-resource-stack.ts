@@ -54,7 +54,6 @@ export class SharedResourceStack extends Stack {
   cleanupDlq: Queue;
 
   redditApplicationSecret: ISecret;
-  stripeSecret: ISecret;
   lemonsqueezySecret: ISecret;
   ucSecret: ISecret;
   encKeySecret: ISecret;
@@ -401,12 +400,6 @@ export class SharedResourceStack extends Stack {
       this,
       "GenericEncryptionKey",
       "GenericEncryptionKey",
-    );
-
-    this.stripeSecret = Secret.fromSecretNameV2(
-      this,
-      "StripeKeys",
-      "StripeKeys",
     );
 
     this.lemonsqueezySecret = Secret.fromSecretNameV2(

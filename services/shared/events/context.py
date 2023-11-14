@@ -12,7 +12,7 @@ from shared.emails import EmailSender
 from shared.event_manager import EventManager
 from shared.internal_analytics.customers import CustomerAnalyticsManager
 from shared.internal_analytics.ip_resolver import IpInfoResolver
-from shared.lemonsqueezy.api import LemonsqueezyAdapter
+from shared.lemonsqueezy.base import LemonsqueezyAdapter
 from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
 from shared.marketing import ActiveCampaignSecret
 from shared.marketing.active_campaign import ActiveCampaignAdapter

@@ -5,13 +5,13 @@ from typing import Literal, TypedDict, cast
 
 from shared.config import PaymentPeriod, PricingCategories
 from shared.dynamo import DynamoAdapter
-from shared.lemonsqueezy.api import (
+from shared.lemonsqueezy.base import (
     LemonsqueezyAdapter,
     LemonsqueezyApiError,
     LemonsqueezyAssertionError,
     LemonsqueezyDataNotFoundError,
+    LemonsqueezyResponseClientError,
 )
-from shared.subscription import SubscriptionManager
 from shared.util import get_epoch_with_offset
 
 _PARTITION_KEY_NAME = "id"
@@ -64,13 +64,10 @@ class _SimplePrice(TypedDict):
 class HighLevelLemonsqueezyAdapter:
     def __init__(
         self,
-        *,
         lemonsqueezy_adapter: LemonsqueezyAdapter,
-        subscription_manager: SubscriptionManager,
         data_table_adapter: DynamoAdapter,
     ):
         self._lemonsqueezy = lemonsqueezy_adapter
-        self._subscription_manager = subscription_manager
         # Should be the subscriptions table
         self._data_table_adapter = data_table_adapter
         self._simple_price_by_variant_id: dict[str, _SimplePrice] = {}
@@ -107,20 +104,16 @@ class HighLevelLemonsqueezyAdapter:
     ):
         pass
 
-    def cancel_subscription(self, user_id: str):
+    def cancel_subscription(self, subscription_id: str):
         pass
 
-    def resume_subscription(self, user_id: str):
+    def resume_subscription(self, subscription_id: str):
         pass
 
-    def get_update_payment_method_url(self, entity_id: str) -> str:
-        existing_subscription = self._subscription_manager.get_subscription(entity_id)
-        if not existing_subscription:
-            raise NoSubscriptionError
-
+    def get_update_payment_method_url(self, subscription_id: str) -> str:
         cached_update_payment_method_row = self._data_table_adapter.read_typed(
             {
-                _PARTITION_KEY_NAME: entity_id,
+                _PARTITION_KEY_NAME: subscription_id,
                 _SORT_KEY_NAME: _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE,
             },
             _LemonsqueezyCachedUpdatePaymentMethodRow,
@@ -129,9 +122,15 @@ class HighLevelLemonsqueezyAdapter:
         if cached_update_payment_method_row:
             return cached_update_payment_method_row["url"]
 
-        latest_subscription_data = self._lemonsqueezy.get_subscription(
-            existing_subscription.id
-        )
+        try:
+            latest_subscription_data = self._lemonsqueezy.get_subscription(
+                subscription_id
+            )
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError):
+            raise PaymentOperationInternalError
+        except LemonsqueezyApiError:
+            raise PaymentServiceUnavailableError
+
         latest_update_payment_method_url = latest_subscription_data["attributes"][
             "urls"
         ]["update_payment_method"]
@@ -139,7 +138,7 @@ class HighLevelLemonsqueezyAdapter:
         # TODO: If a subscription is updated, delete the cached payment method update row immediately?
 
         new_cached_update_payment_method_row: _LemonsqueezyCachedUpdatePaymentMethodRow = {
-            _PARTITION_KEY_NAME: entity_id,
+            _PARTITION_KEY_NAME: subscription_id,
             _SORT_KEY_NAME: _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE,
             "url": latest_update_payment_method_url,
             # Lemonsqueezy invalidates the URL after 24 hours, so 12 gives plenty of time for the TTL to expire the row
@@ -183,9 +182,9 @@ class HighLevelLemonsqueezyAdapter:
         except LemonsqueezyDataNotFoundError:
             raise PriceVariantNotFoundError
         except LemonsqueezyApiError:
-            raise ServiceUnavailableError
+            raise PaymentServiceUnavailableError
         except LemonsqueezyAssertionError:
-            raise InternalError
+            raise PaymentOperationInternalError
 
         unit_amount = price_data["attributes"]["unit_price"]
 
@@ -258,17 +257,13 @@ class PaymentOperationError(Exception):
     pass
 
 
-class NoSubscriptionError(PaymentOperationError):
-    pass
-
-
 class PriceVariantNotFoundError(PaymentOperationError):
     pass
 
 
-class ServiceUnavailableError(PaymentOperationError):
+class PaymentServiceUnavailableError(PaymentOperationError):
     pass
 
 
-class InternalError(PaymentOperationError):
+class PaymentOperationInternalError(PaymentOperationError):
     pass

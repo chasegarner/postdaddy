@@ -24,7 +24,7 @@ import { StageName, getEffectiveStageName } from "./types";
 
 interface ApplicationConfigStackProps extends StackProps {
   pipelineName: string;
-  stripeSecret: ISecret;
+  lemonsqueezySecret: ISecret;
   subscriptionTable: Table;
   alarmTopic: ITopic;
   stage: StageName;
@@ -65,7 +65,7 @@ export class ApplicationConfigStack extends Stack {
       environment: {
         STAGE: props.stage,
         EFFECTIVE_STAGE: getEffectiveStageName(props.stage),
-        STRIPE_SECRET_NAME: props.stripeSecret.secretName,
+        LEMONSQUEEZY_SECRET_NAME: props.lemonsqueezySecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "AppConfigValidator",
@@ -92,7 +92,7 @@ export class ApplicationConfigStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    props.stripeSecret.grantRead(lambda);
+    props.lemonsqueezySecret.grantRead(lambda);
     props.subscriptionTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
 
     const permission: Permission = {

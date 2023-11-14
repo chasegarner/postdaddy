@@ -68,7 +68,6 @@ class RawSubscriptionRow(TypedDict):
     id: str
     sk: Literal["subscription"]
     type_id: str
-    product_id: str
     variant_id: str
     owner: str
     next_billing_date: str
@@ -127,7 +126,6 @@ class SubscriptionManager:
         *,
         entity_id: str,
         subscription_id: str,
-        product_id: str,
         variant_id: str,
         plan: SubscriptionTypeLiteral,
         period: SubscriptionPeriod,
@@ -141,7 +139,6 @@ class SubscriptionManager:
         return self._write_subscription(
             entity_id,
             subscription_id,
-            product_id,
             variant_id,
             plan,
             period,
@@ -155,7 +152,6 @@ class SubscriptionManager:
         self,
         entity_id: str,
         subscription_id: str,
-        product_id: str,
         variant_id: str,
         plan: SubscriptionTypeLiteral,
         period: SubscriptionPeriod,
@@ -176,7 +172,6 @@ class SubscriptionManager:
             "expiry_date": expiry_date,
             "plan": plan,
             "type_id": subscription_id,
-            "product_id": product_id,
             "variant_id": variant_id,
             "period": period,
             "owner": entity_id,

@@ -21,11 +21,12 @@ from shared.emails import EmailSender
 from shared.event_manager import EventManager
 from shared.events.account import ConversionConsideredEvent
 from shared.events.model import EventType
-from shared.lemonsqueezy.api import LemonsqueezyAdapter
+from shared.lemonsqueezy.base import LemonsqueezyAdapter
 from shared.lemonsqueezy.ls import (
     HighLevelLemonsqueezyAdapter,
     LemonsqueezyKeys,
-    NoSubscriptionError,
+    PaymentOperationInternalError,
+    PaymentServiceUnavailableError,
 )
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import (
@@ -160,73 +161,73 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
     )
 
 
-class _InitiateSubscriptionRequest(TypedDict):
-    plan: str
-    period: SubscriptionPeriod
+# class _InitiateSubscriptionRequest(TypedDict):
+#     plan: str
+#     period: SubscriptionPeriod
 
 
-@router.authorized_route("/subscription/initiate", method=HttpMethod.POST)
-def initiate_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-    request = trycast(_InitiateSubscriptionRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid subscription request")
+# @router.authorized_route("/subscription/initiate", method=HttpMethod.POST)
+# def initiate_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
+#     request = trycast(_InitiateSubscriptionRequest, context.body)
+#     if not request:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid subscription request")
 
-    app_config = get_app_config()
+#     app_config = get_app_config()
 
-    if request["plan"] not in get_buyable_plan_types(app_config["pricing"], "personal"):
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
+#     if request["plan"] not in get_buyable_plan_types(app_config["pricing"], "personal"):
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
 
-    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
-    if existing_subscription is not None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+#     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
+#     if existing_subscription is not None:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
-    (
-        normal_price,
-        sale_price,
-    ) = _pricing_manager.get_price_and_sale_price_for_product_types(
-        pricing_config=app_config["pricing"],
-        pricing_category="personal",
-        subscription_plan=request["plan"],
-        period=request["period"],
-    )
+#     (
+#         normal_price,
+#         sale_price,
+#     ) = _pricing_manager.get_price_and_sale_price_for_product_types(
+#         pricing_config=app_config["pricing"],
+#         pricing_category="personal",
+#         subscription_plan=request["plan"],
+#         period=request["period"],
+#     )
 
-    user = principal.user
-    customer_id = _stripe_manager.get_stripe_id_for_user(
-        user.id, user.email, "personal"
-    )
+#     user = principal.user
+#     customer_id = _stripe_manager.get_stripe_id_for_user(
+#         user.id, user.email, "personal"
+#     )
 
-    subscription_info = _stripe_manager.create_subscription(
-        customer_id,
-        normal_price["id"] if not sale_price else sale_price["id"],
-        metadata={"user_id": principal.user.id, "email_address": principal.user.email},
-    )
+#     subscription_info = _stripe_manager.create_subscription(
+#         customer_id,
+#         normal_price["id"] if not sale_price else sale_price["id"],
+#         metadata={"user_id": principal.user.id, "email_address": principal.user.email},
+#     )
 
-    data: dict[str, Any] = {
-        **subscription_info,
-        "features": app_config["limits"]["personal"][request["plan"]],
-        "price": {
-            "amount": normal_price["unit_amount"],
-            "currency": normal_price["currency"],
-        },
-    }
+#     data: dict[str, Any] = {
+#         **subscription_info,
+#         "features": app_config["limits"]["personal"][request["plan"]],
+#         "price": {
+#             "amount": normal_price["unit_amount"],
+#             "currency": normal_price["currency"],
+#         },
+#     }
 
-    if sale_price:
-        data["percent_off"] = 1 - (
-            sale_price["unit_amount"] / normal_price["unit_amount"]
-        )
-        data["sale_price"] = {
-            "amount": sale_price["unit_amount"],
-            "currency": sale_price["currency"],
-        }
+#     if sale_price:
+#         data["percent_off"] = 1 - (
+#             sale_price["unit_amount"] / normal_price["unit_amount"]
+#         )
+#         data["sale_price"] = {
+#             "amount": sale_price["unit_amount"],
+#             "currency": sale_price["currency"],
+#         }
 
-    event: ConversionConsideredEvent = {
-        "event_type": EventType.CONVERSION_CONSIDERED,
-        "payload": {"timestamp": get_iso_time_string()},
-    }
+#     event: ConversionConsideredEvent = {
+#         "event_type": EventType.CONVERSION_CONSIDERED,
+#         "payload": {"timestamp": get_iso_time_string()},
+#     }
 
-    _event_manager.run_event(user.id, event)
+#     _event_manager.run_event(user.id, event)
 
-    return success(data)
+#     return success(data)
 
 
 class _GrantComplimentarySubscriptionOfferRequest(TypedDict):
@@ -346,45 +347,45 @@ def get_complimentary_subscription(
     )
 
 
-@router.authorized_route("/subscription/comp/accept", method=HttpMethod.POST)
-def accept_complimentary_subscription(
-    _context: RequestContext, principal: AuthenticatedPrincipal
-):
-    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
-    if existing_subscription is not None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+# @router.authorized_route("/subscription/comp/accept", method=HttpMethod.POST)
+# def accept_complimentary_subscription(
+#     _context: RequestContext, principal: AuthenticatedPrincipal
+# ):
+#     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
+#     if existing_subscription is not None:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
-    if not (
-        comp := _subscription_manager.get_complimentary_subscription_offer(
-            principal.user.id
-        )
-    ):
-        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
+#     if not (
+#         comp := _subscription_manager.get_complimentary_subscription_offer(
+#             principal.user.id
+#         )
+#     ):
+#         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
 
-    app_config = get_app_config()
+#     app_config = get_app_config()
 
-    price = _pricing_manager.get_raw_price_for_complimentary_subscription(
-        pricing_config=app_config["pricing"],
-        pricing_category="personal",
-        subscription_plan=comp["plan"],
-        period=comp["period"],
-        tier=None,
-    )
+#     price = _pricing_manager.get_raw_price_for_complimentary_subscription(
+#         pricing_config=app_config["pricing"],
+#         pricing_category="personal",
+#         subscription_plan=comp["plan"],
+#         period=comp["period"],
+#         tier=None,
+#     )
 
-    user = principal.user
-    customer_id = _stripe_manager.get_stripe_id_for_user(
-        user.id, user.email, "personal"
-    )
+#     user = principal.user
+#     customer_id = _stripe_manager.get_stripe_id_for_user(
+#         user.id, user.email, "personal"
+#     )
 
-    _stripe_manager.create_subscription(
-        customer_id,
-        price["id"],
-        metadata={"user_id": principal.user.id, "email_address": principal.user.email},
-    )
+#     _stripe_manager.create_subscription(
+#         customer_id,
+#         price["id"],
+#         metadata={"user_id": principal.user.id, "email_address": principal.user.email},
+#     )
 
-    _subscription_manager.revoke_complimentary_subscription_offer(principal.user.id)
+#     _subscription_manager.revoke_complimentary_subscription_offer(principal.user.id)
 
-    return success()
+#     return success()
 
 
 @router.authorized_route("/subscription/comp/deny", method=HttpMethod.POST)
@@ -405,89 +406,96 @@ def deny_complimentary_subscription(
     return success()
 
 
-class _CancelSubscriptionRequest(TypedDict):
-    code: str
-    feedback: str
+# class _CancelSubscriptionRequest(TypedDict):
+#     code: str
+#     feedback: str
 
 
-@router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
-def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
+# @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
+# def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
+#     subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
 
-    if not subscription_id:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+#     if not subscription_id:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
 
-    request = trycast(_CancelSubscriptionRequest, context.body)
+#     request = trycast(_CancelSubscriptionRequest, context.body)
 
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing feedback data")
+#     if not request:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing feedback data")
 
-    try:
-        churn_code = ChurnCode(request["code"])
-    except ValueError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad churn code")
+#     try:
+#         churn_code = ChurnCode(request["code"])
+#     except ValueError:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad churn code")
 
-    try:
-        _stripe_manager.cancel_subscription_at_period_end(subscription_id)
-    except:
-        logger.exception("Error cancelling subscription for user %s", principal.user.id)
-        raise ErrorResponse(
-            HTTPStatus.INTERNAL_SERVER_ERROR, "Error cancelling subscription"
-        )
+#     try:
+#         _stripe_manager.cancel_subscription_at_period_end(subscription_id)
+#     except:
+#         logger.exception("Error cancelling subscription for user %s", principal.user.id)
+#         raise ErrorResponse(
+#             HTTPStatus.INTERNAL_SERVER_ERROR, "Error cancelling subscription"
+#         )
 
-    _subscription_manager.cancel_subscription(subscription_id)
-    _churn_tracker.record_churn_record(
-        principal.entity_id, "personal", churn_code, request["feedback"]
-    )
+#     _subscription_manager.cancel_subscription(subscription_id)
+#     _churn_tracker.record_churn_record(
+#         principal.entity_id, "personal", churn_code, request["feedback"]
+#     )
 
-    send_notification(
-        f"User {principal.user.email} ({principal.entity_id}) canceled their subscription"
-    )
+#     send_notification(
+#         f"User {principal.user.email} ({principal.entity_id}) canceled their subscription"
+#     )
 
-    return success()
-
-
-@router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
-def undo_cancel_subscription(
-    _context: RequestContext, principal: AuthenticatedPrincipal
-):
-    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
-
-    if not subscription_id:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
-
-    _restore_subscription(subscription_id, principal)
-
-    return success()
+#     return success()
 
 
-def _restore_subscription(subscription_id: str, principal: AuthenticatedPrincipal):
-    try:
-        _stripe_manager.undo_subscription_cancellation(subscription_id)
-    except:
-        logger.exception("Error restoring subscription for user %s", principal.user.id)
-        raise ErrorResponse(
-            HTTPStatus.INTERNAL_SERVER_ERROR, "Error restoring subscription"
-        )
+# @router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
+# def undo_cancel_subscription(
+#     _context: RequestContext, principal: AuthenticatedPrincipal
+# ):
+#     subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
 
-    _subscription_manager.restore_subscription(subscription_id)
-    _churn_tracker.nullify_churn_record(principal.entity_id)
+#     if not subscription_id:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
 
-    send_notification(
-        f"User {principal.user.email} ({principal.entity_id}) restored their subscription"
-    )
+#     _restore_subscription(subscription_id, principal)
+
+#     return success()
+
+
+# def _restore_subscription(subscription_id: str, principal: AuthenticatedPrincipal):
+#     try:
+#         _stripe_manager.undo_subscription_cancellation(subscription_id)
+#     except:
+#         logger.exception("Error restoring subscription for user %s", principal.user.id)
+#         raise ErrorResponse(
+#             HTTPStatus.INTERNAL_SERVER_ERROR, "Error restoring subscription"
+#         )
+
+#     _subscription_manager.restore_subscription(subscription_id)
+#     _churn_tracker.nullify_churn_record(principal.entity_id)
+
+#     send_notification(
+#         f"User {principal.user.email} ({principal.entity_id}) restored their subscription"
+#     )
 
 
 @router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
 def get_update_payment_method_url(
     _context: RequestContext, principal: AuthenticatedPrincipal
 ):
+    subscription = _subscription_manager.get_subscription(principal.user.id)
+    if not subscription:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
     try:
         update_url = _lemonsqueezy_adapter.get_update_payment_method_url(
-            principal.user.id
+            subscription.id
         )
-    except NoSubscriptionError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
+    except PaymentServiceUnavailableError:
+        raise ErrorResponse(HTTPStatus.SERVICE_UNAVAILABLE, "Please try again later")
+    except PaymentOperationInternalError:
+        # TODO: ALARM
+        raise ErrorResponse(HTTPStatus.INTERNAL_SERVER_ERROR, "Please try again later")
+
     return success({"update_url": update_url})
 
 
@@ -513,184 +521,184 @@ def get_next_payment(_context: RequestContext, principal: Principal):
     return success({"next": price})
 
 
-class _UpdateSubscriptionRequest(TypedDict):
-    plan: str
-    period: SubscriptionPeriod
-    confirm: bool
+# class _UpdateSubscriptionRequest(TypedDict):
+#     plan: str
+#     period: SubscriptionPeriod
+#     confirm: bool
 
 
-@router.authorized_route("/subscription/update", method=HttpMethod.PUT)
-def update_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-    request = trycast(_UpdateSubscriptionRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
+# @router.authorized_route("/subscription/update", method=HttpMethod.PUT)
+# def update_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
+#     request = trycast(_UpdateSubscriptionRequest, context.body)
+#     if not request:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
 
-    app_config = get_app_config()
+#     app_config = get_app_config()
 
-    if request["plan"] not in get_buyable_plan_types(app_config["pricing"], "personal"):
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
+#     if request["plan"] not in get_buyable_plan_types(app_config["pricing"], "personal"):
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
 
-    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
+#     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
 
-    if not existing_subscription:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
+#     if not existing_subscription:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
 
-    if (next_subscription := existing_subscription.next) and (
-        next_subscription["period"]["value"] == request["period"]
-        and next_subscription["plan"]["value"] == request["plan"]
-    ):
-        raise ErrorResponse(
-            HTTPStatus.BAD_REQUEST,
-            "Selected subscription already has the same plan and period",
-        )
+#     if (next_subscription := existing_subscription.next) and (
+#         next_subscription["period"]["value"] == request["period"]
+#         and next_subscription["plan"]["value"] == request["plan"]
+#     ):
+#         raise ErrorResponse(
+#             HTTPStatus.BAD_REQUEST,
+#             "Selected subscription already has the same plan and period",
+#         )
 
-    if _subscription_manager.get_subscription_card_info(principal.user.id) is None:
-        return respond(HTTPStatus.PAYMENT_REQUIRED, {"type": "payment-method-required"})
+#     if _subscription_manager.get_subscription_card_info(principal.user.id) is None:
+#         return respond(HTTPStatus.PAYMENT_REQUIRED, {"type": "payment-method-required"})
 
-    is_downgrade = False
-    period_downgrade = False
-    plan_downgrade = False
+#     is_downgrade = False
+#     period_downgrade = False
+#     plan_downgrade = False
 
-    if existing_subscription.period == "annual" and request["period"] == "monthly":
-        is_downgrade = True
-        period_downgrade = True
-    if is_personal_subscription_downgrade(
-        app_config["pricing"], existing_subscription.plan, request["plan"]
-    ):
-        is_downgrade = True
-        plan_downgrade = True
+#     if existing_subscription.period == "annual" and request["period"] == "monthly":
+#         is_downgrade = True
+#         period_downgrade = True
+#     if is_personal_subscription_downgrade(
+#         app_config["pricing"], existing_subscription.plan, request["plan"]
+#     ):
+#         is_downgrade = True
+#         plan_downgrade = True
 
-    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
+#     subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
 
-    if not subscription_id:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
+#     if not subscription_id:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
 
-    is_same_as_now = (
-        existing_subscription.plan == request["plan"]
-        and existing_subscription.period == request["period"]
-    )
+#     is_same_as_now = (
+#         existing_subscription.plan == request["plan"]
+#         and existing_subscription.period == request["period"]
+#     )
 
-    if is_same_as_now:
-        if request["confirm"]:
-            _restore_subscription(subscription_id, principal)
-            return success(
-                {
-                    "updated": True,
-                    "preview": False,
-                    "type": "restore",
-                }
-            )
-        else:
-            return success(
-                {
-                    "updated": False,
-                    "preview": True,
-                    "type": "restore",
-                }
-            )
+#     if is_same_as_now:
+#         if request["confirm"]:
+#             _restore_subscription(subscription_id, principal)
+#             return success(
+#                 {
+#                     "updated": True,
+#                     "preview": False,
+#                     "type": "restore",
+#                 }
+#             )
+#         else:
+#             return success(
+#                 {
+#                     "updated": False,
+#                     "preview": True,
+#                     "type": "restore",
+#                 }
+#             )
 
-    price_id = _pricing_manager.get_price_for_product_type_and_tier(
-        pricing_config=app_config["pricing"],
-        pricing_category="personal",
-        subscription_plan=request["plan"],
-        period=request["period"],
-        tier=existing_subscription.pricing_tier,
-    )["id"]
+#     price_id = _pricing_manager.get_price_for_product_type_and_tier(
+#         pricing_config=app_config["pricing"],
+#         pricing_category="personal",
+#         subscription_plan=request["plan"],
+#         period=request["period"],
+#         tier=existing_subscription.pricing_tier,
+#     )["id"]
 
-    if is_downgrade:
-        if request["confirm"]:
-            _subscription_manager.prepare_subscription_downgrade(
-                subscription_id,
-                request["plan"],
-                request["period"],
-                plan_downgrade=plan_downgrade,
-                period_downgrade=period_downgrade,
-                new_pricing_tier=existing_subscription.pricing_tier,
-            )
-            _stripe_manager.cancel_subscription_at_period_end(subscription_id)
-            send_notification(
-                f"User {principal.user.email} ({principal.entity_id}) has downgraded their subscription"
-            )
-            return success(
-                {
-                    "updated": True,
-                    "preview": False,
-                    "type": "downgrade",
-                }
-            )
-        else:
-            price = _stripe_manager.get_price(price_id)
-            return success(
-                {
-                    "updated": False,
-                    "preview": True,
-                    "type": "downgrade",
-                    "effective_date": existing_subscription.billing_date,
-                    "total": {
-                        "amount": price["unit_amount"],
-                        "currency": price["currency"],
-                    },
-                }
-            )
+#     if is_downgrade:
+#         if request["confirm"]:
+#             _subscription_manager.prepare_subscription_downgrade(
+#                 subscription_id,
+#                 request["plan"],
+#                 request["period"],
+#                 plan_downgrade=plan_downgrade,
+#                 period_downgrade=period_downgrade,
+#                 new_pricing_tier=existing_subscription.pricing_tier,
+#             )
+#             _stripe_manager.cancel_subscription_at_period_end(subscription_id)
+#             send_notification(
+#                 f"User {principal.user.email} ({principal.entity_id}) has downgraded their subscription"
+#             )
+#             return success(
+#                 {
+#                     "updated": True,
+#                     "preview": False,
+#                     "type": "downgrade",
+#                 }
+#             )
+#         else:
+#             price = _stripe_manager.get_price(price_id)
+#             return success(
+#                 {
+#                     "updated": False,
+#                     "preview": True,
+#                     "type": "downgrade",
+#                     "effective_date": existing_subscription.billing_date,
+#                     "total": {
+#                         "amount": price["unit_amount"],
+#                         "currency": price["currency"],
+#                     },
+#                 }
+#             )
 
-    if request["confirm"]:
-        payment_intent_client_secret = _stripe_manager.change_subscription(
-            subscription_id, price_id
-        )
-        if not payment_intent_client_secret:
-            send_notification(
-                f"User {principal.user.email} ({principal.entity_id}) has upgraded their subscription"
-            )
-            return success(
-                {
-                    "updated": True,
-                    "preview": False,
-                    "type": "upgrade",
-                }
-            )
-        send_notification(
-            f"User {principal.user.email} ({principal.entity_id}) is attempting to upgrade their subscription (may be completed in the browser)"
-        )
-        return respond(
-            HTTPStatus.PAYMENT_REQUIRED,
-            {
-                "updated": False,
-                "preview": False,
-                "type": "upgrade",
-                "payment_intent": payment_intent_client_secret,
-            },
-        )
-    else:
-        preview = _stripe_manager.preview_proration(subscription_id, price_id)
-        price = _stripe_manager.get_price(price_id)
-        credit_line = preview["lines"]["data"][0]
-        try:
-            debit_line = preview["lines"]["data"][1]
-        except IndexError:
-            debit_line = {"amount": 0}
-        return success(
-            {
-                "updated": False,
-                "preview": True,
-                "type": "upgrade",
-                "total": {
-                    "amount": price["unit_amount"],
-                    "currency": price["currency"],
-                },
-                "proration": {
-                    "amount": debit_line["amount"] + credit_line["amount"],
-                    "currency": preview["currency"],
-                }
-                # "credit": {
-                #     "amount": credit_line["amount"],
-                #     "currency": credit_line["currency"],
-                # },
-                # "debit": {
-                #     "amount": debit_line["amount"],
-                #     "currency": debit_line["currency"],
-                # },
-            }
-        )
+#     if request["confirm"]:
+#         payment_intent_client_secret = _stripe_manager.change_subscription(
+#             subscription_id, price_id
+#         )
+#         if not payment_intent_client_secret:
+#             send_notification(
+#                 f"User {principal.user.email} ({principal.entity_id}) has upgraded their subscription"
+#             )
+#             return success(
+#                 {
+#                     "updated": True,
+#                     "preview": False,
+#                     "type": "upgrade",
+#                 }
+#             )
+#         send_notification(
+#             f"User {principal.user.email} ({principal.entity_id}) is attempting to upgrade their subscription (may be completed in the browser)"
+#         )
+#         return respond(
+#             HTTPStatus.PAYMENT_REQUIRED,
+#             {
+#                 "updated": False,
+#                 "preview": False,
+#                 "type": "upgrade",
+#                 "payment_intent": payment_intent_client_secret,
+#             },
+#         )
+#     else:
+#         preview = _stripe_manager.preview_proration(subscription_id, price_id)
+#         price = _stripe_manager.get_price(price_id)
+#         credit_line = preview["lines"]["data"][0]
+#         try:
+#             debit_line = preview["lines"]["data"][1]
+#         except IndexError:
+#             debit_line = {"amount": 0}
+#         return success(
+#             {
+#                 "updated": False,
+#                 "preview": True,
+#                 "type": "upgrade",
+#                 "total": {
+#                     "amount": price["unit_amount"],
+#                     "currency": price["currency"],
+#                 },
+#                 "proration": {
+#                     "amount": debit_line["amount"] + credit_line["amount"],
+#                     "currency": preview["currency"],
+#                 }
+#                 # "credit": {
+#                 #     "amount": credit_line["amount"],
+#                 #     "currency": credit_line["currency"],
+#                 # },
+#                 # "debit": {
+#                 #     "amount": debit_line["amount"],
+#                 #     "currency": debit_line["currency"],
+#                 # },
+#             }
+#         )
 
 
 @router.authorized_route("/subscription/payment", method=HttpMethod.GET)

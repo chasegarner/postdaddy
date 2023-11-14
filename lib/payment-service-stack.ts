@@ -25,7 +25,6 @@ interface PaymentServiceStackProps extends StackProps {
   subscriptionsTable: ITable;
   userPoolId: string;
   userPoolArn: string;
-  stripeSecret: ISecret;
   lemonsqueezySecret: ISecret;
   mainApi: HttpApi;
   hooksApi: HttpApi;
@@ -68,7 +67,7 @@ export class PaymentServiceStack extends Stack {
         DOMAIN_NAME: props.webDomainName,
         PAYMENT_WEBHOOKS_QUEUE_URL: paymentWebhooksQueue.queueUrl,
         USER_POOL_ID: props.userPoolId,
-        STRIPE_SECRET_NAME: props.stripeSecret.secretName,
+        LEMONSQUEEZY_SECRET_NAME: props.lemonsqueezySecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
         CHURN_TABLE_NAME: props.churnTable.tableName,
@@ -145,7 +144,7 @@ export class PaymentServiceStack extends Stack {
 
     props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
 
-    props.stripeSecret.grantRead(lambda);
+    props.lemonsqueezySecret.grantRead(lambda);
     paymentWebhooksQueue.grantSendMessages(lambda);
     props.eventsQueue.grantSendMessages(lambda);
 

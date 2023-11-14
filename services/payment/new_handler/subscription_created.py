@@ -94,7 +94,6 @@ def _provision_subscription(
     subscription_manager.write_subscription(
         entity_id=user_id,
         subscription_id=subscription_id,
-        product_id=str(subscription["attributes"]["product_id"]),
         variant_id=str(subscription["attributes"]["variant_id"]),
         plan=subscription_metadata["plan"],
         period=subscription_metadata["period"],
