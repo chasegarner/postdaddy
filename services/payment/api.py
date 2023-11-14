@@ -161,73 +161,53 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
     )
 
 
-# class _InitiateSubscriptionRequest(TypedDict):
-#     plan: str
-#     period: SubscriptionPeriod
+class _InitiateSubscriptionRequest(TypedDict):
+    plan: str
+    period: SubscriptionPeriod
 
 
-# @router.authorized_route("/subscription/initiate", method=HttpMethod.POST)
-# def initiate_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-#     request = trycast(_InitiateSubscriptionRequest, context.body)
-#     if not request:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid subscription request")
+@router.authorized_route("/subscription/initiate", method=HttpMethod.GET)
+def initiate_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
+    request = trycast(_InitiateSubscriptionRequest, context.query_params)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid subscription request")
 
-#     app_config = get_app_config()
+    app_config = get_app_config()
 
-#     if request["plan"] not in get_buyable_plan_types(app_config["pricing"], "personal"):
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
+    if request["plan"] not in get_buyable_plan_types(app_config["pricing"], "personal"):
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
 
-#     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
-#     if existing_subscription is not None:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
+    if existing_subscription is not None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
-#     (
-#         normal_price,
-#         sale_price,
-#     ) = _pricing_manager.get_price_and_sale_price_for_product_types(
-#         pricing_config=app_config["pricing"],
-#         pricing_category="personal",
-#         subscription_plan=request["plan"],
-#         period=request["period"],
-#     )
+    current_variant_id = _pricing_manager.get_current_variant_id(
+        app_config["pricing"],
+        pricing_category="personal",
+        subscription_plan=request["plan"],
+        period=request["period"],
+    )
 
-#     user = principal.user
-#     customer_id = _stripe_manager.get_stripe_id_for_user(
-#         user.id, user.email, "personal"
-#     )
+    checkout_url = _lemonsqueezy_adapter.create_checkout_for_subscription_variant(
+        int(current_variant_id),
+        {
+            "entity_id": principal.user.id,
+            "category": "personal",
+            "comp": "false",
+            "period": request["period"],
+            "plan": request["plan"],
+        },
+        principal.user.email,
+    )
 
-#     subscription_info = _stripe_manager.create_subscription(
-#         customer_id,
-#         normal_price["id"] if not sale_price else sale_price["id"],
-#         metadata={"user_id": principal.user.id, "email_address": principal.user.email},
-#     )
+    event: ConversionConsideredEvent = {
+        "event_type": EventType.CONVERSION_CONSIDERED,
+        "payload": {"timestamp": get_iso_time_string()},
+    }
 
-#     data: dict[str, Any] = {
-#         **subscription_info,
-#         "features": app_config["limits"]["personal"][request["plan"]],
-#         "price": {
-#             "amount": normal_price["unit_amount"],
-#             "currency": normal_price["currency"],
-#         },
-#     }
+    _event_manager.run_event(principal.user.id, event)
 
-#     if sale_price:
-#         data["percent_off"] = 1 - (
-#             sale_price["unit_amount"] / normal_price["unit_amount"]
-#         )
-#         data["sale_price"] = {
-#             "amount": sale_price["unit_amount"],
-#             "currency": sale_price["currency"],
-#         }
-
-#     event: ConversionConsideredEvent = {
-#         "event_type": EventType.CONVERSION_CONSIDERED,
-#         "payload": {"timestamp": get_iso_time_string()},
-#     }
-
-#     _event_manager.run_event(user.id, event)
-
-#     return success(data)
+    return success({"url": checkout_url})
 
 
 class _GrantComplimentarySubscriptionOfferRequest(TypedDict):

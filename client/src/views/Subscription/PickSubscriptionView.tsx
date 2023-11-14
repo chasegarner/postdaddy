@@ -18,6 +18,10 @@ import { Paths } from "../../routes";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 import { CommonFeaturesView } from "./components/CommonFeaturesView";
 import { useIsDesktop } from "../../hooks/desktop";
+import {
+  SubscriptionPlan,
+  getCheckoutLinkForSubscription,
+} from "../../api/payment";
 
 export function PickSubscriptionView() {
   const isDesktop = useIsDesktop();
@@ -80,8 +84,14 @@ export function PickSubscriptionView() {
       <SubscriptionSelectGrid
         makeButtonText={() => "Subscribe"}
         prices={prices}
-        selectAction={(plan, monthly) => {
-          // TODO (Payment migration)
+        selectAction={async (plan, monthly) => {
+          const [success, response] = await getCheckoutLinkForSubscription(
+            plan as SubscriptionPlan,
+            monthly ? "monthly" : "annual",
+          );
+          if (success) {
+            LemonSqueezy.Url.Open(response.url);
+          }
         }}
       />
       {prices && <CommonFeaturesView />}

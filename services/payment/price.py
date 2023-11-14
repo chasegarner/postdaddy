@@ -311,6 +311,21 @@ class PricingManager:
         price = self._lemonsqueezy_adapter.get_price_by_variant_id(variant_id)
         return price
 
+    def get_current_variant_id(
+        self,
+        pricing_config: PricingConfig,
+        pricing_category: PricingCategories,
+        subscription_plan: SubscriptionTypeLiteral,
+        period: PaymentPeriod,
+    ):
+        ids, _ = self._get_user_facing_price_data(
+            pricing_config, pricing_category, date=None
+        )
+
+        if sales_data := ids.get("sale_info"):
+            return sales_data["sale_price_ids"][period][subscription_plan][self._stage]
+        return ids["regular_price_keys"][period][subscription_plan][self._stage]
+
 
 def get_all_product_price_ids(
     pricing_config: PricingConfig,

@@ -33,6 +33,17 @@ def get_iso_time_string(date: datetime | None = None):
     return date.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def get_iso_time_string_with_offset(offset: timedelta, *, date: datetime | None = None):
+    if date is None:
+        date = now()
+    else:
+        date = date.astimezone(UTC)
+
+    offset_date = date + offset
+
+    return get_iso_time_string(offset_date)
+
+
 def get_iso_time_string_from_epoch(epoch: float | decimal.Decimal):
     return get_iso_time_string(get_datetime_from_epoch(epoch))
 

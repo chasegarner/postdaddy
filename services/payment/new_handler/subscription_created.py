@@ -42,12 +42,13 @@ def handle(
 
     logger.info(
         "Subscription provisioned for user %s with id %s",
-        subscription_metadata["user_id"],
+        subscription_metadata["entity_id"],
         subscription["id"],
     )
 
     lemonsqueezy_adapter.create_customer(
-        subscription_metadata["user_id"], str(subscription["attributes"]["customer_id"])
+        subscription_metadata["entity_id"],
+        str(subscription["attributes"]["customer_id"]),
     )
     _provision_subscription(
         subscription, subscription_metadata, subscription_manager, event_manager
@@ -61,10 +62,10 @@ def _provision_subscription(
     subscription_manager: SubscriptionManager,
     event_manager: EventManager,
 ):
-    user_id = subscription_metadata["user_id"]
+    entity_id = subscription_metadata["entity_id"]
     email_address = subscription_metadata.get("email_address", "email unavailable")
 
-    logger.info("Provisioning subscription for user %s", user_id)
+    logger.info("Provisioning subscription for user %s", entity_id)
 
     event: SubscriptionCreatedEvent = {
         "event_type": EventType.SUBSCRIPTION_CREATED,
@@ -80,31 +81,33 @@ def _provision_subscription(
     }
 
     try:
-        event_manager.run_event(user_id, event)
+        event_manager.run_event(entity_id, event)
     except Exception:
         logger.exception(
             "Failed to enqueue SUBSCRIPTION_CREATED event for user id %s (%s); event payload %s",
-            user_id,
+            entity_id,
             email_address,
             event,
         )
         raise
 
+    comp = subscription_metadata["comp"] == "true"
+
     subscription_id = subscription["id"]
     subscription_manager.write_subscription(
-        entity_id=user_id,
+        entity_id=entity_id,
         subscription_id=subscription_id,
         variant_id=str(subscription["attributes"]["variant_id"]),
         plan=subscription_metadata["plan"],
         period=subscription_metadata["period"],
         start_date=subscription["attributes"]["created_at"],
         period_end_date=subscription["attributes"]["renews_at"],
-        comp=subscription_metadata["comp"],
+        comp=comp,
         external_status="active",
     )
 
     send_notification(
-        f"New {subscription_metadata['period']} {subscription_metadata['plan']} subscription created for {user_id} ({email_address})"
+        f"New {subscription_metadata['period']} {subscription_metadata['plan']} subscription created for {entity_id} ({email_address})"
     )
 
 

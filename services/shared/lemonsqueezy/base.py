@@ -1,3 +1,5 @@
+from datetime import timedelta
+import logging
 from typing import Literal, cast
 
 import httpx
@@ -20,6 +22,7 @@ from shared.lemonsqueezy.requests.update_customer import (
 from shared.lemonsqueezy.responses.create_checkout import (
     LemonsqueezyCreateCheckoutResponse,
 )
+from shared.util import get_iso_time_string_with_offset
 
 _LEMONSQUEEZY_CHECKOUTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/checkouts"
 _LEMONSQUEEZY_CUSTOMERS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/customers"
@@ -27,6 +30,9 @@ _LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT = (
     "https://api.lemonsqueezy.com/v1/subscriptions"
 )
 _LEMONSQUEEZY_VARIANTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/variants"
+
+
+logger = logging.getLogger(__name__)
 
 
 class LemonsqueezyAdapter:
@@ -96,8 +102,8 @@ class LemonsqueezyAdapter:
         variant_id: int,
         *,
         enabled_variants: list[int] | None = None,
-        success_redirect_url: str,
         custom_metadata: dict[str, str],
+        email: str | None = None,
     ):
         request_data: LemonsqueezyCreateCheckoutRequest = {
             "data": {
@@ -107,12 +113,11 @@ class LemonsqueezyAdapter:
                         "custom": custom_metadata,
                     },
                     "product_options": {
-                        "redirect_url": success_redirect_url,
                         "enabled_variants": [variant_id]
                         if enabled_variants is None
                         else enabled_variants,
                     },
-                    "expires_at": "get_iso_time_string_with_seconds_offset(86_400)",
+                    "expires_at": get_iso_time_string_with_offset(timedelta(days=1)),
                 },
                 "relationships": {
                     "store": {
@@ -125,6 +130,12 @@ class LemonsqueezyAdapter:
                 },
             }
         }
+
+        if email is not None:
+            try:
+                request_data["data"]["attributes"]["checkout_data"]["email"] = email
+            except KeyError:
+                pass
 
         request = httpx.Request(
             "POST",
@@ -238,10 +249,31 @@ class LemonsqueezyAdapter:
             raise LemonsqueezyAssertionError
 
         if response.status_code >= 500:
+            logger.error(
+                "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
+                response.status_code,
+                request.method,
+                request.url,
+                response.text,
+            )
             raise LemonsqueezyResponseServerError
         elif response.status_code == 404:
+            logger.error(
+                "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
+                response.status_code,
+                request.method,
+                request.url,
+                response.text,
+            )
             raise LemonsqueezyDataNotFoundError
         elif response.status_code >= 300:
+            logger.error(
+                "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
+                response.status_code,
+                request.method,
+                request.url,
+                response.text,
+            )
             raise LemonsqueezyResponseClientError
 
         return response

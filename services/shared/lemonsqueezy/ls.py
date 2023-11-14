@@ -22,12 +22,12 @@ _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE = "ls_update-payment-method"
 
 
 class PostDaddySubscriptionMetadata(TypedDict):
-    user_id: str
+    entity_id: str
     plan: str  # TODO: Stronger type
     period: PaymentPeriod
     # pricing_tier: str | None
     category: PricingCategories
-    comp: bool
+    comp: Literal["true", "false"]
 
 
 class LemonsqueezyKeys(TypedDict):
@@ -100,9 +100,22 @@ class HighLevelLemonsqueezyAdapter:
             pass
 
     def create_checkout_for_subscription_variant(
-        self, subscription_metadata: PostDaddySubscriptionMetadata
+        self,
+        variant_id: int,
+        subscription_metadata: PostDaddySubscriptionMetadata,
+        email: str,
     ):
-        pass
+        try:
+            return self._lemonsqueezy.create_subscription_checkout(
+                variant_id,
+                enabled_variants=[variant_id],
+                custom_metadata=cast(dict[str, str], subscription_metadata),
+                email=email,
+            )
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError):
+            raise PaymentOperationInternalError
+        except LemonsqueezyApiError:
+            raise PaymentServiceUnavailableError
 
     def cancel_subscription(self, subscription_id: str):
         pass
