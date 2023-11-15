@@ -23,6 +23,9 @@ from shared.lemonsqueezy.requests.update_customer import (
 from shared.lemonsqueezy.responses.create_checkout import (
     LemonsqueezyCreateCheckoutResponse,
 )
+from shared.lemonsqueezy.responses.get_subscription import (
+    LemonsqueezyGetSubscriptionResponse,
+)
 from shared.util import get_iso_time_string_with_offset
 
 _LEMONSQUEEZY_CHECKOUTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/checkouts"
@@ -220,13 +223,11 @@ class LemonsqueezyAdapter:
         response = self._make_api_call(request)
 
         try:
-            subscription_data: LemonsqueezySubscriptionWithRelationships = (
-                response.json()
-            )
+            subscription_data: LemonsqueezyGetSubscriptionResponse = response.json()
         except ValueError:
             raise LemonsqueezyAssertionError
 
-        return subscription_data
+        return subscription_data["data"]
 
     def get_price_data_for_variant(self, variant_id: str):
         request = httpx.Request(

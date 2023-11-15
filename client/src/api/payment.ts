@@ -9,20 +9,27 @@ import {
 export type SubscriptionPeriod = "monthly" | "annual";
 export type SubscriptionPlan = "basic" | "standard" | "premium";
 
-type GetCheckoutLinkForSubscriptionResponse = GenericSuccessResponse & {
+type CheckoutUrlResponse = GenericSuccessResponse & {
   url: string;
 };
 
 export async function getCheckoutLinkForSubscription(
   plan: SubscriptionPlan,
   period: SubscriptionPeriod,
-): AsyncApiResponse<GetCheckoutLinkForSubscriptionResponse> {
+): AsyncApiResponse<CheckoutUrlResponse> {
   const response = await runGetRequest(
     getApiEndpoint("subscription/initiate"),
     {
       plan,
       period,
     },
+  );
+  return makeApiResponse(response);
+}
+
+export async function getChangePaymentMethodUrl(): AsyncApiResponse<CheckoutUrlResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("subscription/payment/change"),
   );
   return makeApiResponse(response);
 }

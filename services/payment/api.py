@@ -196,6 +196,7 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
             "comp": "false",
             "period": request["period"],
             "plan": request["plan"],
+            "initial_email": principal.user.email,
         },
         email=principal.user.email,
         success_redirect_url=f"https://app.{DOMAIN_NAME}/subscription/confirm",
@@ -477,7 +478,7 @@ def get_update_payment_method_url(
         # TODO: ALARM
         raise ErrorResponse(HTTPStatus.INTERNAL_SERVER_ERROR, "Please try again later")
 
-    return success({"update_url": update_url})
+    return success({"url": update_url})
 
 
 @router.authorized_route("/subscription/payment/next", method=HttpMethod.GET)

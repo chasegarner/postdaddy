@@ -1,6 +1,7 @@
 import logging
 from typing import Any, cast
 
+from payment.new_handler.common import update_cached_card_info
 from shared.alerts import send_notification
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
@@ -54,7 +55,7 @@ def handle(
     _provision_subscription(
         subscription, subscription_metadata, subscription_manager, event_manager
     )
-    _update_cached_card_info(subscription, subscription_manager)
+    update_cached_card_info(subscription, subscription_manager)
 
 
 def _provision_subscription(
@@ -64,7 +65,7 @@ def _provision_subscription(
     event_manager: EventManager,
 ):
     entity_id = subscription_metadata["entity_id"]
-    email_address = subscription_metadata.get("email_address", "email unavailable")
+    email_address = subscription_metadata["initial_email"]
 
     logger.info("Provisioning subscription for user %s", entity_id)
 
@@ -106,19 +107,9 @@ def _provision_subscription(
             "renews_at"
         ],  # TODO: Grace period or listen for subscription_expired event
         comp=comp,
+        external_status="active",
     )
 
     send_notification(
         f"New {subscription_metadata['period']} {subscription_metadata['plan']} subscription created for {entity_id} ({email_address})"
-    )
-
-
-def _update_cached_card_info(
-    subscription: LemonsqueezySubscriptionWithRelationships,
-    subscription_manager: SubscriptionManager,
-):
-    subscription_manager.update_subscription_card_info(
-        subscription["id"],
-        brand=subscription["attributes"]["card_brand"],
-        last4=subscription["attributes"]["card_last_four"],
     )
