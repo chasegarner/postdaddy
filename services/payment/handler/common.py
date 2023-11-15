@@ -61,7 +61,6 @@ def provision_subscription(
         ),
         # pricing_tier=price_metadata.get("pricing_tier"),
         comp=subscription["items"]["data"][0]["price"]["unit_amount"] == 0,
-        external_status="active",
     )
 
     period = "annual" if price_metadata["period"] == "annual" else "monthly"

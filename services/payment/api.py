@@ -189,15 +189,16 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     )
 
     checkout_url = _lemonsqueezy_adapter.create_checkout_for_subscription_variant(
-        int(current_variant_id),
-        {
+        variant_id=int(current_variant_id),
+        subscription_metadata={
             "entity_id": principal.user.id,
             "category": "personal",
             "comp": "false",
             "period": request["period"],
             "plan": request["plan"],
         },
-        principal.user.email,
+        email=principal.user.email,
+        success_redirect_url=f"https://app.{DOMAIN_NAME}/subscription/confirm",
     )
 
     event: ConversionConsideredEvent = {

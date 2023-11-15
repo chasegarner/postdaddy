@@ -4,9 +4,16 @@ from typing import Any
 
 from aws_lambda_powertools import Tracer
 
-from shared.lemonsqueezy.ls import LemonsqueezyKeys
+from payment.new_handler import subscription_created
+from shared.config import get_app_config
+from shared.dynamo import DynamoAdapter
+from shared.event_manager import EventManager
+from shared.lemonsqueezy.base import LemonsqueezyAdapter
+from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
 from shared.secret import get_typed_secret
 from shared.simple_hmac import validate_hmac
+from shared.sqs import SqsAdapter
+from shared.subscription import SubscriptionManager
 from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 from shared.util import require
 
@@ -14,9 +21,26 @@ logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 tracer = Tracer(service="PaymentWebhookProcessor")
 
+_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 _LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
-
+_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
+_subscriptions_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
+_lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
+    LemonsqueezyAdapter(
+        api_key=_lemonsqueezy_secret["api_key"],
+        store_id=_lemonsqueezy_secret["store_id"],
+    ),
+    _subscriptions_table_adapter,
+)
+_subscription_manager = SubscriptionManager(
+    _subscriptions_table_adapter, get_app_config
+)
+_event_manager = EventManager(
+    SqsAdapter(_EVENT_QUEUE_URL),
+    DynamoAdapter(_EVENT_TABLE_NAME),
+)
 
 
 @tracer.capture_lambda_handler  # type: ignore
@@ -85,4 +109,16 @@ def _get_sqs_string_message_attribute(raw_message: SqsMessage, attribute_name: s
 
 
 def _handle_lemonsqueezy_webhook(webhook_event_name: str, raw_webhook: dict[str, Any]):
-    logger.error("Received a %s webhook event; %s", webhook_event_name, raw_webhook)
+    logger.info("Received a %s webhook event; %s", webhook_event_name, raw_webhook)
+    match webhook_event_name:
+        case "subscription_created":
+            subscription_created.handle(
+                raw_webhook,
+                _lemonsqueezy_adapter,
+                _subscription_manager,
+                _event_manager,
+            )
+        case _:
+            logger.error(
+                "No handler configured for webhook type %s", webhook_event_name
+            )

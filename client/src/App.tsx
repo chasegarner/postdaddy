@@ -50,7 +50,6 @@ export function App() {
 
   React.useEffect(() => {
     getContextOnInitialPageLoad();
-    window.createLemonSqueezy();
   }, []);
 
   React.useEffect(() => {

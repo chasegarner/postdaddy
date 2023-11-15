@@ -79,9 +79,6 @@ class RawSubscriptionRow(TypedDict):
     pending_updates: PendingUpdate | None
     start_date: str
     comp: bool
-    external_status: Literal[
-        "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
-    ]
 
 
 class RawComplimentarySubscriptionRow(TypedDict):
@@ -131,9 +128,6 @@ class SubscriptionManager:
         period: SubscriptionPeriod,
         start_date: str,
         period_end_date: str,
-        external_status: Literal[
-            "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
-        ],
         comp: bool,
     ):
         return self._write_subscription(
@@ -144,7 +138,6 @@ class SubscriptionManager:
             period,
             start_date,
             period_end_date,
-            external_status,
             comp,
         )
 
@@ -157,9 +150,6 @@ class SubscriptionManager:
         period: SubscriptionPeriod,
         start_date: str,
         period_end_date: str,
-        external_status: Literal[
-            "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
-        ],
         comp: bool,
     ):
         next_billing_date, expiry_date = _compute_expiry_date_string(
@@ -182,7 +172,6 @@ class SubscriptionManager:
             # Complimentary subscriptions can't be their own pricing tier since pricing tiers allow jumping between
             # subscription types.
             "comp": comp,
-            "external_status": external_status,
         }
 
         self._data_handle.write(subscription_row)

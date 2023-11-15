@@ -14,7 +14,6 @@ import { getSubscriptionPrices } from "../../api/subscriptions";
 import { PromotionBanner } from "../../components/PromotionBanner";
 import { showApiError } from "../../context/NotificationContext";
 import { SubscriptionPrices } from "../../model/subscriptions";
-import { Paths } from "../../routes";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 import { CommonFeaturesView } from "./components/CommonFeaturesView";
 import { useIsDesktop } from "../../hooks/desktop";
@@ -90,7 +89,7 @@ export function PickSubscriptionView() {
             monthly ? "monthly" : "annual",
           );
           if (success) {
-            LemonSqueezy.Url.Open(response.url);
+            window.location.href = response.url;
           }
         }}
       />

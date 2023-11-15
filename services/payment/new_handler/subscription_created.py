@@ -1,5 +1,5 @@
 import logging
-from typing import cast
+from typing import Any, cast
 
 from shared.alerts import send_notification
 from shared.error import PreconditionError
@@ -23,11 +23,12 @@ logger = logging.getLogger(__name__)
 
 
 def handle(
-    webhook_data: LemonsqueezySubscriptionCreatedWebhook,
+    raw_webhook_data: dict[str, Any],
     lemonsqueezy_adapter: HighLevelLemonsqueezyAdapter,
     subscription_manager: SubscriptionManager,
     event_manager: EventManager,
 ):
+    webhook_data = cast(LemonsqueezySubscriptionCreatedWebhook, raw_webhook_data)
     raw_subscription_metadata = webhook_data["meta"].get("custom_data")
 
     if raw_subscription_metadata is None:
@@ -75,7 +76,7 @@ def _provision_subscription(
             else MarketingTier.ENTERPRISE,
             "plan": subscription_metadata["plan"],
             "period": subscription_metadata["period"],
-            "category": "personal",
+            "category": subscription_metadata["category"],
             "timestamp": subscription["attributes"]["created_at"],
         },
     }
@@ -101,9 +102,10 @@ def _provision_subscription(
         plan=subscription_metadata["plan"],
         period=subscription_metadata["period"],
         start_date=subscription["attributes"]["created_at"],
-        period_end_date=subscription["attributes"]["renews_at"],
+        period_end_date=subscription["attributes"][
+            "renews_at"
+        ],  # TODO: Grace period or listen for subscription_expired event
         comp=comp,
-        external_status="active",
     )
 
     send_notification(

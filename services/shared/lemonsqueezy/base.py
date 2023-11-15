@@ -1,3 +1,4 @@
+from contextlib import suppress
 from datetime import timedelta
 import logging
 from typing import Literal, cast
@@ -104,6 +105,7 @@ class LemonsqueezyAdapter:
         enabled_variants: list[int] | None = None,
         custom_metadata: dict[str, str],
         email: str | None = None,
+        success_redirect_url: str | None = None,
     ):
         request_data: LemonsqueezyCreateCheckoutRequest = {
             "data": {
@@ -131,11 +133,18 @@ class LemonsqueezyAdapter:
             }
         }
 
-        if email is not None:
-            try:
+        if email is not None and email.strip() != "":
+            with suppress(KeyError):
                 request_data["data"]["attributes"]["checkout_data"]["email"] = email
-            except KeyError:
-                pass
+
+        if success_redirect_url is not None and success_redirect_url.strip() != "":
+            logger.info(
+                "Success redirect URL for checkout is: %s", success_redirect_url
+            )
+            with suppress(KeyError):
+                request_data["data"]["attributes"]["product_options"][
+                    "redirect_url"
+                ] = success_redirect_url
 
         request = httpx.Request(
             "POST",

@@ -101,9 +101,11 @@ class HighLevelLemonsqueezyAdapter:
 
     def create_checkout_for_subscription_variant(
         self,
+        *,
         variant_id: int,
         subscription_metadata: PostDaddySubscriptionMetadata,
         email: str,
+        success_redirect_url: str,
     ):
         try:
             return self._lemonsqueezy.create_subscription_checkout(
@@ -111,6 +113,7 @@ class HighLevelLemonsqueezyAdapter:
                 enabled_variants=[variant_id],
                 custom_metadata=cast(dict[str, str], subscription_metadata),
                 email=email,
+                success_redirect_url=success_redirect_url,
             )
         except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError):
             raise PaymentOperationInternalError

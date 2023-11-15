@@ -40,16 +40,13 @@ export class PaymentServiceStack extends Stack {
   constructor(scope: Construct, id: string, props: PaymentServiceStackProps) {
     super(scope, id, props);
 
-    const paymentWebhooksDlq = new Queue(this, "PaymentWebhooksDlq", {
-      fifo: true,
-    });
+    const paymentWebhooksDlq = new Queue(this, "PaymentWebhooksDlq", {});
     const paymentWebhooksQueue = new Queue(this, "PaymentWebhooksQueue", {
       deadLetterQueue: {
         queue: paymentWebhooksDlq,
         maxReceiveCount: 3,
       },
       visibilityTimeout: Duration.minutes(1),
-      fifo: true,
     });
 
     const lambda = new DockerImageFunction(this, "PaymentServiceLambda", {
@@ -265,7 +262,7 @@ export class PaymentServiceStack extends Stack {
               DataType: "String",
               StringValue: "${request.header.X-Signature}",
             },
-            EventType: {
+            EventName: {
               DataType: "String",
               StringValue: "${request.header.X-Event-Name}",
             },
