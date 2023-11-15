@@ -7,9 +7,6 @@ import httpx
 
 from shared.lemonsqueezy.common import LemonsqueezyApiHeaders
 from shared.lemonsqueezy.objects.customer import LemonsqueezyCustomerWithRelationships
-from shared.lemonsqueezy.objects.subscription import (
-    LemonsqueezySubscriptionWithRelationships,
-)
 from shared.lemonsqueezy.objects.variant import LemonsqueezyVariantWithPriceModel
 from shared.lemonsqueezy.requests.cancel_subscription import (
     LemonsqueezyResumeSubscriptionRequest,
@@ -178,13 +175,11 @@ class LemonsqueezyAdapter:
         response = self._make_api_call(request)
 
         try:
-            subscription_data: LemonsqueezySubscriptionWithRelationships = (
-                response.json()
-            )
+            subscription_data: LemonsqueezyGetSubscriptionResponse = response.json()
         except ValueError:
             raise LemonsqueezyAssertionError
 
-        return subscription_data
+        return subscription_data["data"]
 
     def resume_subscription(self, subscription_id: str):
         request_data: LemonsqueezyResumeSubscriptionRequest = {
@@ -205,13 +200,11 @@ class LemonsqueezyAdapter:
         response = self._make_api_call(request)
 
         try:
-            subscription_data: LemonsqueezySubscriptionWithRelationships = (
-                response.json()
-            )
+            subscription_data: LemonsqueezyGetSubscriptionResponse = response.json()
         except ValueError:
             raise LemonsqueezyAssertionError
 
-        return subscription_data
+        return subscription_data["data"]
 
     def get_subscription(self, subscription_id: str):
         request = httpx.Request(

@@ -106,12 +106,13 @@ class Subscription:
     pricing_tier: str | None
     next: SubscriptionTerms | None
     comp: bool
+    _external_status: ExternalSubscriptionStatus
 
     def is_personal(self):
         return self._personal
 
     def is_canceled(self):
-        return self.next is None
+        return self._external_status == "cancelled"
 
 
 class SubscriptionManager:
@@ -261,6 +262,7 @@ class SubscriptionManager:
             next=next_sub,
             pricing_tier=pricing_tier,
             comp=subscription_row["comp"],
+            _external_status=subscription_row["external_status"],
         )
 
     def _get_subscription_row(self, entity_id: str):
@@ -338,35 +340,6 @@ class SubscriptionManager:
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
             updates,
-        )
-
-    def cancel_subscription(self, subscription_id: str):
-        subscription_row = self._get_subscription_row_from_subscription_id(
-            subscription_id
-        )
-        cancellation_action: _PendingUpdateCancellation = {
-            "type": "cancel",
-        }
-        self._data_handle.update(
-            {
-                "name": _PARTITION_KEY_NAME,
-                "value": subscription_row[_PARTITION_KEY_NAME],
-            },
-            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
-            {"pending_updates": cancellation_action},
-        )
-
-    def restore_subscription(self, subscription_id: str):
-        subscription_row = self._get_subscription_row_from_subscription_id(
-            subscription_id
-        )
-        self._data_handle.update(
-            {
-                "name": _PARTITION_KEY_NAME,
-                "value": subscription_row[_PARTITION_KEY_NAME],
-            },
-            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
-            {"pending_updates": None},
         )
 
     def prepare_subscription_downgrade(
@@ -481,6 +454,8 @@ def _compute_next_from_pending_update(
     subscription: RawSubscriptionRow,
     pricing_tier: str | None,
 ) -> SubscriptionTerms | None:
+    if subscription["external_status"] == "cancelled":
+        return None
     update = subscription["pending_updates"]
     if update is None:
         terms: SubscriptionTerms = {

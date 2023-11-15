@@ -45,7 +45,7 @@ def handle(
         "Subscription %s updated for user %s (%s)",
         subscription["id"],
         subscription_metadata["entity_id"],
-        subscription_metadata["initial_email"],
+        subscription_metadata.get("initial_email", "email unavailable"),
     )
 
     new_status = subscription["attributes"]["status"]

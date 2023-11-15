@@ -4,7 +4,7 @@ from typing import Any
 
 from aws_lambda_powertools import Tracer
 
-from payment.new_handler import subscription_created
+from payment.new_handler import subscription_created, subscription_updated
 from shared.config import get_app_config
 from shared.dynamo import DynamoAdapter
 from shared.event_manager import EventManager
@@ -113,6 +113,13 @@ def _handle_lemonsqueezy_webhook(webhook_event_name: str, raw_webhook: dict[str,
     match webhook_event_name:
         case "subscription_created":
             subscription_created.handle(
+                raw_webhook,
+                _lemonsqueezy_adapter,
+                _subscription_manager,
+                _event_manager,
+            )
+        case "subscription_updated":
+            subscription_updated.handle(
                 raw_webhook,
                 _lemonsqueezy_adapter,
                 _subscription_manager,

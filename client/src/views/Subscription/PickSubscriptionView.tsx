@@ -10,17 +10,17 @@ import {
 import React from "react";
 import { FaStar } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import { getSubscriptionPrices } from "../../api/subscriptions";
+import {
+  getSubscriptionPrices,
+  SubscriptionPlan,
+  getCheckoutLinkForSubscription,
+} from "../../api/subscriptions";
 import { PromotionBanner } from "../../components/PromotionBanner";
 import { showApiError } from "../../context/NotificationContext";
 import { SubscriptionPrices } from "../../model/subscriptions";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 import { CommonFeaturesView } from "./components/CommonFeaturesView";
 import { useIsDesktop } from "../../hooks/desktop";
-import {
-  SubscriptionPlan,
-  getCheckoutLinkForSubscription,
-} from "../../api/payment";
 
 export function PickSubscriptionView() {
   const isDesktop = useIsDesktop();

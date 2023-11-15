@@ -388,77 +388,75 @@ def deny_complimentary_subscription(
     return success()
 
 
-# class _CancelSubscriptionRequest(TypedDict):
-#     code: str
-#     feedback: str
+class _CancelSubscriptionRequest(TypedDict):
+    code: str
+    feedback: str
 
 
-# @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
-# def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-#     subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
+@router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
+def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
+    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
 
-#     if not subscription_id:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+    if not subscription_id:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
 
-#     request = trycast(_CancelSubscriptionRequest, context.body)
+    request = trycast(_CancelSubscriptionRequest, context.body)
 
-#     if not request:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing feedback data")
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing feedback data")
 
-#     try:
-#         churn_code = ChurnCode(request["code"])
-#     except ValueError:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad churn code")
+    try:
+        churn_code = ChurnCode(request["code"])
+    except ValueError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad churn code")
 
-#     try:
-#         _stripe_manager.cancel_subscription_at_period_end(subscription_id)
-#     except:
-#         logger.exception("Error cancelling subscription for user %s", principal.user.id)
-#         raise ErrorResponse(
-#             HTTPStatus.INTERNAL_SERVER_ERROR, "Error cancelling subscription"
-#         )
+    try:
+        _lemonsqueezy_adapter.cancel_subscription(subscription_id)
+    except:
+        logger.exception("Error cancelling subscription for user %s", principal.user.id)
+        raise ErrorResponse(
+            HTTPStatus.INTERNAL_SERVER_ERROR, "Error cancelling subscription"
+        )
 
-#     _subscription_manager.cancel_subscription(subscription_id)
-#     _churn_tracker.record_churn_record(
-#         principal.entity_id, "personal", churn_code, request["feedback"]
-#     )
+    _churn_tracker.record_churn_record(
+        principal.entity_id, "personal", churn_code, request["feedback"]
+    )
 
-#     send_notification(
-#         f"User {principal.user.email} ({principal.entity_id}) canceled their subscription"
-#     )
+    send_notification(
+        f"User {principal.user.email} ({principal.entity_id}) canceled their subscription"
+    )
 
-#     return success()
-
-
-# @router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
-# def undo_cancel_subscription(
-#     _context: RequestContext, principal: AuthenticatedPrincipal
-# ):
-#     subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
-
-#     if not subscription_id:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
-
-#     _restore_subscription(subscription_id, principal)
-
-#     return success()
+    return success()
 
 
-# def _restore_subscription(subscription_id: str, principal: AuthenticatedPrincipal):
-#     try:
-#         _stripe_manager.undo_subscription_cancellation(subscription_id)
-#     except:
-#         logger.exception("Error restoring subscription for user %s", principal.user.id)
-#         raise ErrorResponse(
-#             HTTPStatus.INTERNAL_SERVER_ERROR, "Error restoring subscription"
-#         )
+@router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
+def undo_cancel_subscription(
+    _context: RequestContext, principal: AuthenticatedPrincipal
+):
+    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
 
-#     _subscription_manager.restore_subscription(subscription_id)
-#     _churn_tracker.nullify_churn_record(principal.entity_id)
+    if not subscription_id:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
 
-#     send_notification(
-#         f"User {principal.user.email} ({principal.entity_id}) restored their subscription"
-#     )
+    _restore_subscription(subscription_id, principal)
+
+    return success()
+
+
+def _restore_subscription(subscription_id: str, principal: AuthenticatedPrincipal):
+    try:
+        _lemonsqueezy_adapter.resume_subscription(subscription_id)
+    except:
+        logger.exception("Error restoring subscription for user %s", principal.user.id)
+        raise ErrorResponse(
+            HTTPStatus.INTERNAL_SERVER_ERROR, "Error restoring subscription"
+        )
+
+    _churn_tracker.nullify_churn_record(principal.entity_id)
+
+    send_notification(
+        f"User {principal.user.email} ({principal.entity_id}) restored their subscription"
+    )
 
 
 @router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)

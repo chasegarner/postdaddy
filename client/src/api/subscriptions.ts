@@ -2,7 +2,6 @@ import {
   PaymentPeriod,
   SubscriptionPrices,
   PaymentCard,
-  SubscriptionFeatures,
   CompedSubscription,
 } from "../model/subscriptions";
 import {
@@ -21,19 +20,6 @@ import { Price } from "./context";
 
 interface GetSubscriptionPricesResponse extends GenericSuccessResponse {
   subscriptions: SubscriptionPrices;
-}
-
-export interface GetPaymentIntentResponse extends GenericSuccessResponse {
-  subscription_id: string;
-  client_secret: string; // aka: payment intent
-  features: SubscriptionFeatures;
-  percent_off?: number;
-  price: Price;
-  sale_price?: Price;
-}
-
-interface PaymentChangeResponse extends GenericSuccessResponse {
-  session_id: string;
 }
 
 export async function getSubscriptionPrices(): AsyncApiResponse<GetSubscriptionPricesResponse> {
@@ -55,16 +41,30 @@ export async function getSubscriptionUpdatePrices(): AsyncApiResponse<GetSubscri
   return makeApiResponse(response);
 }
 
-export async function initiatePayment(
-  plan: string,
-  period: PaymentPeriod,
-): AsyncApiResponse<GetPaymentIntentResponse> {
-  const response = await runPostRequest(
+export type SubscriptionPeriod = "monthly" | "annual";
+export type SubscriptionPlan = "basic" | "standard" | "premium";
+
+type CheckoutUrlResponse = GenericSuccessResponse & {
+  url: string;
+};
+
+export async function getCheckoutLinkForSubscription(
+  plan: SubscriptionPlan,
+  period: SubscriptionPeriod,
+): AsyncApiResponse<CheckoutUrlResponse> {
+  const response = await runGetRequest(
     getApiEndpoint("subscription/initiate"),
     {
       plan,
       period,
     },
+  );
+  return makeApiResponse(response);
+}
+
+export async function getChangePaymentMethodUrl(): AsyncApiResponse<CheckoutUrlResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("subscription/payment/change"),
   );
   return makeApiResponse(response);
 }
@@ -96,13 +96,6 @@ export async function cancelSubscription(
 export async function undoCancelSubscription(): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(
     getApiEndpoint("subscription/cancel/undo"),
-  );
-  return makeApiResponse(response);
-}
-
-export async function initiatePaymentMethodChange(): AsyncApiResponse<PaymentChangeResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("subscription/payment/change"),
   );
   return makeApiResponse(response);
 }

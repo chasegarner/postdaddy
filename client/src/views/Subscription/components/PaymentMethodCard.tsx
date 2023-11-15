@@ -22,7 +22,7 @@ import {
 import { FaBuildingColumns } from "react-icons/fa6";
 import {
   getPaymentMethod,
-  initiatePaymentMethodChange,
+  getChangePaymentMethodUrl,
 } from "../../../api/subscriptions";
 import { Card } from "../../../components/Card";
 import {
@@ -32,7 +32,6 @@ import {
 } from "../../../context/NotificationContext";
 import { PaymentCard } from "../../../model/subscriptions";
 import { useActionModal } from "../../../components/ActionDialog";
-import { getChangePaymentMethodUrl } from "../../../api/payment";
 
 interface Props extends BoxProps {}
 
