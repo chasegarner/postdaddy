@@ -1,9 +1,10 @@
 import logging
 from typing import Any, cast
 
-from payment.new_handler.common import update_cached_card_info
-from shared.error import PreconditionError
+from shared.error import InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
+from shared.events.account import SubscriptionDeletedEvent as EmSubscriptionDeletedEvent
+from shared.events.model import EventType
 from shared.lemonsqueezy.ls import (
     HighLevelLemonsqueezyAdapter,
     PostDaddySubscriptionMetadata,
@@ -47,4 +48,53 @@ def handle(
         subscription_metadata["initial_email"],
     )
 
-    update_cached_card_info(subscription, subscription_manager)
+    new_status = subscription["attributes"]["status"]
+
+    if new_status == "expired":
+        _handle_expired_subscription(
+            subscription_metadata["entity_id"],
+            subscription["id"],
+            subscription_manager,
+            event_manager,
+        )
+        return
+    elif new_status == "unpaid":
+        # TODO: Cancel
+        return
+
+    subscription_manager.update_subscription_data(
+        subscription["id"],
+        card_brand=subscription["attributes"]["card_brand"],
+        card_last4=subscription["attributes"]["card_last_four"],
+        external_status=subscription["attributes"]["status"],
+    )
+
+
+def _handle_expired_subscription(
+    user_id: str,
+    subscription_id: str,
+    subscription_manager: SubscriptionManager,
+    event_manager: EventManager,
+):
+    try:
+        subscription_manager.delete_subscription(subscription_id)
+    except InvalidInputError:
+        logger.exception(
+            "Subscription row not found for subscription expired event, subscription %s; this might be a problem",
+            subscription_id,
+        )
+
+    event: EmSubscriptionDeletedEvent = {
+        "event_type": EventType.SUBSCRIPTION_DELETED,
+        # TODO: manual_cancelation can be considered dead code since there's no way to force delete a subscription with LS
+        "payload": {"manual_cancelation": False},
+    }
+
+    try:
+        event_manager.run_event(user_id, event)
+    except Exception:
+        logger.exception(
+            "Failed to enqueue subscription expired event for user id %s; event payload %s",
+            user_id,
+            event,
+        )

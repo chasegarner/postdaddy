@@ -63,6 +63,10 @@ class _PendingUpdateDowngrade(TypedDict):
 
 PendingUpdate = _PendingUpdateCancellation | _PendingUpdateDowngrade
 
+ExternalSubscriptionStatus = Literal[
+    "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
+]
+
 
 class RawSubscriptionRow(TypedDict):
     id: str
@@ -74,14 +78,12 @@ class RawSubscriptionRow(TypedDict):
     expiry_date: str
     plan: SubscriptionTypeLiteral
     period: SubscriptionPeriod
-    card_info: BasicCardPaymentInfo | None
+    card_info: BasicCardPaymentInfo
     # pricing_tier: str | None
     pending_updates: PendingUpdate | None
     start_date: str
     comp: bool
-    external_status: Literal[
-        "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
-    ]
+    external_status: ExternalSubscriptionStatus
 
 
 class RawComplimentarySubscriptionRow(TypedDict):
@@ -131,36 +133,10 @@ class SubscriptionManager:
         period: SubscriptionPeriod,
         start_date: str,
         period_end_date: str,
-        external_status: Literal[
-            "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
-        ],
+        external_status: ExternalSubscriptionStatus,
         comp: bool,
-    ):
-        return self._write_subscription(
-            entity_id,
-            subscription_id,
-            variant_id,
-            plan,
-            period,
-            start_date,
-            period_end_date,
-            external_status,
-            comp,
-        )
-
-    def _write_subscription(
-        self,
-        entity_id: str,
-        subscription_id: str,
-        variant_id: str,
-        plan: SubscriptionTypeLiteral,
-        period: SubscriptionPeriod,
-        start_date: str,
-        period_end_date: str,
-        external_status: Literal[
-            "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
-        ],
-        comp: bool,
+        card_brand: str,
+        card_last4: str,
     ):
         next_billing_date, expiry_date = _compute_expiry_date_string(
             period_end_date, period
@@ -175,7 +151,7 @@ class SubscriptionManager:
             "variant_id": variant_id,
             "period": period,
             "owner": entity_id,
-            "card_info": None,
+            "card_info": {"brand": card_brand, "last4": card_last4},
             # "pricing_tier": pricing_tier,
             "pending_updates": None,
             "start_date": start_date,
@@ -208,6 +184,30 @@ class SubscriptionManager:
                 "next_billing_date": next_billing_date,
                 "expiry_date": expiry_date,
             },
+        )
+
+    def update_subscription_data(
+        self,
+        subscription_id: str,
+        *,
+        card_brand: str,
+        card_last4: str,
+        external_status: ExternalSubscriptionStatus,
+    ):
+        subscription_row = self._get_subscription_row_from_subscription_id(
+            subscription_id
+        )
+        card_info: BasicCardPaymentInfo = {
+            "brand": card_brand,
+            "last4": card_last4,
+        }
+        self._data_handle.update(
+            {
+                "name": _PARTITION_KEY_NAME,
+                "value": subscription_row[_PARTITION_KEY_NAME],
+            },
+            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
+            {"card_info": card_info, "external_status": external_status},
         )
 
     def update_subscription_card_info(

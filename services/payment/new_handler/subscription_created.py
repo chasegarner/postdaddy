@@ -1,7 +1,6 @@
 import logging
 from typing import Any, cast
 
-from payment.new_handler.common import update_cached_card_info
 from shared.alerts import send_notification
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
@@ -55,7 +54,6 @@ def handle(
     _provision_subscription(
         subscription, subscription_metadata, subscription_manager, event_manager
     )
-    update_cached_card_info(subscription, subscription_manager)
 
 
 def _provision_subscription(
@@ -108,6 +106,8 @@ def _provision_subscription(
         ],  # TODO: Grace period or listen for subscription_expired event
         comp=comp,
         external_status="active",
+        card_brand=subscription["attributes"]["card_brand"],
+        card_last4=subscription["attributes"]["card_last_four"],
     )
 
     send_notification(
