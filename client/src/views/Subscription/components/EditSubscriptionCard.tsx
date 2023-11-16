@@ -32,6 +32,7 @@ import { formatBillingDate } from "../../../utilities/date";
 import { getUserFacingPlanName, getPricingTierString } from "./common";
 import { useIsDesktop } from "../../../hooks/desktop";
 import { formatCurrency } from "../../../utilities/string";
+import { sleep } from "../../../utilities/async";
 
 interface Props extends BoxProps {}
 
@@ -100,6 +101,7 @@ export function EditSubscriptionCard(props: Props) {
             setLoading(true);
             const [success, response] = await undoCancelSubscription();
             if (success) {
+              await sleep(4000);
               await reloadUserInfo(contextDispatch);
               generateNotification(
                 {

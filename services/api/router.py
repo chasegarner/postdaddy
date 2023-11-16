@@ -5,6 +5,7 @@ import logging
 from api.admin_controller import AdminController
 from api.controller.controller import Controller
 from api.controller.files_controller import FilesController
+from api.controller.payments_controller import PaymentsController
 from api.controller.team_operations_controller import TeamOperationsController
 from api.controller.user_operations_controller import UserOperationsController
 from api.validate import FileValidator, RedditValidationPipeline
@@ -32,8 +33,12 @@ from shared.flags import FlagAccessor
 from shared.importer import RedditPostImporter
 from shared.internal_analytics.customers import CustomerAnalyticsManager
 from shared.internal_analytics.ip_resolver import IpInfoResolver
+from shared.lemonsqueezy.base import LemonsqueezyAdapter
+from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
 from shared.oauth import OauthAccountConnectionAdapter
 from shared.pagination import CursorManager
+from shared.payments.churn import ChurnTracker
+from shared.payments.price import PricingManager
 from shared.reddit.authorization import RedditConnectionsAccessor, TokenGetter
 from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.file_metadata import RedditMetadataManager
@@ -63,7 +68,11 @@ from shared.thirdparty.redgifs.uploader import RedgifsUploader
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
 from shared.user import NativeUserManager, UserManager
-from shared.util import get_application_stage_name, require
+from shared.util import (
+    get_application_stage_name,
+    get_effective_application_stage_name,
+    require,
+)
 
 _STAGE = get_application_stage_name()
 # TODO: Should not be public
@@ -103,6 +112,9 @@ _OPERATION_LOCK_TABLE_NAME = require("OPERATION_LOCK_TABLE_NAME")
 _CLEANUP_QUEUE_URL = require("CLEANUP_QUEUE_URL")
 _MAXMIND_SECRET_NAME = require("MAXMIND_SECRET_NAME")
 _CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
+_LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
+_EFFECTIVE_STAGE = get_effective_application_stage_name()
+_CHURN_TABLE_NAME = require("CHURN_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -163,11 +175,12 @@ _team_manager = TeamManager(
     _event_manager,
 )
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
+_email_sender = EmailSender(DOMAIN_NAME)
 _email_updater = EmailUpdater(
     _pending_authorizations_table_adapter,
     _user_manager,
     DOMAIN_NAME,
-    EmailSender(DOMAIN_NAME),
+    _email_sender,
 )
 _indexing_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _indexing_sqs_adapter = SqsAdapter(_INDEXING_QUEUE_URL)
@@ -240,6 +253,16 @@ _customer_analytics_manager = CustomerAnalyticsManager(
         _ip_resolver_secret["account_id"], _ip_resolver_secret["license_key"]
     ),
 )
+_lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
+_lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
+    LemonsqueezyAdapter(
+        api_key=_lemonsqueezy_secret["api_key"],
+        store_id=_lemonsqueezy_secret["store_id"],
+    ),
+    _subscription_table_adapter,
+)
+_pricing_manager = PricingManager(_lemonsqueezy_adapter, _EFFECTIVE_STAGE)
+_churn_tracker = ChurnTracker(DynamoAdapter(_CHURN_TABLE_NAME), _subscription_manager)
 
 
 def get_enc_key():
@@ -330,6 +353,19 @@ def _build_team_operations_controller():
     return TeamOperationsController(team_manager=_team_manager)
 
 
+def _build_payments_controller():
+    return PaymentsController(
+        lemonsqueezy_adapter=_lemonsqueezy_adapter,
+        pricing_manager=_pricing_manager,
+        event_manager=_event_manager,
+        email_sender=_email_sender,
+        app_config_getter=get_app_config,
+        churn_tracker=_churn_tracker,
+        subscription_manager=_subscription_manager,
+        domain_name=DOMAIN_NAME,
+    )
+
+
 def _build_admin_controller():
     return AdminController(customer_analytics_manager=_customer_analytics_manager)
 
@@ -337,6 +373,7 @@ def _build_admin_controller():
 controller = _build_controller()
 admin_controller = _build_admin_controller()
 files_controller = _build_files_controller()
+payments_controller = _build_payments_controller()
 user_operations_controller = _build_user_operations_controller()
 team_operations_controller = _build_team_operations_controller()
 router = PrincipalRouter(

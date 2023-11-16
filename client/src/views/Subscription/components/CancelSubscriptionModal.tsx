@@ -22,6 +22,7 @@ import {
 } from "../../../context/UserInfoContext";
 import { RadioCard, RadioCardGroup } from "../../../components/RadioCardGroup";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { sleep } from "../../../utilities/async";
 
 interface OwnProps {
   endDate: string;
@@ -63,6 +64,7 @@ export function CancelSubscriptionModal(props: Props) {
           feedback,
         );
         if (success) {
+          await sleep(4000);
           await reloadUserInfo(contextDispatch);
           generateNotification(
             {

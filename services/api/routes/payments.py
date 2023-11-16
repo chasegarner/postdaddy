@@ -2,126 +2,60 @@
 
 from http import HTTPStatus
 import logging
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, TypedDict, cast
 
-from api.router import router
-from shared.alerts import send_notification
-from shared.cognito import HighLevelCognitoClient
-from shared.config import (
-    get_app_config,
-    get_buyable_plan_types,
-    is_personal_subscription_downgrade,
+from api.controller.payments_controller import (
+    InvalidSubscriptionOptionError,
+    NoSubscriptionError,
+    SubscriptionExistsError,
 )
-from shared.dynamo import DynamoAdapter
-from shared.emails import EmailSender
-from shared.event_manager import EventManager
-from shared.events.account import ConversionConsideredEvent
-from shared.events.model import EventType
-from shared.lemonsqueezy.base import LemonsqueezyAdapter
-from shared.lemonsqueezy.ls import (
-    HighLevelLemonsqueezyAdapter,
-    LemonsqueezyKeys,
-    PaymentOperationInternalError,
-    PaymentServiceUnavailableError,
-)
-from shared.payments.churn import ChurnCode, ChurnTracker
-from shared.payments.price import PricingManager
+from api.router import payments_controller, router
+from shared.payments.churn import ChurnCode
 from shared.principal import AuthenticatedPrincipal, Principal
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
-from shared.secret import get_typed_secret
-from shared.sqs import SqsAdapter
-from shared.subscription import SubscriptionManager, SubscriptionPeriod
+from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
+from shared.subscription import SubscriptionPeriod
 from shared.tc import trycast
-from shared.user import NativeUserManager, ReadOnlyUserManager
-from shared.util import (
-    get_application_stage_name,
-    get_effective_application_stage_name,
-    get_iso_time_string,
-    require,
-)
-
-STAGE = get_application_stage_name()
-IN_DEV_STAGE = STAGE != "prod"
-DOMAIN_NAME = require("DOMAIN_NAME")
-SECONDS_IN_AN_HOUR = 3600
-UNAUTHORIZED_PATHS = frozenset(["/process-event"])
-_LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
-_USER_POOL_ID = require("USER_POOL_ID")
-_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
-_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
-_CHURN_TABLE_NAME = require("CHURN_TABLE_NAME")
-_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
-_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
-_EFFECTIVE_STAGE = get_effective_application_stage_name()
-
 
 logger = logging.getLogger(__name__)
 
 # TODO: Move to "PaymentsController"
 
-_email_sender = EmailSender(DOMAIN_NAME)
-_lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
-_subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
-_lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
-    LemonsqueezyAdapter(
-        api_key=_lemonsqueezy_secret["api_key"],
-        store_id=_lemonsqueezy_secret["store_id"],
-    ),
-    _subscription_table_adapter,
-)
-_pricing_manager = PricingManager(_lemonsqueezy_adapter, _EFFECTIVE_STAGE)
-_subscription_manager = SubscriptionManager(
-    _subscription_table_adapter,
-    get_app_config,
-)
-_user_manager = ReadOnlyUserManager(
-    NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME)),
-    HighLevelCognitoClient(_USER_POOL_ID),
-)
-_churn_tracker = ChurnTracker(DynamoAdapter(_CHURN_TABLE_NAME), _subscription_manager)
-_event_manager = EventManager(
-    SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
-)
+# _user_manager = ReadOnlyUserManager(
+#     NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME)),
+#     HighLevelCognitoClient(_USER_POOL_ID),
+# )
 
 
 @router.route("/public/subscription/prices", method=HttpMethod.GET)
 def get_prices(_context: RequestContext):
-    app_config = get_app_config()
-    price_info = _pricing_manager.get_public_plan_user_facing_price_data(
-        app_config["pricing"], category="personal"
-    )
-    filtered_plans = {
-        plan_type: plan_features
-        for plan_type, plan_features in app_config["limits"]["personal"].items()
-        if plan_type in price_info["prices"]["annual"]
-    }
+    (
+        price_data,
+        all_plan_features,
+    ) = payments_controller.get_subscription_prices_and_features()
     return success(
         cast(
             dict[str, Any],
-            {"subscriptions": {**price_info, "features": filtered_plans}},
+            {"subscriptions": {**price_data, "features": all_plan_features}},
         )
     )
 
 
 @router.authorized_route("/subscription/update/prices", method=HttpMethod.GET)
 def get_prices_for_user(_context: RequestContext, principal: Principal):
-    subscription = _subscription_manager.get_subscription(principal.user.id)
-    if subscription is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User does not have a subscription")
-    app_config = get_app_config()
-    price_info, buyable_caveat = _pricing_manager.get_personal_user_upgrade_pricing(
-        app_config["pricing"], subscription.plan, subscription.pricing_tier
-    )
-    filtered_plans = {
-        plan_type: plan_features
-        for plan_type, plan_features in app_config["limits"]["personal"].items()
-        if plan_type in price_info["prices"]["annual"]
-    }
+    try:
+        (
+            price_data,
+            all_plan_features,
+            buyable_caveat,
+        ) = payments_controller.get_subscription_update_pricing_for_user(principal)
+    except NoSubscriptionError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+
     return success(
         cast(
             dict[str, Any],
             {
-                "subscriptions": {**price_info, "features": filtered_plans},
+                "subscriptions": {**price_data, "features": all_plan_features},
                 "caveat": buyable_caveat,
             },
         )
@@ -139,161 +73,133 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid subscription request")
 
-    app_config = get_app_config()
-
-    if request["plan"] not in get_buyable_plan_types(app_config["pricing"], "personal"):
+    try:
+        checkout_url = payments_controller.get_subscription_checkout_url(
+            principal, request["plan"], request["period"]
+        )
+    except InvalidSubscriptionOptionError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
-
-    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
-    if existing_subscription is not None:
+    except SubscriptionExistsError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
-
-    current_variant_id = _pricing_manager.get_current_variant_id(
-        app_config["pricing"],
-        pricing_category="personal",
-        subscription_plan=request["plan"],
-        period=request["period"],
-    )
-
-    checkout_url = _lemonsqueezy_adapter.create_checkout_for_subscription_variant(
-        variant_id=int(current_variant_id),
-        subscription_metadata={
-            "entity_id": principal.user.id,
-            "category": "personal",
-            "comp": "false",
-            "period": request["period"],
-            "plan": request["plan"],
-            "initial_email": principal.user.email,
-        },
-        email=principal.user.email,
-        success_redirect_url=f"https://app.{DOMAIN_NAME}/subscription/confirm",
-    )
-
-    event: ConversionConsideredEvent = {
-        "event_type": EventType.CONVERSION_CONSIDERED,
-        "payload": {"timestamp": get_iso_time_string()},
-    }
-
-    _event_manager.run_event(principal.user.id, event)
 
     return success({"url": checkout_url})
 
 
-class _GrantComplimentarySubscriptionOfferRequest(TypedDict):
-    email: str
-    plan: Literal["basic", "standard", "premium"]
-    period: SubscriptionPeriod
+# class _GrantComplimentarySubscriptionOfferRequest(TypedDict):
+#     email: str
+#     plan: Literal["basic", "standard", "premium"]
+#     period: SubscriptionPeriod
 
 
-@router.authorized_route("/subscription/comp/grant", method=HttpMethod.POST)
-def grant_complimentary_subscription_offer(
-    context: RequestContext, principal: AuthenticatedPrincipal
-):
-    if not principal.user.admin:
-        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unauthorized")
+# @router.authorized_route("/subscription/comp/grant", method=HttpMethod.POST)
+# def grant_complimentary_subscription_offer(
+#     context: RequestContext, principal: AuthenticatedPrincipal
+# ):
+#     if not principal.user.admin:
+#         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unauthorized")
 
-    request = trycast(_GrantComplimentarySubscriptionOfferRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
+#     request = trycast(_GrantComplimentarySubscriptionOfferRequest, context.body)
+#     if not request:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
 
-    if request["email"].strip() == "":
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
+#     if request["email"].strip() == "":
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
 
-    # TODO: Need ability to index on email address on users table
-    user = _user_manager.get_user_by_email_address(request["email"])
+#     # TODO: Need ability to index on email address on users table
+#     user = _user_manager.get_user_by_email_address(request["email"])
 
-    if not user:
-        raise ErrorResponse(
-            HTTPStatus.BAD_REQUEST, f"No user with email address \"{request['email']}\""
-        )
+#     if not user:
+#         raise ErrorResponse(
+#             HTTPStatus.BAD_REQUEST, f"No user with email address \"{request['email']}\""
+#         )
 
-    existing_offer = _subscription_manager.get_complimentary_subscription_offer(user.id)
+#     existing_offer = _subscription_manager.get_complimentary_subscription_offer(user.id)
 
-    if existing_offer:
-        raise ErrorResponse(
-            HTTPStatus.CONFLICT, "An offer has already been granted to the user"
-        )
+#     if existing_offer:
+#         raise ErrorResponse(
+#             HTTPStatus.CONFLICT, "An offer has already been granted to the user"
+#         )
 
-    _subscription_manager.write_complimentary_subscription_offer(
-        user.id, request["plan"], request["period"]
-    )
-    _email_sender.send_email(
-        "Notification",
-        principal.user.email,
-        "Complimentary Subscription Offer",
-        f"You've received a free subscription offer for PostDaddy! Accept or deny the offer here: https://app.{DOMAIN_NAME}/settings/subscription",
-    )
+#     _subscription_manager.write_complimentary_subscription_offer(
+#         user.id, request["plan"], request["period"]
+#     )
+#     _email_sender.send_email(
+#         "Notification",
+#         principal.user.email,
+#         "Complimentary Subscription Offer",
+#         f"You've received a free subscription offer for PostDaddy! Accept or deny the offer here: https://app.{DOMAIN_NAME}/settings/subscription",
+#     )
 
-    return success()
-
-
-class _RevokeComplimentarySubscriptionOfferRequest(TypedDict):
-    email: str
+#     return success()
 
 
-@router.authorized_route("/subscription/comp", method=HttpMethod.DELETE)
-def revoke_complimentary_subscription_offer(
-    context: RequestContext, principal: AuthenticatedPrincipal
-):
-    if not principal.user.admin:
-        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unauthorized")
-
-    request = trycast(_RevokeComplimentarySubscriptionOfferRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
-
-    if request["email"].strip() == "":
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
-
-    user = _user_manager.get_user_by_email_address(request["email"])
-
-    if not user:
-        raise ErrorResponse(
-            HTTPStatus.BAD_REQUEST, f"No user with email address \"{request['email']}\""
-        )
-
-    _subscription_manager.revoke_complimentary_subscription_offer(
-        user.id,
-    )
-
-    return success()
+# class _RevokeComplimentarySubscriptionOfferRequest(TypedDict):
+#     email: str
 
 
-@router.authorized_route("/subscription/comp", method=HttpMethod.GET)
-def get_complimentary_subscription(
-    _context: RequestContext, principal: AuthenticatedPrincipal
-):
-    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
-    if existing_subscription is not None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+# @router.authorized_route("/subscription/comp", method=HttpMethod.DELETE)
+# def revoke_complimentary_subscription_offer(
+#     context: RequestContext, principal: AuthenticatedPrincipal
+# ):
+#     if not principal.user.admin:
+#         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unauthorized")
 
-    if not (
-        comp := _subscription_manager.get_complimentary_subscription_offer(
-            principal.user.id
-        )
-    ):
-        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
+#     request = trycast(_RevokeComplimentarySubscriptionOfferRequest, context.body)
+#     if not request:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
 
-    app_config = get_app_config()
+#     if request["email"].strip() == "":
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
 
-    price = _pricing_manager.get_price_for_product_type_and_tier(
-        pricing_config=app_config["pricing"],
-        pricing_category="personal",
-        subscription_plan=comp["plan"],
-        period=comp["period"],
-        tier=None,
-    )
+#     user = _user_manager.get_user_by_email_address(request["email"])
 
-    return success(
-        {
-            "subscription": {
-                "plan": comp["plan"],
-                "period": comp["period"],
-                "features": app_config["limits"]["personal"][comp["plan"]],
-            },
-            "normal_price": price,
-        }
-    )
+#     if not user:
+#         raise ErrorResponse(
+#             HTTPStatus.BAD_REQUEST, f"No user with email address \"{request['email']}\""
+#         )
+
+#     _subscription_manager.revoke_complimentary_subscription_offer(
+#         user.id,
+#     )
+
+#     return success()
+
+
+# @router.authorized_route("/subscription/comp", method=HttpMethod.GET)
+# def get_complimentary_subscription(
+#     _context: RequestContext, principal: AuthenticatedPrincipal
+# ):
+#     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
+#     if existing_subscription is not None:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+
+#     if not (
+#         comp := _subscription_manager.get_complimentary_subscription_offer(
+#             principal.user.id
+#         )
+#     ):
+#         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
+
+#     app_config = get_app_config()
+
+#     price = _pricing_manager.get_price_for_product_type_and_tier(
+#         pricing_config=app_config["pricing"],
+#         pricing_category="personal",
+#         subscription_plan=comp["plan"],
+#         period=comp["period"],
+#         tier=None,
+#     )
+
+#     return success(
+#         {
+#             "subscription": {
+#                 "plan": comp["plan"],
+#                 "period": comp["period"],
+#                 "features": app_config["limits"]["personal"][comp["plan"]],
+#             },
+#             "normal_price": price,
+#         }
+#     )
 
 
 # @router.authorized_route("/subscription/comp/accept", method=HttpMethod.POST)
@@ -337,22 +243,22 @@ def get_complimentary_subscription(
 #     return success()
 
 
-@router.authorized_route("/subscription/comp/deny", method=HttpMethod.POST)
-def deny_complimentary_subscription(
-    _context: RequestContext, principal: AuthenticatedPrincipal
-):
-    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
-    if existing_subscription is not None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+# @router.authorized_route("/subscription/comp/deny", method=HttpMethod.POST)
+# def deny_complimentary_subscription(
+#     _context: RequestContext, principal: AuthenticatedPrincipal
+# ):
+#     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
+#     if existing_subscription is not None:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
-    if not _subscription_manager.get_complimentary_subscription_offer(
-        principal.user.id
-    ):
-        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
+#     if not _subscription_manager.get_complimentary_subscription_offer(
+#         principal.user.id
+#     ):
+#         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
 
-    _subscription_manager.revoke_complimentary_subscription_offer(principal.user.id)
+#     _subscription_manager.revoke_complimentary_subscription_offer(principal.user.id)
 
-    return success()
+#     return success()
 
 
 class _CancelSubscriptionRequest(TypedDict):
@@ -362,11 +268,6 @@ class _CancelSubscriptionRequest(TypedDict):
 
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
 def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
-
-    if not subscription_id:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
-
     request = trycast(_CancelSubscriptionRequest, context.body)
 
     if not request:
@@ -378,20 +279,16 @@ def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincip
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad churn code")
 
     try:
-        _lemonsqueezy_adapter.cancel_subscription(subscription_id)
-    except:
+        payments_controller.cancel_subscription(
+            principal, churn_code, request["feedback"]
+        )
+    except NoSubscriptionError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+    except Exception:
         logger.exception("Error cancelling subscription for user %s", principal.user.id)
         raise ErrorResponse(
             HTTPStatus.INTERNAL_SERVER_ERROR, "Error cancelling subscription"
         )
-
-    _churn_tracker.record_churn_record(
-        principal.entity_id, "personal", churn_code, request["feedback"]
-    )
-
-    send_notification(
-        f"User {principal.user.email} ({principal.entity_id}) canceled their subscription"
-    )
 
     return success()
 
@@ -400,72 +297,38 @@ def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincip
 def undo_cancel_subscription(
     _context: RequestContext, principal: AuthenticatedPrincipal
 ):
-    subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
-
-    if not subscription_id:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
-
-    _restore_subscription(subscription_id, principal)
-
-    return success()
-
-
-def _restore_subscription(subscription_id: str, principal: AuthenticatedPrincipal):
     try:
-        _lemonsqueezy_adapter.resume_subscription(subscription_id)
-    except:
+        payments_controller.resume_subscription(principal)
+    except NoSubscriptionError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+    except Exception:
         logger.exception("Error restoring subscription for user %s", principal.user.id)
         raise ErrorResponse(
             HTTPStatus.INTERNAL_SERVER_ERROR, "Error restoring subscription"
         )
 
-    _churn_tracker.nullify_churn_record(principal.entity_id)
-
-    send_notification(
-        f"User {principal.user.email} ({principal.entity_id}) restored their subscription"
-    )
+    return success()
 
 
 @router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
 def get_update_payment_method_url(
     _context: RequestContext, principal: AuthenticatedPrincipal
 ):
-    subscription = _subscription_manager.get_subscription(principal.user.id)
-    if not subscription:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
     try:
-        update_url = _lemonsqueezy_adapter.get_update_payment_method_url(
-            subscription.id
-        )
-    except PaymentServiceUnavailableError:
-        raise ErrorResponse(HTTPStatus.SERVICE_UNAVAILABLE, "Please try again later")
-    except PaymentOperationInternalError:
-        # TODO: ALARM
-        raise ErrorResponse(HTTPStatus.INTERNAL_SERVER_ERROR, "Please try again later")
+        update_url = payments_controller.get_update_payment_method_url(principal)
+    except NoSubscriptionError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
 
     return success({"url": update_url})
 
 
 @router.authorized_route("/subscription/payment/next", method=HttpMethod.GET)
 def get_next_payment(_context: RequestContext, principal: Principal):
-    subscription = _subscription_manager.get_subscription(principal.user.id)
-    if not subscription:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
-    if (next_update := subscription.next) is None:
-        return success({"next": None})
-    if subscription.comp:
-        price_func = _pricing_manager.get_raw_price_for_complimentary_subscription
-    else:
-        price_func = _pricing_manager.get_price_for_product_type_and_tier
-    app_config = get_app_config()
-    price = price_func(
-        pricing_config=app_config["pricing"],
-        pricing_category="personal",
-        subscription_plan=next_update["plan"]["value"],
-        period=next_update["period"]["value"],
-        tier=next_update.get("pricing_tier"),
-    )
-    return success({"next": price})
+    try:
+        next_update_price = payments_controller.get_next_update_price(principal)
+    except NoSubscriptionError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+    return success({"next": next_update_price})
 
 
 # class _UpdateSubscriptionRequest(TypedDict):
@@ -650,16 +513,12 @@ def get_next_payment(_context: RequestContext, principal: Principal):
 
 @router.authorized_route("/subscription/payment", method=HttpMethod.GET)
 def get_payment_method(_context: RequestContext, principal: Principal):
-    card_info = _subscription_manager.get_subscription_card_info(principal.user.id)
-    if not card_info:
-        return success({"card": None})
-    return success({"card": card_info})
+    return success({"card": payments_controller.get_payment_method(principal)})
 
 
 @router.authorized_route("/subscription/confirm", method=HttpMethod.GET)
 def confirm_subscription(_context: RequestContext, principal: Principal):
-    existing_subscription = _subscription_manager.get_subscription(principal.user.id)
-    return success({"confirmed": existing_subscription is not None})
+    return success({"confirmed": payments_controller.is_subscription_active(principal)})
 
 
 class PaymentReferenceIdRecord(TypedDict):
