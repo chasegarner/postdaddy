@@ -513,6 +513,7 @@ export class ApplicationStage extends Stage {
         hooksApi: hooksApiStack.api,
         eventsQueue: sharedResourceStack.eventsQueue,
         eventTable: sharedResourceStack.scheduledEventsTable,
+        alarmTopic: sharedResourceStack.alarmTopic,
       },
     );
 

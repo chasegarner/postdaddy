@@ -162,5 +162,17 @@ export class UcHookServiceStack extends Stack {
       alarmDescription: "The Uploadcare hook lambda is getting throttled.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "UploadcareHookProcessorFailureDlqAlarm", {
+      metric: ucHookDlq.metricApproximateNumberOfMessagesVisible({
+        statistic: "sum",
+        period: Duration.minutes(5),
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription:
+        "UploadcareHookProcessor event failed. Posted in DLQ for examination.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
   }
 }

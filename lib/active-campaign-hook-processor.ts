@@ -151,5 +151,17 @@ export class ActiveCampaignHookProcessorStack extends Stack {
         "The ActiveCampaign hook processing lambda is getting throttled.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "ActiveCampaignHookProcessorFailureDlqAlarm", {
+      metric: activeCampaignHookDlq.metricApproximateNumberOfMessagesVisible({
+        statistic: "sum",
+        period: Duration.minutes(5),
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription:
+        "ActiveCampaignHookProcessor event failed. Posted in DLQ for examination.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
   }
 }

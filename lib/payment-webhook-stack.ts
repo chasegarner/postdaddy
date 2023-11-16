@@ -17,6 +17,9 @@ import { Construct } from "constructs";
 import * as path from "path";
 import { SqsSendMessageIntegration } from "./sqs-http-integration";
 import { StageName } from "./types";
+import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
+import { ITopic } from "aws-cdk-lib/aws-sns";
 
 interface PaymentServiceStackProps extends StackProps {
   stage: StageName;
@@ -25,6 +28,7 @@ interface PaymentServiceStackProps extends StackProps {
   hooksApi: HttpApi;
   eventsQueue: IQueue;
   eventTable: ITable;
+  alarmTopic: ITopic;
 }
 
 export class PaymentWebhookStack extends Stack {
@@ -41,7 +45,7 @@ export class PaymentWebhookStack extends Stack {
       visibilityTimeout: Duration.minutes(1),
     });
 
-    const paymentWebhookProcessorLambda = new DockerImageFunction(
+    const lambda = new DockerImageFunction(
       this,
       "PaymentWebhookProcessorLambda",
       {
@@ -71,14 +75,14 @@ export class PaymentWebhookStack extends Stack {
       this,
       "PaymentWebhookProcessorLambdaLogGroup",
       {
-        logGroupName: `/aws/lambda/${paymentWebhookProcessorLambda.functionName}`,
+        logGroupName: `/aws/lambda/${lambda.functionName}`,
         retention: RetentionDays.INFINITE,
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       },
     );
 
-    paymentWebhookProcessorLambda.role?.attachInlinePolicy(
+    lambda.role?.attachInlinePolicy(
       new Policy(this, "PaymentWebhookProcessorLambdaInlinePolicy", {
         statements: [
           new PolicyStatement({
@@ -94,12 +98,12 @@ export class PaymentWebhookStack extends Stack {
       }),
     );
 
-    props.lemonsqueezySecret.grantRead(paymentWebhookProcessorLambda);
+    props.lemonsqueezySecret.grantRead(lambda);
 
-    props.eventsQueue.grantSendMessages(paymentWebhookProcessorLambda);
+    props.eventsQueue.grantSendMessages(lambda);
 
     props.subscriptionsTable.grant(
-      paymentWebhookProcessorLambda,
+      lambda,
       "dynamodb:GetItem",
       "dynamodb:Query",
       "dynamodb:PutItem",
@@ -107,11 +111,49 @@ export class PaymentWebhookStack extends Stack {
       "dynamodb:DeleteItem",
     );
 
+    const alarmAction = new SnsAction(props.alarmTopic);
+
+    // TODO (PD-8): Add a high latency alarm
+
+    new Alarm(this, "MainApiErrorAlarm", {
+      metric: lambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The PaymentListenerService is experiencing errors.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "MainApiThrottleAlarm", {
+      metric: lambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The PaymentListenerService is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "PaymentListenerFailureDlqAlarm", {
+      metric: paymentWebhooksDlq.metricApproximateNumberOfMessagesVisible({
+        statistic: "sum",
+        period: Duration.minutes(5),
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription:
+        "PaymentListenerService event failed. Posted in DLQ for examination.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
     const sqsEventSource = new SqsEventSource(paymentWebhooksQueue, {
       reportBatchItemFailures: true,
       batchSize: 2,
     });
-    paymentWebhookProcessorLambda.addEventSource(sqsEventSource);
+    lambda.addEventSource(sqsEventSource);
 
     props.hooksApi.addRoutes({
       path: "/payments",
