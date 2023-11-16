@@ -2,12 +2,12 @@ import logging
 from typing import Any, Literal, TypedDict, cast
 
 from payment.handler.types import RequestData
-from payment.price import PricingManager
 from shared.config import PricingConfig
 from shared.error import InvalidInputError
 from shared.event_manager import EventManager
 from shared.events.account import SubscriptionDeletedEvent as EmSubscriptionDeletedEvent
 from shared.events.model import EventType
+from shared.payments.price import PricingManager
 from shared.stripe import StripeManager
 from shared.stripe_types import Subscription
 from shared.subscription import SubscriptionManager

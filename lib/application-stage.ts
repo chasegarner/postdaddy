@@ -11,7 +11,7 @@ import { EventRunnerServiceStack } from "./event-runner-service-stack";
 import { HomepageAppStack } from "./homepage-app-stack";
 import { HooksApiStack } from "./hooks-api-stack";
 import { RedditIndexingServiceStack } from "./reddit-indexing-service-stack";
-import { PaymentServiceStack } from "./payment-service-stack";
+import { PaymentWebhookStack } from "./payment-webhook-stack";
 import { PostLoaderServiceStack } from "./post-loader-service-stack";
 import { ApiServiceStack } from "./api-service-stack";
 import { RedditPostSubmissionServiceStack } from "./reddit-post-submission-service-stack";
@@ -362,6 +362,7 @@ export class ApplicationStage extends Stage {
       cleanupQueue: sharedResourceStack.cleanupQueue,
       customerAnalyticsTable: sharedResourceStack.customerAnalyticsTable,
       maxmindSecret: sharedResourceStack.maxmindSecret,
+      churnTable: sharedResourceStack.churnTable,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(
@@ -502,20 +503,14 @@ export class ApplicationStage extends Stage {
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
     });
 
-    const paymentServiceStack = new PaymentServiceStack(
+    const paymentWebhookStack = new PaymentWebhookStack(
       this,
-      "PaymentService",
+      "PaymentWebhookService",
       {
         stage: props.stage,
-        webDomainName,
         subscriptionsTable: sharedResourceStack.subscriptionsTable,
-        userPoolId,
-        userPoolArn,
         lemonsqueezySecret: sharedResourceStack.lemonsqueezySecret,
-        mainApi: baseApiStack.api,
         hooksApi: hooksApiStack.api,
-        usersTable: sharedResourceStack.usersTable,
-        churnTable: sharedResourceStack.churnTable,
         eventsQueue: sharedResourceStack.eventsQueue,
         eventTable: sharedResourceStack.scheduledEventsTable,
       },
@@ -529,8 +524,7 @@ export class ApplicationStage extends Stage {
       manualAlertLogGroups: [
         apiServiceStack.logGroup,
         authenticationServiceStack.logGroup,
-        paymentServiceStack.apiServiceLogGroup,
-        paymentServiceStack.listenerServiceLogGroup,
+        paymentWebhookStack.listenerServiceLogGroup,
         redditPostSubmissionServiceStack.logGroup,
         usageTrackerServiceStack.logGroup,
         userPoolStack.socialLinkageLambdaLogGroup,

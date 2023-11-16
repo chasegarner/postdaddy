@@ -1,6 +1,13 @@
 # ruff: noqa: F401
 
-from . import content, context, internal_analytics, uploads, user  # type: ignore
+from . import (  # type: ignore
+    content,
+    context,
+    internal_analytics,
+    payments,
+    uploads,
+    user,
+)
 from .reddit import account  # type: ignore
 from .reddit import admin  # type: ignore
 from .reddit import analytics  # type: ignore

@@ -4,13 +4,9 @@ from http import HTTPStatus
 import logging
 from typing import Any, Literal, TypedDict, cast
 
-from aws_lambda_powertools import Tracer
-import boto3
-
-from payment.churn import ChurnCode, ChurnTracker
+from api.router import router
 from shared.alerts import send_notification
 from shared.cognito import HighLevelCognitoClient
-from shared.common_routing import make_user_principal_builder
 from shared.config import (
     get_app_config,
     get_buyable_plan_types,
@@ -28,20 +24,14 @@ from shared.lemonsqueezy.ls import (
     PaymentOperationInternalError,
     PaymentServiceUnavailableError,
 )
+from shared.payments.churn import ChurnCode, ChurnTracker
+from shared.payments.price import PricingManager
 from shared.principal import AuthenticatedPrincipal, Principal
-from shared.routing import (
-    ErrorResponse,
-    HttpMethod,
-    PrincipalRouter,
-    RequestContext,
-    respond,
-    success,
-)
+from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager, SubscriptionPeriod
 from shared.tc import trycast
-from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import NativeUserManager, ReadOnlyUserManager
 from shared.util import (
     get_application_stage_name,
@@ -50,18 +40,10 @@ from shared.util import (
     require,
 )
 
-from .price import PricingManager
-
 STAGE = get_application_stage_name()
-
-if STAGE == "localstack":
-    boto3.setup_default_session(region_name="us-west-2")
-
-
 IN_DEV_STAGE = STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 SECONDS_IN_AN_HOUR = 3600
-PAYMENT_WEBHOOKS_QUEUE_URL = require("PAYMENT_WEBHOOKS_QUEUE_URL")
 UNAUTHORIZED_PATHS = frozenset(["/process-event"])
 _LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
 _USER_POOL_ID = require("USER_POOL_ID")
@@ -74,8 +56,8 @@ _EFFECTIVE_STAGE = get_effective_application_stage_name()
 
 
 logger = logging.getLogger(__name__)
-logging.getLogger().setLevel(logging.INFO)
-tracer = Tracer(service="PaymentService")
+
+# TODO: Move to "PaymentsController"
 
 _email_sender = EmailSender(DOMAIN_NAME)
 _lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
@@ -100,21 +82,6 @@ _churn_tracker = ChurnTracker(DynamoAdapter(_CHURN_TABLE_NAME), _subscription_ma
 _event_manager = EventManager(
     SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
 )
-router = PrincipalRouter(
-    make_user_principal_builder(_user_manager), development=IN_DEV_STAGE
-)
-
-
-@tracer.capture_lambda_handler  # type: ignore
-def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
-    tracer.put_annotation(
-        "operation", f'{event["requestContext"]["http"]["method"]} {event["rawPath"]}'
-    )
-    try:
-        return router.run(event)
-    except Exception:
-        logger.exception("Completely unhandled exception")
-        raise
 
 
 @router.route("/public/subscription/prices", method=HttpMethod.GET)

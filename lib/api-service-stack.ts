@@ -1,4 +1,8 @@
-import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
+import {
+  HttpApi,
+  HttpMethod,
+  HttpNoneAuthorizer,
+} from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
@@ -22,7 +26,7 @@ import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
-import { StageName } from "./types";
+import { StageName, getEffectiveStageName } from "./types";
 
 interface Props extends StackProps {
   api: HttpApi;
@@ -63,6 +67,7 @@ interface Props extends StackProps {
   cleanupQueue: IQueue;
   customerAnalyticsTable: ITable;
   maxmindSecret: ISecret;
+  churnTable: ITable;
 }
 
 export class ApiServiceStack extends Stack {
@@ -122,6 +127,8 @@ export class ApiServiceStack extends Stack {
         CLEANUP_QUEUE_URL: props.cleanupQueue.queueUrl,
         CUSTOMER_ANALYTICS_TABLE_NAME: props.customerAnalyticsTable.tableName,
         MAXMIND_SECRET_NAME: props.maxmindSecret.secretName,
+        CHURN_TABLE_NAME: props.churnTable.tableName,
+        EFFECTIVE_STAGE: getEffectiveStageName(props.stage),
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "MainApi",
       },
@@ -250,6 +257,13 @@ export class ApiServiceStack extends Stack {
       ),
     });
 
+    props.api.addRoutes({
+      path: "/public/subscription/{proxy+}",
+      integration: lambdaIntegration,
+      methods: [HttpMethod.GET],
+      authorizer: new HttpNoneAuthorizer(),
+    });
+
     // "grant" is preferred over "grantReadWrite" to exclude the "Scan" permission.
     props.postTable.grant(
       lambda,
@@ -335,6 +349,13 @@ export class ApiServiceStack extends Stack {
       "dynamodb:UpdateItem",
     );
 
+    props.churnTable.grant(
+      lambda,
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:Query",
+    );
+
     const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO (PD-8): Add a high latency alarm
@@ -384,17 +405,15 @@ export class ApiServiceStack extends Stack {
       "dynamodb:DeleteItem",
     );
 
-    if (props.stage !== "prod") {
-      props.subscriptionsTable.grant(
-        lambda,
-        "dynamodb:GetItem",
-        "dynamodb:PutItem",
-        "dynamodb:UpdateItem",
-        "dynamodb:DeleteItem",
-      );
-    } else {
-      props.subscriptionsTable.grant(lambda, "dynamodb:GetItem");
-    }
+    props.subscriptionsTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:BatchGetItem",
+      "dynamodb:Query",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:DeleteItem",
+    );
 
     props.usageTrackingTable.grant(
       lambda,
