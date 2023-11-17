@@ -273,7 +273,8 @@ class PricingManager:
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
-        tier: str | None,
+        tier: str
+        | None,  # Required only for signature compatibility with get_price_for_product_type_and_tier
     ):
         if pricing_category == "business":
             raise NotImplementedError

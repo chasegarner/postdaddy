@@ -358,7 +358,6 @@ def _build_payments_controller():
         lemonsqueezy_adapter=_lemonsqueezy_adapter,
         pricing_manager=_pricing_manager,
         event_manager=_event_manager,
-        email_sender=_email_sender,
         app_config_getter=get_app_config,
         churn_tracker=_churn_tracker,
         subscription_manager=_subscription_manager,
@@ -367,7 +366,14 @@ def _build_payments_controller():
 
 
 def _build_admin_controller():
-    return AdminController(customer_analytics_manager=_customer_analytics_manager)
+    return AdminController(
+        customer_analytics_manager=_customer_analytics_manager,
+        user_manager=_user_manager,
+        subscription_manager=_subscription_manager,
+        email_sender=_email_sender,
+        config_getter=get_app_config,
+        domain_name=DOMAIN_NAME,
+    )
 
 
 controller = _build_controller()

@@ -110,6 +110,11 @@ def _provision_subscription(
         card_last4=subscription["attributes"]["card_last_four"],
     )
 
+    if comp:
+        subscription_manager.revoke_complimentary_subscription_offer(
+            subscription_metadata["entity_id"]
+        )
+
     send_notification(
         f"New {subscription_metadata['period']} {subscription_metadata['plan']} subscription created for {entity_id} ({email_address})"
     )

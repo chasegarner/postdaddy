@@ -5,7 +5,6 @@ import logging
 from typing import Any, TypedDict, cast
 
 from api.controller.payments_controller import (
-    InvalidSubscriptionOptionError,
     NoSubscriptionError,
     SubscriptionExistsError,
 )
@@ -17,13 +16,6 @@ from shared.subscription import SubscriptionPeriod
 from shared.tc import trycast
 
 logger = logging.getLogger(__name__)
-
-# TODO: Move to "PaymentsController"
-
-# _user_manager = ReadOnlyUserManager(
-#     NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME)),
-#     HighLevelCognitoClient(_USER_POOL_ID),
-# )
 
 
 @router.route("/public/subscription/prices", method=HttpMethod.GET)
@@ -77,188 +69,50 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
         checkout_url = payments_controller.get_subscription_checkout_url(
             principal, request["plan"], request["period"]
         )
-    except InvalidSubscriptionOptionError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
     except SubscriptionExistsError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
     return success({"url": checkout_url})
 
 
-# class _GrantComplimentarySubscriptionOfferRequest(TypedDict):
-#     email: str
-#     plan: Literal["basic", "standard", "premium"]
-#     period: SubscriptionPeriod
+@router.authorized_route("/subscription/comp", method=HttpMethod.GET)
+def get_complimentary_subscription(
+    _context: RequestContext, principal: AuthenticatedPrincipal
+):
+    try:
+        offer_details = (
+            payments_controller.get_complimentary_subscription_offer_details(principal)
+        )
+    except SubscriptionExistsError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+
+    return success(offer_details)
 
 
-# @router.authorized_route("/subscription/comp/grant", method=HttpMethod.POST)
-# def grant_complimentary_subscription_offer(
-#     context: RequestContext, principal: AuthenticatedPrincipal
-# ):
-#     if not principal.user.admin:
-#         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unauthorized")
+@router.authorized_route("/subscription/comp/accept", method=HttpMethod.POST)
+def accept_complimentary_subscription(
+    _context: RequestContext, principal: AuthenticatedPrincipal
+):
+    try:
+        checkout_url = payments_controller.get_complimentary_subscription_checkout_url(
+            principal
+        )
+    except SubscriptionExistsError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
-#     request = trycast(_GrantComplimentarySubscriptionOfferRequest, context.body)
-#     if not request:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
-
-#     if request["email"].strip() == "":
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
-
-#     # TODO: Need ability to index on email address on users table
-#     user = _user_manager.get_user_by_email_address(request["email"])
-
-#     if not user:
-#         raise ErrorResponse(
-#             HTTPStatus.BAD_REQUEST, f"No user with email address \"{request['email']}\""
-#         )
-
-#     existing_offer = _subscription_manager.get_complimentary_subscription_offer(user.id)
-
-#     if existing_offer:
-#         raise ErrorResponse(
-#             HTTPStatus.CONFLICT, "An offer has already been granted to the user"
-#         )
-
-#     _subscription_manager.write_complimentary_subscription_offer(
-#         user.id, request["plan"], request["period"]
-#     )
-#     _email_sender.send_email(
-#         "Notification",
-#         principal.user.email,
-#         "Complimentary Subscription Offer",
-#         f"You've received a free subscription offer for PostDaddy! Accept or deny the offer here: https://app.{DOMAIN_NAME}/settings/subscription",
-#     )
-
-#     return success()
+    return success({"url": checkout_url})
 
 
-# class _RevokeComplimentarySubscriptionOfferRequest(TypedDict):
-#     email: str
+@router.authorized_route("/subscription/comp/deny", method=HttpMethod.POST)
+def deny_complimentary_subscription(
+    _context: RequestContext, principal: AuthenticatedPrincipal
+):
+    try:
+        payments_controller.deny_complimentary_subscription_offer(principal)
+    except SubscriptionExistsError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
-
-# @router.authorized_route("/subscription/comp", method=HttpMethod.DELETE)
-# def revoke_complimentary_subscription_offer(
-#     context: RequestContext, principal: AuthenticatedPrincipal
-# ):
-#     if not principal.user.admin:
-#         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unauthorized")
-
-#     request = trycast(_RevokeComplimentarySubscriptionOfferRequest, context.body)
-#     if not request:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
-
-#     if request["email"].strip() == "":
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
-
-#     user = _user_manager.get_user_by_email_address(request["email"])
-
-#     if not user:
-#         raise ErrorResponse(
-#             HTTPStatus.BAD_REQUEST, f"No user with email address \"{request['email']}\""
-#         )
-
-#     _subscription_manager.revoke_complimentary_subscription_offer(
-#         user.id,
-#     )
-
-#     return success()
-
-
-# @router.authorized_route("/subscription/comp", method=HttpMethod.GET)
-# def get_complimentary_subscription(
-#     _context: RequestContext, principal: AuthenticatedPrincipal
-# ):
-#     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
-#     if existing_subscription is not None:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
-
-#     if not (
-#         comp := _subscription_manager.get_complimentary_subscription_offer(
-#             principal.user.id
-#         )
-#     ):
-#         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
-
-#     app_config = get_app_config()
-
-#     price = _pricing_manager.get_price_for_product_type_and_tier(
-#         pricing_config=app_config["pricing"],
-#         pricing_category="personal",
-#         subscription_plan=comp["plan"],
-#         period=comp["period"],
-#         tier=None,
-#     )
-
-#     return success(
-#         {
-#             "subscription": {
-#                 "plan": comp["plan"],
-#                 "period": comp["period"],
-#                 "features": app_config["limits"]["personal"][comp["plan"]],
-#             },
-#             "normal_price": price,
-#         }
-#     )
-
-
-# @router.authorized_route("/subscription/comp/accept", method=HttpMethod.POST)
-# def accept_complimentary_subscription(
-#     _context: RequestContext, principal: AuthenticatedPrincipal
-# ):
-#     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
-#     if existing_subscription is not None:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
-
-#     if not (
-#         comp := _subscription_manager.get_complimentary_subscription_offer(
-#             principal.user.id
-#         )
-#     ):
-#         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
-
-#     app_config = get_app_config()
-
-#     price = _pricing_manager.get_raw_price_for_complimentary_subscription(
-#         pricing_config=app_config["pricing"],
-#         pricing_category="personal",
-#         subscription_plan=comp["plan"],
-#         period=comp["period"],
-#         tier=None,
-#     )
-
-#     user = principal.user
-#     customer_id = _stripe_manager.get_stripe_id_for_user(
-#         user.id, user.email, "personal"
-#     )
-
-#     _stripe_manager.create_subscription(
-#         customer_id,
-#         price["id"],
-#         metadata={"user_id": principal.user.id, "email_address": principal.user.email},
-#     )
-
-#     _subscription_manager.revoke_complimentary_subscription_offer(principal.user.id)
-
-#     return success()
-
-
-# @router.authorized_route("/subscription/comp/deny", method=HttpMethod.POST)
-# def deny_complimentary_subscription(
-#     _context: RequestContext, principal: AuthenticatedPrincipal
-# ):
-#     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
-#     if existing_subscription is not None:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
-
-#     if not _subscription_manager.get_complimentary_subscription_offer(
-#         principal.user.id
-#     ):
-#         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Unavailable")
-
-#     _subscription_manager.revoke_complimentary_subscription_offer(principal.user.id)
-
-#     return success()
+    return success()
 
 
 class _CancelSubscriptionRequest(TypedDict):

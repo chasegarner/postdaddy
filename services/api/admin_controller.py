@@ -1,12 +1,30 @@
 from typing import Literal
 
+from shared.config import AppConfigGetter, get_buyable_plan_types
+from shared.emails import EmailSender
+from shared.error import ConflictError, InvalidInputError, ResourceNotFoundError
 from shared.internal_analytics.customers import CustomerAnalyticsManager
+from shared.subscription import SubscriptionManager, SubscriptionPeriod
+from shared.user import ReadOnlyUserManager
 from shared.util import DateRange, get_datetime_from_iso_string
 
 
 class AdminController:
-    def __init__(self, customer_analytics_manager: CustomerAnalyticsManager):
+    def __init__(
+        self,
+        customer_analytics_manager: CustomerAnalyticsManager,
+        user_manager: ReadOnlyUserManager,
+        subscription_manager: SubscriptionManager,
+        email_sender: EmailSender,
+        config_getter: AppConfigGetter,
+        domain_name: str,
+    ):
         self._customer_analytics_manager = customer_analytics_manager
+        self._user_manager = user_manager
+        self._subscription_manager = subscription_manager
+        self._email_sender = email_sender
+        self._get_app_config = config_getter
+        self._domain_name = domain_name
 
     def get_customer_referrals(
         self,
@@ -34,4 +52,51 @@ class AdminController:
             mediums=mediums,
             countries=countries,
             continents=continents,
+        )
+
+    def admin_grant_complimentary_subscription_offer(
+        self,
+        grantee_email_address: str,
+        plan_name: str,
+        billing_period: SubscriptionPeriod,
+    ):
+        user = self._user_manager.get_user_by_email_address(grantee_email_address)
+
+        if not user:
+            raise ResourceNotFoundError(
+                f'No user with email address "{grantee_email_address}"'
+            )
+
+        if plan_name not in get_buyable_plan_types(
+            self._get_app_config()["pricing"], "personal"
+        ):
+            raise InvalidInputError(f'Plan type "{plan_name}" is not buyable')
+
+        existing_offer = (
+            self._subscription_manager.get_complimentary_subscription_offer(user.id)
+        )
+
+        if existing_offer:
+            raise ConflictError("An offer has already been granted to the user")
+
+        self._subscription_manager.write_complimentary_subscription_offer(
+            user.id, plan_name, billing_period
+        )
+        self._email_sender.send_email(
+            "Notification",
+            grantee_email_address,
+            "Complimentary Subscription Offer",
+            f"You've received a free subscription offer for PostDaddy! Accept or deny the offer here: https://app.{self._domain_name}/settings/subscription",
+        )
+
+    def admin_revoke_complimentary_subscription_offer(self, revokee_email_address: str):
+        user = self._user_manager.get_user_by_email_address(revokee_email_address)
+
+        if not user:
+            raise ResourceNotFoundError(
+                f'No user with email address "{revokee_email_address}"'
+            )
+
+        self._subscription_manager.revoke_complimentary_subscription_offer(
+            user.id,
         )

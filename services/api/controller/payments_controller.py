@@ -2,8 +2,12 @@ import logging
 
 from shared.alerts import send_notification
 from shared.config import AppConfigGetter, get_buyable_plan_types
-from shared.emails import EmailSender
-from shared.error import PreconditionError, ServiceUnavaliableError
+from shared.error import (
+    InvalidInputError,
+    PermissionsError,
+    PreconditionError,
+    ServiceUnavaliableError,
+)
 from shared.event_manager import EventManager
 from shared.events.account import ConversionConsideredEvent
 from shared.events.model import EventType
@@ -30,7 +34,6 @@ class PaymentsController:
         pricing_manager: PricingManager,
         churn_tracker: ChurnTracker,
         event_manager: EventManager,
-        email_sender: EmailSender,
         app_config_getter: AppConfigGetter,
         domain_name: str,
     ):
@@ -39,12 +42,11 @@ class PaymentsController:
         self._pricing_manager = pricing_manager
         self._churn_tracker = churn_tracker
         self._event_manager = event_manager
-        self._email_sender = email_sender
-        self._app_config_getter = app_config_getter
+        self._get_app_config = app_config_getter
         self._domain_name = domain_name
 
     def get_subscription_prices_and_features(self):
-        app_config = self._app_config_getter()
+        app_config = self._get_app_config()
         price_data = self._pricing_manager.get_public_plan_user_facing_price_data(
             app_config["pricing"], category="personal"
         )
@@ -60,7 +62,7 @@ class PaymentsController:
         subscription = self._subscription_manager.get_subscription(principal.user.id)
         if subscription is None:
             raise NoSubscriptionError
-        app_config = self._app_config_getter()
+        app_config = self._get_app_config()
         (
             price_data,
             buyable_caveat,
@@ -78,10 +80,10 @@ class PaymentsController:
     def get_subscription_checkout_url(
         self, principal: Principal, plan_name: str, billing_period: SubscriptionPeriod
     ):
-        app_config = self._app_config_getter()
+        app_config = self._get_app_config()
 
         if plan_name not in get_buyable_plan_types(app_config["pricing"], "personal"):
-            raise InvalidSubscriptionOptionError
+            raise InvalidInputError("Invalid subscription type")
 
         existing_subscription = self._subscription_manager.get_subscription(
             principal.user.id
@@ -119,6 +121,77 @@ class PaymentsController:
 
         return checkout_url
 
+    def get_complimentary_subscription_offer_details(self, principal: Principal):
+        existing_subscription = self._subscription_manager.get_subscription(
+            principal.user.id
+        )
+        if existing_subscription is not None:
+            raise SubscriptionExistsError
+
+        if not (
+            comp := self._subscription_manager.get_complimentary_subscription_offer(
+                principal.user.id
+            )
+        ):
+            raise PermissionsError("Unavailable")
+
+        app_config = self._get_app_config()
+
+        normal_price = self._pricing_manager.get_price_for_product_type_and_tier(
+            pricing_config=app_config["pricing"],
+            pricing_category="personal",
+            subscription_plan=comp["plan"],
+            period=comp["period"],
+            tier=None,
+        )
+
+        return {
+            "subscription": {
+                "plan": comp["plan"],
+                "period": comp["period"],
+                "features": app_config["limits"]["personal"][comp["plan"]],
+            },
+            "normal_price": normal_price,
+        }
+
+    def get_complimentary_subscription_checkout_url(self, principal: Principal):
+        existing_subscription = self._subscription_manager.get_subscription(
+            principal.user.id
+        )
+        if existing_subscription is not None:
+            raise SubscriptionExistsError
+
+        if not (
+            comp := self._subscription_manager.get_complimentary_subscription_offer(
+                principal.user.id
+            )
+        ):
+            raise PermissionsError("Unavailable")
+
+        app_config = self._get_app_config()
+
+        comp_price = self._pricing_manager.get_raw_price_for_complimentary_subscription(
+            pricing_config=app_config["pricing"],
+            pricing_category="personal",
+            subscription_plan=comp["plan"],
+            period=comp["period"],
+            tier=None,
+        )
+
+        return self._lemonsqueezy_adapter.create_checkout_for_subscription_variant(
+            variant_id=int(comp_price["id"]),
+            subscription_metadata={
+                "entity_id": principal.user.id,
+                "category": "personal",
+                "comp": "false",
+                "period": comp["period"],
+                "plan": comp["plan"],
+                "initial_email": principal.user.email,
+            },
+            email=principal.user.email,
+            success_redirect_url=f"https://app.{self._domain_name}/subscription/confirm",
+        )
+
     def is_subscription_active(self, principal: Principal):
         return (
             self._subscription_manager.get_subscription(principal.user.id) is not None
@@ -139,7 +212,7 @@ class PaymentsController:
             )
         else:
             price_func = self._pricing_manager.get_price_for_product_type_and_tier
-        app_config = self._app_config_getter()
+        app_config = self._get_app_config()
         return price_func(
             pricing_config=app_config["pricing"],
             pricing_category="personal",
@@ -202,16 +275,28 @@ class PaymentsController:
             # TODO: ALARM
             raise PreconditionError("Please try again later")
 
+    def deny_complimentary_subscription_offer(self, principal: Principal):
+        existing_subscription = self._subscription_manager.get_subscription(
+            principal.user.id
+        )
+        if existing_subscription is not None:
+            raise SubscriptionExistsError
+
+        if not self._subscription_manager.get_complimentary_subscription_offer(
+            principal.user.id
+        ):
+            raise PermissionsError("Unavailable")
+
+        self._subscription_manager.revoke_complimentary_subscription_offer(
+            principal.user.id
+        )
+
 
 class SubscriptionError(Exception):
     pass
 
 
 class NoSubscriptionError(SubscriptionError):
-    pass
-
-
-class InvalidSubscriptionOptionError(SubscriptionError):
     pass
 
 
