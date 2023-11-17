@@ -84,7 +84,7 @@ class _RevokeComplimentarySubscriptionOfferRequest(TypedDict):
 
 
 @router.authorized_route(
-    "/subscription/comp", method=HttpMethod.DELETE, authorizer=_is_admin
+    "/admin/subscription/comp", method=HttpMethod.DELETE, authorizer=_is_admin
 )
 def revoke_complimentary_subscription_offer(
     context: RequestContext, _principal: AuthenticatedPrincipal

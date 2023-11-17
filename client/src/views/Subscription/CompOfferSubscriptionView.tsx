@@ -20,7 +20,6 @@ import {
   showApiError,
 } from "../../context/NotificationContext";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
-import { sleep } from "../../utilities/async";
 
 export function CompOfferSubscriptionView() {
   const isDesktop = useIsDesktop();
@@ -144,29 +143,13 @@ export function CompOfferSubscriptionView() {
               const [success, response] =
                 await acceptComplimentarySubscription();
               if (success) {
-                await sleep(5_000);
-                const [success, response] = await reloadUserInfo(
-                  userInfo.dispatch,
-                  true,
-                );
-                generateNotification(
-                  {
-                    title: "Subscription offer accepted",
-                    description:
-                      "Your subscription offer was accepted. Welcome to PostDaddy!",
-                    type: NotificationType.Success,
-                    hasClose: true,
-                  },
-                  toast,
-                );
-                // TODO: Reload page
-                close();
+                location.href = response.url;
               } else {
                 showApiError(toast, "Failed to accept subscription", response);
               }
               setLoading(false);
             },
-            actionButtonText: "Accept Subscription",
+            actionButtonText: "Proceed to Checkout",
             actionButtonProps: {
               colorScheme: "green",
             },

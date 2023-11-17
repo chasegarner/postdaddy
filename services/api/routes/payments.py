@@ -373,10 +373,3 @@ def get_payment_method(_context: RequestContext, principal: Principal):
 @router.authorized_route("/subscription/confirm", method=HttpMethod.GET)
 def confirm_subscription(_context: RequestContext, principal: Principal):
     return success({"confirmed": payments_controller.is_subscription_active(principal)})
-
-
-class PaymentReferenceIdRecord(TypedDict):
-    client_reference_id: str
-    user_id: str
-    is_business: bool
-    ttl: int

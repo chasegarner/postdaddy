@@ -233,7 +233,7 @@ export async function adminSendUserCompOffer(
   period: string,
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPostRequest(
-    getApiEndpoint("subscription/comp/grant"),
+    getApiEndpoint("admin/subscription/comp/grant"),
     {
       email,
       plan,
@@ -246,9 +246,12 @@ export async function adminSendUserCompOffer(
 export async function adminRevokeCompOffer(
   email: string,
 ): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runDeleteRequest(getApiEndpoint("subscription/comp"), {
-    email,
-  });
+  const response = await runDeleteRequest(
+    getApiEndpoint("admin/subscription/comp"),
+    {
+      email,
+    },
+  );
   return makeApiResponse(response);
 }
 
@@ -263,7 +266,11 @@ export async function getComplimentarySubscriptionDetails(): AsyncApiResponse<Ge
   return makeApiResponse(response);
 }
 
-export async function acceptComplimentarySubscription(): AsyncApiResponse<GenericSuccessResponse> {
+type AcceptComplimentarySubscriptionResponse = GenericSuccessResponse & {
+  url: string;
+};
+
+export async function acceptComplimentarySubscription(): AsyncApiResponse<AcceptComplimentarySubscriptionResponse> {
   const response = await runPostRequest(
     getApiEndpoint("subscription/comp/accept"),
   );
