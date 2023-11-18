@@ -231,6 +231,8 @@ class PaymentsController:
         if not subscription_id:
             raise NoSubscriptionError
 
+        # TODO: If there's a pending downgrade, revert it
+
         # TODO: Better exception handling
         self._lemonsqueezy_adapter.cancel_subscription(subscription_id)
 
@@ -258,6 +260,10 @@ class PaymentsController:
         send_notification(
             f"User {principal.user.email} ({principal.entity_id}) restored their subscription"
         )
+
+    def upgrade_subscription(self):
+        # TODO: If there is a pending downgrade, revert it
+        pass
 
     def get_update_payment_method_url(self, principal: Principal):
         subscription = self._subscription_manager.get_subscription(principal.user.id)

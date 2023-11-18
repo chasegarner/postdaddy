@@ -116,26 +116,60 @@ class HighLevelLemonsqueezyAdapter:
                 email=email,
                 success_redirect_url=success_redirect_url,
             )
-        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError):
-            raise PaymentOperationInternalError
-        except LemonsqueezyApiError:
-            raise PaymentServiceUnavailableError
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
+            raise PaymentOperationInternalError from e
+        except LemonsqueezyApiError as e:
+            raise PaymentServiceUnavailableError from e
+
+    def upgrade_subscription(self, subscription_id: str, new_variant_id: int):
+        try:
+            self._lemonsqueezy.update_subscription(
+                subscription_id, new_variant_id=new_variant_id, invoice_immediately=True
+            )
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
+            raise PaymentOperationInternalError from e
+        except LemonsqueezyApiError as e:
+            raise PaymentServiceUnavailableError from e
+
+    def downgrade_subscription(self, subscription_id: str, new_variant_id: int):
+        try:
+            self._lemonsqueezy.update_subscription(
+                subscription_id, new_variant_id=new_variant_id, disable_prorations=True
+            )
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
+            raise PaymentOperationInternalError from e
+        except LemonsqueezyApiError as e:
+            raise PaymentServiceUnavailableError from e
+
+    def revert_downgraded_subscription(
+        self, subscription_id: str, original_variant_id: int
+    ):
+        try:
+            self._lemonsqueezy.update_subscription(
+                subscription_id,
+                new_variant_id=original_variant_id,
+                disable_prorations=True,
+            )
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
+            raise PaymentOperationInternalError from e
+        except LemonsqueezyApiError as e:
+            raise PaymentServiceUnavailableError from e
 
     def cancel_subscription(self, subscription_id: str):
         try:
             self._lemonsqueezy.cancel_subscription(subscription_id)
-        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError):
-            raise PaymentOperationInternalError
-        except LemonsqueezyApiError:
-            raise PaymentServiceUnavailableError
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
+            raise PaymentOperationInternalError from e
+        except LemonsqueezyApiError as e:
+            raise PaymentServiceUnavailableError from e
 
     def resume_subscription(self, subscription_id: str):
         try:
             self._lemonsqueezy.resume_subscription(subscription_id)
-        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError):
-            raise PaymentOperationInternalError
-        except LemonsqueezyApiError:
-            raise PaymentServiceUnavailableError
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
+            raise PaymentOperationInternalError from e
+        except LemonsqueezyApiError as e:
+            raise PaymentServiceUnavailableError from e
 
     def get_update_payment_method_url(self, subscription_id: str) -> str:
         cached_update_payment_method_row = self._data_table_adapter.read_typed(
@@ -153,10 +187,10 @@ class HighLevelLemonsqueezyAdapter:
             latest_subscription_data = self._lemonsqueezy.get_subscription(
                 subscription_id
             )
-        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError):
-            raise PaymentOperationInternalError
-        except LemonsqueezyApiError:
-            raise PaymentServiceUnavailableError
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
+            raise PaymentOperationInternalError from e
+        except LemonsqueezyApiError as e:
+            raise PaymentServiceUnavailableError from e
 
         latest_update_payment_method_url = latest_subscription_data["attributes"][
             "urls"
@@ -206,12 +240,12 @@ class HighLevelLemonsqueezyAdapter:
     def _get_unit_amount_by_variant_id_and_cache(self, variant_id: str):
         try:
             price_data = self._lemonsqueezy.get_price_data_for_variant(variant_id)
-        except LemonsqueezyDataNotFoundError:
-            raise PriceVariantNotFoundError
-        except LemonsqueezyApiError:
-            raise PaymentServiceUnavailableError
-        except LemonsqueezyAssertionError:
-            raise PaymentOperationInternalError
+        except LemonsqueezyDataNotFoundError as e:
+            raise PriceVariantNotFoundError from e
+        except LemonsqueezyApiError as e:
+            raise PaymentServiceUnavailableError from e
+        except LemonsqueezyAssertionError as e:
+            raise PaymentOperationInternalError from e
 
         unit_amount = price_data["attributes"]["unit_price"]
 

@@ -17,6 +17,9 @@ from shared.lemonsqueezy.requests.create_checkout import (
 from shared.lemonsqueezy.requests.update_customer import (
     LemonsqueezyUpdateCustomerRequest,
 )
+from shared.lemonsqueezy.requests.update_subscription import (
+    LemonsqueezyUpdateSubscriptionRequest,
+)
 from shared.lemonsqueezy.responses.create_checkout import (
     LemonsqueezyCreateCheckoutResponse,
 )
@@ -164,6 +167,51 @@ class LemonsqueezyAdapter:
             return new_checkout_data["data"]["attributes"]["url"]
         except (AttributeError, KeyError, ValueError):
             raise LemonsqueezyAssertionError
+
+    def update_subscription(
+        self,
+        subscription_id: str,
+        *,
+        new_variant_id: int | None = None,
+        billing_anchor: int | None = None,
+        invoice_immediately: bool | None = None,
+        disable_prorations: bool | None = None,
+    ):
+        request_data: LemonsqueezyUpdateSubscriptionRequest = {
+            "data": {"type": "subscriptions", "id": subscription_id, "attributes": {}}
+        }
+
+        if new_variant_id is not None:
+            request_data["data"]["attributes"]["variant_id"] = new_variant_id
+
+        if billing_anchor is not None:
+            request_data["data"]["attributes"]["billing_anchor"] = billing_anchor
+
+        if invoice_immediately is not None:
+            request_data["data"]["attributes"][
+                "invoice_immediately"
+            ] = invoice_immediately
+
+        if disable_prorations is not None:
+            request_data["data"]["attributes"][
+                "disable_prorations"
+            ] = disable_prorations
+
+        request = httpx.Request(
+            "PATCH",
+            f"{_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT}/{subscription_id}",
+            json=request_data,
+            headers=self._api_headers,
+        )
+
+        response = self._make_api_call(request)
+
+        try:
+            subscription_data: LemonsqueezyGetSubscriptionResponse = response.json()
+        except ValueError:
+            raise LemonsqueezyAssertionError
+
+        return subscription_data["data"]
 
     def cancel_subscription(self, subscription_id: str):
         request = httpx.Request(
