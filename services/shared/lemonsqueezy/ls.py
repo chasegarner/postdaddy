@@ -3,7 +3,7 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Literal, TypedDict, cast
 
-from shared.config import PaymentPeriod, PricingCategories
+from shared.config import PricingCategories
 from shared.dynamo import DynamoAdapter
 from shared.lemonsqueezy.base import (
     LemonsqueezyAdapter,
@@ -23,12 +23,12 @@ _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE = "ls_update-payment-method"
 
 class PostDaddySubscriptionMetadata(TypedDict):
     entity_id: str
-    initial_email: str
-    plan: str  # TODO: Stronger type
-    period: PaymentPeriod
+    # initial_email: str
+    # plan: str  # TODO: Stronger type
+    # period: PaymentPeriod
     # pricing_tier: str | None
     category: PricingCategories
-    comp: Literal["true", "false"]
+    # comp: Literal["true", "false"]
 
 
 class LemonsqueezyKeys(TypedDict):

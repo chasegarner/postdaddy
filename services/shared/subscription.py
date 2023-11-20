@@ -26,8 +26,6 @@ class BasicCardPaymentInfo(TypedDict):
 class UserVisibleCardInfo(TypedDict):
     brand: str
     last_4: str
-    # exp_month: int
-    # exp_year: int
 
 
 class _TermsBase(TypedDict, total=False):
@@ -48,20 +46,14 @@ class SubscriptionTerms(TypedDict):
     pricing_tier: NotRequired[str]
 
 
-class _PendingUpdateCancellation(TypedDict):
-    type: Literal["cancel"]
-
-
-class _PendingUpdateDowngrade(TypedDict):
+class _StagedDowngrade(TypedDict):
     type: Literal["downgrade"]
     new_plan: SubscriptionTypeLiteral
     new_period: SubscriptionPeriod
     plan_downgrade: bool
     period_downgrade: bool
-    pricing_tier: str | None
+    variant_id: str | None
 
-
-PendingUpdate = _PendingUpdateCancellation | _PendingUpdateDowngrade
 
 ExternalSubscriptionStatus = Literal[
     "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
@@ -79,8 +71,7 @@ class RawSubscriptionRow(TypedDict):
     plan: SubscriptionTypeLiteral
     period: SubscriptionPeriod
     card_info: BasicCardPaymentInfo
-    # pricing_tier: str | None
-    pending_updates: PendingUpdate | None
+    pending_downgrade: _StagedDowngrade | None
     start_date: str
     comp: bool
     external_status: ExternalSubscriptionStatus
@@ -97,6 +88,7 @@ class RawComplimentarySubscriptionRow(TypedDict):
 class Subscription:
     owner: str
     id: str
+    variant_id: str
     plan: SubscriptionTypeLiteral
     start_date: str
     billing_date: str
@@ -104,6 +96,7 @@ class Subscription:
     _personal: bool
     period: SubscriptionPeriod
     pricing_tier: str | None
+    staged_downgrade: bool
     next: SubscriptionTerms | None
     comp: bool
     _external_status: ExternalSubscriptionStatus
@@ -153,8 +146,7 @@ class SubscriptionManager:
             "period": period,
             "owner": entity_id,
             "card_info": {"brand": card_brand, "last4": card_last4},
-            # "pricing_tier": pricing_tier,
-            "pending_updates": None,
+            "pending_downgrade": None,
             "start_date": start_date,
             # Complimentary subscriptions can't be their own pricing tier since pricing tiers allow jumping between
             # subscription types.
@@ -224,10 +216,6 @@ class SubscriptionManager:
         card_info: BasicCardPaymentInfo = {
             "brand": brand,
             "last4": last4,
-            # "expiry_month": expiry_month,
-            # "expiry_year": expiry_year,
-            # "country": country,
-            # "wallet_type": wallet_type,
         }
         self._data_handle.update(
             {
@@ -244,26 +232,35 @@ class SubscriptionManager:
         if not subscription_row:
             return None
 
-        pricing_tier = self._app_config_getter()["variant_id_to_pricing_tier"][
+        pricing_tier = self._get_pricing_tier_for_variant_id(
             subscription_row["variant_id"]
-        ]
+        )
 
-        next_sub = _compute_next_from_pending_update(subscription_row, pricing_tier)
+        next_sub = self._compute_next_from_pending_update(
+            subscription_row, pricing_tier
+        )
 
         return Subscription(
             owner=entity_id,
             id=subscription_row["type_id"],
+            variant_id=subscription_row["variant_id"],
             plan=subscription_row["plan"],
             start_date=subscription_row["start_date"],
             billing_date=subscription_row["next_billing_date"],
             expiry_date=subscription_row["expiry_date"],
             _personal=not is_team,
             period=subscription_row["period"],
+            staged_downgrade=subscription_row["pending_downgrade"] is not None,
             next=next_sub,
             pricing_tier=pricing_tier,
             comp=subscription_row["comp"],
             _external_status=subscription_row["external_status"],
         )
+
+    def _get_pricing_tier_for_variant_id(self, variant_id: str):
+        return self._app_config_getter()["variant_id_to_pricing_data"][variant_id][
+            "pricing_tier"
+        ]
 
     def _get_subscription_row(self, entity_id: str):
         subscription_row = self._data_handle.read(
@@ -299,8 +296,6 @@ class SubscriptionManager:
         card: UserVisibleCardInfo = {
             "brand": row["card_info"]["brand"],
             "last_4": row["card_info"]["last4"],
-            # "exp_month": row["card_info"]["expiry_month"],
-            # "exp_year": row["card_info"]["expiry_year"],
         }
         return card
 
@@ -325,7 +320,7 @@ class SubscriptionManager:
                 "value": amount,
                 "currency": currency,
             },
-            "pending_updates": None,
+            "pending_downgrade": None,
             "comp": False,
         }
 
@@ -347,7 +342,7 @@ class SubscriptionManager:
         subscription_id: str,
         new_plan: SubscriptionTypeLiteral,
         new_period: SubscriptionPeriod,
-        new_pricing_tier: str | None,
+        new_variant_id: str,
         *,
         plan_downgrade: bool,
         period_downgrade: bool,
@@ -355,13 +350,13 @@ class SubscriptionManager:
         subscription_row = self._get_subscription_row_from_subscription_id(
             subscription_id
         )
-        downgrade_action: _PendingUpdateDowngrade = {
+        downgrade_action: _StagedDowngrade = {
             "type": "downgrade",
             "new_plan": new_plan,
             "new_period": new_period,
             "plan_downgrade": plan_downgrade,
             "period_downgrade": period_downgrade,
-            "pricing_tier": new_pricing_tier,
+            "variant_id": new_variant_id,
         }
         self._data_handle.update(
             {
@@ -369,16 +364,26 @@ class SubscriptionManager:
                 "value": subscription_row[_PARTITION_KEY_NAME],
             },
             {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
-            {"pending_updates": downgrade_action},
+            {"pending_downgrade": downgrade_action},
+        )
+
+    def cancel_staged_downgrade(self, entity_id: str):
+        self._data_handle.update(
+            {
+                "name": _PARTITION_KEY_NAME,
+                "value": entity_id,
+            },
+            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
+            {"pending_downgrade": None},
         )
 
     def get_pending_subscription_updates(
         self, subscription_id: str
-    ) -> PendingUpdate | None:
+    ) -> _StagedDowngrade | None:
         subscription_row = self._get_subscription_row_from_subscription_id(
             subscription_id
         )
-        return subscription_row["pending_updates"]
+        return subscription_row["pending_downgrade"]
 
     def _get_subscription_row_from_subscription_id(self, subscription_id: str):
         subscription_row = self._data_handle.read_from_index(
@@ -438,6 +443,42 @@ class SubscriptionManager:
             {"name": _SORT_KEY_NAME, "value": _COMPLIMENTARY_SUBSCRIPTION_KEY},
         )
 
+    def _compute_next_from_pending_update(
+        self,
+        subscription: RawSubscriptionRow,
+        existing_pricing_tier: str | None,
+    ) -> SubscriptionTerms | None:
+        if subscription["external_status"] == "cancelled":
+            return None
+        update = subscription["pending_downgrade"]
+        if update is None:
+            terms: SubscriptionTerms = {
+                "plan": {"value": subscription["plan"]},
+                "period": {"value": subscription["period"]},
+            }
+            if existing_pricing_tier is not None:
+                terms["pricing_tier"] = existing_pricing_tier
+            return terms
+        if update["type"] == "downgrade":
+            terms: SubscriptionTerms = {
+                "plan": {
+                    "value": update["new_plan"],
+                    "downgrade": update["plan_downgrade"],
+                },
+                "period": {
+                    "value": update["new_period"],
+                    "downgrade": update["period_downgrade"],
+                },
+            }
+            if (variant_id := update["variant_id"]) is not None:
+                downgrade_pricing_tier = self._get_pricing_tier_for_variant_id(
+                    variant_id
+                )
+                if downgrade_pricing_tier is not None:
+                    terms["pricing_tier"] = downgrade_pricing_tier
+            return terms
+        return None
+
 
 def _compute_expiry_date_string(end_date: str, period: SubscriptionPeriod):
     end_period = get_datetime_from_iso_string(end_date)
@@ -448,35 +489,3 @@ def _compute_expiry_date_string(end_date: str, period: SubscriptionPeriod):
     else:
         raise RuntimeError("Unrecognized subscription time period")
     return end_date, get_iso_time_string(expiry_datetime)
-
-
-def _compute_next_from_pending_update(
-    subscription: RawSubscriptionRow,
-    pricing_tier: str | None,
-) -> SubscriptionTerms | None:
-    if subscription["external_status"] == "cancelled":
-        return None
-    update = subscription["pending_updates"]
-    if update is None:
-        terms: SubscriptionTerms = {
-            "plan": {"value": subscription["plan"]},
-            "period": {"value": subscription["period"]},
-        }
-        if pricing_tier is not None:
-            terms["pricing_tier"] = pricing_tier
-        return terms
-    if update["type"] == "downgrade":
-        terms: SubscriptionTerms = {
-            "plan": {
-                "value": update["new_plan"],
-                "downgrade": update["plan_downgrade"],
-            },
-            "period": {
-                "value": update["new_period"],
-                "downgrade": update["period_downgrade"],
-            },
-        }
-        if pricing_tier is not None:
-            terms["pricing_tier"] = pricing_tier
-        return terms
-    return None

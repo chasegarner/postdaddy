@@ -2,7 +2,7 @@ from collections.abc import Callable, Mapping
 from datetime import timedelta
 import json
 import logging
-from typing import Literal, TypedDict, cast
+from typing import Literal, NotRequired, TypedDict, cast
 
 from cachetools import TTLCache, cached
 from cachetools.keys import hashkey
@@ -152,8 +152,15 @@ class _StaticAppConfig(TypedDict):
     marketing: MarketingConfig
 
 
+class _PricingData(TypedDict):
+    pricing_tier: str | None
+    plan: SubscriptionTypeLiteral
+    period: PaymentPeriod
+    comp: NotRequired[Literal[True]]
+
+
 class AppConfig(_StaticAppConfig):
-    variant_id_to_pricing_tier: dict[str, str]
+    variant_id_to_pricing_data: dict[str, _PricingData]
 
 
 AppConfigGetter = Callable[[], AppConfig]
@@ -194,7 +201,7 @@ def get_app_config() -> AppConfig:
 
     return {
         **static_config,
-        "variant_id_to_pricing_tier": _build_variant_id_to_subscription_tier_map(
+        "variant_id_to_pricing_data": _build_variant_id_to_subscription_tier_map(
             static_config["pricing"]
         ),
     }
@@ -380,15 +387,117 @@ def normalize_and_validate_referral(
 
 
 def _build_variant_id_to_subscription_tier_map(pricing_config: PricingConfig):
-    variant_id_to_subscription_tier: dict[str, str] = {}
+    variant_id_to_subscription_tier: dict[str, _PricingData] = {}
+    for plan_name, per_stage in pricing_config["personal"]["prices"]["default"][
+        "annual"
+    ].items():
+        variant_id_to_subscription_tier[per_stage["dev"]] = {
+            "pricing_tier": None,
+            "period": "annual",
+            "plan": plan_name,
+        }
+        variant_id_to_subscription_tier[per_stage["beta"]] = {
+            "pricing_tier": None,
+            "period": "annual",
+            "plan": plan_name,
+        }
+        variant_id_to_subscription_tier[per_stage["prod"]] = {
+            "pricing_tier": None,
+            "period": "annual",
+            "plan": plan_name,
+        }
+    for plan_name, per_stage in pricing_config["personal"]["prices"]["default"][
+        "monthly"
+    ].items():
+        variant_id_to_subscription_tier[per_stage["dev"]] = {
+            "pricing_tier": None,
+            "period": "monthly",
+            "plan": plan_name,
+        }
+        variant_id_to_subscription_tier[per_stage["beta"]] = {
+            "pricing_tier": None,
+            "period": "monthly",
+            "plan": plan_name,
+        }
+        variant_id_to_subscription_tier[per_stage["prod"]] = {
+            "pricing_tier": None,
+            "period": "monthly",
+            "plan": plan_name,
+        }
+    for plan_name, per_stage in pricing_config["personal"]["prices"]["complimentary"][
+        "annual"
+    ].items():
+        variant_id_to_subscription_tier[per_stage["dev"]] = {
+            "pricing_tier": None,
+            "period": "annual",
+            "plan": plan_name,
+            "comp": True,
+        }
+        variant_id_to_subscription_tier[per_stage["beta"]] = {
+            "pricing_tier": None,
+            "period": "annual",
+            "plan": plan_name,
+            "comp": True,
+        }
+        variant_id_to_subscription_tier[per_stage["prod"]] = {
+            "pricing_tier": None,
+            "period": "annual",
+            "plan": plan_name,
+            "comp": True,
+        }
+    for plan_name, per_stage in pricing_config["personal"]["prices"]["complimentary"][
+        "monthly"
+    ].items():
+        variant_id_to_subscription_tier[per_stage["dev"]] = {
+            "pricing_tier": None,
+            "period": "monthly",
+            "plan": plan_name,
+            "comp": True,
+        }
+        variant_id_to_subscription_tier[per_stage["beta"]] = {
+            "pricing_tier": None,
+            "period": "monthly",
+            "plan": plan_name,
+            "comp": True,
+        }
+        variant_id_to_subscription_tier[per_stage["prod"]] = {
+            "pricing_tier": None,
+            "period": "monthly",
+            "plan": plan_name,
+            "comp": True,
+        }
     for pricing_tier_data in pricing_config["personal"]["prices"]["tiers"]:
         pricing_tier_name = pricing_tier_data["name"]
-        for per_stage in pricing_tier_data["prices"]["monthly"].values():
-            variant_id_to_subscription_tier[per_stage["dev"]] = pricing_tier_name
-            variant_id_to_subscription_tier[per_stage["beta"]] = pricing_tier_name
-            variant_id_to_subscription_tier[per_stage["prod"]] = pricing_tier_name
-        for per_stage in pricing_tier_data["prices"]["annual"].values():
-            variant_id_to_subscription_tier[per_stage["dev"]] = pricing_tier_name
-            variant_id_to_subscription_tier[per_stage["beta"]] = pricing_tier_name
-            variant_id_to_subscription_tier[per_stage["prod"]] = pricing_tier_name
+        for plan_name, per_stage in pricing_tier_data["prices"]["monthly"].items():
+            variant_id_to_subscription_tier[per_stage["dev"]] = {
+                "pricing_tier": pricing_tier_name,
+                "period": "monthly",
+                "plan": plan_name,
+            }
+            variant_id_to_subscription_tier[per_stage["beta"]] = {
+                "pricing_tier": pricing_tier_name,
+                "period": "monthly",
+                "plan": plan_name,
+            }
+            variant_id_to_subscription_tier[per_stage["prod"]] = {
+                "pricing_tier": pricing_tier_name,
+                "period": "monthly",
+                "plan": plan_name,
+            }
+        for plan_name, per_stage in pricing_tier_data["prices"]["annual"].items():
+            variant_id_to_subscription_tier[per_stage["dev"]] = {
+                "pricing_tier": pricing_tier_name,
+                "period": "annual",
+                "plan": plan_name,
+            }
+            variant_id_to_subscription_tier[per_stage["beta"]] = {
+                "pricing_tier": pricing_tier_name,
+                "period": "annual",
+                "plan": plan_name,
+            }
+            variant_id_to_subscription_tier[per_stage["prod"]] = {
+                "pricing_tier": pricing_tier_name,
+                "period": "annual",
+                "plan": plan_name,
+            }
     return variant_id_to_subscription_tier

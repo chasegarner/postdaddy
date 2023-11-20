@@ -110,6 +110,7 @@ def _get_sqs_string_message_attribute(raw_message: SqsMessage, attribute_name: s
 
 def _handle_lemonsqueezy_webhook(webhook_event_name: str, raw_webhook: dict[str, Any]):
     logger.info("Received a %s webhook event; %s", webhook_event_name, raw_webhook)
+    return
     match webhook_event_name:
         case "subscription_created":
             subscription_created.handle(

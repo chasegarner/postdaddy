@@ -79,16 +79,16 @@ def handle(
         )
         return
 
-    if updates["type"] == "cancel":
-        _cancel_subscription(
-            user_id,
-            subscription,
-            subscription_manager,
-            stripe_manager,
-            event_manager,
-            manual_cancelation=False,
-        )
-    elif updates["type"] == "downgrade":
+    # if updates["type"] == "cancel":
+    #     _cancel_subscription(
+    #         user_id,
+    #         subscription,
+    #         subscription_manager,
+    #         stripe_manager,
+    #         event_manager,
+    #         manual_cancelation=False,
+    #     )
+    if updates["type"] == "downgrade":
         subscription_manager.delete_subscription(subscription["id"])
         payment_method_id = subscription["default_payment_method"]
         if not payment_method_id:
@@ -106,7 +106,7 @@ def handle(
             pricing_category="personal",
             subscription_plan=updates["new_plan"],
             period=updates["new_period"],
-            tier=updates["pricing_tier"],
+            tier="updates[pricing_tier]",
         )["id"]
         stripe_manager.create_subsequent_subscription(
             subscription["customer"],

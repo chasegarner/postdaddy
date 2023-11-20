@@ -185,184 +185,29 @@ def get_next_payment(_context: RequestContext, principal: Principal):
     return success({"next": next_update_price})
 
 
-# class _UpdateSubscriptionRequest(TypedDict):
-#     plan: str
-#     period: SubscriptionPeriod
-#     confirm: bool
+class _UpdateSubscriptionRequest(TypedDict):
+    plan: str
+    period: SubscriptionPeriod
+    confirm: bool
 
 
-# @router.authorized_route("/subscription/update", method=HttpMethod.PUT)
-# def update_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-#     request = trycast(_UpdateSubscriptionRequest, context.body)
-#     if not request:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
+@router.authorized_route("/subscription/update", method=HttpMethod.PUT)
+def update_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
+    request = trycast(_UpdateSubscriptionRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
 
-#     app_config = get_app_config()
+    try:
+        update_data = payments_controller.update_subscription(
+            principal,
+            request["plan"],
+            request["period"],
+            request["confirm"],
+        )
+    except NoSubscriptionError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
 
-#     if request["plan"] not in get_buyable_plan_types(app_config["pricing"], "personal"):
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
-
-#     existing_subscription = _subscription_manager.get_subscription(principal.user.id)
-
-#     if not existing_subscription:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
-
-#     if (next_subscription := existing_subscription.next) and (
-#         next_subscription["period"]["value"] == request["period"]
-#         and next_subscription["plan"]["value"] == request["plan"]
-#     ):
-#         raise ErrorResponse(
-#             HTTPStatus.BAD_REQUEST,
-#             "Selected subscription already has the same plan and period",
-#         )
-
-#     if _subscription_manager.get_subscription_card_info(principal.user.id) is None:
-#         return respond(HTTPStatus.PAYMENT_REQUIRED, {"type": "payment-method-required"})
-
-#     is_downgrade = False
-#     period_downgrade = False
-#     plan_downgrade = False
-
-#     if existing_subscription.period == "annual" and request["period"] == "monthly":
-#         is_downgrade = True
-#         period_downgrade = True
-#     if is_personal_subscription_downgrade(
-#         app_config["pricing"], existing_subscription.plan, request["plan"]
-#     ):
-#         is_downgrade = True
-#         plan_downgrade = True
-
-#     subscription_id = _subscription_manager.get_subscription_id(principal.user.id)
-
-#     if not subscription_id:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
-
-#     is_same_as_now = (
-#         existing_subscription.plan == request["plan"]
-#         and existing_subscription.period == request["period"]
-#     )
-
-#     if is_same_as_now:
-#         if request["confirm"]:
-#             _restore_subscription(subscription_id, principal)
-#             return success(
-#                 {
-#                     "updated": True,
-#                     "preview": False,
-#                     "type": "restore",
-#                 }
-#             )
-#         else:
-#             return success(
-#                 {
-#                     "updated": False,
-#                     "preview": True,
-#                     "type": "restore",
-#                 }
-#             )
-
-#     price_id = _pricing_manager.get_price_for_product_type_and_tier(
-#         pricing_config=app_config["pricing"],
-#         pricing_category="personal",
-#         subscription_plan=request["plan"],
-#         period=request["period"],
-#         tier=existing_subscription.pricing_tier,
-#     )["id"]
-
-#     if is_downgrade:
-#         if request["confirm"]:
-#             _subscription_manager.prepare_subscription_downgrade(
-#                 subscription_id,
-#                 request["plan"],
-#                 request["period"],
-#                 plan_downgrade=plan_downgrade,
-#                 period_downgrade=period_downgrade,
-#                 new_pricing_tier=existing_subscription.pricing_tier,
-#             )
-#             _stripe_manager.cancel_subscription_at_period_end(subscription_id)
-#             send_notification(
-#                 f"User {principal.user.email} ({principal.entity_id}) has downgraded their subscription"
-#             )
-#             return success(
-#                 {
-#                     "updated": True,
-#                     "preview": False,
-#                     "type": "downgrade",
-#                 }
-#             )
-#         else:
-#             price = _stripe_manager.get_price(price_id)
-#             return success(
-#                 {
-#                     "updated": False,
-#                     "preview": True,
-#                     "type": "downgrade",
-#                     "effective_date": existing_subscription.billing_date,
-#                     "total": {
-#                         "amount": price["unit_amount"],
-#                         "currency": price["currency"],
-#                     },
-#                 }
-#             )
-
-#     if request["confirm"]:
-#         payment_intent_client_secret = _stripe_manager.change_subscription(
-#             subscription_id, price_id
-#         )
-#         if not payment_intent_client_secret:
-#             send_notification(
-#                 f"User {principal.user.email} ({principal.entity_id}) has upgraded their subscription"
-#             )
-#             return success(
-#                 {
-#                     "updated": True,
-#                     "preview": False,
-#                     "type": "upgrade",
-#                 }
-#             )
-#         send_notification(
-#             f"User {principal.user.email} ({principal.entity_id}) is attempting to upgrade their subscription (may be completed in the browser)"
-#         )
-#         return respond(
-#             HTTPStatus.PAYMENT_REQUIRED,
-#             {
-#                 "updated": False,
-#                 "preview": False,
-#                 "type": "upgrade",
-#                 "payment_intent": payment_intent_client_secret,
-#             },
-#         )
-#     else:
-#         preview = _stripe_manager.preview_proration(subscription_id, price_id)
-#         price = _stripe_manager.get_price(price_id)
-#         credit_line = preview["lines"]["data"][0]
-#         try:
-#             debit_line = preview["lines"]["data"][1]
-#         except IndexError:
-#             debit_line = {"amount": 0}
-#         return success(
-#             {
-#                 "updated": False,
-#                 "preview": True,
-#                 "type": "upgrade",
-#                 "total": {
-#                     "amount": price["unit_amount"],
-#                     "currency": price["currency"],
-#                 },
-#                 "proration": {
-#                     "amount": debit_line["amount"] + credit_line["amount"],
-#                     "currency": preview["currency"],
-#                 }
-#                 # "credit": {
-#                 #     "amount": credit_line["amount"],
-#                 #     "currency": credit_line["currency"],
-#                 # },
-#                 # "debit": {
-#                 #     "amount": debit_line["amount"],
-#                 #     "currency": debit_line["currency"],
-#                 # },
-#             }
-#         )
+    return success(update_data)
 
 
 @router.authorized_route("/subscription/payment", method=HttpMethod.GET)

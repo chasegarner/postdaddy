@@ -1,7 +1,11 @@
 import logging
 
 from shared.alerts import send_notification
-from shared.config import AppConfigGetter, get_buyable_plan_types
+from shared.config import (
+    AppConfigGetter,
+    get_buyable_plan_types,
+    is_personal_subscription_downgrade,
+)
 from shared.error import (
     InvalidInputError,
     PermissionsError,
@@ -19,7 +23,7 @@ from shared.lemonsqueezy.ls import (
 from shared.payments.churn import ChurnCode, ChurnTracker
 from shared.payments.price import PricingManager
 from shared.principal import Principal
-from shared.subscription import SubscriptionManager, SubscriptionPeriod
+from shared.subscription import Subscription, SubscriptionManager, SubscriptionPeriod
 from shared.util import get_iso_time_string
 
 logger = logging.getLogger(__name__)
@@ -103,10 +107,6 @@ class PaymentsController:
             subscription_metadata={
                 "entity_id": principal.user.id,
                 "category": "personal",
-                "comp": "false",
-                "period": billing_period,
-                "plan": plan_name,
-                "initial_email": principal.user.email,
             },
             email=principal.user.email,
             success_redirect_url=f"https://app.{self._domain_name}/subscription/confirm",
@@ -183,10 +183,6 @@ class PaymentsController:
             subscription_metadata={
                 "entity_id": principal.user.id,
                 "category": "personal",
-                "comp": "false",
-                "period": comp["period"],
-                "plan": comp["plan"],
-                "initial_email": principal.user.email,
             },
             email=principal.user.email,
             success_redirect_url=f"https://app.{self._domain_name}/subscription/confirm",
@@ -224,17 +220,15 @@ class PaymentsController:
     def cancel_subscription(
         self, principal: Principal, churn_code: ChurnCode, feedback: str
     ):
-        subscription_id = self._subscription_manager.get_subscription_id(
-            principal.user.id
-        )
+        subscription = self._subscription_manager.get_subscription(principal.user.id)
 
-        if not subscription_id:
+        if not subscription:
             raise NoSubscriptionError
 
-        # TODO: If there's a pending downgrade, revert it
+        self._clear_staged_subscription(subscription)
 
         # TODO: Better exception handling
-        self._lemonsqueezy_adapter.cancel_subscription(subscription_id)
+        self._lemonsqueezy_adapter.cancel_subscription(subscription.id)
 
         self._churn_tracker.record_churn_record(
             principal.entity_id, "personal", churn_code, feedback
@@ -261,9 +255,138 @@ class PaymentsController:
             f"User {principal.user.email} ({principal.entity_id}) restored their subscription"
         )
 
-    def upgrade_subscription(self):
-        # TODO: If there is a pending downgrade, revert it
-        pass
+    def update_subscription(
+        self,
+        principal: Principal,
+        plan_name: str,
+        billing_period: SubscriptionPeriod,
+        confirm: bool,
+    ):
+        app_config = self._get_app_config()
+
+        if plan_name not in get_buyable_plan_types(app_config["pricing"], "personal"):
+            raise InvalidInputError("Invalid subscription type")
+
+        existing_subscription = self._subscription_manager.get_subscription(
+            principal.user.id
+        )
+
+        if not existing_subscription:
+            raise NoSubscriptionError
+
+        if (next_subscription := existing_subscription.next) and (
+            next_subscription["period"]["value"] == billing_period
+            and next_subscription["plan"]["value"] == plan_name
+        ):
+            raise InvalidInputError(
+                "Selected subscription already has the same plan and period"
+            )
+
+        is_downgrade = False
+        period_downgrade = False
+        plan_downgrade = False
+
+        if existing_subscription.period == "annual" and billing_period == "monthly":
+            is_downgrade = True
+            period_downgrade = True
+        if is_personal_subscription_downgrade(
+            app_config["pricing"], existing_subscription.plan, plan_name
+        ):
+            is_downgrade = True
+            plan_downgrade = True
+
+        is_same_as_now = (
+            existing_subscription.plan == plan_name
+            and existing_subscription.period == billing_period
+        )
+
+        if is_same_as_now:
+            if confirm:
+                self._clear_staged_subscription(existing_subscription)
+                return {
+                    "updated": True,
+                    "preview": False,
+                    "type": "restore",
+                }
+            else:
+                return {
+                    "updated": False,
+                    "preview": True,
+                    "type": "restore",
+                }
+
+        price = self._pricing_manager.get_price_for_product_type_and_tier(
+            pricing_config=app_config["pricing"],
+            pricing_category="personal",
+            subscription_plan=plan_name,
+            period=billing_period,
+            tier=existing_subscription.pricing_tier,
+        )
+
+        if is_downgrade:
+            if confirm:
+                self._clear_staged_subscription(existing_subscription)
+                self._subscription_manager.prepare_subscription_downgrade(
+                    existing_subscription.id,
+                    plan_name,
+                    billing_period,
+                    plan_downgrade=plan_downgrade,
+                    period_downgrade=period_downgrade,
+                    new_variant_id=price["id"],
+                )
+                self._lemonsqueezy_adapter.downgrade_subscription(
+                    existing_subscription.id, int(price["id"])
+                )
+                send_notification(
+                    f"User {principal.user.email} ({principal.entity_id}) has downgraded their subscription"
+                )
+                return {
+                    "updated": True,
+                    "preview": False,
+                    "type": "downgrade",
+                }
+            else:
+                return {
+                    "updated": False,
+                    "preview": True,
+                    "type": "downgrade",
+                    "effective_date": existing_subscription.billing_date,
+                    "total": {
+                        "amount": price["amount"],
+                        "currency": price["currency"],
+                    },
+                }
+
+        if confirm:
+            self._clear_staged_subscription(existing_subscription)
+            # Need to upgrade subscription metadata
+            # self._subscription_manager.change_subscription_immediately(existing_subscription.owner, plan_name, billing_period, )
+            # self._lemonsqueezy_adapter.upgrade_subscription()
+            send_notification(
+                f"User {principal.user.email} ({principal.entity_id}) has upgraded their subscription"
+            )
+            return {
+                "updated": True,
+                "preview": False,
+                "type": "upgrade",
+            }
+        else:
+            return {
+                "updated": False,
+                "preview": True,
+                "type": "upgrade",
+                "total": {
+                    "amount": price["amount"],
+                    "currency": price["currency"],
+                },
+            }
+
+    def _clear_staged_subscription(self, subscription: Subscription):
+        if subscription.staged_downgrade:
+            self._lemonsqueezy_adapter.revert_downgraded_subscription(
+                subscription.id, int(subscription.variant_id)
+            )
+            self._subscription_manager.cancel_staged_downgrade(subscription.owner)
 
     def get_update_payment_method_url(self, principal: Principal):
         subscription = self._subscription_manager.get_subscription(principal.user.id)
