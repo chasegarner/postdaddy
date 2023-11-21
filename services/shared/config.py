@@ -298,7 +298,7 @@ def get_buyable_plan_types(config: PricingConfig, category: PricingCategories):
     return [plan["name"] for plan in config[category]["plans"] if plan["buyable"]]
 
 
-def is_personal_subscription_downgrade(
+def is_personal_subscription_plan_downgrade(
     config: PricingConfig,
     old_subscription: SubscriptionTypeLiteral,
     new_subscription: SubscriptionTypeLiteral,

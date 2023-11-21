@@ -7,7 +7,6 @@ from shared.event_manager import EventManager
 from shared.stripe import StripeManager
 from shared.stripe_types import PendingUpdate, SimplePlan, Subscription
 from shared.subscription import SubscriptionManager
-from shared.util import get_iso_time_string_from_epoch
 
 logger = logging.getLogger(__name__)
 
@@ -95,15 +94,13 @@ def handle(
             subscription["id"],
         )
         new_plan = event["data"]["object"]["plan"]
-        new_end_date = event["data"]["object"]["current_period_end"]
+        # new_end_date = event["data"]["object"]["current_period_end"]
         new_plan_metadata = new_plan["metadata"]
-        subscription_manager.change_subscription_immediately(
+        subscription_manager.update_subscription_immediately(
             user_id,
             new_plan_metadata["plan"],
             new_plan_metadata["period"],
-            get_iso_time_string_from_epoch(new_end_date),
-            new_plan["amount"],
-            new_plan["currency"],
+            # get_iso_time_string_from_epoch(new_end_date),
         )
         stripe_manager.undo_subscription_cancellation(subscription["id"])
 

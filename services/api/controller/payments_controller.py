@@ -4,7 +4,7 @@ from shared.alerts import send_notification
 from shared.config import (
     AppConfigGetter,
     get_buyable_plan_types,
-    is_personal_subscription_downgrade,
+    is_personal_subscription_plan_downgrade,
 )
 from shared.error import (
     InvalidInputError,
@@ -287,17 +287,13 @@ class PaymentsController:
             )
 
         is_downgrade = False
-        period_downgrade = False
-        plan_downgrade = False
 
         if existing_subscription.period == "annual" and billing_period == "monthly":
             is_downgrade = True
-            period_downgrade = True
-        if is_personal_subscription_downgrade(
+        if is_personal_subscription_plan_downgrade(
             app_config["pricing"], existing_subscription.plan, plan_name
         ):
             is_downgrade = True
-            plan_downgrade = True
 
         is_same_as_now = (
             existing_subscription.plan == plan_name
@@ -328,14 +324,6 @@ class PaymentsController:
 
         if is_downgrade:
             if confirm:
-                self._subscription_manager.prepare_subscription_downgrade(
-                    existing_subscription.id,
-                    plan_name,
-                    billing_period,
-                    plan_downgrade=plan_downgrade,
-                    period_downgrade=period_downgrade,
-                    new_variant_id=price["id"],
-                )
                 self._lemonsqueezy_adapter.downgrade_subscription(
                     existing_subscription.id, price["id"]
                 )
@@ -360,9 +348,9 @@ class PaymentsController:
                 }
 
         if confirm:
-            # Need to upgrade subscription metadata
-            # self._subscription_manager.change_subscription_immediately(existing_subscription.owner, plan_name, billing_period, )
-            # self._lemonsqueezy_adapter.upgrade_subscription()
+            self._lemonsqueezy_adapter.upgrade_subscription(
+                existing_subscription.id, price["id"]
+            )
             send_notification(
                 f"User {principal.user.email} ({principal.entity_id}) has upgraded their subscription"
             )

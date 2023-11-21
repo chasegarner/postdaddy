@@ -197,6 +197,10 @@ class LemonsqueezyAdapter:
                 "disable_prorations"
             ] = disable_prorations
 
+        logger.warning(
+            "Sending an update subscription request to Lemonsqueezy; %s", request_data
+        )
+
         request = httpx.Request(
             "PATCH",
             f"{_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT}/{subscription_id}",

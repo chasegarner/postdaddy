@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import {
   getNextPayment,
   GetNextPaymentResponse,
+  revertSubscriptionChange,
   undoCancelSubscription,
 } from "../../../api/subscriptions";
 import { useActionModal } from "../../../components/ActionDialog";

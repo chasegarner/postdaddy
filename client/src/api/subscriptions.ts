@@ -105,7 +105,6 @@ interface UpgradePreviewChangeSubscriptionResponse {
   updated: false;
   type: "upgrade";
   total: Price;
-  proration: Price;
 }
 
 interface UpgradeChangeSubscriptionResponse {
@@ -280,6 +279,13 @@ export async function acceptComplimentarySubscription(): AsyncApiResponse<Accept
 export async function declineComplimentarySubscription(): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPostRequest(
     getApiEndpoint("subscription/comp/deny"),
+  );
+  return makeApiResponse(response);
+}
+
+export async function revertSubscriptionChange(): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("subscription/revert")
   );
   return makeApiResponse(response);
 }

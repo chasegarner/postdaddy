@@ -173,14 +173,7 @@ export function ConfirmSubscriptionChangeModal(
               .
             </Text>
             <Text>
-              Your card will be charged a prorated amount of{" "}
-              {formatCurrency(
-                subscriptionPreview.proration.amount / 100,
-                subscriptionPreview.proration.currency,
-              )}{" "}
-              {subscriptionPreview.proration.currency.toUpperCase()}
-              {", "}
-              and you&apos;ll be upgraded immediately.
+              Your payment method will be charged a prorated amount and you&apos;ll be upgraded immediately.
             </Text>
           </Stack>
         )}

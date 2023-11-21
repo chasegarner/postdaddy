@@ -5,7 +5,6 @@ from payment.handler.types import RequestData
 from shared.stripe import StripeManager
 from shared.stripe_types import Invoice, KnownBillingReason
 from shared.subscription import SubscriptionManager
-from shared.util import get_iso_time_string_from_epoch
 
 
 class _InvoicePaidData(TypedDict):
@@ -45,17 +44,17 @@ def handle(
         stripe_customer_id = event["data"]["object"]["customer"]
         stripe_subscription_id = event["data"]["object"]["subscription"]
 
-        subscription_data = stripe_manager.get_subscription(stripe_subscription_id)
-        subscription_end_date = subscription_data["current_period_end"]
+        # subscription_data = stripe_manager.get_subscription(stripe_subscription_id)
+        # subscription_end_date = subscription_data["current_period_end"]
 
         logger.info(
             "Received invoice paid method for stripe customer %s, subscription %s; updating subscription expiration date",
             stripe_customer_id,
             stripe_subscription_id,
         )
-        subscription_manager.update_subscription_end_date(
-            stripe_subscription_id,
-            get_iso_time_string_from_epoch(subscription_end_date),
-        )
+        # subscription_manager.update_subscription_end_date(
+        #     stripe_subscription_id,
+        #     get_iso_time_string_from_epoch(subscription_end_date),
+        # )
     else:
         logger.error("Unhandled event %s", billing_reason)

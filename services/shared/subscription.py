@@ -52,7 +52,7 @@ class _StagedDowngrade(TypedDict):
     new_period: SubscriptionPeriod
     plan_downgrade: bool
     period_downgrade: bool
-    variant_id: str | None
+    variant_id: str
 
 
 ExternalSubscriptionStatus = Literal[
@@ -156,29 +156,6 @@ class SubscriptionManager:
 
         self._data_handle.write(subscription_row)
 
-    def update_subscription_end_date(
-        self,
-        subscription_id: str,
-        period_end_date: str,
-    ):
-        existing_subscription = self._get_subscription_row_from_subscription_id(
-            subscription_id
-        )
-        next_billing_date, expiry_date = _compute_expiry_date_string(
-            period_end_date, existing_subscription["period"]
-        )
-        self._data_handle.update(
-            {
-                "name": _PARTITION_KEY_NAME,
-                "value": existing_subscription[_PARTITION_KEY_NAME],
-            },
-            {"name": _SORT_KEY_NAME, "value": existing_subscription[_SORT_KEY_NAME]},
-            {
-                "next_billing_date": next_billing_date,
-                "expiry_date": expiry_date,
-            },
-        )
-
     def update_subscription_data(
         self,
         subscription_id: str,
@@ -186,6 +163,7 @@ class SubscriptionManager:
         card_brand: str,
         card_last4: str,
         external_status: ExternalSubscriptionStatus,
+        period_end_date: str,
     ):
         subscription_row = self._get_subscription_row_from_subscription_id(
             subscription_id
@@ -194,13 +172,23 @@ class SubscriptionManager:
             "brand": card_brand,
             "last4": card_last4,
         }
+
+        next_billing_date, expiry_date = _compute_expiry_date_string(
+            period_end_date, subscription_row["period"]
+        )
+
         self._data_handle.update(
             {
                 "name": _PARTITION_KEY_NAME,
                 "value": subscription_row[_PARTITION_KEY_NAME],
             },
             {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
-            {"card_info": card_info, "external_status": external_status},
+            {
+                "card_info": card_info,
+                "external_status": external_status,
+                "next_billing_date": next_billing_date,
+                "expiry_date": expiry_date,
+            },
         )
 
     def update_subscription_card_info(
@@ -299,14 +287,12 @@ class SubscriptionManager:
         }
         return card
 
-    def change_subscription_immediately(
+    def update_subscription_immediately(
         self,
         entity_id: str,
         new_plan: SubscriptionTypeLiteral,
         new_period: SubscriptionPeriod,
-        new_end_date: str,
-        amount: int,
-        currency: str,
+        new_variant_id: str,
     ):
         existing_subscription = self._get_subscription_row(entity_id)
 
@@ -316,21 +302,11 @@ class SubscriptionManager:
         updates: dict[str, Any] = {
             "plan": new_plan,
             "period": new_period,
-            "amount": {
-                "value": amount,
-                "currency": currency,
-            },
             "pending_downgrade": None,
             "comp": False,
+            "variant_id": new_variant_id,
         }
 
-        next_billing_date, expiry_date = _compute_expiry_date_string(
-            new_end_date, new_period
-        )
-
-        if existing_subscription["period"] != new_period:
-            updates["next_billing_date"] = next_billing_date
-            updates["expiry_date"] = expiry_date
         self._data_handle.update(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
@@ -470,12 +446,10 @@ class SubscriptionManager:
                     "downgrade": update["period_downgrade"],
                 },
             }
-            if (variant_id := update["variant_id"]) is not None:
-                downgrade_pricing_tier = self._get_pricing_tier_for_variant_id(
-                    variant_id
-                )
-                if downgrade_pricing_tier is not None:
-                    terms["pricing_tier"] = downgrade_pricing_tier
+            variant_id = update["variant_id"]
+            downgrade_pricing_tier = self._get_pricing_tier_for_variant_id(variant_id)
+            if downgrade_pricing_tier is not None:
+                terms["pricing_tier"] = downgrade_pricing_tier
             return terms
         return None
 
