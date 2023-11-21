@@ -103,15 +103,16 @@ class HighLevelLemonsqueezyAdapter:
     def create_checkout_for_subscription_variant(
         self,
         *,
-        variant_id: int,
+        variant_id: str,
         subscription_metadata: PostDaddySubscriptionMetadata,
         email: str,
         success_redirect_url: str,
     ):
+        variant_id_int = int(variant_id)
         try:
             return self._lemonsqueezy.create_subscription_checkout(
-                variant_id,
-                enabled_variants=[variant_id],
+                variant_id_int,
+                enabled_variants=[variant_id_int],
                 custom_metadata=cast(dict[str, str], subscription_metadata),
                 email=email,
                 success_redirect_url=success_redirect_url,
@@ -121,20 +122,24 @@ class HighLevelLemonsqueezyAdapter:
         except LemonsqueezyApiError as e:
             raise PaymentServiceUnavailableError from e
 
-    def upgrade_subscription(self, subscription_id: str, new_variant_id: int):
+    def upgrade_subscription(self, subscription_id: str, new_variant_id: str):
         try:
             self._lemonsqueezy.update_subscription(
-                subscription_id, new_variant_id=new_variant_id, invoice_immediately=True
+                subscription_id,
+                new_variant_id=int(new_variant_id),
+                invoice_immediately=True,
             )
         except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
             raise PaymentOperationInternalError from e
         except LemonsqueezyApiError as e:
             raise PaymentServiceUnavailableError from e
 
-    def downgrade_subscription(self, subscription_id: str, new_variant_id: int):
+    def downgrade_subscription(self, subscription_id: str, new_variant_id: str):
         try:
             self._lemonsqueezy.update_subscription(
-                subscription_id, new_variant_id=new_variant_id, disable_prorations=True
+                subscription_id,
+                new_variant_id=int(new_variant_id),
+                disable_prorations=True,
             )
         except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
             raise PaymentOperationInternalError from e
@@ -142,12 +147,12 @@ class HighLevelLemonsqueezyAdapter:
             raise PaymentServiceUnavailableError from e
 
     def revert_downgraded_subscription(
-        self, subscription_id: str, original_variant_id: int
+        self, subscription_id: str, original_variant_id: str
     ):
         try:
             self._lemonsqueezy.update_subscription(
                 subscription_id,
-                new_variant_id=original_variant_id,
+                new_variant_id=int(original_variant_id),
                 disable_prorations=True,
             )
         except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
