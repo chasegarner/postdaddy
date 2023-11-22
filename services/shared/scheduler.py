@@ -6,12 +6,14 @@ from typing import Any, Literal, TypedDict, cast
 from shared import dynamo_expression
 from shared.content.filesystem import UploadcareUrlGetter
 from shared.dynamo import (
+    ConditionError,
     DynamoAdapter,
     DynamoItemType,
     DynamoKey,
     QueryArgsBuilder,
     QueryOpArgs,
 )
+from shared.dynamo_expression import NeExpression
 from shared.error import DisallowedOperationError, InvalidInputError, PreconditionError
 from shared.post_model import (
     AutoPostDeletionInfo,
@@ -368,15 +370,14 @@ class PostScheduler:
 
     def delete_post(self, principal: SimplePrincipal, user_visible_post_id: str):
         sort_key = _decode_post_id(user_visible_post_id)
-        self._engine.delete_conditionally(
-            _make_standalone_post_partition_key(principal),
-            {"name": _SORT_KEY_NAME, "value": sort_key},
-            {
-                "property_name": "lifecycle",
-                "value": LifecycleStatus.COMPLETED,
-                "operation": "<>",
-            },
-        )
+        try:
+            self._engine.delete_conditionally(
+                _make_standalone_post_partition_key(principal),
+                {"name": _SORT_KEY_NAME, "value": sort_key},
+                NeExpression("lifecycle", LifecycleStatus.COMPLETED),
+            )
+        except ConditionError:
+            raise DisallowedOperationError("Cannot delete a completed post")
 
     def delete_all_scheduled_posts(
         self, principal: SimplePrincipal, created_before: str

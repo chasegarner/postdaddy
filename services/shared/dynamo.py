@@ -85,12 +85,6 @@ class DynamoKeySet(TypedDict):
     sort_key: DynamoKey | None
 
 
-class DynamoCondition(TypedDict):
-    property_name: str
-    operation: str
-    value: str
-
-
 class QueryOpArgs(TypedDict):
     partition_key: DynamoKey
     index_name: str | None
@@ -584,9 +578,9 @@ class DynamoAdapter:
             self._table.put_item(
                 Item=full_item, ConditionExpression=condition_expression
             )
-        except self._client.exceptions.ConditionalCheckFailedException:
+        except self._client.exceptions.ConditionalCheckFailedException as e:
             if raise_error:
-                raise ConditionError
+                raise ConditionError from e
 
     def batch_write(self, items: Iterable[Mapping[str, Any]]):
         with self._table.batch_writer() as writer:
@@ -628,19 +622,22 @@ class DynamoAdapter:
         self._table.delete_item(Key=primary_key, **kwargs)
 
     def delete_conditionally(
-        self, partition_key: DynamoKey, sort_key: DynamoKey, condition: DynamoCondition
+        self, partition_key: DynamoKey, sort_key: DynamoKey, condition: Expression
     ):
         primary_key = {
             partition_key["name"]: partition_key["value"],
             sort_key["name"]: sort_key["value"],
         }
-        names, values, condition_str = build_condition_expression(condition)
-        self._table.delete_item(
-            Key=primary_key,
-            ExpressionAttributeNames=names,
-            ExpressionAttributeValues=values,
-            ConditionExpression=condition_str,
-        )
+        condition_expression = build_expression(condition)
+        try:
+            self._table.delete_item(
+                Key=primary_key,
+                ExpressionAttributeNames=condition_expression["attribute_names"],
+                ExpressionAttributeValues=condition_expression["attribute_values"],
+                ConditionExpression=condition_expression["expression_string"],
+            )
+        except self._client.exceptions.ConditionalCheckFailedException as e:
+            raise ConditionError from e
 
     def batch_delete(self, items: Iterable[dict[str, Any]]):
         with self._table.batch_writer() as writer:
@@ -790,12 +787,14 @@ class DynamoAdapter:
         value_to_update: str,
         delta_by: int,
         initial_value: int = 0,
+        strict_update: bool = False,
     ):
         return self.update_ints_by_delta(
             partition_key,
             sort_key,
             values_to_update={value_to_update: delta_by},
             initial_values={value_to_update: initial_value},
+            strict_update=strict_update,
         )
 
     def update_ints_by_delta(
@@ -804,17 +803,18 @@ class DynamoAdapter:
         sort_key: DynamoKey | None,
         values_to_update: dict[str, int],
         initial_values: dict[str, int] | None = None,
+        strict_update: bool = False,
     ):
         if not values_to_update:
             return
 
-        attribute_values = {}
+        update_attribute_values: dict[str, DynamoDbBaseTypes] = {}
         update_expression_parts: list[str] = []
-        expression_attribute_names: dict[str, str] = {}
+        update_attribute_names: dict[str, str] = {}
 
         for i, (field, delta) in enumerate(values_to_update.items()):
             new_fields, field_placeholder = _build_expression_attribute_name(field)
-            expression_attribute_names.update(new_fields)
+            update_attribute_names.update(new_fields)
 
             delta_placeholder = f":delta{i}"
             initial_value_placeholder = f":initial_value{i}"
@@ -822,37 +822,75 @@ class DynamoAdapter:
             update_expression_parts.append(
                 f"{field_placeholder} = if_not_exists({field_placeholder}, {initial_value_placeholder}) + {delta_placeholder}"
             )
-            attribute_values[delta_placeholder] = delta
-            attribute_values[initial_value_placeholder] = (
+            update_attribute_values[delta_placeholder] = delta
+            update_attribute_values[initial_value_placeholder] = (
                 initial_values.get(field, 0) if initial_values else 0
             )
 
         update_expression = ", ".join(update_expression_parts)
 
-        return self._table.update_item(
-            Key=_build_keys(partition_key, sort_key),
-            UpdateExpression=f"SET {update_expression}",
-            ExpressionAttributeNames=expression_attribute_names,
-            ExpressionAttributeValues=attribute_values,
-            ReturnValues="NONE",
-        )
+        if strict_update:
+            strict_update_condition_expressions: list[Expression] = [
+                EqExpression(partition_key["name"], partition_key["value"])
+            ]
+            if sort_key:
+                strict_update_condition_expressions.append(
+                    EqExpression(sort_key["name"], sort_key["value"])
+                )
+            condition_components = build_expression(
+                AndExpression(strict_update_condition_expressions)
+            )
+            all_attribute_names = {
+                **update_attribute_names,
+                **condition_components["attribute_names"],
+            }
+            all_attribute_values = {
+                **update_attribute_values,
+                **condition_components["attribute_values"],
+            }
+            kwargs: dict[str, Any] = {
+                "ConditionExpression": condition_components["expression_string"]
+            }
+        else:
+            all_attribute_names = update_attribute_names
+            all_attribute_values = update_attribute_values
+            kwargs = {}
+
+        try:
+            return self._table.update_item(
+                Key=_build_keys(partition_key, sort_key),
+                UpdateExpression=f"SET {update_expression}",
+                ExpressionAttributeNames=all_attribute_names,
+                ExpressionAttributeValues=all_attribute_values,
+                ReturnValues="NONE",
+                **kwargs,
+            )
+        except self._client.exceptions.ConditionalCheckFailedException as e:
+            raise ConditionError from e
 
     def increment(
         self,
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         value_to_increment: str,
+        strict_update: bool = False,
     ):
-        return self.update_int_by_delta(partition_key, sort_key, value_to_increment, 1)
+        return self.update_int_by_delta(
+            partition_key, sort_key, value_to_increment, 1, strict_update=strict_update
+        )
 
     def increment_many(
         self,
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         values_to_increment: list[str],
+        strict_update: bool = False,
     ):
         return self.update_ints_by_delta(
-            partition_key, sort_key, {value: 1 for value in values_to_increment}
+            partition_key,
+            sort_key,
+            {value: 1 for value in values_to_increment},
+            strict_update=strict_update,
         )
 
     def decrement(
@@ -860,19 +898,26 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         value_to_decrement: str,
+        strict_update: bool = False,
     ):
         # TODO: min_value prevents bugs but it also hides them
         # TODO: min_value doesn't work
-        return self.update_int_by_delta(partition_key, sort_key, value_to_decrement, -1)
+        return self.update_int_by_delta(
+            partition_key, sort_key, value_to_decrement, -1, strict_update=strict_update
+        )
 
     def decrement_many(
         self,
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         values_to_increment: list[str],
+        strict_update: bool = False,
     ):
         return self.update_ints_by_delta(
-            partition_key, sort_key, {value: -1 for value in values_to_increment}
+            partition_key,
+            sort_key,
+            {value: -1 for value in values_to_increment},
+            strict_update=strict_update,
         )
 
     def update_string_set(
@@ -1104,14 +1149,6 @@ class TransactionError(Exception):
 
 class ConditionError(Exception):
     pass
-
-
-def build_condition_expression(condition: DynamoCondition):
-    property_name = condition["property_name"]
-    expression_names = {f"#{property_name}": property_name}
-    expression_string = f"#{property_name} {condition['operation']} :{property_name}"
-    expression_values = {f":{property_name}": condition["value"]}
-    return expression_names, expression_values, expression_string
 
 
 U = TypeVar("U")

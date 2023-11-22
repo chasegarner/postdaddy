@@ -105,6 +105,7 @@ class RawScheduledEvent(TypedDict):
     runtime: float | None
     exception_type: str | None
     recurring: bool
+    enqueue_lock: int
 
 
 RawEvents = RawEvent | RawScheduledEvent

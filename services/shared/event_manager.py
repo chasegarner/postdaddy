@@ -3,7 +3,8 @@ from datetime import datetime, timedelta
 import logging
 from typing import Any
 
-from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey
+from shared.dynamo_expression import LteExpression
 from shared.error import PreconditionError
 from shared.events.model import (  # SystemEventCore,; SystemEventType,
     EventCore,
@@ -134,8 +135,32 @@ class EventManager:
             "runtime": None,
             "exception_type": None,
             "recurring": recurring,
+            "enqueue_lock": 0,
         }
         self._table_adapter.write(raw_scheduled_event)
+
+    def lock_scheduled_event(self, event: RawScheduledEvent):
+        try:
+            self._table_adapter.increment(
+                {"name": "principal_id", "value": event["principal_id"]},
+                {"name": "sort_key", "value": event["sort_key"]},
+                "enqueue_lock",
+                strict_update=True,
+            )
+        except ConditionError:
+            return False
+
+        return True
+
+    def delete_scheduled_event(self, principal_id: str, sort_key: str):
+        try:
+            self._table_adapter.delete_conditionally(
+                {"name": "principal_id", "value": principal_id},
+                {"name": "sort_key", "value": sort_key},
+                condition=LteExpression("enqueue_lock", 0),
+            )
+        except ConditionError:
+            raise EventAlreadyEnqueuedError
 
     def mark_event_as_succeeded(self, event: RawScheduledEvent, result: EventResult):
         self._table_adapter.update(
@@ -223,6 +248,7 @@ class EventManager:
             "runtime": None,
             "exception_type": None,
             "recurring": True,
+            "enqueue_lock": 0,
         }
         self._table_adapter.write(raw_scheduled_event)
 
@@ -258,6 +284,7 @@ class EventManager:
             "runtime": None,
             "exception_type": None,
             "recurring": event["recurring"],
+            "enqueue_lock": 0,
         }
         self._table_adapter.write(raw_scheduled_event)
 
@@ -280,3 +307,11 @@ def _make_raw_event(
         "uuid": make_short_uuid(),
     }
     return raw_event
+
+
+class EventError(Exception):
+    pass
+
+
+class EventAlreadyEnqueuedError(EventError):
+    pass
