@@ -104,6 +104,7 @@ class RawScheduledEvent(TypedDict):
     status: ScheduledEventStatus
     runtime: float | None
     exception_type: str | None
+    recurring: bool
 
 
 RawEvents = RawEvent | RawScheduledEvent

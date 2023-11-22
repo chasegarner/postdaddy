@@ -138,11 +138,6 @@ def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincip
         )
     except NoSubscriptionError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
-    except Exception:
-        logger.exception("Error cancelling subscription for user %s", principal.user.id)
-        raise ErrorResponse(
-            HTTPStatus.INTERNAL_SERVER_ERROR, "Error cancelling subscription"
-        )
 
     return success()
 

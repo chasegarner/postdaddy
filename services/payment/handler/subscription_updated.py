@@ -100,6 +100,7 @@ def handle(
             user_id,
             new_plan_metadata["plan"],
             new_plan_metadata["period"],
+            new_variant_id="",
             # get_iso_time_string_from_epoch(new_end_date),
         )
         stripe_manager.undo_subscription_cancellation(subscription["id"])

@@ -231,14 +231,19 @@ def _run_event(context: RunnerContext, event: RawEvent, handler: EventHandler):
 def _run_scheduled_event(
     context: RunnerContext, event: RawScheduledEvent, handler: EventHandler
 ):
+    # We never want to use the DLQ for scheduled events because they have their own retry mechanism
     failure_exception = None
     result: EventResult | None = None
 
-    if not event["disabled"]:
+    if event["disabled"]:
+        event_ran = False
+        context.event_manager.mark_event_as_skipped(event)
+    else:
         event_ran = True
         try:
             result = _run_event(context, event, handler)
         except Exception as e:
+            logger.exception("Failed to run event with body: %s", event)
             result = EventResult(False, start_time="", end_time="", runtime=0)
             failure_exception = e
 
@@ -248,30 +253,34 @@ def _run_scheduled_event(
             context.event_manager.mark_event_as_failed(
                 event, result, exception=failure_exception
             )
-    else:
-        event_ran = False
-        context.event_manager.mark_event_as_skipped(event)
-
-    try:
-        next_time_handler = _next_runtime_handlers[event["event_type"]]
-    except KeyError:
-        logger.error(
-            'Could not find a next runtime handler for event type "%s"; this is probably an oversight',
-            event["event_type"],
-        )
-        next_event_delta = None
-    else:
-        next_event_delta = next_time_handler(
-            context, event, event_ran, result.success if result else None
-        )
 
     event_failed = result is not None and not result.success
     event_is_retryable = event["retry_data"] is not None
 
-    if event_failed and event_is_retryable and next_event_delta:
-        context.event_manager.retry_event(event, next_event_delta)
-    elif next_event_delta:
-        context.event_manager.schedule_next_event(event, next_event_delta)
-
-    if failure_exception:
-        raise failure_exception
+    if event_failed and event_is_retryable:
+        context.event_manager.retry_event(event, timedelta(minutes=1))
+    elif event_failed and not event_is_retryable:
+        logger.error(
+            "A scheduled event failed to complete, and it's not retryable: %s", event
+        )
+        send_alarm(
+            f"A scheduled event failed to complete, and it's not retryable: {event}"
+        )
+    elif not event_failed and event["recurring"]:
+        try:
+            next_time_handler = _next_runtime_handlers[event["event_type"]]
+        except KeyError:
+            logger.error(
+                'Could not find a next runtime handler for event type "%s"; this is probably an oversight',
+                event["event_type"],
+            )
+            send_alarm(
+                f"Could not find a next runtime handler for event type \"{event['event_type']}\"; this is probably an oversight"
+            )
+            next_event_delta = None
+        else:
+            next_event_delta = next_time_handler(
+                context, event, event_ran, result.success if result else None
+            )
+        if next_event_delta:
+            context.event_manager.schedule_next_event(event, next_event_delta)

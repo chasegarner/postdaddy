@@ -61,17 +61,28 @@ class EventManager:
             _make_raw_event(principal_id, event), delay_in_seconds=delay_in_seconds
         )
 
-    def schedule_event(
+    def schedule_single_event(
+        self,
+        principal_id: str,
+        event: EventCore[_AnyDict, EventType],
+        fire_date: datetime,
+    ):
+        # TODO: Add retry related options
+        return self._schedule_event(
+            principal_id=principal_id, event=event, fire_date=fire_date, recurring=False
+        )
+
+    def schedule_recurring_event(
         self,
         principal_id: str,
         event: EventCore[_AnyDict, EventType],
         first_fire_date: datetime,
     ):
-        # TODO: Add retry related options
         return self._schedule_event(
             principal_id=principal_id,
             event=event,
-            first_fire_date=first_fire_date,
+            fire_date=first_fire_date,
+            recurring=True,
         )
 
     # def schedule_system_event(
@@ -97,11 +108,12 @@ class EventManager:
         *,
         principal_id: str,
         event: EventCore[_AnyDict, Any],
-        first_fire_date: datetime,
+        fire_date: datetime,
+        recurring: bool,
         sort_key: str | None = None,
     ):
         # TODO: Assert cleaned_fire_date is in the future
-        cleaned_fire_date = first_fire_date.replace(second=0, microsecond=0)
+        cleaned_fire_date = fire_date.replace(second=0, microsecond=0)
         iso_date = get_iso_time_string(cleaned_fire_date)
         short_uuid = make_short_uuid()
         if not sort_key:
@@ -121,26 +133,9 @@ class EventManager:
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
             "exception_type": None,
+            "recurring": recurring,
         }
         self._table_adapter.write(raw_scheduled_event)
-
-    def run_event_then_schedule(
-        self,
-        principal_id: str,
-        event: EventCore[_AnyDict, EventType],
-        offset: timedelta,
-    ):
-        self.run_event(principal_id, event)
-        self.schedule_event(principal_id, event, now() + offset)
-
-    # def run_system_event_then_schedule(
-    #     self,
-    #     sort_identifier: str,
-    #     event: SystemEventCore[_AnyDict, SystemEventType],
-    #     offset: timedelta,
-    # ):
-    #     self.run_system_event(event)
-    #     self.schedule_system_event(sort_identifier, event, now() + offset)
 
     def mark_event_as_succeeded(self, event: RawScheduledEvent, result: EventResult):
         self._table_adapter.update(
@@ -227,10 +222,12 @@ class EventManager:
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
             "exception_type": None,
+            "recurring": True,
         }
         self._table_adapter.write(raw_scheduled_event)
 
     def retry_event(self, event: RawScheduledEvent, offset: timedelta):
+        # TODO: Support exp backoff using the offset with the current retry count vs the max
         new_date = (now() + offset).replace(second=0, microsecond=0)
         iso_date = get_iso_time_string(new_date)
         short_uuid = event["uuid"]
@@ -260,6 +257,7 @@ class EventManager:
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
             "exception_type": None,
+            "recurring": event["recurring"],
         }
         self._table_adapter.write(raw_scheduled_event)
 
