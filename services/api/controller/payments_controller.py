@@ -1,3 +1,4 @@
+from datetime import timedelta
 import logging
 
 from shared.alerts import send_notification
@@ -7,14 +8,16 @@ from shared.config import (
     is_personal_subscription_plan_downgrade,
 )
 from shared.error import (
+    DisallowedOperationError,
     InvalidInputError,
     PermissionsError,
     PreconditionError,
     ServiceUnavaliableError,
 )
-from shared.event_manager import EventManager
+from shared.event_manager import EventAlreadyEnqueuedError, EventManager
 from shared.events.account import ConversionConsideredEvent
 from shared.events.model import EventType
+from shared.events.subscription import SubscriptionDowngradedEvent
 from shared.lemonsqueezy.ls import (
     HighLevelLemonsqueezyAdapter,
     PaymentOperationInternalError,
@@ -23,8 +26,8 @@ from shared.lemonsqueezy.ls import (
 from shared.payments.churn import ChurnCode, ChurnTracker
 from shared.payments.price import PricingManager
 from shared.principal import Principal
-from shared.subscription import SubscriptionManager, SubscriptionPeriod
-from shared.util import get_iso_time_string
+from shared.subscription import Subscription, SubscriptionManager, SubscriptionPeriod
+from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 logger = logging.getLogger(__name__)
 
@@ -225,8 +228,7 @@ class PaymentsController:
         if not subscription:
             raise NoSubscriptionError
 
-        if subscription.staged_downgrade:
-            raise InvalidInputError("Subscription must be reverted first")
+        self._clear_staged_downgrade_if_exists(subscription)
 
         # TODO: Better exception handling
         self._lemonsqueezy_adapter.cancel_subscription(subscription.id)
@@ -275,9 +277,6 @@ class PaymentsController:
         if not existing_subscription:
             raise NoSubscriptionError
 
-        if confirm and existing_subscription.staged_downgrade:
-            raise InvalidInputError("Subscription must be reverted first")
-
         if (next_subscription := existing_subscription.next) and (
             next_subscription["period"]["value"] == billing_period
             and next_subscription["plan"]["value"] == plan_name
@@ -324,8 +323,26 @@ class PaymentsController:
 
         if is_downgrade:
             if confirm:
-                self._lemonsqueezy_adapter.downgrade_subscription(
-                    existing_subscription.id, price["id"]
+                if now() > get_datetime_from_iso_string(
+                    existing_subscription.billing_date
+                ) - timedelta(minutes=30):
+                    # TODO: This should resolved to a typed error for the front-end
+                    raise DisallowedOperationError(
+                        "Cannot schedule a subscription downgrade because the billing date is less than 30 minutes away; if you want to downgrade, cancel your subscription and resubscribe once it expires"
+                    )
+                self._clear_staged_downgrade_if_exists(existing_subscription)
+                event_run_time = get_datetime_from_iso_string(
+                    existing_subscription.billing_date
+                ) + timedelta(minutes=-20)
+                subscription_downgrade_event: SubscriptionDowngradedEvent = {
+                    "event_type": EventType.SUBSCRIPTION_DOWNGRADED,
+                    "payload": {
+                        "subscription_id": existing_subscription.id,
+                        "new_variant_id": price["id"],
+                    },
+                }
+                self._event_manager.schedule_single_event(
+                    principal.user.id, subscription_downgrade_event, event_run_time
                 )
                 send_notification(
                     f"User {principal.user.email} ({principal.entity_id}) has downgraded their subscription"
@@ -348,6 +365,7 @@ class PaymentsController:
                 }
 
         if confirm:
+            self._clear_staged_downgrade_if_exists(existing_subscription)
             self._lemonsqueezy_adapter.upgrade_subscription(
                 existing_subscription.id, price["id"]
             )
@@ -370,17 +388,23 @@ class PaymentsController:
                 },
             }
 
-    def revert_subscription(self, principal: Principal):
-        subscription = self._subscription_manager.get_subscription(principal.user.id)
-        if not subscription:
-            raise NoSubscriptionError
+    def _clear_staged_downgrade_if_exists(self, subscription: Subscription):
+        if (
+            not subscription.staged_downgrade
+            or not subscription.downgrade_event_sort_key
+        ):
+            return
 
-        if not subscription.staged_downgrade:
-            raise InvalidInputError("Subscription has not been modified")
+        try:
+            self._event_manager.delete_scheduled_event(
+                subscription.owner, subscription.downgrade_event_sort_key
+            )
+        except EventAlreadyEnqueuedError:
+            raise InvalidInputError(
+                "Could not modify the subscription. The scheduled downgrade is already in-progress."
+            )
 
-        self._lemonsqueezy_adapter.revert_downgraded_subscription(
-            subscription.id, subscription.variant_id
-        )
+        self._subscription_manager.cancel_staged_downgrade(subscription.owner)
 
     def get_update_payment_method_url(self, principal: Principal):
         subscription = self._subscription_manager.get_subscription(principal.user.id)

@@ -173,7 +173,8 @@ export function ConfirmSubscriptionChangeModal(
               .
             </Text>
             <Text>
-              Your payment method will be charged a prorated amount and you&apos;ll be upgraded immediately.
+              Your payment method will be charged a prorated amount and
+              you&apos;ll be upgraded immediately.
             </Text>
           </Stack>
         )}

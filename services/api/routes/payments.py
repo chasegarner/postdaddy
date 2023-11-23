@@ -142,17 +142,6 @@ def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincip
     return success()
 
 
-@router.authorized_route("/subscription/revert", method=HttpMethod.PUT)
-def revert_subscription_change(
-    _context: RequestContext, principal: AuthenticatedPrincipal
-):
-    try:
-        payments_controller.revert_subscription(principal)
-    except NoSubscriptionError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
-    return success()
-
-
 @router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
 def undo_cancel_subscription(
     _context: RequestContext, principal: AuthenticatedPrincipal

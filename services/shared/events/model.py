@@ -44,6 +44,7 @@ class EventType(StrEnum):
 
     SUBSCRIPTION_CREATED = "subscription-created"
     SUBSCRIPTION_DELETED = "subscription-deleted"
+    SUBSCRIPTION_DOWNGRADED = "subscription-downgraded"
 
     SIGN_UP_COMPLETED = "sign-up-completed"
 

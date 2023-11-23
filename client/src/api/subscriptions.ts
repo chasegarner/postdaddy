@@ -282,10 +282,3 @@ export async function declineComplimentarySubscription(): AsyncApiResponse<Gener
   );
   return makeApiResponse(response);
 }
-
-export async function revertSubscriptionChange(): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("subscription/revert")
-  );
-  return makeApiResponse(response);
-}

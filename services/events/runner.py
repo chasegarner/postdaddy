@@ -13,6 +13,7 @@ from events.handlers import (
     computed_usage,
     deletion,
     importer,
+    subscription,
     tags,
     teams,
 )
@@ -135,6 +136,7 @@ _all_event_handlers: dict[EventType, list[EventHandler]] = _build_event_handler_
     teams.register_event_types(),
     importer.register_event_types(),
     post.register_event_types(),
+    subscription.register_event_types(),
     tags.register_event_types(),
 )
 
