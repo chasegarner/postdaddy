@@ -1,0 +1,178 @@
+from dataclasses import fields
+from typing import Any, cast
+from unittest.mock import MagicMock, create_autospec, patch
+
+import pytest
+
+from events.process_events import run_scheduled_event
+from shared.events.context import RunnerContext
+from shared.events.model import (
+    EventNotRetryableError,
+    EventType,
+    RawScheduledEvent,
+    ScheduledEventStatus,
+)
+from shared.metrics import MetricsLogger
+
+
+def create_dataclass_spec(
+    klass: Any, spec_set: bool = False, instance: bool = False, **kwargs: Any
+):
+    klassfields = {field.name: MagicMock(field.type) for field in fields(klass)}
+    return create_autospec(
+        klass, spec_set=spec_set, instance=instance, **klassfields, **kwargs
+    )
+
+
+_non_retryable_scheduled_event: RawScheduledEvent = {
+    "principal_id": "entity_context",
+    "sort_key": "event1",
+    "fire_date": "2023-11-25T09:22:27Z",
+    "started_date": None,
+    "completed_date": None,
+    "event_type": EventType.NOP,
+    "uuid": "1234567890",
+    "payload": {"contents": "something"},
+    "retry_data": None,
+    "status": ScheduledEventStatus.SCHEDULED,
+    "runtime": None,
+    "exception_type": None,
+    "enqueue_lock": 0,
+}
+
+_retryable_scheduled_event: RawScheduledEvent = {
+    "principal_id": "entity_context",
+    "sort_key": "event1",
+    "fire_date": "2023-11-25T09:22:27Z",
+    "started_date": None,
+    "completed_date": None,
+    "event_type": EventType.NOP,
+    "uuid": "1234567890",
+    "payload": {"contents": "something"},
+    "retry_data": {
+        "current_retries": 0,
+        "max_retries": 3,
+    },
+    "status": ScheduledEventStatus.SCHEDULED,
+    "runtime": None,
+    "exception_type": None,
+    "enqueue_lock": 0,
+}
+
+
+def _success_event_handler(
+    _context: RunnerContext, _principal_id: str, _payload: Any
+) -> bool:
+    return True
+
+
+def _non_retryable_error_event_handler(
+    _context: RunnerContext, _principal_id: str, _payload: Any
+) -> bool:
+    raise EventNotRetryableError
+
+
+def _retryable_error_event_handler(
+    _context: RunnerContext, _principal_id: str, _payload: Any
+) -> bool:
+    raise Exception
+
+
+@pytest.fixture
+def runner_context():
+    return create_dataclass_spec(RunnerContext)
+
+
+@pytest.fixture(scope="session")
+def mock_metrics():
+    with patch("shared.metrics.MetricsLogger", new=MagicMock()) as mock_metrics:
+        yield mock_metrics
+
+
+class TestNonRecurringEventHandling:
+    @pytest.mark.parametrize(
+        "event",
+        [_non_retryable_scheduled_event, _retryable_scheduled_event],
+    )
+    def test_success(
+        self,
+        runner_context: RunnerContext,
+        event: RawScheduledEvent,
+        mock_metrics: MetricsLogger,
+    ):
+        event_succeeded, event_retried = run_scheduled_event(
+            runner_context,
+            event,
+            _success_event_handler,
+            mock_metrics,
+        )
+
+        assert event_succeeded
+        assert not event_retried
+
+        runner_context_mock = cast(Any, runner_context)
+        runner_context_mock.event_manager.mark_event_as_succeeded.assert_called_once()
+        runner_context_mock.event_manager.mark_event_as_failed.assert_not_called()
+        runner_context_mock.event_manager.retry_event.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "event",
+        [_non_retryable_scheduled_event, _retryable_scheduled_event],
+    )
+    def test_all_events_with_non_retryable_exception(
+        self,
+        runner_context: RunnerContext,
+        event: RawScheduledEvent,
+        mock_metrics: MetricsLogger,
+    ):
+        event_succeeded, event_retried = run_scheduled_event(
+            runner_context, event, _non_retryable_error_event_handler, mock_metrics
+        )
+
+        assert not event_succeeded
+        assert not event_retried
+
+        runner_context_mock = cast(Any, runner_context)
+        runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
+        runner_context_mock.event_manager.mark_event_as_failed.assert_called_once()
+        runner_context_mock.event_manager.retry_event.assert_not_called()
+
+    def test_non_retryable_event_with_retryable_exception(
+        self,
+        runner_context: RunnerContext,
+        mock_metrics: MetricsLogger,
+    ):
+        event_succeeded, event_retried = run_scheduled_event(
+            runner_context,
+            _non_retryable_scheduled_event,
+            _retryable_error_event_handler,
+            mock_metrics,
+        )
+
+        assert not event_succeeded
+        assert not event_retried
+
+        runner_context_mock = cast(Any, runner_context)
+        runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
+        runner_context_mock.event_manager.mark_event_as_failed.assert_called_once()
+        runner_context_mock.event_manager.retry_event.assert_not_called()
+
+    def test_retryable_event_with_retryable_exception(
+        self,
+        runner_context: RunnerContext,
+        mock_metrics: MetricsLogger,
+    ):
+        event_succeeded, event_retried = run_scheduled_event(
+            runner_context,
+            _retryable_scheduled_event,
+            _retryable_error_event_handler,
+            mock_metrics,
+        )
+
+        assert not event_succeeded
+        assert event_retried
+
+        runner_context_mock = cast(Any, runner_context)
+        runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
+        runner_context_mock.event_manager.mark_event_as_failed.assert_called_once()
+        runner_context_mock.event_manager.retry_event.assert_called_once()

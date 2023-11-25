@@ -4,6 +4,7 @@ from shared.alerts import send_alarm, send_alert
 from shared.events.context import RunnerContext
 from shared.events.model import EventType
 from shared.events.subscription import SubscriptionDowngradedEventPayload
+from shared.lemonsqueezy.ls import PaymentServiceUnavailableError
 
 logger = logging.getLogger(__name__)
 
@@ -37,3 +38,22 @@ def run_subscription_downgraded_event(
                 f"Also failed to cancel a user's subscription (exception: {e.__class__.__name__})"
             )
     return True
+
+
+def _attempt_downgrade(
+    context: RunnerContext, event: SubscriptionDowngradedEventPayload
+):
+    try:
+        context.lemonsqueezy_adapter.downgrade_subscription(
+            event["subscription_id"], event["new_variant_id"]
+        )
+    except PaymentServiceUnavailableError:
+        # Retry with exp backoff
+        pass
+    except Exception:
+        # Fail entire because it's not a known retryable exception
+        pass
+
+
+def _cancel_as_fallback():
+    pass

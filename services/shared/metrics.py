@@ -4,7 +4,10 @@ from dataclasses import dataclass
 from time import perf_counter_ns
 from types import TracebackType
 
+from aws_embedded_metrics.logger.metrics_logger import MetricsLogger
 from aws_embedded_metrics.logger.metrics_logger_factory import create_metrics_logger
+
+MetricsLogger = MetricsLogger
 
 
 @contextmanager

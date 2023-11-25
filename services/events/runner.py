@@ -1,8 +1,5 @@
-from collections.abc import Callable
-from datetime import timedelta
 import json
 import logging
-from typing import Any
 
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
@@ -18,36 +15,32 @@ from events.handlers import (
     teams,
 )
 from events.handlers.reddit import post
+from events.process_events import (
+    run_event,
+    run_recurring_scheduled_event,
+    run_scheduled_event,
+)
 from shared.alerts import send_alarm
 from shared.config import get_app_config
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
-from shared.event_manager import EventManager
-from shared.events.context import RunnerContext
-from shared.events.model import (
-    EventResult,
-    EventType,
-    RawEvent,
-    RawEvents,
-    RawScheduledEvent,
-    generate_batch_item_failures,
+from shared.event_manager import (
+    EventManager,
+    is_recurring_scheduled_event,
+    is_scheduled_event,
 )
+from shared.events.context import EventHandler, NextEventTimeHandler, RunnerContext
+from shared.events.model import EventType, RawEvents, generate_batch_item_failures
 from shared.lemonsqueezy.ls import LemonsqueezyKeys
 from shared.marketing import ActiveCampaignSecret
-from shared.metrics import MetricConstants, Timer, use_metrics
+from shared.metrics import use_metrics
 from shared.reddit.client import RedditSecret
 from shared.secret import get_optional_typed_secret, get_secret, get_typed_secret
 from shared.sqs import SqsAdapter
 from shared.thirdparty.redgifs.authorizer import RedgifsSecret
 from shared.types import LambdaContext, LambdaSqsEvent
-from shared.util import get_iso_time_string, require
-
-EventHandler = Callable[[RunnerContext, str, Any], bool]
-NextEventTimeHandler = Callable[
-    [RunnerContext, RawScheduledEvent, bool, bool | None], timedelta
-]
-
+from shared.util import require
 
 _REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 _REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
@@ -173,123 +166,37 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         # don't [meaningfully] run again).
         for handler in handlers:
             try:
-                if scheduled_event := _is_scheduled_event(body):
-                    _run_scheduled_event(_runner_context, scheduled_event, handler)
-                else:
-                    _run_event(_runner_context, body, handler)
+                with use_metrics() as metrics:
+                    if scheduled_event := is_recurring_scheduled_event(body):
+                        try:
+                            next_time_handler = _next_runtime_handlers[
+                                scheduled_event["event_type"]
+                            ]
+                        except KeyError:
+                            logger.error(
+                                'Could not find a next runtime handler for event type "%s"; this is probably an oversight',
+                                scheduled_event["event_type"],
+                            )
+                            send_alarm(
+                                f"Could not find a next runtime handler for event type \"{scheduled_event['event_type']}\"; this is probably an oversight"
+                            )
+                        else:
+                            run_recurring_scheduled_event(
+                                _runner_context,
+                                scheduled_event,
+                                handler,
+                                next_time_handler,
+                                metrics,
+                            )
+                    elif scheduled_event := is_scheduled_event(body):
+                        run_scheduled_event(
+                            _runner_context, scheduled_event, handler, metrics
+                        )
+                    else:
+                        run_event(_runner_context, body, handler, metrics)
             except Exception as e:
                 logger.exception("Completely unhandled exception")
                 send_alarm(f"Unhandled exception in event runner: {e}")
                 failures.append(record["messageId"])
 
     return generate_batch_item_failures(failures)
-
-
-def _is_scheduled_event(event: RawEvents) -> RawScheduledEvent | None:
-    if "sort_key" in event:
-        return event
-    return None
-
-
-def _run_event(context: RunnerContext, event: RawEvent, handler: EventHandler):
-    with use_metrics() as metrics:
-        metrics.put_dimensions(
-            {MetricConstants.OPERATION: "RunEvent", "EventType": event["event_type"]}
-        )
-        metrics.set_property(MetricConstants.PRINCIPAL_ID, event["principal_id"])
-        metrics.set_property("TraceUuid", event["uuid"])
-        metrics.set_property(MetricConstants.METHOD_NAME, handler.__name__)
-        metrics.put_metric(MetricConstants.COUNT, 1)
-
-        start_time = get_iso_time_string()
-
-        try:
-            with Timer() as timer:
-                success = handler(context, event["principal_id"], event["payload"])
-        except Exception as e:
-            metrics.put_metric("UnhandledFailure", 1)
-            metrics.set_property("ExceptionType", e.__class__.__name__)
-            raise
-        else:
-            metrics.put_metric(
-                MetricConstants.DURATION,
-                timer.elapsed_time_in_milliseconds,
-                MetricConstants.MILLISECONDS,
-            )
-            end_time = get_iso_time_string()
-            if success:
-                metrics.put_metric(MetricConstants.SUCCESS, 1)
-            else:
-                metrics.put_metric(MetricConstants.FAILURE, 1)
-
-        return EventResult(
-            success,
-            start_time=start_time,
-            end_time=end_time,
-            runtime=timer.elapsed_time_in_milliseconds,
-        )
-
-
-# We never want to use the DLQ for scheduled events because they have their own retry mechanism
-def _run_scheduled_event(
-    context: RunnerContext, event: RawScheduledEvent, handler: EventHandler
-):
-    lock_succeeded = context.event_manager.lock_scheduled_event(event)
-    if not lock_succeeded:
-        logger.warning(
-            "Scheduled event was updated or deleted before running: %s", event
-        )
-        return
-
-    failure_exception = None
-    result: EventResult | None = None
-
-    if event["disabled"]:
-        event_ran = False
-        context.event_manager.mark_event_as_skipped(event)
-    else:
-        event_ran = True
-        try:
-            result = _run_event(context, event, handler)
-        except Exception as e:
-            logger.exception("Failed to run event with body: %s", event)
-            result = EventResult(False, start_time="", end_time="", runtime=0)
-            failure_exception = e
-
-        if result.success:
-            context.event_manager.mark_event_as_succeeded(event, result)
-        else:
-            context.event_manager.mark_event_as_failed(
-                event, result, exception=failure_exception
-            )
-
-    event_failed = result is not None and not result.success
-    event_is_retryable = event["retry_data"] is not None
-
-    if event_failed and event_is_retryable:
-        context.event_manager.retry_event(event, timedelta(minutes=1))
-    elif event_failed and not event_is_retryable:
-        logger.error(
-            "A scheduled event failed to complete, and it's not retryable: %s", event
-        )
-        send_alarm(
-            f"A scheduled event failed to complete, and it's not retryable: {event}"
-        )
-    elif not event_failed and event["recurring"]:
-        try:
-            next_time_handler = _next_runtime_handlers[event["event_type"]]
-        except KeyError:
-            logger.error(
-                'Could not find a next runtime handler for event type "%s"; this is probably an oversight',
-                event["event_type"],
-            )
-            send_alarm(
-                f"Could not find a next runtime handler for event type \"{event['event_type']}\"; this is probably an oversight"
-            )
-            next_event_delta = None
-        else:
-            next_event_delta = next_time_handler(
-                context, event, event_ran, result.success if result else None
-            )
-        if next_event_delta:
-            context.event_manager.schedule_next_event(event, next_event_delta)

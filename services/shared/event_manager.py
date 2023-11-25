@@ -11,6 +11,8 @@ from shared.events.model import (  # SystemEventCore,; SystemEventType,
     EventResult,
     EventType,
     RawEvent,
+    RawEvents,
+    RawRecurringScheduledEvent,
     RawScheduledEvent,
     RetryInfo,
     ScheduledEventStatus,
@@ -68,10 +70,27 @@ class EventManager:
         event: EventCore[_AnyDict, EventType],
         fire_date: datetime,
     ):
-        # TODO: Add retry related options
-        return self._schedule_event(
-            principal_id=principal_id, event=event, fire_date=fire_date, recurring=False
-        )
+        # TODO: Assert cleaned_fire_date is in the future
+        cleaned_fire_date = fire_date.replace(second=0, microsecond=0)
+        iso_date = get_iso_time_string(cleaned_fire_date)
+        short_uuid = make_short_uuid()
+        sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
+        raw_scheduled_event: RawScheduledEvent = {
+            "principal_id": principal_id,
+            "sort_key": sort_key,
+            "fire_date": iso_date,
+            "started_date": None,
+            "completed_date": None,
+            "event_type": event["event_type"],
+            "uuid": short_uuid,
+            "payload": event["payload"],
+            "retry_data": None,
+            "status": ScheduledEventStatus.SCHEDULED,
+            "runtime": None,
+            "exception_type": None,
+            "enqueue_lock": 0,
+        }
+        self._table_adapter.write(raw_scheduled_event)
 
     def schedule_recurring_event(
         self,
@@ -79,12 +98,30 @@ class EventManager:
         event: EventCore[_AnyDict, EventType],
         first_fire_date: datetime,
     ):
-        return self._schedule_event(
-            principal_id=principal_id,
-            event=event,
-            fire_date=first_fire_date,
-            recurring=True,
-        )
+        # TODO: Assert cleaned_fire_date is in the future
+        cleaned_fire_date = first_fire_date.replace(second=0, microsecond=0)
+        iso_date = get_iso_time_string(cleaned_fire_date)
+        short_uuid = make_short_uuid()
+        sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
+        raw_scheduled_event: RawRecurringScheduledEvent = {
+            "principal_id": principal_id,
+            "sort_key": sort_key,
+            "fire_date": iso_date,
+            "started_date": None,
+            "completed_date": None,
+            "ttl": None,
+            "event_type": event["event_type"],
+            "uuid": short_uuid,
+            "payload": event["payload"],
+            "retry_data": None,
+            "disabled": False,
+            "status": ScheduledEventStatus.SCHEDULED,
+            "runtime": None,
+            "exception_type": None,
+            "recurring": True,
+            "enqueue_lock": 0,
+        }
+        self._table_adapter.write(raw_scheduled_event)
 
     # def schedule_system_event(
     #     self,
@@ -103,41 +140,6 @@ class EventManager:
     #         event=event,
     #         first_fire_date=first_fire_date,
     #     )
-
-    def _schedule_event(
-        self,
-        *,
-        principal_id: str,
-        event: EventCore[_AnyDict, Any],
-        fire_date: datetime,
-        recurring: bool,
-        sort_key: str | None = None,
-    ):
-        # TODO: Assert cleaned_fire_date is in the future
-        cleaned_fire_date = fire_date.replace(second=0, microsecond=0)
-        iso_date = get_iso_time_string(cleaned_fire_date)
-        short_uuid = make_short_uuid()
-        if not sort_key:
-            sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
-        raw_scheduled_event: RawScheduledEvent = {
-            "principal_id": principal_id,
-            "sort_key": sort_key,
-            "fire_date": iso_date,
-            "started_date": None,
-            "completed_date": None,
-            "ttl": None,
-            "event_type": event["event_type"],
-            "uuid": short_uuid,
-            "payload": event["payload"],
-            "retry_data": None,
-            "disabled": False,
-            "status": ScheduledEventStatus.SCHEDULED,
-            "runtime": None,
-            "exception_type": None,
-            "recurring": recurring,
-            "enqueue_lock": 0,
-        }
-        self._table_adapter.write(raw_scheduled_event)
 
     def lock_scheduled_event(self, event: RawScheduledEvent):
         try:
@@ -162,7 +164,9 @@ class EventManager:
         except ConditionError:
             raise EventAlreadyEnqueuedError
 
-    def mark_event_as_succeeded(self, event: RawScheduledEvent, result: EventResult):
+    def mark_event_as_succeeded(
+        self, event: RawScheduledEvent | RawRecurringScheduledEvent, result: EventResult
+    ):
         self._table_adapter.update(
             **_make_keys(event["principal_id"], event["sort_key"]),
             merge_maps=False,
@@ -178,7 +182,7 @@ class EventManager:
 
     def mark_event_as_failed(
         self,
-        event: RawScheduledEvent,
+        event: RawScheduledEvent | RawRecurringScheduledEvent,
         result: EventResult,
         *,
         exception: Exception | None = None,
@@ -206,7 +210,7 @@ class EventManager:
                 },
             )
 
-    def mark_event_as_skipped(self, event: RawScheduledEvent):
+    def mark_event_as_skipped(self, event: RawRecurringScheduledEvent):
         self._table_adapter.update(
             **_make_keys(event["principal_id"], event["sort_key"]),
             merge_maps=False,
@@ -217,7 +221,7 @@ class EventManager:
             },
         )
 
-    def schedule_next_event(self, event: RawScheduledEvent, offset: timedelta):
+    def schedule_next_event(self, event: RawRecurringScheduledEvent, offset: timedelta):
         new_date = (now() + offset).replace(second=0, microsecond=0)
         iso_date = get_iso_time_string(new_date)
         short_uuid = make_short_uuid()
@@ -232,7 +236,7 @@ class EventManager:
             }
         else:
             new_retry_data = None
-        raw_scheduled_event: RawScheduledEvent = {
+        raw_scheduled_event: RawRecurringScheduledEvent = {
             "principal_id": event["principal_id"],
             "sort_key": sort_key,
             "fire_date": iso_date,
@@ -252,7 +256,9 @@ class EventManager:
         }
         self._table_adapter.write(raw_scheduled_event)
 
-    def retry_event(self, event: RawScheduledEvent, offset: timedelta):
+    def retry_event(
+        self, event: RawScheduledEvent | RawRecurringScheduledEvent, offset: timedelta
+    ):
         # TODO: Support exp backoff using the offset with the current retry count vs the max
         new_date = (now() + offset).replace(second=0, microsecond=0)
         iso_date = get_iso_time_string(new_date)
@@ -265,15 +271,58 @@ class EventManager:
             raise PreconditionError(
                 "Attempting to reschedule an event that doesn't support retries"
             )
+        if recurring_event := is_recurring_scheduled_event(event):
+            self._retry_recurring_event(
+                recurring_event, sort_key, iso_date, short_uuid, retry_data
+            )
+        else:
+            self._retry_event(event, sort_key, iso_date, short_uuid, retry_data)
+
+    def _retry_event(
+        self,
+        event: RawScheduledEvent,
+        sort_key: str,
+        fire_date: str,
+        uuid: str,
+        retry_data: RetryInfo,
+    ):
         raw_scheduled_event: RawScheduledEvent = {
             "principal_id": event["principal_id"],
             "sort_key": sort_key,
-            "fire_date": iso_date,
+            "fire_date": fire_date,
+            "started_date": None,
+            "completed_date": None,
+            "event_type": event["event_type"],
+            "uuid": uuid,
+            "payload": event["payload"],
+            "retry_data": {
+                "current_retries": retry_data["current_retries"] + 1,
+                "max_retries": retry_data["max_retries"],
+            },
+            "status": ScheduledEventStatus.SCHEDULED,
+            "runtime": None,
+            "exception_type": None,
+            "enqueue_lock": 0,
+        }
+        self._table_adapter.write(raw_scheduled_event)
+
+    def _retry_recurring_event(
+        self,
+        event: RawRecurringScheduledEvent,
+        sort_key: str,
+        fire_date: str,
+        uuid: str,
+        retry_data: RetryInfo,
+    ):
+        raw_scheduled_event: RawRecurringScheduledEvent = {
+            "principal_id": event["principal_id"],
+            "sort_key": sort_key,
+            "fire_date": fire_date,
             "started_date": None,
             "completed_date": None,
             "ttl": None,
             "event_type": event["event_type"],
-            "uuid": short_uuid,
+            "uuid": uuid,
             "payload": event["payload"],
             "retry_data": {
                 "current_retries": retry_data["current_retries"] + 1,
@@ -315,3 +364,15 @@ class EventError(Exception):
 
 class EventAlreadyEnqueuedError(EventError):
     pass
+
+
+def is_recurring_scheduled_event(event: RawEvents) -> RawRecurringScheduledEvent | None:
+    if "sort_key" in event and "recurring" in event:
+        return event
+    return None
+
+
+def is_scheduled_event(event: RawEvents) -> RawScheduledEvent | None:
+    if "sort_key" in event:
+        return event
+    return None

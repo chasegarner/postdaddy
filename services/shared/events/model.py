@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Literal, TypeVar
 
 from typing_extensions import TypedDict
 
@@ -50,6 +50,9 @@ class EventType(StrEnum):
 
     CONVERSION_CONSIDERED = "conversion-considered"
 
+    # For testing
+    NOP = "nop"
+
 
 # class SystemEventType(StrEnum):
 #     INDEX_SUBREDDIT = "index-subreddit"
@@ -96,20 +99,23 @@ class RawScheduledEvent(TypedDict):
     fire_date: str
     started_date: str | None
     completed_date: str | None
-    ttl: int | None
     event_type: EventType
     uuid: str
     payload: Mapping[str, Any]
     retry_data: RetryInfo | None
-    disabled: bool
     status: ScheduledEventStatus
     runtime: float | None
     exception_type: str | None
-    recurring: bool
     enqueue_lock: int
 
 
-RawEvents = RawEvent | RawScheduledEvent
+class RawRecurringScheduledEvent(RawScheduledEvent):
+    recurring: Literal[True]
+    disabled: bool
+    ttl: int | None
+
+
+RawEvents = RawEvent | RawScheduledEvent | RawRecurringScheduledEvent
 
 
 @dataclass
@@ -118,3 +124,7 @@ class EventResult:
     start_time: str
     end_time: str
     runtime: float
+
+
+class EventNotRetryableError(Exception):
+    pass

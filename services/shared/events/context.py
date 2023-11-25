@@ -1,6 +1,8 @@
 from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass
+from datetime import timedelta
 from functools import cached_property
+from typing import Any
 
 from shared.cognito import HighLevelCognitoClient
 from shared.config import AppConfig
@@ -10,6 +12,7 @@ from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
 from shared.event_manager import EventManager
+from shared.events.model import RawScheduledEvent
 from shared.internal_analytics.customers import CustomerAnalyticsManager
 from shared.internal_analytics.ip_resolver import IpInfoResolver
 from shared.lemonsqueezy.base import LemonsqueezyAdapter
@@ -166,3 +169,9 @@ class RunnerContext:
                 self.maxmind_secret["account_id"], self.maxmind_secret["license_key"]
             ),
         )
+
+
+EventHandler = Callable[[RunnerContext, str, Any], bool]
+NextEventTimeHandler = Callable[
+    [RunnerContext, RawScheduledEvent, bool, bool | None], timedelta
+]
