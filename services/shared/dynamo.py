@@ -341,7 +341,7 @@ class DynamoAdapter:
         return response["Responses"][self._table_name]
 
     def batch_read_parallel(
-        self, keys: list[Mapping[str, Any]], consistent: bool = False
+        self, keys: list[Mapping[str, Any]], *, consistent: bool = False
     ):
         with futures.ThreadPoolExecutor() as executor:
             results = executor.map(
@@ -480,7 +480,7 @@ class DynamoAdapter:
                     for query_range in args["additional_attribute_value_ranges"]
                 ],
                 itertools.repeat(consistent),
-                itertools.repeat(True),
+                itertools.repeat(object=True),
                 itertools.repeat(task_name),
                 timeout=15,
             )
@@ -488,10 +488,10 @@ class DynamoAdapter:
             return list(itertools.chain.from_iterable(list(results)))
 
     def query_all(self, args: QueryOpArgs, *, consistent: bool = False):
-        return self._query_all(args, consistent, False, "")
+        return self._query_all(args, consistent, is_parallel=False, task_name="")
 
     def _query_all(
-        self, args: QueryOpArgs, consistent: bool, is_parallel: bool, task_name: str
+        self, args: QueryOpArgs, consistent: bool, *, is_parallel: bool, task_name: str
     ) -> _QueryReturnType:
         yield from self._query_all_impl(args, consistent, is_parallel, task_name)
 
@@ -665,6 +665,7 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         values_to_update: dict[str, Any],
+        *,
         strict_update: bool = False,
         merge_maps: bool = False,
     ):
@@ -787,6 +788,7 @@ class DynamoAdapter:
         value_to_update: str,
         delta_by: int,
         initial_value: int = 0,
+        *,
         strict_update: bool = False,
     ):
         return self.update_ints_by_delta(
@@ -803,6 +805,7 @@ class DynamoAdapter:
         sort_key: DynamoKey | None,
         values_to_update: dict[str, int],
         initial_values: dict[str, int] | None = None,
+        *,
         strict_update: bool = False,
     ):
         if not values_to_update:
@@ -873,6 +876,7 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         value_to_increment: str,
+        *,
         strict_update: bool = False,
     ):
         return self.update_int_by_delta(
@@ -884,6 +888,7 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         values_to_increment: list[str],
+        *,
         strict_update: bool = False,
     ):
         return self.update_ints_by_delta(
@@ -898,6 +903,7 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         value_to_decrement: str,
+        *,
         strict_update: bool = False,
     ):
         # TODO: min_value prevents bugs but it also hides them
@@ -911,6 +917,7 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: DynamoKey | None,
         values_to_increment: list[str],
+        *,
         strict_update: bool = False,
     ):
         return self.update_ints_by_delta(

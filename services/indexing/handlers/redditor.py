@@ -1,6 +1,6 @@
 import abc
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from datetime import timedelta
 import logging
 from typing import Any, Literal, TypedDict, TypeVar, cast
@@ -232,6 +232,7 @@ def _find(rows: Any, sort_key: str, type_: type[T]) -> T | None:
 
 @dataclass
 class RedditorInfo(RunInfoProtocol):
+    _: KW_ONLY
     banned: bool
 
     def is_non_indexable(self):
@@ -259,7 +260,7 @@ class RedditorCommentIndexer(IndexRunner[DynamoAdapter, dict[str, Any], Redditor
         ]
 
     def get_initial_run_info(self):
-        return RedditorInfo(False)
+        return RedditorInfo(banned=False)
 
     def get_data_source(
         self, run_info: RedditorInfo
@@ -288,7 +289,7 @@ class RedditorPostIndexer(IndexRunner[DynamoAdapter, dict[str, Any], RedditorInf
         ]
 
     def get_initial_run_info(self):
-        return RedditorInfo(False)
+        return RedditorInfo(banned=False)
 
     def get_data_source(
         self, run_info: RedditorInfo

@@ -711,7 +711,13 @@ class ContentFilesystem:
 
     def delete_all_files(self, principal_id: str):
         while True:
-            results = self.get_files(principal_id, "upload_date", True, {}, {})
+            results = self.get_files(
+                principal_id,
+                sort_by="upload_date",
+                ascending=True,
+                filters={},
+                metadata_filters={},
+            )
 
             files = results["files"]
             self.delete_files(principal_id, [file["id"] for file in files])
@@ -778,6 +784,7 @@ class ContentFilesystem:
         principal_id: str,
         file_ids: list[str],
         metadata_key: str,
+        *,
         retain_keys: bool = False,
     ):
         metadata_items = self._table_adapter.batch_read(
@@ -832,6 +839,7 @@ class ContentFilesystem:
     def get_files(
         self,
         principal_id: str,
+        *,
         sort_by: FileSortBy,
         ascending: bool,
         filters: ContentFilters,
@@ -1256,7 +1264,7 @@ def _make_unique_filename_skey_value(filename: str) -> str:
     return f"filename_{filename.lower()}"
 
 
-def _unnamespace_metadata(metadata: dict[str, Any], retain_keys: bool = False):
+def _unnamespace_metadata(metadata: dict[str, Any], *, retain_keys: bool = False):
     unnamespaced_data = {
         key[4:]: value
         for key, value in metadata.items()

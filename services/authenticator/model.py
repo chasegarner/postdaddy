@@ -83,11 +83,11 @@ class Tokens:
     def is_auth_expired(self):
         pass
 
-    def as_cookies(self, domain: str, expire: bool):
+    def as_cookies(self, domain: str, *, expire: bool):
         max_age = 0 if expire else SECONDS_IN_A_MONTH
         return {
-            "auth": Cookie(self.auth, domain, True, max_age),
-            "refresh": Cookie(self.refresh, domain, True, max_age),
+            "auth": Cookie(self.auth, domain, http_only=True, max_age=max_age),
+            "refresh": Cookie(self.refresh, domain, http_only=True, max_age=max_age),
         }
 
     @classmethod

@@ -106,10 +106,12 @@ class FilesController:
 
         files_data = self._content_manager.get_files(
             principal.id,
-            sort_by,
-            ascending,
-            filters,
-            {subreddit_metadata_key: filter_function} if filter_function else None,
+            sort_by=sort_by,
+            ascending=ascending,
+            filters=filters,
+            metadata_filters={subreddit_metadata_key: filter_function}
+            if filter_function
+            else None,
         )
 
         cursor = {"query": files_data["next_args"], "sr": subreddit_filter}

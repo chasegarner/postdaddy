@@ -101,7 +101,7 @@ def _build_traced_principal(
             context_id=context_id,
             _user=authorized_user["user"],
         )
-        tracer.put_metadata("spoofed", True)
+        tracer.put_metadata("spoofed", value=True)
         tracer.put_metadata("spoofing_user", authorized_user["spoofing_user"].id)
     else:
         principal = AuthenticatedPrincipal(
@@ -110,7 +110,7 @@ def _build_traced_principal(
             _user=authorized_user["user"],
             _auth_token=auth_token,
         )
-        tracer.put_metadata("spoofed", False)
+        tracer.put_metadata("spoofed", value=False)
 
     tracer.put_annotation("user", principal.user.id)
     tracer.put_annotation("principal", principal.id)

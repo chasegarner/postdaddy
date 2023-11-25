@@ -52,7 +52,7 @@ def run_event(
             metrics.put_metric(MetricConstants.FAILURE, 1)
 
     return EventResult(
-        success,
+        success=success,
         start_time=start_time,
         end_time=end_time,
         runtime=timer.elapsed_time_in_milliseconds,
@@ -72,10 +72,10 @@ def run_scheduled_event(
         result = run_event(context, event, handler, metrics)
     except EventNotRetryableError:
         retry_permitted = False
-        result = EventResult(False, start_time="", end_time="", runtime=0)
+        result = EventResult(success=False, start_time="", end_time="", runtime=0)
     except Exception as e:
         logger.exception("Failed to run event with body: %s", event)
-        result = EventResult(False, start_time="", end_time="", runtime=0)
+        result = EventResult(success=False, start_time="", end_time="", runtime=0)
         failure_exception = e
 
     if result.success:

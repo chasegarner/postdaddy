@@ -247,7 +247,7 @@ def get_subreddit_autocompletions(context: RequestContext):
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
     data = _subreddit_autocomplete_handler.get_all_data(
-        request["name"].lower(), request.get("nsfw", "true") == "true"
+        request["name"].lower(), nsfw=request.get("nsfw", "true") == "true"
     )
     if data["status"] == "pending":
         return respond(HTTPStatus.ACCEPTED, data)
@@ -299,10 +299,10 @@ def backfill_subreddit_autocomplete(context: RequestContext):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
 
     nsfw_data = _subreddit_autocomplete_handler.get_all_data(
-        request["name"].lower(), True
+        request["name"].lower(), nsfw=True
     )
     sfw_data = _subreddit_autocomplete_handler.get_all_data(
-        request["name"].lower(), False
+        request["name"].lower(), nsfw=False
     )
 
     return {"status": {"nsfw": nsfw_data["status"], "sfw": sfw_data["status"]}}

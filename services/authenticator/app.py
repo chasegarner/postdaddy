@@ -71,9 +71,13 @@ EMAIL_VERIFICATION_TABLE_NAME = require("EMAIL_VERIFICATION_TABLE_NAME")
 MISC_AUTH_TABLE_NAME = require("MISC_AUTH_TABLE_NAME")
 APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
 EMPTY_COOKIES = {
-    **Tokens.empty().as_cookies(DOMAIN_NAME, True),
-    LOGGED_IN_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
-    ANTI_CSRF_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
+    **Tokens.empty().as_cookies(DOMAIN_NAME, expire=True),
+    LOGGED_IN_COOKIE_NAME: Cookie(
+        "", DOMAIN_NAME, http_only=False, max_age=0, path="/"
+    ),
+    ANTI_CSRF_COOKIE_NAME: Cookie(
+        "", DOMAIN_NAME, http_only=False, max_age=0, path="/"
+    ),
 }
 UNKNOWN_ERROR_STRING = "An unknown error occurred. Please try again later."
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
@@ -266,16 +270,16 @@ def _attempt_login(
 
 def _respond_with_login_cookies(tokens: Tokens, redirect_url: str | None = None):
     all_cookies = {
-        **tokens.as_cookies(DOMAIN_NAME, False),
+        **tokens.as_cookies(DOMAIN_NAME, expire=False),
         LOGGED_IN_COOKIE_NAME: Cookie(
-            "true", DOMAIN_NAME, False, SECONDS_IN_A_MONTH, "/"
+            "true", DOMAIN_NAME, http_only=False, max_age=SECONDS_IN_A_MONTH, path="/"
         ),
         ANTI_CSRF_COOKIE_NAME: Cookie(
             generate_hmac(_secret_key, tokens.auth),
             DOMAIN_NAME,
-            False,
-            SECONDS_IN_A_MONTH,
-            "/",
+            http_only=False,
+            max_age=SECONDS_IN_A_MONTH,
+            path="/",
         ),
     }
     if redirect_url:
@@ -396,16 +400,16 @@ def refresh_token(context: RequestContext):
         )
 
     all_cookies = {
-        **new_tokens.as_cookies(DOMAIN_NAME, False),
+        **new_tokens.as_cookies(DOMAIN_NAME, expire=False),
         LOGGED_IN_COOKIE_NAME: Cookie(
-            "true", DOMAIN_NAME, False, SECONDS_IN_A_MONTH, "/"
+            "true", DOMAIN_NAME, http_only=False, max_age=SECONDS_IN_A_MONTH, path="/"
         ),
         ANTI_CSRF_COOKIE_NAME: Cookie(
             generate_hmac(_secret_key, new_tokens.auth),
             DOMAIN_NAME,
-            False,
-            SECONDS_IN_A_MONTH,
-            "/",
+            http_only=False,
+            max_age=SECONDS_IN_A_MONTH,
+            path="/",
         ),
     }
 

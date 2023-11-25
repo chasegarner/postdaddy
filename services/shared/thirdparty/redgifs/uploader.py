@@ -15,7 +15,7 @@ class RedgifsUploader(Uploader[str, str]):
         return UploadInformation(result.url, result.id)
 
     async def upload_video_async(
-        self, authorization: str, path: Path, disable_audio: bool
+        self, authorization: str, path: Path, *, disable_audio: bool
     ):
         async with Redgifs() as rg:
             result = await rg.upload_video(authorization, path)

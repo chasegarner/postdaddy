@@ -115,7 +115,7 @@ class ImgurClient(Uploader[None, str]):
         return None
 
     async def upload_video_async(
-        self, authorization: None, path: Path, disable_audio: bool
+        self, authorization: None, path: Path, *, disable_audio: bool
     ):
         return await self._upload_video_async(
             authorization, path, {"type": "file", "disable_audio": int(disable_audio)}

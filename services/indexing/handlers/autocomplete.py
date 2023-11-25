@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from datetime import timedelta
 import logging
 from typing import Literal, TypedDict, TypeVar, cast
@@ -44,6 +44,7 @@ class AutocompleteDataRow(TypedDict):
 
 @dataclass
 class AutocompleteInfo(RunInfoProtocol):
+    _: KW_ONLY
     done: bool
 
     def is_non_indexable(self):
@@ -142,7 +143,7 @@ class SubredditAutocompleteIndexer(
         self._client = client
 
     def get_initial_run_info(self):
-        return AutocompleteInfo(False)
+        return AutocompleteInfo(done=False)
 
     def get_data_source(self, run_info: AutocompleteInfo):
         try:
@@ -172,7 +173,7 @@ class SubredditAutocompleteHandler:
         self._allow_new_indexing = allow_new_indexing
         self._get_indexing_period = get_indexing_period
 
-    def get_all_data(self, query: str, nsfw: bool):
+    def get_all_data(self, query: str, *, nsfw: bool):
         sanitized_query = _sanitize_subreddit_query(query)
 
         data_row = self._get_all_data_rows(sanitized_query, nsfw)

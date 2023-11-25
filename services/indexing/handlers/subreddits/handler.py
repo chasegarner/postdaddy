@@ -162,7 +162,9 @@ class SubredditMetadataHandler:
             item["id"].split("_", 1)[-1]: item for item in results if item is not None
         }
 
-        self._request_batch_indexing(list(sanitized_names.difference(ret)), True)
+        self._request_batch_indexing(
+            list(sanitized_names.difference(ret)), first_index=True
+        )
 
         previously_indexed = list(set(ret))
         self._request_batch_indexing(
@@ -226,7 +228,9 @@ class SubredditMetadataHandler:
             deduplication_id=f"{SUBREDDIT_METADATA_QUEUE_EVENT_TYPE}_{query}",
         )
 
-    def _request_batch_indexing(self, requests: list[str], first_index: bool = False):
+    def _request_batch_indexing(
+        self, requests: list[str], *, first_index: bool = False
+    ):
         logger.warning(
             "Requesting indexing for a batch (first time - %s): %s",
             first_index,

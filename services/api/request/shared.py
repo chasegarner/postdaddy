@@ -54,7 +54,7 @@ class CaseInsensitiveBooleanField(fields.Boolean):
         return super()._deserialize(value, attr, data, **kwargs)  # type: ignore
 
 
-def generic_boolean_field(required: bool = True):
+def generic_boolean_field(*, required: bool = True):
     return CaseInsensitiveBooleanField(required=required, truthy=_TRUTHY, falsy=_FALSY)
 
 
@@ -107,7 +107,7 @@ def subreddit_field():
     )
 
 
-def reddit_account_field(required: bool = True):
+def reddit_account_field(*, required: bool = True):
     return fields.String(
         required=required,
         validate=validate.Regexp(
@@ -117,7 +117,7 @@ def reddit_account_field(required: bool = True):
 
 
 def deletion_inverval_in_hours_field(
-    field_class: type[fields.Integer], required: bool = True
+    field_class: type[fields.Integer], *, required: bool = True
 ):
     return field_class(
         required=required,
@@ -139,7 +139,7 @@ def deletion_karma_threshold_field():
     )
 
 
-def simple_comment_field(required: bool = True):
+def simple_comment_field(*, required: bool = True):
     return fields.String(validate=validate.Length(min=5, max=10_000), required=required)
 
 

@@ -15,7 +15,7 @@ import shortuuid
 from shared.types import ApplicationStageName, EffectiveApplicationStageName
 
 
-def now(zone_aware: bool = True):
+def now(*, zone_aware: bool = True):
     if zone_aware:
         return datetime.utcnow().replace(tzinfo=UTC)
     return datetime.utcnow()
@@ -118,7 +118,7 @@ def was_at_least_x_minutes_ago_iso(iso_string: str, minutes: int):
 
 def is_in_future_with_minute_offset(date: datetime, offset: int = 0):
     zone_aware = date.tzinfo is not None
-    current_date = now(zone_aware).replace(second=0, microsecond=0)
+    current_date = now(zone_aware=zone_aware).replace(second=0, microsecond=0)
     return date > current_date + timedelta(minutes=offset)
 
 
@@ -185,7 +185,7 @@ def make_short_uuid() -> str:
 
 
 def make_gramatical_list(
-    items: list[str], conjunction: str = "and", quote_items: bool = True
+    items: list[str], conjunction: str = "and", *, quote_items: bool = True
 ):
     if len(items) == 0:
         return ""

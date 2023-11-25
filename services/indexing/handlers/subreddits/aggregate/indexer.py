@@ -1,5 +1,5 @@
 from collections.abc import Generator, Iterator
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from typing import Any
 
 from indexing.handlers.common import SubredditInfoGetter, raw_reddit_date_getter
@@ -30,6 +30,7 @@ from shared.util import get_iso_time_string
 
 @dataclass
 class SubredditInfo(RunInfoProtocol):
+    _: KW_ONLY
     banned: bool
     private: bool
     quarantined: bool
@@ -183,7 +184,9 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
         self._access_token = access_token
 
     def get_initial_run_info(self):
-        return SubredditInfo(False, False, False, False)
+        return SubredditInfo(
+            banned=False, private=False, quarantined=False, other_error=False
+        )
 
     def get_data_source(
         self, run_info: SubredditInfo

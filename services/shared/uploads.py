@@ -50,7 +50,7 @@ class UploadHandler(Generic[AuthorizationInfo, DeletionInfo]):
     ):
         if file_record["type"] == "animation":
             result = await self._uploader.upload_video_async(
-                self._authorization, file_path, True
+                self._authorization, file_path, disable_audio=True
             )
         elif file_record["type"] == "image":
             result = await self._uploader.upload_image_async(
@@ -58,7 +58,7 @@ class UploadHandler(Generic[AuthorizationInfo, DeletionInfo]):
             )
         else:
             result = await self._uploader.upload_video_async(
-                self._authorization, file_path, False
+                self._authorization, file_path, disable_audio=False
             )
 
         if result is None:

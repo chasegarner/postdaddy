@@ -18,7 +18,7 @@ from shared.metrics import MetricsLogger
 
 
 def create_dataclass_spec(
-    klass: Any, spec_set: bool = False, instance: bool = False, **kwargs: Any
+    klass: Any, *, spec_set: bool = False, instance: bool = False, **kwargs: Any
 ):
     klassfields = {field.name: MagicMock(field.type) for field in fields(klass)}
     return create_autospec(

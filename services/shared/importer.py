@@ -224,7 +224,7 @@ class RedditPostImporter:
             _build_principal_id_key(principal),
             sort_key=_build_pending_post_key(import_session_id, index),
             values_to_update={"marked_as_deleted": True},
-            condition=EqExpression("marked_as_scheduled", False),
+            condition=EqExpression("marked_as_scheduled", test=False),
         )
         if post_was_deleted:
             self._touch_session(principal, import_session_id)
@@ -236,7 +236,7 @@ class RedditPostImporter:
             _build_principal_id_key(principal),
             sort_key=_build_pending_post_key(import_session_id, index),
             values_to_update={"marked_as_deleted": False},
-            condition=EqExpression("marked_as_scheduled", False),
+            condition=EqExpression("marked_as_scheduled", test=False),
         )
         if post_was_restored:
             self._touch_session(principal, import_session_id)
@@ -281,7 +281,7 @@ class RedditPostImporter:
             _build_principal_id_key(principal),
             sort_key=_build_pending_post_key(import_session_id, index),
             values_to_update={**new_post, "errors": None, "edited_after_upload": True},
-            condition=EqExpression("marked_as_scheduled", False),
+            condition=EqExpression("marked_as_scheduled", test=False),
         )
         if post_was_updated:
             self._touch_session(principal, import_session_id)

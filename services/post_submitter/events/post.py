@@ -679,6 +679,7 @@ def cancel_post(context: SubmissionContext, body: NewPostPayload):
 def send_post_failed_alarm(
     post: DynamoStandalonePost,
     exception: Exception,
+    *,
     alarm: bool = True,
     will_retry: bool = False,
 ):

@@ -115,7 +115,7 @@ class SubredditManager:
     def get_favorited_subreddits(self, principal: Principal):
         return self._get_user_visible_subreddits(
             principal,
-            EqExpression("favorited", True),
+            EqExpression("favorited", test=True),
         )
 
     def _get_user_visible_subreddits(
@@ -182,13 +182,13 @@ class SubredditManager:
         return [subreddit_row["name"] for subreddit_row in results]
 
     def favorite_subreddit(self, principal: Principal, subreddit_name: str):
-        return self._favorite_subreddit(principal, subreddit_name, True)
+        return self._favorite_subreddit(principal, subreddit_name, favorited=True)
 
     def unfavorite_subreddit(self, principal: Principal, subreddit_name: str):
-        return self._favorite_subreddit(principal, subreddit_name, False)
+        return self._favorite_subreddit(principal, subreddit_name, favorited=False)
 
     def _favorite_subreddit(
-        self, principal: Principal, subreddit_name: str, favorited: bool
+        self, principal: Principal, subreddit_name: str, *, favorited: bool
     ):
         row = self._write_empty_row_if_needed(principal, subreddit_name)
         self._adapter.update(

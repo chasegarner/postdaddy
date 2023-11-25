@@ -1,7 +1,7 @@
 import base64
 from collections.abc import Callable, Mapping
 import contextlib
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from decimal import Decimal
 from enum import StrEnum
 from http import HTTPStatus
@@ -80,6 +80,7 @@ class Cookie:
     # SameSite is hardcoded since variation is not required for this use case.
     value: str
     domain: str
+    _: KW_ONLY
     http_only: bool = True
     max_age: int | None = SECONDS_IN_A_MONTH
     path: str | None = None
@@ -527,6 +528,7 @@ def _get_main_file_content(body: str):
 def respond_with_cookies(
     status_code: HTTPStatus,
     cookies: dict[str, Cookie],
+    *,
     expire_cookies: bool = False,
     in_dev_stage: bool = False,
     headers: dict[str, str] | None = None,
@@ -616,7 +618,11 @@ def redirect_found_with_cookies(
     new_url: str, cookies: dict[str, Cookie], in_dev_stage: bool
 ):
     return respond_with_cookies(
-        HTTPStatus.FOUND, cookies, False, in_dev_stage, headers={"Location": new_url}
+        HTTPStatus.FOUND,
+        cookies,
+        expire_cookies=False,
+        in_dev_stage=in_dev_stage,
+        headers={"Location": new_url},
     )
 
 

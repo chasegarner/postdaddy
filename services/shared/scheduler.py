@@ -76,7 +76,9 @@ class PostScheduler:
         ],
     ):
         complete_posts = [
-            _create_post_from_request(principal, post_request, computed_data, False)
+            _create_post_from_request(
+                principal, post_request, computed_data, from_csv=False
+            )
             for post_request, computed_data in post_requests
         ]
         self._engine.batch_write(complete_posts)
@@ -95,7 +97,11 @@ class PostScheduler:
             return None
         post_request, computed_data = post
         complete_post = _create_post_from_request(
-            principal, post_request, computed_data, False, existing_post_id
+            principal,
+            post_request,
+            computed_data,
+            from_csv=False,
+            existing_post_id=existing_post_id,
         )
         existing_post = self.get_raw_post(principal, complete_post[_SORT_KEY_NAME])
         if not existing_post:
@@ -582,6 +588,7 @@ def _create_post_from_request(
     principal: Principal,
     request: CreatePostRequest,
     computed_data: ComputedPostRequestInfoForScheduler,
+    *,
     from_csv: bool,
     existing_post_id: str | None = None,
 ) -> IncompleteDynamoStandalonePost:

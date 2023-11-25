@@ -14,7 +14,7 @@ class ImgvaultUploader(uploader.Uploader[ImgvaultKey, DeletionInfo]):
         self, authorization: ImgvaultKey, path: Path
     ) -> uploader.UploadInformation[DeletionInfo] | None:
         async with Imgvault() as iv:
-            result = await iv.upload_media(authorization, path, False)
+            result = await iv.upload_media(authorization, path, keep_audio=False)
 
         if result is None:
             return None
@@ -22,10 +22,12 @@ class ImgvaultUploader(uploader.Uploader[ImgvaultKey, DeletionInfo]):
         return uploader.UploadInformation(result.url, {"file_id": result.id})
 
     async def upload_video_async(
-        self, authorization: ImgvaultKey, path: Path, disable_audio: bool
+        self, authorization: ImgvaultKey, path: Path, *, disable_audio: bool
     ) -> uploader.UploadInformation[DeletionInfo] | None:
         async with Imgvault() as iv:
-            result = await iv.upload_media(authorization, path, disable_audio)
+            result = await iv.upload_media(
+                authorization, path, keep_audio=not disable_audio
+            )
 
         if result is None:
             return None

@@ -1,5 +1,5 @@
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from enum import StrEnum
 from typing import Any, Generic, Literal, TypeVar
 
@@ -120,6 +120,7 @@ RawEvents = RawEvent | RawScheduledEvent | RawRecurringScheduledEvent
 
 @dataclass
 class EventResult:
+    _: KW_ONLY
     success: bool
     start_time: str
     end_time: str

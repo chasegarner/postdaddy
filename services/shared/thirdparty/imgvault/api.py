@@ -118,7 +118,7 @@ class Imgvault:
         return _create_user(self._client, broker_key, label, contact)
 
     async def upload_media(
-        self, user_key: ImgvaultKey, file_path: Path, keep_audio: bool
+        self, user_key: ImgvaultKey, file_path: Path, *, keep_audio: bool
     ):
         token_response = await _get_signed_post_request(self._async_client, user_key)
         if token_response is None:

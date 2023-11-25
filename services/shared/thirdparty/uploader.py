@@ -31,7 +31,7 @@ class Uploader(Generic[AuthorizationInfo, DeletionInfo], metaclass=abc.ABCMeta):
 
     @abc.abstractmethod
     async def upload_video_async(
-        self, authorization: AuthorizationInfo, path: Path, disable_audio: bool
+        self, authorization: AuthorizationInfo, path: Path, *, disable_audio: bool
     ) -> UploadInformation[DeletionInfo] | None:
         raise NotImplementedError
 
