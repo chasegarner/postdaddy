@@ -28,6 +28,11 @@ from shared.content.uc_types import UcKeys
 from shared.deletion import ContentDeleter
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailUpdater
+from shared.environment import (
+    get_application_stage_name,
+    get_effective_application_stage_name,
+    require,
+)
 from shared.event_manager import EventManager
 from shared.flags import FlagAccessor
 from shared.importer import RedditPostImporter
@@ -68,11 +73,6 @@ from shared.thirdparty.redgifs.uploader import RedgifsUploader
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
 from shared.user import NativeUserManager, UserManager
-from shared.util import (
-    get_application_stage_name,
-    get_effective_application_stage_name,
-    require,
-)
 
 _STAGE = get_application_stage_name()
 # TODO: Should not be public

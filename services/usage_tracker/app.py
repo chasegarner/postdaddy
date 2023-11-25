@@ -11,6 +11,7 @@ from shared.dynamo_stream import (
     get_new_image,
     get_old_image,
 )
+from shared.environment import get_application_stage_name, require
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
 from shared.events.computed_usage import UpdateEntityStartDateEvent
@@ -23,7 +24,6 @@ from shared.subscription import RawSubscriptionRow
 from shared.thirdparty.redgifs.authorizer import RawRedgifsUserInfoRecord
 from shared.types import LambdaContext
 from shared.usage import UsageManager
-from shared.util import get_application_stage_name, require
 
 # TODO: Subscription watcher should be both an audit log of subscription changes and a team user tracker.
 

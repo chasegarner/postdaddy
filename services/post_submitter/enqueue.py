@@ -7,13 +7,14 @@ from mypy_boto3_sqs import SQSClient
 from shared.alerts import send_alarm
 from shared.analytics import RedditPostAnalyticsRow
 from shared.config import LimitsConfig
+from shared.date import get_datetime_from_iso_string
 from shared.dynamo import DynamoItemType
 from shared.post_model import DynamoPostDeletion, DynamoStandalonePost, LifecycleStatus
 from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
 from shared.user import NativeUserManager
-from shared.util import default_type_error_handler, get_datetime_from_iso_string
+from shared.util import default_type_error_handler
 
 from .model import ConditionalDeletePostPayload, NewPostPayload, UpdateStatsPayload
 

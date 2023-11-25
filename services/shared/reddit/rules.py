@@ -1,6 +1,7 @@
 import logging
 from typing import Literal
 
+from shared.date import get_iso_time_string_from_epoch
 from shared.reddit import error
 from shared.reddit.about import get_info_for_subreddit
 from shared.reddit.client import RedditClient
@@ -11,7 +12,6 @@ from shared.reddit.validator_model import (
     SubredditMetadata,
     SubredditSpecificRules,
 )
-from shared.util import get_iso_time_string_from_epoch
 
 _USER_SUBREDDIT_SPECIFIC_RULES: SubredditSpecificRules = {
     "title_blacklist": [],

@@ -14,10 +14,10 @@ from marshmallow import (
 )
 
 from api.date_query import resolve_date_from_query
+from shared.date import convert_friendly_interval_to_hours, get_iso_time_string
 from shared.error import PreconditionError, ValidationError
 from shared.post_model import CsvCreatePostRequest, RedditDeletionOptions
 from shared.routing import RequestContext
-from shared.util import convert_friendly_interval_to_hours, get_iso_time_string
 
 from . import normalize_csv, shared as shared_fields
 
@@ -91,6 +91,7 @@ class _DeleteRestorePendingPostSchema(Schema):
 
 
 REQUIRED_COLUMNS = frozenset(["title", "subreddit", "account", "post_at"])
+_MAXIMUM_ALLOWED_ROWS_PER_IMPORT = 500
 
 
 class DeleteAfterField(fields.Integer):
@@ -294,7 +295,7 @@ def _validate_import_csv_data(
 ):  # csv.DictReader[str]
     schema = _CsvEntrySchema(unknown=EXCLUDE)
     for index, row in enumerate(reader):
-        if index == 500:
+        if index == _MAXIMUM_ALLOWED_ROWS_PER_IMPORT:
             on_truncate()
             return
         logger.debug("Looking at row: %s", row)

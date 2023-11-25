@@ -5,6 +5,7 @@ from typing import Literal, TypedDict, cast
 from indexing.handlers.subreddits.handler import SubredditPostsHandler
 from shared.config import BusinessLimits, PersonalLimits
 from shared.content.filesystem import ContentFilesystem, FileRecord, UploadcareUrlGetter
+from shared.date import is_in_future_with_minute_offset_iso_as_local
 from shared.error import ResourceNotFoundError, ValidationError
 from shared.post_model import (
     AllComputedRequestInfo,
@@ -24,7 +25,6 @@ from shared.reddit.client import RedditSecret
 from shared.reddit.validator import ContentValidator
 from shared.subscription import Subscription
 from shared.usage import UsageLimitTracker, UsageManager
-from shared.util import is_in_future_with_minute_offset_iso_as_local
 
 logger = logging.getLogger(__name__)
 

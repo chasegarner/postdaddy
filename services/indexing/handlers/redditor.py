@@ -22,9 +22,9 @@ from indexing.handlers.tasks.top_listings import (
 from indexing.handlers.tasks.word_analysis import BaseWordAnalysisTask, WordAnalysisRow
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
+from shared.date import get_datetime_from_iso_string, get_iso_time_string, now
 from shared.dynamo import DynamoAdapter
 from shared.sqs import SqsAdapter
-from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 T = TypeVar("T")
 

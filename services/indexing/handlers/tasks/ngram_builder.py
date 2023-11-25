@@ -4,8 +4,8 @@ from typing import TypedDict
 
 from indexing.handlers.operations.ngrams import NGram, NGramGenerator
 from indexing.task import DataEntry, IndexingTask, RunInfo
+from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter
-from shared.util import get_iso_time_string
 
 
 class NGramsRow(TypedDict):

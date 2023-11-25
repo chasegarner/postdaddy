@@ -25,6 +25,7 @@ from shared.config import get_app_config
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
+from shared.environment import require
 from shared.event_manager import (
     EventManager,
     is_recurring_scheduled_event,
@@ -40,7 +41,6 @@ from shared.secret import get_optional_typed_secret, get_secret, get_typed_secre
 from shared.sqs import SqsAdapter
 from shared.thirdparty.redgifs.authorizer import RedgifsSecret
 from shared.types import LambdaContext, LambdaSqsEvent
-from shared.util import require
 
 _REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 _REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")

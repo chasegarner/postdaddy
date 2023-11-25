@@ -3,6 +3,7 @@ import logging
 from time import time
 from typing import Any, Literal, TypedDict, cast
 
+from shared.date import get_iso_time_string, get_iso_time_string_from_epoch
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import POSTDADDY_USER, Principal, ProxyPrincipal
@@ -13,7 +14,6 @@ from shared.reddit.client import (
     RedditSecret,
     RedditServiceUnavaliableError,
 )
-from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "sk"

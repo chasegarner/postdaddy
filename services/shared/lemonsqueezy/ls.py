@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Literal, TypedDict, cast
 
 from shared.config import PricingCategories
+from shared.date import get_epoch_with_offset
 from shared.dynamo import DynamoAdapter
 from shared.lemonsqueezy.base import (
     LemonsqueezyAdapter,
@@ -12,7 +13,6 @@ from shared.lemonsqueezy.base import (
     LemonsqueezyDataNotFoundError,
     LemonsqueezyResponseClientError,
 )
-from shared.util import get_epoch_with_offset
 
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "sk"

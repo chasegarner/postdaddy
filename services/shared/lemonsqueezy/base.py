@@ -6,6 +6,7 @@ from typing import Literal, cast
 
 import httpx
 
+from shared.date import get_iso_time_string_with_offset
 from shared.lemonsqueezy.common import LemonsqueezyApiHeaders
 from shared.lemonsqueezy.objects.customer import LemonsqueezyCustomerWithRelationships
 from shared.lemonsqueezy.objects.variant import LemonsqueezyVariantWithPriceModel
@@ -27,7 +28,6 @@ from shared.lemonsqueezy.responses.create_checkout import (
 from shared.lemonsqueezy.responses.get_subscription import (
     LemonsqueezyGetSubscriptionResponse,
 )
-from shared.util import get_iso_time_string_with_offset
 
 _LEMONSQUEEZY_CHECKOUTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/checkouts"
 _LEMONSQUEEZY_CUSTOMERS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/customers"

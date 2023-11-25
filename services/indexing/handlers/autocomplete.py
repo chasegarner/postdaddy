@@ -7,6 +7,7 @@ from typing import Literal, TypedDict, TypeVar, cast
 from indexing.handlers.sources.error import StopIndexing
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
+from shared.date import get_datetime_from_iso_string, get_iso_time_string, now
 from shared.dynamo import DynamoAdapter
 from shared.reddit.client import (
     RedditAutocompleteV1Entry,
@@ -15,7 +16,6 @@ from shared.reddit.client import (
     RedditServiceUnavaliableError,
 )
 from shared.sqs import SqsAdapter
-from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 logger = logging.getLogger(__name__)
 

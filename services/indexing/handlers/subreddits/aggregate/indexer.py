@@ -22,10 +22,10 @@ from indexing.handlers.tasks.top_listings import BaseTopListingInfoTask
 from indexing.handlers.tasks.word_analysis import BaseWordAnalysisTask
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
+from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter
 from shared.reddit import ContentPeriod, error
 from shared.reddit.client import RedditClient
-from shared.util import get_iso_time_string
 
 
 @dataclass

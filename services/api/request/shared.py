@@ -7,8 +7,8 @@ from typing import Any
 
 from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 
+from shared.date import is_in_future_with_minute_offset
 from shared.reddit import SUBREDDIT_NAME_REGEX
-from shared.util import is_in_future_with_minute_offset
 
 _TRUTHY = {True, "true", 1, "1", "yes"}
 _FALSY = {False, "false", 0, "0", "no", ""}

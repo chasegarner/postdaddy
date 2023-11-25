@@ -11,6 +11,7 @@ import stripe
 from stripe import error as stripe_error
 
 from shared.config import PricingCategories
+from shared.date import get_epoch_with_offset
 from shared.dynamo import DynamoAdapter
 from shared.error import PreconditionError
 from shared.stripe_types import (
@@ -22,7 +23,6 @@ from shared.stripe_types import (
     SetupIntent,
     Subscription,
 )
-from shared.util import get_epoch_with_offset
 
 
 class StripeKeys(TypedDict):

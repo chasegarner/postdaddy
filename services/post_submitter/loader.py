@@ -2,6 +2,7 @@ import logging
 
 from shared.config import AppConfig, get_app_config
 from shared.dynamo import DynamoAdapter
+from shared.environment import get_application_stage_name, require
 from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.types import (
@@ -11,7 +12,6 @@ from shared.types import (
 )
 from shared.usage import UsageManager
 from shared.user import NativeUserManager
-from shared.util import get_application_stage_name, require
 
 from .enqueue import PostEnqueuer
 

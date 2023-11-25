@@ -4,13 +4,13 @@ import logging
 from time import time
 from typing import Any, Literal, NotRequired, TypedDict, cast
 
+from shared.date import get_iso_time_string_from_epoch
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal, SimplePrincipal
 from shared.tc import trycast
 from shared.thirdparty.redgifs.api import Redgifs, RedgifsUserInfoResponse, get_tokens
 from shared.types import TOKEN_ROTATION_DIRECTIVE, SocialAccountTokenRotationRecord
-from shared.util import get_iso_time_string_from_epoch
 
 logger = logging.getLogger(__name__)
 

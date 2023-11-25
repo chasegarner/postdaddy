@@ -21,6 +21,7 @@ from shared.config import (
     get_subreddit_posts_indexing_period,
 )
 from shared.dynamo import DynamoAdapter
+from shared.environment import get_application_stage_name, require
 from shared.principal import Principal
 from shared.reddit import ContentPeriod
 from shared.reddit.authorization import (
@@ -43,7 +44,6 @@ from shared.sqs import SqsAdapter
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import NativeUserManager, ReadOnlyUserManager
-from shared.util import get_application_stage_name, require
 
 _STAGE = get_application_stage_name()
 _IS_DEV = _STAGE != "prod"

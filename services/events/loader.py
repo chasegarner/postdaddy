@@ -6,12 +6,13 @@ import boto3
 from mypy_boto3_sqs import SQSClient
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.environment import get_application_stage_name, require
 from shared.types import (
     LambdaContext,
     LambdaEventBridgeEvent,
     verify_running_in_eventbridge,
 )
-from shared.util import default_type_error_handler, get_application_stage_name, require
+from shared.util import default_type_error_handler
 
 DEBUG = get_application_stage_name() != "prod"
 EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")

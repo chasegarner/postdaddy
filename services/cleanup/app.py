@@ -10,12 +10,12 @@ from shared.deletion import (
     DeleteAllScheduledPostsMessage,
 )
 from shared.dynamo import DynamoAdapter
+from shared.environment import require
 from shared.principal import SimplePrincipal
 from shared.scheduler import PostScheduler
 from shared.sqs import SqsAdapter
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.types import LambdaContext, LambdaSqsEvent
-from shared.util import require
 
 _EVENT_TYPE_ATTRIBUTE_NAME = "event"
 

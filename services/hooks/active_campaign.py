@@ -5,11 +5,11 @@ from aws_lambda_powertools import Tracer
 
 from shared.config import MarketingConfig, get_app_config
 from shared.dynamo import DynamoAdapter
+from shared.environment import get_application_stage_name, require
 from shared.marketing.model import MarketingEmailType
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.user import NativeUserManager
-from shared.util import get_application_stage_name, require
 
 if get_application_stage_name() == "localstack":
     import boto3

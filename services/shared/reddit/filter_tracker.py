@@ -3,6 +3,7 @@
 from decimal import Decimal
 from typing import Literal, NotRequired, TypedDict, cast
 
+from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import (
     AndExpression,
@@ -13,7 +14,6 @@ from shared.dynamo_expression import (
 )
 from shared.post_model import LifecycleStatus
 from shared.principal import SimplePrincipal
-from shared.util import get_iso_time_string
 
 _SORT_KEY_NAME = "sk"
 _USER_SORT_KEY_PREFIX = "usr_"

@@ -5,8 +5,8 @@ import logging
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
+from shared.environment import get_application_stage_name
 from shared.types import LambdaApiGatewayEvent, LambdaContext
-from shared.util import get_application_stage_name
 
 from . import routes  # type: ignore
 from .router import router

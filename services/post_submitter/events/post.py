@@ -23,6 +23,7 @@ from post_submitter.events.common import (
 from post_submitter.model import FallbackSubmission, FallbackSubreddit, NewPostPayload
 from shared.alerts import send_alarm, send_alert
 from shared.analytics import PostDetails
+from shared.date import get_iso_time_string_from_epoch
 from shared.metrics import MetricConstants, use_async_metrics
 from shared.post_model import (
     Comment,
@@ -33,7 +34,6 @@ from shared.post_model import (
 )
 from shared.principal import SimplePrincipal, UserIdPrincipal
 from shared.reddit.authorization import RedditAccountSettings
-from shared.util import get_iso_time_string_from_epoch
 
 _RETRYABLE_REDDIT_ERRORS = {"RATELIMIT", "SUBREDDIT_RATELIMIT"}
 

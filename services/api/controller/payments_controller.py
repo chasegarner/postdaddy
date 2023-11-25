@@ -7,6 +7,7 @@ from shared.config import (
     get_buyable_plan_types,
     is_personal_subscription_plan_downgrade,
 )
+from shared.date import get_datetime_from_iso_string, get_iso_time_string, now
 from shared.error import (
     DisallowedOperationError,
     InvalidInputError,
@@ -27,7 +28,6 @@ from shared.payments.churn import ChurnCode, ChurnTracker
 from shared.payments.price import PricingManager
 from shared.principal import Principal
 from shared.subscription import Subscription, SubscriptionManager, SubscriptionPeriod
-from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 logger = logging.getLogger(__name__)
 

@@ -4,7 +4,7 @@ from typing import Literal, cast, get_args
 
 import pytz
 
-from shared.util import now
+from shared.date import now
 
 QueryLiteral = Literal[
     "today",

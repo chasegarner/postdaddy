@@ -19,10 +19,10 @@ from shared.config import (
     SubscriptionTypeLiteral,
     get_buyable_plan_types,
 )
+from shared.date import convert_simple_date_to_datetime
 from shared.error import PreconditionError
 from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter
 from shared.types import EffectiveApplicationStageName
-from shared.util import convert_simple_date_to_datetime
 
 from .model import SaleDescription, UserFacingPrices
 

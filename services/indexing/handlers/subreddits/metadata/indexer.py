@@ -9,11 +9,11 @@ from indexing.handlers.sources.indexing_bot import (
 from indexing.handlers.subreddits.metadata import model
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask
+from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter
 from shared.reddit.client import RedditClient
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditMetadata
-from shared.util import get_iso_time_string
 
 logger = logging.getLogger(__name__)
 

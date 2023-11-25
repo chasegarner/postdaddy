@@ -6,6 +6,7 @@ import time
 from typing import Any, Literal, NotRequired, TypedDict, cast
 
 from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
+from shared.date import get_iso_time_string
 from shared.dynamo import (
     DynamoAdapter,
     DynamoKey,
@@ -24,7 +25,7 @@ from shared.dynamo_expression import (
 )
 from shared.error import InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
-from shared.util import chain_functions, get_iso_time_string
+from shared.util import chain_functions
 
 _PARTITION_KEY_NAME = "pid"
 _SORT_KEY_NAME = "sk"

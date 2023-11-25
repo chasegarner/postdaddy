@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 import logging
 from typing import Any
 
+from shared.date import get_epoch_with_offset, get_iso_time_string, now
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey
 from shared.dynamo_expression import LteExpression
 from shared.error import PreconditionError
@@ -18,7 +19,7 @@ from shared.events.model import (  # SystemEventCore,; SystemEventType,
     ScheduledEventStatus,
 )
 from shared.sqs import SqsAdapter
-from shared.util import get_epoch_with_offset, get_iso_time_string, make_short_uuid, now
+from shared.util import make_short_uuid
 
 _AnyDict = Mapping[str, Any]
 

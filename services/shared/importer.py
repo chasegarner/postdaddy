@@ -3,12 +3,12 @@ from decimal import Decimal
 import logging
 from typing import Any, Literal, TypedDict, TypeVar, cast
 
+from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import EqExpression
 from shared.error import PreconditionError
 from shared.post_model import CreatePostRequest, CsvCreatePostRequest
 from shared.principal import Principal, SimplePrincipal
-from shared.util import get_iso_time_string
 
 _PARTITION_KEY_NAME = "principal_id"
 _SORT_KEY_NAME = "session_key"

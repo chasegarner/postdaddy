@@ -6,8 +6,8 @@ from typing import Any, NotRequired, TypedDict, cast
 from authenticator.model import LinkageRequest
 from shared.cognito import HighLevelCognitoClient
 from shared.config import get_access_checker
+from shared.environment import require
 from shared.sqs import SqsAdapter
-from shared.util import require
 
 
 class _CognitoPreSignUpRequest(TypedDict):

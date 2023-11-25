@@ -11,6 +11,7 @@ from shared.dynamo_stream import (
     get_new_image,
     get_old_image,
 )
+from shared.environment import get_application_stage_name, require
 from shared.event_manager import EventManager
 from shared.events.content import (
     CreateFileEvent,
@@ -27,7 +28,6 @@ from shared.events.reddit import (
 from shared.post_model import DynamoStandalonePost
 from shared.sqs import SqsAdapter
 from shared.types import LambdaContext
-from shared.util import get_application_stage_name, require
 
 if get_application_stage_name() == "localstack":
     import boto3

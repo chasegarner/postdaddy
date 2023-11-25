@@ -2,7 +2,12 @@ from datetime import timedelta
 import logging
 from typing import cast
 
+from shared.date import compute_local_date_bounds, now
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.environment import (  # default_type_error_handler,
+    get_application_stage_name,
+    require,
+)
 from shared.event_manager import EventManager
 from shared.events.account_token_rotation import RotateConnectionTokenEvent
 from shared.events.model import EventType
@@ -13,12 +18,6 @@ from shared.types import (
     LambdaEventBridgeEvent,
     SocialAccountTokenRotationRecord,
     verify_running_in_eventbridge,
-)
-from shared.util import (  # default_type_error_handler,
-    compute_local_date_bounds,
-    get_application_stage_name,
-    now,
-    require,
 )
 
 _STAGE = get_application_stage_name()

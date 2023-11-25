@@ -5,8 +5,8 @@ import logging
 from typing import TypedDict, cast
 
 from alert_listener.sender import NotificationSender
+from shared.environment import get_application_stage_name, require
 from shared.types import LambdaContext
-from shared.util import get_application_stage_name, require
 
 if get_application_stage_name() == "localstack":
     import boto3

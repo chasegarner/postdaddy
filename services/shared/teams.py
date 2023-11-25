@@ -10,6 +10,7 @@ from typing import Any, Concatenate, Literal, ParamSpec, TypeVar, cast
 
 from typing_extensions import TypedDict
 
+from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import (
     InvalidInputError,
@@ -21,7 +22,7 @@ from shared.event_manager import EventManager
 from shared.events.model import EventCore, EventType
 from shared.principal import Principal
 from shared.user import NativeUserManager
-from shared.util import get_iso_time_string, make_short_uuid
+from shared.util import make_short_uuid
 
 # TODO (PD-10): Limit how many teams a user can join to 10.
 

@@ -2,11 +2,11 @@ import json
 import logging
 from typing import Any
 
+from shared.environment import get_application_stage_name, require
 from shared.routing import CaseInsensitiveStringMapping
 from shared.secret import get_secret
 from shared.simple_hmac import validate_hmac
 from shared.types import LambdaApiGatewayEvent
-from shared.util import get_application_stage_name, require
 
 STAGE = get_application_stage_name()
 APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")

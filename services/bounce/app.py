@@ -4,8 +4,8 @@ import logging
 from typing import Any, TypedDict
 
 from shared.dynamo import DynamoAdapter
+from shared.environment import get_application_stage_name, require
 from shared.types import LambdaContext
-from shared.util import get_application_stage_name, require
 
 if get_application_stage_name() == "localstack":
     import boto3

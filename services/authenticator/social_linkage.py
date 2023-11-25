@@ -6,11 +6,11 @@ import time
 from authenticator.auth import AuthSpecificHighLevelCognitoClient, UserSignUpManager
 from authenticator.model import LinkageRequest
 from shared.dynamo import DynamoAdapter
+from shared.environment import require
 from shared.events.model import generate_batch_item_failures
 from shared.id_builder import VerifiedUniqueUuidBuilder
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.user import NativeUserManager
-from shared.util import require
 
 _STAGE = os.environ.get("STAGE", "prod")
 _CLIENT_ID = require("CLIENT_ID")

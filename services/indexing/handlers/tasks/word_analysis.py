@@ -4,8 +4,8 @@ from typing import TypedDict
 
 from indexing.handlers.operations.words import WordAnalysis, WordFrequency
 from indexing.task import DataEntry, IndexingTask, RunInfo
+from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter
-from shared.util import get_iso_time_string
 
 
 class WordAnalysisRow(TypedDict):

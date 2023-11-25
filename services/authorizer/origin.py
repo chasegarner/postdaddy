@@ -1,9 +1,9 @@
 import logging
 from typing import Any
 
+from shared.environment import get_application_stage_name, require
 from shared.routing import CaseInsensitiveStringMapping
 from shared.types import LambdaApiGatewayEvent
-from shared.util import get_application_stage_name, require
 
 STAGE = get_application_stage_name()
 _ORIGIN_VERIFY_TOKEN = require("ORIGIN_VERIFY_TOKEN")

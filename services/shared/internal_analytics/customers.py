@@ -5,6 +5,7 @@ from typing import Literal, NotRequired, TypedDict, cast
 from shared import dynamo_expression
 from shared.alerts import send_alert
 from shared.config import PaymentPeriod, PricingCategories, SubscriptionTypeLiteral
+from shared.date import DateRange
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.internal_analytics.ip_resolver import (
     AttentionRequiredError,
@@ -12,7 +13,6 @@ from shared.internal_analytics.ip_resolver import (
     IpResolverError,
     IpUserType,
 )
-from shared.util import DateRange
 
 logger = logging.getLogger(__name__)
 

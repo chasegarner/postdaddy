@@ -34,6 +34,7 @@ from indexing.handlers.tasks.heatmap_builder import HeatmapDataRow
 from indexing.handlers.tasks.ngram_builder import NGramsRow
 from indexing.handlers.tasks.top_listings import TopListingsDataRow, TopListingsIndexRow
 from indexing.handlers.tasks.word_analysis import WordAnalysisRow
+from shared.date import get_datetime_from_iso_string, get_iso_time_string, now
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import InvalidInputError
 from shared.reddit import SUBREDDIT_NAME_REGEX, ContentPeriod
@@ -43,7 +44,6 @@ from shared.reddit.error import SubredditException
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditErrorCode, SubredditMetadata
 from shared.sqs import SqsAdapter
-from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 logger = logging.getLogger(__name__)
 

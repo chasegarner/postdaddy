@@ -16,6 +16,7 @@ from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer, UcDeleter
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
+from shared.environment import get_application_stage_name, require
 from shared.error import InvalidInputError
 from shared.event_manager import EventManager
 from shared.events.content import DelayedDeleteFileEvent
@@ -29,7 +30,6 @@ from shared.tc import trycast
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.usage import UsageManager
 from shared.user import NativeUserManager, UserDoesNotExistError
-from shared.util import get_application_stage_name, require
 
 _STAGE = get_application_stage_name()
 

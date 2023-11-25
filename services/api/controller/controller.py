@@ -7,9 +7,14 @@ from zoneinfo import ZoneInfo
 from api.high_level_scheduler import RedditHighLevelScheduler
 from api.validate import LimitChecker, RedditValidationPipeline
 from api.warnings_pipeline import PostWarningsPipeline
-from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
+from shared.analytics import AnalyticsManager
 from shared.config import LimitsConfig
 from shared.content.filesystem import ContentFilesystem
+from shared.date import (
+    DateRange as AnalyticsDateRange,
+    get_datetime_from_iso_string,
+    get_iso_time_string,
+)
 from shared.deletion import ContentDeleter, EventAlreadyRunningError
 from shared.error import (
     ConflictError,
@@ -50,7 +55,6 @@ from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
 from shared.types import SimpleDateRange
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
-from shared.util import get_datetime_from_iso_string, get_iso_time_string
 
 logger = logging.getLogger(__name__)
 

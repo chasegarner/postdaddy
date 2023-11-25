@@ -12,10 +12,10 @@ from marshmallow import (
     validates_schema,
 )
 
+from shared.date import get_iso_time_string
 from shared.error import ValidationError
 from shared.post_model import CreatePostRequest, UpdatePendingImportRequest
 from shared.routing import RequestContext
-from shared.util import get_iso_time_string
 
 from . import shared as shared_fields
 

@@ -7,6 +7,7 @@ from aws_lambda_powertools import Tracer
 from payment.new_handler import subscription_created, subscription_updated
 from shared.config import get_app_config
 from shared.dynamo import DynamoAdapter
+from shared.environment import require
 from shared.event_manager import EventManager
 from shared.lemonsqueezy.base import LemonsqueezyAdapter
 from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
@@ -15,7 +16,6 @@ from shared.simple_hmac import validate_hmac
 from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
-from shared.util import require
 
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)

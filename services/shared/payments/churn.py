@@ -3,9 +3,9 @@ import logging
 from typing import Literal, TypedDict, cast
 
 from shared.config import PaymentPeriod as SubscriptionPeriod, SubscriptionTypeLiteral
+from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.subscription import SubscriptionManager
-from shared.util import get_iso_time_string
 
 _MAX_FEEDBACK_LENGTH = 4096
 _PARTITION_KEY_NAME = "id"

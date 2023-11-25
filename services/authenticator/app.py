@@ -21,8 +21,10 @@ from authenticator.auth import (
 from authenticator.model import SECONDS_IN_A_MONTH, Credentials, ErrorCodes, Tokens
 from authenticator.password_reset import PasswordUpdater
 from authenticator.validations import validate_reset_password_request
+from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailUpdater
+from shared.environment import require
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.event_manager import EventManager
 from shared.events.account import SignUpCompletedEvent
@@ -45,7 +47,6 @@ from shared.sqs import SqsAdapter
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent
 from shared.user import NativeUserManager
-from shared.util import get_iso_time_string, require
 
 STAGE = os.environ.get("STAGE", "prod")
 

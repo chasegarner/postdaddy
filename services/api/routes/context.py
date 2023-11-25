@@ -11,11 +11,12 @@ from api.router import (
     router,
     user_operations_controller,
 )
+from shared.date import now
 from shared.flags import UserFlag
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.simple_hmac import generate_hmac
-from shared.util import get_gravitar, now
+from shared.util import get_gravitar
 
 logger = logging.getLogger(__name__)
 

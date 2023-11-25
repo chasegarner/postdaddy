@@ -9,8 +9,8 @@ from cachetools import TTLCache, cached
 from cachetools.keys import hashkey
 import httpx
 
+from shared.date import convert_friendly_interval_to_hours
 from shared.reddit import ContentPeriod
-from shared.util import convert_friendly_interval_to_hours
 
 logger = logging.getLogger(__name__)
 

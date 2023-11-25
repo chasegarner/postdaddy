@@ -10,6 +10,7 @@ from shared.config import get_app_config
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
+from shared.environment import get_application_stage_name, require
 from shared.events.model import generate_batch_item_failures
 from shared.reddit.accessor import get_async_praw_with_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor
@@ -30,7 +31,6 @@ from shared.thirdparty.redgifs.authorizer import (
 )
 from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 from shared.uploads import UploadHandler
-from shared.util import get_application_stage_name, require
 
 from .context import SubmissionContext
 from .events.common import initialize_client

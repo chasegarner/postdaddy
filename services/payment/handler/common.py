@@ -1,6 +1,7 @@
 import logging
 
 from shared.alerts import send_notification
+from shared.date import get_iso_time_string, get_iso_time_string_from_epoch
 from shared.event_manager import EventManager
 from shared.events.account import SubscriptionCreatedEvent
 from shared.events.model import EventType
@@ -8,7 +9,6 @@ from shared.marketing.model import MarketingTier
 from shared.stripe import StripeManager
 from shared.stripe_types import Subscription
 from shared.subscription import SubscriptionManager
-from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 logger = logging.getLogger(__name__)
 

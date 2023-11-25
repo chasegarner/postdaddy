@@ -2,6 +2,7 @@ from datetime import timedelta
 import logging
 
 from shared.alerts import send_alarm
+from shared.date import get_iso_time_string
 from shared.events.context import EventHandler, NextEventTimeHandler, RunnerContext
 from shared.events.model import (
     EventNotRetryableError,
@@ -11,7 +12,6 @@ from shared.events.model import (
     RawScheduledEvent,
 )
 from shared.metrics import MetricConstants, MetricsLogger, Timer
-from shared.util import get_iso_time_string
 
 logger = logging.getLogger(__name__)
 

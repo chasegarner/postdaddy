@@ -3,6 +3,7 @@ from enum import StrEnum
 from typing import Literal, TypedDict, cast
 
 from indexing.handlers.subreddits.handler import SubredditMetadataHandler
+from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import (
     EqExpression,
@@ -11,7 +12,6 @@ from shared.dynamo_expression import (
 )
 from shared.error import ResourceNotFoundError
 from shared.principal import Principal
-from shared.util import get_iso_time_string
 
 
 class VerifiedStatus(StrEnum):
