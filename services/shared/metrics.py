@@ -7,7 +7,8 @@ from types import TracebackType
 from aws_embedded_metrics.logger.metrics_logger import MetricsLogger
 from aws_embedded_metrics.logger.metrics_logger_factory import create_metrics_logger
 
-MetricsLogger = MetricsLogger
+# Always import MetricsLogger from this file, not aws_embedded_metrics
+MetricsLogger = MetricsLogger  # noqa: PLW0127
 
 
 @contextmanager

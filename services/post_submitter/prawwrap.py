@@ -4,10 +4,9 @@ from dataclasses import dataclass
 import logging
 from typing import Any, Literal
 
-from aws_embedded_metrics.logger.metrics_logger import MetricsLogger
 from aws_embedded_metrics.storage_resolution import StorageResolution
 
-from shared.metrics import MetricConstants, use_async_metrics
+from shared.metrics import MetricConstants, MetricsLogger, use_async_metrics
 
 logger = logging.getLogger(__name__)
 

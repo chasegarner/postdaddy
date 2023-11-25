@@ -168,6 +168,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
             try:
                 with use_metrics() as metrics:
                     if scheduled_event := is_recurring_scheduled_event(body):
+                        # Note: We never want to use the DLQ for scheduled events because they have their own retry mechanism
                         try:
                             next_time_handler = _next_runtime_handlers[
                                 scheduled_event["event_type"]
@@ -181,6 +182,19 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
                                 f"Could not find a next runtime handler for event type \"{scheduled_event['event_type']}\"; this is probably an oversight"
                             )
                         else:
+                            # This ensures that the scheduled event wasn't deleted in-between enqueuing the event
+                            # and running it.
+                            lock_succeeded = (
+                                _runner_context.event_manager.lock_scheduled_event(
+                                    scheduled_event
+                                )
+                            )
+                            if not lock_succeeded:
+                                logger.warning(
+                                    "Scheduled event was deleted before running: %s",
+                                    event,
+                                )
+                                continue
                             run_recurring_scheduled_event(
                                 _runner_context,
                                 scheduled_event,

@@ -1,14 +1,16 @@
 from dataclasses import fields
+from datetime import timedelta
 from typing import Any, cast
 from unittest.mock import MagicMock, create_autospec, patch
 
 import pytest
 
-from events.process_events import run_scheduled_event
+from events.process_events import run_recurring_scheduled_event, run_scheduled_event
 from shared.events.context import RunnerContext
 from shared.events.model import (
     EventNotRetryableError,
     EventType,
+    RawRecurringScheduledEvent,
     RawScheduledEvent,
     ScheduledEventStatus,
 )
@@ -59,6 +61,88 @@ _retryable_scheduled_event: RawScheduledEvent = {
     "enqueue_lock": 0,
 }
 
+_non_retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
+    "principal_id": "entity_context",
+    "sort_key": "event1",
+    "fire_date": "2023-11-25T09:22:27Z",
+    "started_date": None,
+    "completed_date": None,
+    "event_type": EventType.NOP,
+    "uuid": "1234567890",
+    "payload": {"contents": "something"},
+    "retry_data": None,
+    "status": ScheduledEventStatus.SCHEDULED,
+    "runtime": None,
+    "exception_type": None,
+    "enqueue_lock": 0,
+    "disabled": False,
+    "recurring": True,
+    "ttl": None,
+}
+
+_retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
+    "principal_id": "entity_context",
+    "sort_key": "event1",
+    "fire_date": "2023-11-25T09:22:27Z",
+    "started_date": None,
+    "completed_date": None,
+    "event_type": EventType.NOP,
+    "uuid": "1234567890",
+    "payload": {"contents": "something"},
+    "retry_data": {
+        "current_retries": 0,
+        "max_retries": 3,
+    },
+    "status": ScheduledEventStatus.SCHEDULED,
+    "runtime": None,
+    "exception_type": None,
+    "enqueue_lock": 0,
+    "disabled": False,
+    "recurring": True,
+    "ttl": None,
+}
+
+_non_retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = {
+    "principal_id": "entity_context",
+    "sort_key": "event1",
+    "fire_date": "2023-11-25T09:22:27Z",
+    "started_date": None,
+    "completed_date": None,
+    "event_type": EventType.NOP,
+    "uuid": "1234567890",
+    "payload": {"contents": "something"},
+    "retry_data": None,
+    "status": ScheduledEventStatus.SCHEDULED,
+    "runtime": None,
+    "exception_type": None,
+    "enqueue_lock": 0,
+    "disabled": True,
+    "recurring": True,
+    "ttl": None,
+}
+
+_retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = {
+    "principal_id": "entity_context",
+    "sort_key": "event1",
+    "fire_date": "2023-11-25T09:22:27Z",
+    "started_date": None,
+    "completed_date": None,
+    "event_type": EventType.NOP,
+    "uuid": "1234567890",
+    "payload": {"contents": "something"},
+    "retry_data": {
+        "current_retries": 0,
+        "max_retries": 3,
+    },
+    "status": ScheduledEventStatus.SCHEDULED,
+    "runtime": None,
+    "exception_type": None,
+    "enqueue_lock": 0,
+    "disabled": True,
+    "recurring": True,
+    "ttl": None,
+}
+
 
 def _success_event_handler(
     _context: RunnerContext, _principal_id: str, _payload: Any
@@ -75,7 +159,16 @@ def _non_retryable_error_event_handler(
 def _retryable_error_event_handler(
     _context: RunnerContext, _principal_id: str, _payload: Any
 ) -> bool:
-    raise Exception
+    raise Exception  # noqa: TRY002
+
+
+def _next_time_handler(
+    _context: RunnerContext,
+    _event: RawRecurringScheduledEvent,
+    _event_ran: bool,
+    _event_result: bool | None,
+):
+    return timedelta(seconds=60)
 
 
 @pytest.fixture
@@ -114,6 +207,7 @@ class TestNonRecurringEventHandling:
         runner_context_mock.event_manager.mark_event_as_succeeded.assert_called_once()
         runner_context_mock.event_manager.mark_event_as_failed.assert_not_called()
         runner_context_mock.event_manager.retry_event.assert_not_called()
+        runner_context_mock.event_manager.schedule_next_event.assert_not_called()
 
     @pytest.mark.parametrize(
         "event",
@@ -136,6 +230,7 @@ class TestNonRecurringEventHandling:
         runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
         runner_context_mock.event_manager.mark_event_as_failed.assert_called_once()
         runner_context_mock.event_manager.retry_event.assert_not_called()
+        runner_context_mock.event_manager.schedule_next_event.assert_not_called()
 
     def test_non_retryable_event_with_retryable_exception(
         self,
@@ -156,6 +251,7 @@ class TestNonRecurringEventHandling:
         runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
         runner_context_mock.event_manager.mark_event_as_failed.assert_called_once()
         runner_context_mock.event_manager.retry_event.assert_not_called()
+        runner_context_mock.event_manager.schedule_next_event.assert_not_called()
 
     def test_retryable_event_with_retryable_exception(
         self,
@@ -176,3 +272,130 @@ class TestNonRecurringEventHandling:
         runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
         runner_context_mock.event_manager.mark_event_as_failed.assert_called_once()
         runner_context_mock.event_manager.retry_event.assert_called_once()
+        runner_context_mock.event_manager.schedule_next_event.assert_not_called()
+
+
+class TestRecurringEventHandling:
+    @pytest.mark.parametrize(
+        "event",
+        [
+            _non_retryable_recurring_scheduled_event,
+            _retryable_recurring_scheduled_event,
+        ],
+    )
+    def test_success(
+        self,
+        runner_context: RunnerContext,
+        event: RawRecurringScheduledEvent,
+        mock_metrics: MetricsLogger,
+    ):
+        run_recurring_scheduled_event(
+            runner_context,
+            event,
+            _success_event_handler,
+            _next_time_handler,
+            mock_metrics,
+        )
+
+        runner_context_mock = cast(Any, runner_context)
+        runner_context_mock.event_manager.mark_event_as_succeeded.assert_called_once()
+        runner_context_mock.event_manager.mark_event_as_failed.assert_not_called()
+        runner_context_mock.event_manager.retry_event.assert_not_called()
+        runner_context_mock.event_manager.mark_event_as_skipped.assert_not_called()
+        runner_context_mock.event_manager.schedule_next_event.assert_called_once()
+
+    @pytest.mark.parametrize(
+        "event",
+        [
+            _non_retryable_recurring_disabled_scheduled_event,
+            _retryable_recurring_disabled_scheduled_event,
+        ],
+    )
+    def test_disabled_events(
+        self,
+        runner_context: RunnerContext,
+        event: RawRecurringScheduledEvent,
+        mock_metrics: MetricsLogger,
+    ):
+        run_recurring_scheduled_event(
+            runner_context,
+            event,
+            _success_event_handler,
+            _next_time_handler,
+            mock_metrics,
+        )
+
+        runner_context_mock = cast(Any, runner_context)
+        runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
+        runner_context_mock.event_manager.mark_event_as_failed.assert_not_called()
+        runner_context_mock.event_manager.retry_event.assert_not_called()
+        runner_context_mock.event_manager.mark_event_as_skipped.assert_called_once()
+        runner_context_mock.event_manager.schedule_next_event.assert_called_once()
+
+    @pytest.mark.parametrize(
+        "event",
+        [
+            _non_retryable_recurring_scheduled_event,
+            _retryable_recurring_scheduled_event,
+        ],
+    )
+    def test_all_events_with_non_retryable_exception(
+        self,
+        runner_context: RunnerContext,
+        event: RawRecurringScheduledEvent,
+        mock_metrics: MetricsLogger,
+    ):
+        run_recurring_scheduled_event(
+            runner_context,
+            event,
+            _non_retryable_error_event_handler,
+            _next_time_handler,
+            mock_metrics,
+        )
+
+        runner_context_mock = cast(Any, runner_context)
+        runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
+        runner_context_mock.event_manager.mark_event_as_failed.assert_called_once()
+        runner_context_mock.event_manager.retry_event.assert_not_called()
+        runner_context_mock.event_manager.mark_event_as_skipped.assert_not_called()
+        runner_context_mock.event_manager.schedule_next_event.assert_called_once()
+
+    def test_non_retryable_event_with_retryable_exception(
+        self,
+        runner_context: RunnerContext,
+        mock_metrics: MetricsLogger,
+    ):
+        run_recurring_scheduled_event(
+            runner_context,
+            _non_retryable_recurring_scheduled_event,
+            _retryable_error_event_handler,
+            _next_time_handler,
+            mock_metrics,
+        )
+
+        runner_context_mock = cast(Any, runner_context)
+        runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
+        runner_context_mock.event_manager.mark_event_as_failed.assert_called_once()
+        runner_context_mock.event_manager.retry_event.assert_not_called()
+        runner_context_mock.event_manager.mark_event_as_skipped.assert_not_called()
+        runner_context_mock.event_manager.schedule_next_event.assert_called_once()
+
+    def test_retryable_event_with_retryable_exception(
+        self,
+        runner_context: RunnerContext,
+        mock_metrics: MetricsLogger,
+    ):
+        run_recurring_scheduled_event(
+            runner_context,
+            _retryable_recurring_scheduled_event,
+            _retryable_error_event_handler,
+            _next_time_handler,
+            mock_metrics,
+        )
+
+        runner_context_mock = cast(Any, runner_context)
+        runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
+        runner_context_mock.event_manager.mark_event_as_failed.assert_called_once()
+        runner_context_mock.event_manager.retry_event.assert_called_once()
+        runner_context_mock.event_manager.mark_event_as_skipped.assert_not_called()
+        runner_context_mock.event_manager.schedule_next_event.assert_not_called()

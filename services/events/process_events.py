@@ -59,21 +59,12 @@ def run_event(
     )
 
 
-# We never want to use the DLQ for scheduled events because they have their own retry mechanism
 def run_scheduled_event(
     context: RunnerContext,
     event: RawScheduledEvent,
     handler: EventHandler,
     metrics: MetricsLogger,
 ):
-    # TODO: Deal with this case, make sure it actually works
-    # lock_succeeded = context.event_manager.lock_scheduled_event(event)
-    # if not lock_succeeded:
-    #     logger.warning(
-    #         "Scheduled event was updated or deleted before running: %s", event
-    #     )
-    #     return False, False
-
     failure_exception = None
     retry_permitted = True
 
