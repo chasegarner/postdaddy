@@ -197,7 +197,7 @@ class Router:
             return respond(HTTPStatus.OK)
 
         try:
-            context = build_request_context(event, self._is_dev)
+            context = build_request_context(event, is_dev_stage=self._is_dev)
         except ErrorResponse as e:
             return _respond_with_basic_error(
                 e.status_code,
@@ -238,7 +238,7 @@ class Router:
             logger.info("Handling route: %s %s", context.method, context.path)
             if self._handle_exceptions:
                 response = handle_known_exceptions(
-                    lambda: public_handler(context), self._is_dev
+                    lambda: public_handler(context), is_dev=self._is_dev
                 )
             else:
                 response = public_handler(context)
@@ -293,7 +293,7 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
 
         if self._handle_exceptions:
             response = handle_known_exceptions(
-                lambda: handler_function.entry(context, principal), self._is_dev
+                lambda: handler_function.entry(context, principal), is_dev=self._is_dev
             )
         else:
             response = handler_function.entry(context, principal)
@@ -348,7 +348,7 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         return decorator
 
 
-def handle_known_exceptions(func: Callable[[], Mapping[str, Any]], is_dev: bool):
+def handle_known_exceptions(func: Callable[[], Mapping[str, Any]], *, is_dev: bool):
     try:
         return func()
     except LimitError as e:
@@ -416,7 +416,7 @@ def handle_known_exceptions(func: Callable[[], Mapping[str, Any]], is_dev: bool)
             raise
 
 
-def build_request_context(event: LambdaApiGatewayEvent, is_dev_stage: bool):
+def build_request_context(event: LambdaApiGatewayEvent, *, is_dev_stage: bool):
     path = event["requestContext"]["http"]["path"]
     method = event["requestContext"]["http"]["method"]
     raw_body = event.get("body")
@@ -432,7 +432,7 @@ def build_request_context(event: LambdaApiGatewayEvent, is_dev_stage: bool):
     query_params = CaseInsensitiveStringMapping(event.get("queryStringParameters", {}))
     headers = CaseInsensitiveStringMapping(event["headers"])
     cookies = CaseInsensitiveStringMapping(
-        load_cookies(event.get("cookies", []), headers, is_dev_stage)
+        load_cookies(event.get("cookies", []), headers, is_dev_stage=is_dev_stage)
     )
     ip = event["requestContext"]["http"]["sourceIp"]
     user_agent = event["requestContext"]["http"]["userAgent"]
@@ -490,6 +490,7 @@ class DecimalEncoder(json.JSONEncoder):
 def load_cookies(
     cookies_array: list[str],
     headers: CaseInsensitiveStringMapping[str],
+    *,
     is_dev_stage: bool,
 ):
     dev_headers = {}
@@ -615,7 +616,7 @@ def redirect_found(new_url: str):
 
 
 def redirect_found_with_cookies(
-    new_url: str, cookies: dict[str, Cookie], in_dev_stage: bool
+    new_url: str, cookies: dict[str, Cookie], *, in_dev_stage: bool
 ):
     return respond_with_cookies(
         HTTPStatus.FOUND,

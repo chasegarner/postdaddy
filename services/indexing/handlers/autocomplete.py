@@ -58,7 +58,7 @@ def _make_autocomplete_partition_key(subreddit_name: str):
 class AutocompleteDataBuilderTask(
     IndexingTask[DynamoAdapter, RedditAutocompleteV1Entry, AutocompleteInfo]
 ):
-    def __init__(self, _query: str, nsfw: bool):
+    def __init__(self, _query: str, *, nsfw: bool):
         self._query = _query
         self._nsfw = nsfw
         self._failed = False
@@ -76,7 +76,7 @@ class AutocompleteDataBuilderTask(
     def failed(self):
         return self._failed
 
-    def preindex(self, adapter: DynamoAdapter, is_first_index: bool):
+    def preindex(self, adapter: DynamoAdapter, *, is_first_index: bool):
         sort_key = (
             _AUTOCOMPLETE_NSFW_SORT_KEY if self._nsfw else _AUTOCOMPLETE_SFW_SORT_KEY
         )
@@ -128,16 +128,17 @@ class SubredditAutocompleteIndexer(
     def __init__(
         self,
         query: str,
-        nsfw: bool,
         table_adapter: DynamoAdapter,
         client: RedditClient,
         access_token: str,
+        *,
+        nsfw: bool,
     ):
         self._query = query.lower()
         self._nsfw = nsfw
         self._writer = table_adapter
         self._steps = [
-            AutocompleteDataBuilderTask(self._query, self._nsfw),
+            AutocompleteDataBuilderTask(self._query, nsfw=self._nsfw),
         ]
         self._access_token = access_token
         self._client = client
@@ -148,7 +149,7 @@ class SubredditAutocompleteIndexer(
     def get_data_source(self, run_info: AutocompleteInfo):
         try:
             entries = self._client.autocomplete_subreddit_names(
-                self._access_token, self._query, self._nsfw
+                self._access_token, self._query, nsfw=self._nsfw
             )
         except (RedditPermissionsError, RedditServiceUnavaliableError):
             raise StopIndexing
@@ -160,9 +161,9 @@ class SubredditAutocompleteHandler:
         self,
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
+        *,
         has_indexing_account: bool,
         has_sfw_indexing_account: bool,
-        *,
         allow_new_indexing: bool,
         get_indexing_period: Callable[[], timedelta],
     ):
@@ -176,10 +177,10 @@ class SubredditAutocompleteHandler:
     def get_all_data(self, query: str, *, nsfw: bool):
         sanitized_query = _sanitize_subreddit_query(query)
 
-        data_row = self._get_all_data_rows(sanitized_query, nsfw)
+        data_row = self._get_all_data_rows(sanitized_query, nsfw=nsfw)
 
         if incomplete_status := self._index_if_necessary(
-            sanitized_query, nsfw, data_row
+            sanitized_query, nsfw=nsfw, data_row=data_row
         ):
             return incomplete_status
 
@@ -192,6 +193,7 @@ class SubredditAutocompleteHandler:
     def _index_if_necessary(
         self,
         query: str,
+        *,
         nsfw: bool,
         data_row: AutocompleteDataRow | None,
     ):
@@ -200,7 +202,7 @@ class SubredditAutocompleteHandler:
         )
         if not data_row:
             if has_account and self._allow_new_indexing:
-                self._request_indexing(query, nsfw, first_index=True)
+                self._request_indexing(query, nsfw=nsfw, first_index=True)
                 return {"status": "pending"}
             else:
                 return {"status": "unavailable"}
@@ -218,16 +220,16 @@ class SubredditAutocompleteHandler:
 
         if indexing_allowed_by_time and has_account:
             if data_row["last_updated"] is None:
-                self._request_indexing(query, nsfw)
+                self._request_indexing(query, nsfw=nsfw)
             else:
                 last_updated = get_datetime_from_iso_string(data_row["last_updated"])
                 # TODO: Three days is excessive because new subreddits can be created any time
                 if now() > (last_updated + self._get_indexing_period()):
-                    self._request_indexing(query, nsfw)
+                    self._request_indexing(query, nsfw=nsfw)
 
         return None
 
-    def _get_all_data_rows(self, query: str, nsfw: bool):
+    def _get_all_data_rows(self, query: str, *, nsfw: bool):
         result = self._table_adapter.read(
             {"name": "id", "value": _make_autocomplete_partition_key(query)},
             {
@@ -239,7 +241,7 @@ class SubredditAutocompleteHandler:
         )
         return cast(AutocompleteDataRow | None, result)
 
-    def _request_indexing(self, query: str, nsfw: bool, *, first_index: bool = False):
+    def _request_indexing(self, query: str, *, nsfw: bool, first_index: bool = False):
         self._queue_adapter.enqueue(
             {
                 "type": SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE,

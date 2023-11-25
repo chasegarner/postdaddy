@@ -127,6 +127,7 @@ class AnalyticsManager:
         post_date: str,
         current_times_refreshed: int | Decimal,
         post_stats: PostStats,
+        *,
         deleted: bool,
     ):
         if not deleted and (next_date := _get_next_fire_date(post_date)) is not None:

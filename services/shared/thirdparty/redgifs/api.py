@@ -177,7 +177,10 @@ class Redgifs:
                 break
 
         file_encoding_response = await _encode_uploaded_files(
-            self._async_client, access_token, token_response["id"], keep_audio
+            self._async_client,
+            access_token,
+            token_response["id"],
+            keep_audio=keep_audio,
         )
 
         if file_encoding_response is None:
@@ -292,7 +295,7 @@ async def _check_file_upload_status(
 
 
 async def _encode_uploaded_files(
-    client: httpx.AsyncClient, access_token: str, ticket_id: str, keep_audio: bool
+    client: httpx.AsyncClient, access_token: str, ticket_id: str, *, keep_audio: bool
 ):
     return await _run_async_request(
         client,

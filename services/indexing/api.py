@@ -99,8 +99,12 @@ _subreddit_handler = SubredditPostsHandler(
 _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
     _index_table_adapter,
     _event_queue_adapter,
-    has_service_tokens_for(_social_accounts_table_adapter, "indexing"),
-    has_service_tokens_for(_social_accounts_table_adapter, "indexing_sfw"),
+    has_indexing_account=has_service_tokens_for(
+        _social_accounts_table_adapter, "indexing"
+    ),
+    has_sfw_indexing_account=has_service_tokens_for(
+        _social_accounts_table_adapter, "indexing_sfw"
+    ),
     allow_new_indexing=True,
     get_indexing_period=(
         lambda: get_subreddit_autocomplete_indexing_period(get_app_config())

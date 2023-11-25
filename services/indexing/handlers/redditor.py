@@ -65,6 +65,7 @@ class RedditorHandler:
         self,
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
+        *,
         allow_new_indexing: bool,
     ):
         self._table_adapter = table_adapter
@@ -323,7 +324,7 @@ class MetadataBuilderTask(
     def failed(self):
         return self._failed
 
-    def preindex(self, adapter: DynamoAdapter, is_first_index: bool):
+    def preindex(self, adapter: DynamoAdapter, *, is_first_index: bool):
         if is_first_index:
             metadata_row: RedditorMetadataRow = {
                 "id": self._partition_key,

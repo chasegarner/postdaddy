@@ -26,7 +26,7 @@ def test_is_media_self_post():
     ("post_hint", "expected_result"),
     [("rich:video", True), ("image", True), ("link", False)],
 )
-def test_post_hints(post_hint: str, expected_result: bool):
+def test_post_hints(post_hint: str, *, expected_result: bool):
     assert (
         is_media(
             {
@@ -49,7 +49,7 @@ def test_post_hints(post_hint: str, expected_result: bool):
         ("something.com", False),
     ],
 )
-def test_is_media_known_domains(domain: str, expected_result: bool):
+def test_is_media_known_domains(domain: str, *, expected_result: bool):
     assert (
         is_media(
             {
@@ -74,7 +74,7 @@ def test_is_media_known_domains(domain: str, expected_result: bool):
         ("https://something.com/", False),
     ],
 )
-def test_is_media_urls(url: str, expected_result: bool):
+def test_is_media_urls(url: str, *, expected_result: bool):
     assert (
         is_media(
             {"is_self": False, "domain": "something.com", "url_overridden_by_dest": url}

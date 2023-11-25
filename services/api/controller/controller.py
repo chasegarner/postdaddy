@@ -134,7 +134,7 @@ class Controller:
         subscription: Subscription | None,
     ):
         return self._subscription_manager.get_limits(
-            subscription, principal.user.email_verified
+            subscription, email_verified=principal.user.email_verified
         )
 
     @require(Permission.SCHEDULE_POSTS)
@@ -190,6 +190,7 @@ class Controller:
         limit: int,
         order: Literal["ascending", "descending"],
         date_range: SimpleDateRange | None,
+        *,
         no_page: bool,
     ):
         return self._reddit_scheduler.get_all_posts(
@@ -201,7 +202,7 @@ class Controller:
             limit,
             order,
             date_range,
-            no_page,
+            no_page=no_page,
         )
 
     def get_all_posts_subsequent(self, principal: Principal, cursor: str):

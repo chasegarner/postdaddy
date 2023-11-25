@@ -263,6 +263,7 @@ class PaymentsController:
         principal: Principal,
         plan_name: str,
         billing_period: SubscriptionPeriod,
+        *,
         confirm: bool,
     ):
         app_config = self._get_app_config()

@@ -199,7 +199,7 @@ def sign_up(context: RequestContext):
 
     try:
         unique_user_id = _user_manager.sign_up(
-            credentials, marketing_opt_in, _id_builder
+            credentials, _id_builder, marketing_opt_in=marketing_opt_in
         )
     except UsernameAlreadyExistsError:
         raise ErrorResponse(HTTPStatus.CONFLICT, ErrorCodes.USERNAME_TAKEN)

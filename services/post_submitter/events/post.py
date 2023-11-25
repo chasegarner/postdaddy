@@ -94,6 +94,7 @@ async def post_to_reddit(
     body: NewPostPayload,
     context: SubmissionContext,
     reddit_account_settings: RedditAccountSettings,
+    *,
     is_user_paid: bool,
 ):
     principal = UserIdPrincipal(body["entity_id"], body["context_id"], body["user_id"])
@@ -189,7 +190,12 @@ async def post_to_reddit(
 
     try:
         submission_arguments, upload_info = await _prepare_post_for_praw(
-            post, subreddit, context, reddit_account_settings, caveats, is_user_paid
+            post,
+            subreddit,
+            context,
+            reddit_account_settings,
+            caveats,
+            is_user_paid=is_user_paid,
         )
     except _MediaNotFoundError:
         context.scheduler.mark_post_as_failed(
@@ -482,6 +488,7 @@ async def _prepare_post_for_praw(
     context: SubmissionContext,
     reddit_account_settings: RedditAccountSettings,
     caveats: list[PostCaveats],
+    *,
     is_user_paid: bool,
 ):
     base_post_content: PrawSubmitArgumentsBase = {

@@ -297,7 +297,12 @@ class RedgifsConnectionsAccessor:
         self._accounts_table_adapter.write(user_record)
 
     def _update_expiration_status_on_info_record(
-        self, principal: SimplePrincipal, username: str, expired: bool, authorized: bool
+        self,
+        principal: SimplePrincipal,
+        username: str,
+        *,
+        expired: bool,
+        authorized: bool,
     ):
         self._accounts_table_adapter.update(
             _make_partition_key(principal),
@@ -417,8 +422,8 @@ class RedgifsConnectionsAccessor:
             self._update_expiration_status_on_info_record(
                 principal,
                 username,
-                updated_authorization["expired"],
-                updated_authorization["authorized"],
+                expired=updated_authorization["expired"],
+                authorized=updated_authorization["authorized"],
             )
             if (
                 updated_authorization["expired"]
@@ -468,8 +473,8 @@ class RedgifsConnectionsAccessor:
         self._update_expiration_status_on_info_record(
             principal,
             username,
-            updated_authorization["expired"],
-            updated_authorization["authorized"],
+            expired=updated_authorization["expired"],
+            authorized=updated_authorization["authorized"],
         )
 
     def connect_reddit_account(

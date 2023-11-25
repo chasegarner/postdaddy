@@ -154,6 +154,7 @@ class RedditHighLevelScheduler:
         limit: int,
         order: Literal["ascending", "descending"],
         date_range: SimpleDateRange | None,
+        *,
         no_page: bool,
     ):
         posts = self.scheduler.get_posts(

@@ -124,6 +124,7 @@ class EmailUpdater:
         user: User,
         updated_email: str,
         last_email: str,
+        *,
         previous_email_verified: bool,
     ):
         updated_email = updated_email.lower().strip()
@@ -158,6 +159,7 @@ class EmailUpdater:
         self,
         user: User,
         confirmation_id: str,
+        *,
         previouly_verified: bool,
     ):
         if previouly_verified:

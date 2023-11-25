@@ -197,7 +197,7 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
             principal,
             request["plan"],
             request["period"],
-            request["confirm"],
+            confirm=request["confirm"],
         )
     except NoSubscriptionError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")

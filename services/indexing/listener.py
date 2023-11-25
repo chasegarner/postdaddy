@@ -118,10 +118,10 @@ def _handle_index_event(
         )
         SubredditAutocompleteIndexer(
             index_event["name"],
-            index_event["nsfw"],
             _index_table_adapter,
             _reddit_client,
             token,
+            nsfw=index_event["nsfw"],
         ).run(is_first_index=first_index)
     elif event_type == SUBREDDIT_METADATA_QUEUE_EVENT_TYPE:
         token = token_getter.get_latest_token("indexing")

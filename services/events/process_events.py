@@ -131,7 +131,10 @@ def run_recurring_scheduled_event(
 
     if not event_retried:
         next_event_delta = next_time_handler(
-            context, event, event_ran, event_succeeded if event_ran else None
+            context,
+            event,
+            event_ran=event_ran,
+            event_result=event_succeeded if event_ran else None,
         )
         if next_event_delta:
             context.event_manager.schedule_next_event(event, next_event_delta)

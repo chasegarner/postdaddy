@@ -78,7 +78,7 @@ async def update_post_stats(
             body["posted_date"],
             body["current_times_refreshed"],
             post_details,
-            deleted,
+            deleted=deleted,
         )
         return
 

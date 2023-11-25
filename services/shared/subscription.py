@@ -267,6 +267,7 @@ class SubscriptionManager:
     def get_limits(
         self,
         subscription: Subscription | None,
+        *,
         email_verified: bool,
     ):
         limits_config = self._app_config_getter()["limits"]

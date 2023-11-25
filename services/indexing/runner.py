@@ -21,14 +21,14 @@ class IndexRunner(Generic[Writer, DataEntry, RunInfo], metaclass=abc.ABCMeta):
         raise NotImplementedError
 
     def run(self, *, is_first_index: bool):
-        self._preindex(is_first_index)
+        self._preindex(is_first_index=is_first_index)
         run_info = self._index()
         self._postindex(run_info)
 
-    def _preindex(self, is_first_index: bool):
+    def _preindex(self, *, is_first_index: bool):
         for step in self._steps:
             try:
-                step.preindex(self._writer, is_first_index)
+                step.preindex(self._writer, is_first_index=is_first_index)
             except Exception:
                 logger.exception(
                     "Preindex action failed for indexing step named [%s]", step.name

@@ -227,7 +227,11 @@ class UserSignUpManager(UserManager):
         self._cognito_client = cognito_client
 
     def sign_up(
-        self, credentials: Credentials, marketing_opt_in: bool, id_builder: IdBuilder
+        self,
+        credentials: Credentials,
+        id_builder: IdBuilder,
+        *,
+        marketing_opt_in: bool,
     ):
         user_id = user_id = id_builder.get_unique_id()
         self._cognito_client.sign_up(credentials, user_id)

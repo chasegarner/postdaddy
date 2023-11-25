@@ -2,7 +2,7 @@ from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass
 from datetime import timedelta
 from functools import cached_property
-from typing import Any
+from typing import Any, Protocol
 
 from shared.cognito import HighLevelCognitoClient
 from shared.config import AppConfig
@@ -172,6 +172,15 @@ class RunnerContext:
 
 
 EventHandler = Callable[[RunnerContext, str, Any], bool]
-NextEventTimeHandler = Callable[
-    [RunnerContext, RawRecurringScheduledEvent, bool, bool | None], timedelta
-]
+
+
+class NextEventTimeHandler(Protocol):
+    def __call__(
+        self,
+        runner_context: RunnerContext,
+        event: RawRecurringScheduledEvent,
+        *,
+        event_ran: bool,
+        event_result: bool | None
+    ) -> timedelta:
+        ...

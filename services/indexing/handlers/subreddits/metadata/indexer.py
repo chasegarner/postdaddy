@@ -44,7 +44,7 @@ class _SubredditMetadataBuilderTask(
     def failed(self):
         return self._failed
 
-    def preindex(self, adapter: DynamoAdapter, is_first_index: bool):
+    def preindex(self, adapter: DynamoAdapter, *, is_first_index: bool):
         if is_first_index:
             metadata_row: model.SubredditMetadataRow = {
                 "id": self._partition_key,

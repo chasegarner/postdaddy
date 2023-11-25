@@ -75,7 +75,9 @@ class PostEnqueuer:
         )
         entity_post_limit = self._subscription_manager.get_limits(
             subscription,
-            self._user_manager.get_user(item[_ENTITY_ID_LITERAL]).email_verified,
+            email_verified=self._user_manager.get_user(
+                item[_ENTITY_ID_LITERAL]
+            ).email_verified,
         )["monthly_posts"]
 
         if entity_post_limit is not None:

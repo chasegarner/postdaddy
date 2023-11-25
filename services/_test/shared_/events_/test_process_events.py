@@ -165,8 +165,9 @@ def _retryable_error_event_handler(
 def _next_time_handler(
     _context: RunnerContext,
     _event: RawRecurringScheduledEvent,
-    _event_ran: bool,
-    _event_result: bool | None,
+    *,
+    event_ran: bool,  # noqa: ARG001
+    event_result: bool | None,  # noqa: ARG001
 ):
     return timedelta(seconds=60)
 

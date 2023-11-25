@@ -63,7 +63,7 @@ class FilesController:
     def get_signed_upload_url_params(self, principal: Principal):
         subscription = self._subscription_manager.get_subscription(principal.entity_id)
         storage_bytes = self._subscription_manager.get_limits(
-            subscription, principal.user.email_verified
+            subscription, email_verified=principal.user.email_verified
         )["storage_bytes"]
         if (
             storage_bytes

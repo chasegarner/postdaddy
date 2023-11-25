@@ -232,7 +232,9 @@ def handle_file_uploaded(message: Message):
         tracer.put_metadata("upload_status", "bad_user")
         _content_manager.record_file_upload_status(file_id, filename, "bad_user")
         return True
-    limits = _subscription_manager.get_limits(subscription, is_user_email_verified)
+    limits = _subscription_manager.get_limits(
+        subscription, email_verified=is_user_email_verified
+    )
     allowed_limit = limits["storage_bytes"]
 
     if allowed_limit is not None:

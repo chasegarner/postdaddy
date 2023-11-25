@@ -34,7 +34,7 @@ class UserOperationsController:
             user,
             new_email,
             user.email,
-            user.email_verified,
+            previous_email_verified=user.email_verified,
         )
 
     def resend_confirm_email_update_email(self, user: User):
@@ -45,7 +45,7 @@ class UserOperationsController:
         return self._email_updater.confirm_change_record(
             user,
             confirmation_id,
-            user.email_verified,
+            previouly_verified=user.email_verified,
         )
 
     def update_user_password(

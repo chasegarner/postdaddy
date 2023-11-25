@@ -60,7 +60,7 @@ class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], SubredditI
     def failed(self):
         return self._failed
 
-    def preindex(self, adapter: DynamoAdapter, is_first_index: bool):
+    def preindex(self, adapter: DynamoAdapter, *, is_first_index: bool):
         if is_first_index:
             metadata_row: SubredditAggregateStatusRow = {
                 "id": self._partition_key,

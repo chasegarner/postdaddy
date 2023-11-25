@@ -228,7 +228,7 @@ class RedditClient:
             return None
 
     def autocomplete_subreddit_names(
-        self, access_token: str, query: str, nsfw: bool
+        self, access_token: str, query: str, *, nsfw: bool
     ) -> RedditAutocompleteV1Response:
         params = {
             "include_over_18": nsfw,

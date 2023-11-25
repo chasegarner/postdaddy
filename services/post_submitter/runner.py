@@ -188,7 +188,7 @@ async def _run_event(
                 event_body,
                 context,
                 _accessor.get_account_settings(entity_id, account_name),
-                is_user_paid,
+                is_user_paid=is_user_paid,
             )
         elif event_body["event_type"] == "deletion":
             await delete_if_necessary(client, event_body, context)

@@ -325,14 +325,16 @@ class DynamoAdapter:
         # TODO: Strip duplicates in "keys" as a fallback incase the caller doesn't have duplicate key handling logic
         # Output a warning log to alert of duplicates
         return [
-            item for sublist in self._batch_read(keys, consistent) for item in sublist
+            item
+            for sublist in self._batch_read(keys, consistent=consistent)
+            for item in sublist
         ]
 
-    def _batch_read(self, keys: list[Mapping[str, Any]], consistent: bool):
+    def _batch_read(self, keys: list[Mapping[str, Any]], *, consistent: bool):
         for chunk in _chunk(keys, 100):
-            yield self._batch_read_chunk(chunk, consistent)
+            yield self._batch_read_chunk(chunk, consistent=consistent)
 
-    def _batch_read_chunk(self, keys: list[Mapping[str, Any]], consistent: bool):
+    def _batch_read_chunk(self, keys: list[Mapping[str, Any]], *, consistent: bool):
         response = self._dynamodb.batch_get_item(
             RequestItems={
                 self._table_name: {"Keys": keys, "ConsistentRead": consistent}
@@ -402,7 +404,7 @@ class DynamoAdapter:
         consistent: bool = False,
     ):
         items_generator = self._items_generator(
-            args, page_size, filter_func, consistent
+            args, page_size, filter_func, consistent=consistent
         )
         items: list[DynamoItemType] = []
 
@@ -434,6 +436,7 @@ class DynamoAdapter:
         args: QueryOpArgs,
         page_size: int,
         filter_func: Callable[[list[DynamoItemType]], list[DynamoItemType]] | None,
+        *,
         consistent: bool,
     ) -> Generator[DynamoItemType, None, bool]:
         query_args = args.copy()
@@ -488,15 +491,19 @@ class DynamoAdapter:
             return list(itertools.chain.from_iterable(list(results)))
 
     def query_all(self, args: QueryOpArgs, *, consistent: bool = False):
-        return self._query_all(args, consistent, is_parallel=False, task_name="")
+        return self._query_all(
+            args, consistent=consistent, is_parallel=False, task_name=""
+        )
 
     def _query_all(
-        self, args: QueryOpArgs, consistent: bool, *, is_parallel: bool, task_name: str
+        self, args: QueryOpArgs, *, consistent: bool, is_parallel: bool, task_name: str
     ) -> _QueryReturnType:
-        yield from self._query_all_impl(args, consistent, is_parallel, task_name)
+        yield from self._query_all_impl(
+            args, consistent=consistent, is_parallel=is_parallel, task_name=task_name
+        )
 
     def _query_all_impl(
-        self, args: QueryOpArgs, consistent: bool, is_parallel: bool, task_name: str
+        self, args: QueryOpArgs, *, consistent: bool, is_parallel: bool, task_name: str
     ) -> _QueryReturnType:
         query_count = 0
         expression_attribute_names: dict[str, str] = {}
@@ -1001,7 +1008,7 @@ class DynamoAdapter:
         )
         update_items = (
             [
-                self._build_update_transaction_item(item, update_merge_maps)
+                self._build_update_transaction_item(item, merge_maps=update_merge_maps)
                 for item in update
             ]
             if update
@@ -1037,14 +1044,14 @@ class DynamoAdapter:
         }
 
     def _build_update_transaction_item(
-        self, item: tuple[DynamoKeySet, Mapping[str, Any]], merge_maps: bool
+        self, item: tuple[DynamoKeySet, Mapping[str, Any]], *, merge_maps: bool
     ) -> TransactWriteItemTypeDef:
         keys, items_to_update = item
         set_of_key_names = {keys["partition_key"]["name"]}
         if sort_key := keys["sort_key"]:
             set_of_key_names.add(sort_key["name"])
         components = _build_update_components(
-            items_to_update, set_of_key_names, merge_maps
+            items_to_update, set_of_key_names, merge_maps=merge_maps
         )
         return {
             "Update": {
@@ -1088,10 +1095,10 @@ def _build_keys(partition_key: DynamoKey, sort_key: DynamoKey | None = None):
 
 
 def _build_update_components(
-    values_to_update: Mapping[str, Any], key_names: set[str], merge_maps: bool
+    values_to_update: Mapping[str, Any], key_names: set[str], *, merge_maps: bool
 ):
     names, values, expressions = _build_expression_attributes(
-        values_to_update, key_names, merge_maps
+        values_to_update, key_names, merge_maps=merge_maps
     )
     expression = ", ".join(expressions)
     return UpdateComponents(f"SET {expression}", names, values)
@@ -1100,6 +1107,7 @@ def _build_update_components(
 def _build_expression_attributes(
     attributes: Mapping[str, DynamoDbBaseTypes],
     key_names: set[str],
+    *,
     merge_maps: bool,
     prefix: str = "",
 ):
@@ -1115,7 +1123,7 @@ def _build_expression_attributes(
             names[f"#{name}"] = key
             sub_prefix = f"{prefix}#{name}."
             sub_names, sub_values, sub_expressions = _build_expression_attributes(
-                value, key_names, merge_maps, sub_prefix
+                value, key_names, merge_maps=merge_maps, prefix=sub_prefix
             )
             names.update(sub_names)
             values.update(sub_values)
