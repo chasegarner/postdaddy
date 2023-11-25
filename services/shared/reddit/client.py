@@ -133,7 +133,7 @@ class RedditClient:
             )
             raise RedditServiceUnavaliableError("Failed to connect to Reddit")
 
-        if response.status_code >= 500:
+        if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
             logger.error(
                 "Could not retrieve a new access token, Reddit is probably down; code: %s, response: %s",
                 response.status_code,
@@ -143,7 +143,7 @@ class RedditClient:
                 "Reddit account authentication failed. Reddit is probably down."
             )
 
-        if response.status_code >= 400:
+        if response.status_code >= HTTPStatus.BAD_REQUEST:
             logger.error(
                 "Could not retrieve a new access token, client error; code %s, response %s",
                 response.status_code,
@@ -188,7 +188,7 @@ class RedditClient:
         except httpx.TransportError:
             return
 
-        if response.status_code >= 400:
+        if response.status_code >= HTTPStatus.BAD_REQUEST:
             logger.error(
                 "Failed to revoke a refresh token, response is %s", response.text
             )
@@ -210,7 +210,7 @@ class RedditClient:
             )
         except httpx.TimeoutException:
             return None
-        if response.status_code >= 400:
+        if response.status_code >= HTTPStatus.BAD_REQUEST:
             logger.error(
                 "Received a %s code from the /v1/me endpoint, response %s",
                 response.status_code,
@@ -251,7 +251,7 @@ class RedditClient:
         except httpx.TransportError:
             raise RedditServiceUnavaliableError("Could not reach Reddit")
 
-        if response.status_code >= 400:
+        if response.status_code >= HTTPStatus.BAD_REQUEST:
             logger.error("Autocomplete request failed")
             raise RedditPermissionsError("Request was non-200")
 
@@ -386,13 +386,22 @@ class RedditClient:
                 metrics.put_metric(MetricConstants.SUCCESS, 1)
                 metrics.put_metric(MetricConstants.STATUS_CODE, response.status_code)
                 metrics.put_metric("ResponseSize", len(response.content))
-                if response.status_code >= 200 and response.status_code < 300:
+                if (
+                    response.status_code >= HTTPStatus.OK
+                    and response.status_code < HTTPStatus.MULTIPLE_CHOICES
+                ):
                     metrics.put_metric("2xxResponse", 1)
-                elif response.status_code >= 300 and response.status_code < 400:
+                elif (
+                    response.status_code >= HTTPStatus.MULTIPLE_CHOICES
+                    and response.status_code < HTTPStatus.BAD_REQUEST
+                ):
                     metrics.put_metric("3xxResponse", 1)
-                elif response.status_code >= 400 and response.status_code < 500:
+                elif (
+                    response.status_code >= HTTPStatus.BAD_REQUEST
+                    and response.status_code < HTTPStatus.INTERNAL_SERVER_ERROR
+                ):
                     metrics.put_metric("4xxError", 1)
-                elif response.status_code >= 500:
+                elif response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
                     metrics.put_metric("5xxError", 1)
                 metrics.put_metric(
                     MetricConstants.DURATION,

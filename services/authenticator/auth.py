@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import hmac
+from http import HTTPStatus
 import json
 import logging
 import secrets
@@ -128,7 +129,7 @@ class AuthSpecificHighLevelCognitoClient(HighLevelCognitoClient):
             response = httpx.post(
                 self.token_endpoint, headers=headers, data=data, timeout=5
             )
-            if response.status_code >= 400:
+            if response.status_code >= HTTPStatus.BAD_REQUEST:
                 logger.error(
                     "Got a %s status from the token endpoint, response %s",
                     response.status_code,

@@ -1,3 +1,4 @@
+from http import HTTPStatus
 import json
 import logging
 
@@ -62,7 +63,7 @@ def _get_request_part(
             timeframe,
         )
         raise StopIndexing
-    if response.status_code >= 500:
+    if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
         raise StopIndexing
     return response
 
@@ -72,7 +73,7 @@ def does_subreddit_exist(client: RedditClient, access_token: str, subreddit_name
         client, access_token, subreddit_name, "top", "year", limit=1, after=None
     )
 
-    if response.status_code >= 500:
+    if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
         raise StopIndexing
 
     try:
@@ -80,7 +81,7 @@ def does_subreddit_exist(client: RedditClient, access_token: str, subreddit_name
     except json.JSONDecodeError:
         return False
     does_not_exist = (
-        response.status_code == 404
+        response.status_code == HTTPStatus.NOT_FOUND
         and data["message"] == "Not Found"
         and data.get("reason", None) is None
     )

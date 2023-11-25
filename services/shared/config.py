@@ -1,5 +1,6 @@
 from collections.abc import Callable, Mapping
 from datetime import timedelta
+from http import HTTPStatus
 import json
 import logging
 from typing import Literal, NotRequired, TypedDict, cast
@@ -173,7 +174,10 @@ def get_configuration(config: str) -> _StaticAppConfig:
     url = f"http://localhost:2772/applications/{app}/environments/{env}/configurations/{config}"
     try:
         response = httpx.get(url, timeout=10)
-        if response.status_code < 200 or response.status_code > 299:
+        if (
+            response.status_code < HTTPStatus.OK
+            or response.status_code >= HTTPStatus.MULTIPLE_CHOICES
+        ):
             logger.error(
                 "Failed to load configuration from AppConfig, code %s, response %s",
                 response.status_code,

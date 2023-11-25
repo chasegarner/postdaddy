@@ -1,4 +1,5 @@
 from enum import Enum, auto
+from http import HTTPStatus
 import json
 import logging
 
@@ -78,7 +79,7 @@ def _get_request(
     except httpx.TimeoutException:
         logger.error("Request timed out while retrieving Redditor data")
         raise StopIndexing
-    if response.status_code >= 500:
+    if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
         raise StopIndexing
     return response
 
@@ -98,14 +99,14 @@ def get_redditor_status(username: str):
         # TODO: Why is the return type False | AccountStatus?
         return False
     does_not_exist_or_shadowbanned = (
-        response.status_code == 404
+        response.status_code == HTTPStatus.NOT_FOUND
         and data["message"] == "Not Found"
         and data.get("reason", None) is None
     )
     if does_not_exist_or_shadowbanned:
         return AccountStatus.NOEXIST_OR_SHADOWBANNED
     is_suspended = (
-        response.status_code == 403
+        response.status_code == HTTPStatus.FORBIDDEN
         and data["message"] == "Forbidden"
         and data.get("reason", None) is None
     )

@@ -1,4 +1,5 @@
 import functools
+from http import HTTPStatus
 import json
 import logging
 from typing import Any
@@ -88,7 +89,7 @@ def _fetch_known_keys(region: str, pool_id: str):
 
     try:
         response = httpx.get(key_url, timeout=5)
-        if response.status_code >= 400:
+        if response.status_code >= HTTPStatus.BAD_REQUEST:
             logger.error(
                 "Failed to fetch keys from %s, status code %s, response %s",
                 key_url,

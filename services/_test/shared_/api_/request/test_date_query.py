@@ -1,3 +1,5 @@
+# ruff: noqa: PLR2004
+
 from datetime import datetime, timedelta
 
 import pytest

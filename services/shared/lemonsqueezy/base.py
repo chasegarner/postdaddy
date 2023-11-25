@@ -1,5 +1,6 @@
 from contextlib import suppress
 from datetime import timedelta
+from http import HTTPStatus
 import logging
 from typing import Literal, cast
 
@@ -303,7 +304,7 @@ class LemonsqueezyAdapter:
         except httpx.InvalidURL:
             raise LemonsqueezyAssertionError
 
-        if response.status_code >= 500:
+        if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
             logger.error(
                 "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
                 response.status_code,
@@ -312,7 +313,7 @@ class LemonsqueezyAdapter:
                 response.text,
             )
             raise LemonsqueezyResponseServerError
-        elif response.status_code == 404:
+        elif response.status_code == HTTPStatus.NOT_FOUND:
             logger.error(
                 "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
                 response.status_code,
@@ -321,7 +322,7 @@ class LemonsqueezyAdapter:
                 response.text,
             )
             raise LemonsqueezyDataNotFoundError
-        elif response.status_code >= 300:
+        elif response.status_code >= HTTPStatus.MULTIPLE_CHOICES:
             logger.error(
                 "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
                 response.status_code,

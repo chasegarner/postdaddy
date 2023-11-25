@@ -1,3 +1,4 @@
+from http import HTTPStatus
 import json
 import logging
 from typing import Any
@@ -19,7 +20,7 @@ def get_info_for_subreddit(
 
     request = reddit_client.get_subreddit_info(access_token, subreddit)
 
-    if request is None or request.status_code >= 500:
+    if request is None or request.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
         raise error.RedditError
 
     try:
@@ -47,6 +48,6 @@ def get_info_for_subreddit(
 
 def _does_subreddit_not_exist(data: dict[str, Any]):
     try:
-        return data["error"] == 404 and data["reason"] == "Not Found"
+        return data["error"] == HTTPStatus.NOT_FOUND and data["reason"] == "Not Found"
     except Exception:
         return False

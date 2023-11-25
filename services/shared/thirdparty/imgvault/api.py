@@ -1,6 +1,7 @@
 import asyncio
 import base64
 from dataclasses import dataclass
+from http import HTTPStatus
 import logging
 from pathlib import Path
 from types import TracebackType
@@ -221,7 +222,7 @@ async def _upload_file(
             logger.error("Request to %s timed out", request.url)
             return False
 
-    return response.status_code == 204
+    return response.status_code == HTTPStatus.NO_CONTENT
 
 
 async def _get_file_info(
@@ -281,7 +282,7 @@ async def _run_async_request(
 def _validate_and_cast_response(
     response: httpx.Response, request: httpx.Request, return_type: type[_T]
 ) -> _T | None:
-    if response.status_code >= 400:
+    if response.status_code >= HTTPStatus.BAD_REQUEST:
         logger.error(
             "Received status code %s for request to %s: %s",
             response.status_code,

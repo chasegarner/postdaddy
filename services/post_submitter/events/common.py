@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from http import HTTPStatus
 import logging
 from typing import Literal, NotRequired, TypedDict, cast
 
@@ -96,7 +97,7 @@ async def initialize_client(
         ) as err:
             if isinstance(err, prawcore_exceptions.ResponseException):
                 response: aiohttp.ClientResponse = err.response
-                if response.status == 400:
+                if response.status == HTTPStatus.BAD_REQUEST:
                     metrics_operation.put_metric(err.__class__.__name__, 1)
                     metrics_operation.put_metric("RevokedTokenFailure", 1)
                     metrics_operation.set_property(
@@ -388,7 +389,7 @@ async def set_oc_flag_on_post(
         ) as err:
             if isinstance(err, prawcore_exceptions.ResponseException):
                 response: aiohttp.ClientResponse = err.response
-                if response.status == 403:
+                if response.status == HTTPStatus.FORBIDDEN:
                     metrics_operation.put_metric(err.__class__.__name__, 1)
                     metrics_operation.put_metric("Disallowed", 1)
                     metrics_operation.set_property(
@@ -531,7 +532,7 @@ async def _handle_default_praw_exception(
             response.status,
             await response.text(),
         )
-        if response.status < 500:
+        if response.status < HTTPStatus.INTERNAL_SERVER_ERROR:
             metrics_operation.put_metric(MetricConstants.FAILURE, 1)
             return {"type": "error", "code": "failure", "exception": exception}
         else:
