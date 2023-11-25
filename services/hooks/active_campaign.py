@@ -61,10 +61,7 @@ class UnsubscriptionMessage:
             "id": int(self._data["contact[id]"]),
             "email": self._data["contact[email]"],
             "ip": self._data["contact[ip]"],
-            "fields": {
-                field_index: field_value
-                for field_index, field_value in _get_fields(self._data)
-            },
+            "fields": dict(_get_fields(self._data)),
         }
         return contact
 

@@ -48,5 +48,5 @@ def get_info_for_subreddit(
 def _does_subreddit_not_exist(data: dict[str, Any]):
     try:
         return data["error"] == 404 and data["reason"] == "Not Found"
-    except:
+    except Exception:
         return False

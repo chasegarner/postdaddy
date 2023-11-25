@@ -28,8 +28,8 @@ logger = logging.getLogger(__name__)
 
 def handle(
     raw_event: dict[str, Any],
-    subscription_manager: SubscriptionManager,
-    stripe_manager: StripeManager,
+    _subscription_manager: SubscriptionManager,
+    _stripe_manager: StripeManager,
 ):
     event = cast(InvoicePaidEvent, raw_event)
 

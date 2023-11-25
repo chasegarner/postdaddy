@@ -91,7 +91,7 @@ class PostScheduler:
         try:
             existing_sort_key = _decode_post_id(user_visible_post_id)
             _prefix, existing_post_id = existing_sort_key.split("_")
-        except:
+        except Exception:
             return None
         post_request, computed_data = post
         complete_post = _create_post_from_request(

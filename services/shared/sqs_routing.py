@@ -85,7 +85,7 @@ class SqsRouter(Generic[T]):
                 completed_normally = self._run_route(message)
                 if not completed_normally:
                     failures.append(record["messageId"])
-            except:
+            except Exception:
                 logger.exception(
                     "Unhandled exception when handling an SQS event, entire body: %s",
                     record,

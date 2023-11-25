@@ -96,9 +96,10 @@ class HighLevelLemonsqueezyAdapter:
             return
         try:
             self._lemonsqueezy.update_customer(customer_id, email=email_address)
-        except LemonsqueezyApiError:
-            # TODO: Handle exceptions
-            pass
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
+            raise PaymentOperationInternalError from e
+        except LemonsqueezyApiError as e:
+            raise PaymentServiceUnavailableError from e
 
     def create_checkout_for_subscription_variant(
         self,

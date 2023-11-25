@@ -133,7 +133,7 @@ class PostAtField(fields.String):
                 return get_iso_time_string(resolved_date) + "_best"
         try:
             dt = du_parser.parse(value)
-        except:
+        except Exception:
             raise MValidationError("Scheduled date not found or recognized")
         reduce_by_minutes = dt.minute % 5
         dt = dt.replace(minute=(dt.minute - reduce_by_minutes), second=0, microsecond=0)

@@ -497,7 +497,7 @@ def _complete_social_login(context: RequestContext, provider: str):
         if error_type == "invalid_request":
             try:
                 error_message = context.query_params["error_description"]
-            except:
+            except Exception:
                 logger.error(
                     "invalid_request error recieved from Cognito without an error_description; Request %s",
                     context.query_params,

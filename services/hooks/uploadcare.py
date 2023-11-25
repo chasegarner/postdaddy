@@ -134,7 +134,7 @@ def _validate_hook(message: Message):
 
     try:
         hook_target: str = message.json_body["hook"]["target"]
-    except:
+    except Exception:
         logger.info("Hook is in incorrect format")
         return False
 

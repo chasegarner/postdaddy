@@ -154,7 +154,7 @@ class ImgurClient(Uploader[None, str]):
         try:
             if response_data["success"] is True:
                 return True
-        except:
+        except Exception:
             logger.error("Imgur response is not in the expected format")
         logger.error("Failed to delete media from Imgur; response is %s", response_data)
         return False

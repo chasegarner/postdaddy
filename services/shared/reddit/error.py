@@ -33,14 +33,14 @@ class RedditError(SubredditException):
 def is_banned_subreddit(data: dict[str, Any]):
     try:
         return data["reason"] == "banned" and data["error"] == HTTPStatus.NOT_FOUND
-    except:
+    except Exception:
         return False
 
 
 def is_quarantined_subreddit(data: dict[str, Any]):
     try:
         return data["reason"] == "quarantined" and data["error"] == HTTPStatus.FORBIDDEN
-    except:
+    except Exception:
         return False
 
 
@@ -49,12 +49,12 @@ def is_private_subreddit(data: dict[str, Any]):
         return (data["reason"] in {"private", "gold_only"}) and data[
             "error"
         ] == HTTPStatus.FORBIDDEN
-    except:
+    except Exception:
         return False
 
 
 def is_other_subreddit_error(data: dict[str, Any]):
     try:
         return data["error"] is not None
-    except:
+    except Exception:
         return False

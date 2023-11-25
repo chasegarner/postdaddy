@@ -69,7 +69,6 @@ ignore = [
     "DTZ005",    # Don't allow datetime.now() without a tz argument; enable later
     "DTZ006",    # Don't allow datetime.fromtimestamp() without a tz argument; enable later
     "E501",      # Line too long; permanently disabled, doesn't work with black
-    "E722",      # Disallow bare "except"; enable later
     "EM",        # Don't use string literals or templates for error messages; enable later
     "ERA001",    # Disallow commented out code; enable later
     "FBT",       # Disallow confusing boolean (boolean traps); enable later

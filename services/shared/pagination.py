@@ -31,7 +31,7 @@ class CursorManager:
     def decrypt_cursor(self, raw_cursor: str, type_: type[_T]) -> _T:
         try:
             cursor = simple_enc.decrypt_and_ub64_json(raw_cursor, self._enc_key)
-        except:
+        except Exception:
             raise DecryptionError
 
         cursor = trycast(Cursor, cursor)
@@ -47,7 +47,7 @@ class CursorManager:
 
         try:
             cursor_payload = base64.b64decode(cursor["data"].encode("utf-8"))
-        except:
+        except Exception:
             raise IntegrityError
 
         cursor_payload_mapping = json.loads(cursor_payload)

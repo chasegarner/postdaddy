@@ -9,7 +9,7 @@ from shared.lemonsqueezy.ls import PaymentServiceUnavailableError
 logger = logging.getLogger(__name__)
 
 
-# If the service is not available, retry up to 3 times, exponntial backoff
+# TODO: If the service is not available, retry up to 3 times, exponntial backoff
 
 
 def register_event_types():
@@ -52,6 +52,7 @@ def _attempt_downgrade(
         pass
     except Exception:
         # Fail entire because it's not a known retryable exception
+        logger.exception("Failed to downgrade")
         pass
 
 

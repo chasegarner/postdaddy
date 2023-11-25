@@ -58,7 +58,7 @@ class UcAuthorizer:
             result = decrypt_and_ub64_str(
                 user_token, self._keys["stage_shared_enc_key"].encode()
             )
-        except:
+        except Exception:
             logger.exception("Token decrypt failed")
             return None, None, None
 

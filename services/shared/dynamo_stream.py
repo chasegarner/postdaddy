@@ -67,16 +67,18 @@ class DynamoStreamHandler:
 
             event_type = event["eventName"]
 
+            if event_type == "INSERT":
+                handler_method = handler.handle_insert
+            elif event_type == "MODIFY":
+                handler_method = handler.handle_modify
+            elif event_type == "REMOVE":
+                handler_method = handler.handle_remove
+            else:
+                raise AssertionError(f'Unrecognized event name "{event_type}"')
+
             try:
-                if event_type == "INSERT":
-                    handler.handle_insert(event["dynamodb"])
-                elif event_type == "MODIFY":
-                    handler.handle_modify(event["dynamodb"])
-                elif event_type == "REMOVE":
-                    handler.handle_remove(event["dynamodb"])
-                else:
-                    raise AssertionError(f'Unrecognized event name "{event_type}"')
-            except:
+                handler_method(event["dynamodb"])
+            except Exception:
                 logger.exception("Failed to process a usage event")
                 failures.append(event["dynamodb"]["SequenceNumber"])
 

@@ -712,7 +712,7 @@ def _replace_with_best_time(
 ):
     try:
         dt = get_datetime_from_iso_string(iso_date)
-    except:
+    except Exception:
         raise InvalidInputError("Bad date format")
     best_time = best_times_per_weekday[dt.weekday()]
     dt = dt.replace(
