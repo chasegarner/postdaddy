@@ -115,7 +115,7 @@ def _build_attributes(data: AboutSubreddit) -> SubredditAttributes:
         if data["community_icon"] != ""
         else data["icon_img"],
         "subscriber_count": data["subscribers"],
-        "created_date": get_iso_time_string_from_epoch(data["created"]),
+        "created_date": get_iso_time_string_from_epoch(data["created_utc"]),
     }
 
 

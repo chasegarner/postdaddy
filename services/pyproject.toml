@@ -64,10 +64,6 @@ ignore = [
     "C90",       # McCabe complexity rules; enable later
     "COM812",    # Trailing commas; permanently disabled, doesn't work with black
     "D",         # Docstrings; disabled, extremely low priority
-    # "DTZ003",    # Don't allow datetime.utcnow(); enable later
-    # "DTZ004",    # Don't allow datetime.datetime.utcfromtimestamp(); enable later
-    # "DTZ005",    # Don't allow datetime.now() without a tz argument; enable later
-    # "DTZ006",    # Don't allow datetime.fromtimestamp() without a tz argument; enable later
     "E501",      # Line too long; permanently disabled, doesn't work with black
     "EM",        # Don't use string literals or templates for error messages; enable later
     "ERA001",    # Disallow commented out code; enable later

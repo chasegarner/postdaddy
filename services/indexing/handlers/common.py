@@ -1,8 +1,8 @@
 import contextlib
-from datetime import datetime
 from typing import Any
 
 from indexing.handlers.operations.top_listings import InfoGetter
+from shared.date import get_datetime_from_epoch
 
 # Known excluded: link, self
 _POST_HINT_MEDIA_TYPES = frozenset(
@@ -45,11 +45,7 @@ _KNOWN_MEDIA_EXTENSIONS = frozenset(
 
 
 def raw_reddit_date_getter(listing: dict[str, Any]):
-    return _get_datetime_from_epoch(listing["created_utc"])
-
-
-def _get_datetime_from_epoch(epoch: float):
-    return datetime.utcfromtimestamp(int(epoch))
+    return get_datetime_from_epoch(listing["created_utc"])
 
 
 class BaseInfoGetter(InfoGetter[dict[str, Any]]):

@@ -8,8 +8,8 @@ from dateutil.relativedelta import relativedelta
 
 def now(*, zone_aware: bool = True):
     if zone_aware:
-        return datetime.utcnow().replace(tzinfo=UTC)
-    return datetime.utcnow()
+        return datetime.now(UTC)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def get_iso_time_string(date: datetime | None = None):
@@ -36,7 +36,7 @@ def get_iso_time_string_from_epoch(epoch: float | decimal.Decimal):
 
 
 def get_datetime_from_epoch(epoch: float | decimal.Decimal):
-    return datetime.fromtimestamp(int(epoch))
+    return datetime.fromtimestamp(int(epoch), tz=UTC)
 
 
 def get_datetime_from_iso_string(iso_string: str):
