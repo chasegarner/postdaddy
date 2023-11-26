@@ -3,10 +3,10 @@ import itertools
 import json
 import logging
 from typing import Any, TypedDict, cast
+import zoneinfo
 
 import jsonschema
 import jsonschema.exceptions
-import pytz
 
 from config.schema import CONFIGURATION_SCHEMA
 from shared.config import (
@@ -82,7 +82,7 @@ def _validate_pricing_config(pricing_config: PricingConfig):
 
 
 def _validate_timezone(timezone: str):
-    if timezone not in pytz.all_timezones_set:
+    if timezone not in zoneinfo.available_timezones():
         raise RuntimeError(f'Invalid timezone: "{timezone}"')
 
 

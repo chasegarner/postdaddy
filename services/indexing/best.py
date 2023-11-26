@@ -2,8 +2,7 @@ import datetime
 from decimal import Decimal
 import heapq
 from typing import TypedDict, TypeVar
-
-import pytz
+import zoneinfo
 
 from shared.error import PreconditionError
 
@@ -73,8 +72,8 @@ def _offset_list(source: list[T], offset: int) -> list[T]:
 
 def _get_timezone_offset_in_hours(timezone_name: str):
     try:
-        timezone = pytz.timezone(timezone_name)
-    except pytz.UnknownTimeZoneError:
+        timezone = zoneinfo.ZoneInfo(timezone_name)
+    except zoneinfo.ZoneInfoNotFoundError:
         raise PreconditionError("Bad timezone detected")
     date_in_timezone = datetime.datetime.now(timezone)
 

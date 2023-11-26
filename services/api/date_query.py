@@ -1,8 +1,7 @@
 from datetime import datetime, timedelta
 import re
 from typing import Literal, cast, get_args
-
-import pytz
+from zoneinfo import ZoneInfo
 
 from shared.date import now
 
@@ -127,7 +126,7 @@ def get_n_days_from_today(today: datetime, n: int):
 
 def get_exact_date(year: int, month: int, day: int, timezone: str):
     try:
-        return datetime(year, month, day, tzinfo=pytz.timezone(timezone))
+        return datetime(year, month, day, tzinfo=ZoneInfo(timezone))
     except ValueError:
         return None
 

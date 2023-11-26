@@ -4,17 +4,12 @@ import decimal
 from zoneinfo import ZoneInfo
 
 from dateutil.relativedelta import relativedelta
-import pytz
 
 
 def now(*, zone_aware: bool = True):
     if zone_aware:
         return datetime.utcnow().replace(tzinfo=UTC)
     return datetime.utcnow()
-
-
-def tz_now(zone: str):
-    return datetime.utcnow().replace(tzinfo=pytz.timezone(zone))
 
 
 def get_iso_time_string(date: datetime | None = None):

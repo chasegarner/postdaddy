@@ -1,82 +1,80 @@
 # ruff: noqa: PLR2004
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
-import pytz
 
 from api.date_query import (
     get_next_date_from_weekday_and_week_offset,
     resolve_date_from_query,
 )
 
-_UTC = pytz.timezone("UTC")
-
 
 @pytest.mark.parametrize(
     ("query", "expected_datetime"),
     [
-        ("today", datetime(2023, 1, 20, tzinfo=_UTC)),
-        ("tomorrow", datetime(2023, 1, 21, tzinfo=_UTC)),
-        ("monday", datetime(2023, 1, 23, tzinfo=_UTC)),
-        ("next_monday", datetime(2023, 1, 30, tzinfo=_UTC)),
-        ("tuesday", datetime(2023, 1, 24, tzinfo=_UTC)),
-        ("next_tuesday", datetime(2023, 1, 31, tzinfo=_UTC)),
-        ("wednesday", datetime(2023, 1, 25, tzinfo=_UTC)),
-        ("next_wednesday", datetime(2023, 2, 1, tzinfo=_UTC)),
-        ("thursday", datetime(2023, 1, 26, tzinfo=_UTC)),
-        ("next_thursday", datetime(2023, 2, 2, tzinfo=_UTC)),
-        ("friday", datetime(2023, 1, 20, tzinfo=_UTC)),
-        ("next_friday", datetime(2023, 1, 27, tzinfo=_UTC)),
-        ("saturday", datetime(2023, 1, 21, tzinfo=_UTC)),
-        ("next_saturday", datetime(2023, 1, 28, tzinfo=_UTC)),
-        ("sunday", datetime(2023, 1, 22, tzinfo=_UTC)),
-        ("next_sunday", datetime(2023, 1, 29, tzinfo=_UTC)),
-        ("2023-02-01", datetime(2023, 2, 1, tzinfo=_UTC)),
-        ("2023-2-1", datetime(2023, 2, 1, tzinfo=_UTC)),
-        ("2023/02/01", datetime(2023, 2, 1, tzinfo=_UTC)),
-        ("2023/2/1", datetime(2023, 2, 1, tzinfo=_UTC)),
-        ("0_days", datetime(2023, 1, 20, tzinfo=_UTC)),
-        ("in_0_days", datetime(2023, 1, 20, tzinfo=_UTC)),
-        ("1_days", datetime(2023, 1, 21, tzinfo=_UTC)),
-        ("in_1_days", datetime(2023, 1, 21, tzinfo=_UTC)),
-        ("1_day", datetime(2023, 1, 21, tzinfo=_UTC)),
-        ("in_1_day", datetime(2023, 1, 21, tzinfo=_UTC)),
-        ("90_days", datetime(2023, 4, 20, tzinfo=_UTC)),
-        ("in_90_days", datetime(2023, 4, 20, tzinfo=_UTC)),
-        ("90_day", datetime(2023, 4, 20, tzinfo=_UTC)),
-        ("in_90_day", datetime(2023, 4, 20, tzinfo=_UTC)),
-        ("0_mondays", datetime(2023, 1, 23, tzinfo=_UTC)),
-        ("1_mondays", datetime(2023, 1, 30, tzinfo=_UTC)),
-        ("2_mondays", datetime(2023, 2, 6, tzinfo=_UTC)),
-        ("in_0_mondays", datetime(2023, 1, 23, tzinfo=_UTC)),
-        ("in_1_mondays", datetime(2023, 1, 30, tzinfo=_UTC)),
-        ("in_2_mondays", datetime(2023, 2, 6, tzinfo=_UTC)),
-        ("in_0_tuesdays", datetime(2023, 1, 24, tzinfo=_UTC)),
-        ("in_1_tuesdays", datetime(2023, 1, 31, tzinfo=_UTC)),
-        ("in_2_tuesdays", datetime(2023, 2, 7, tzinfo=_UTC)),
-        ("in_0_wednesdays", datetime(2023, 1, 25, tzinfo=_UTC)),
-        ("in_1_wednesdays", datetime(2023, 2, 1, tzinfo=_UTC)),
-        ("in_2_wednesdays", datetime(2023, 2, 8, tzinfo=_UTC)),
-        ("in_0_thursdays", datetime(2023, 1, 26, tzinfo=_UTC)),
-        ("in_1_thursdays", datetime(2023, 2, 2, tzinfo=_UTC)),
-        ("in_2_thursdays", datetime(2023, 2, 9, tzinfo=_UTC)),
-        ("in_0_fridays", datetime(2023, 1, 20, tzinfo=_UTC)),
-        ("in_1_fridays", datetime(2023, 1, 27, tzinfo=_UTC)),
-        ("in_2_fridays", datetime(2023, 2, 3, tzinfo=_UTC)),
-        ("in_0_saturdays", datetime(2023, 1, 21, tzinfo=_UTC)),
-        ("in_1_saturdays", datetime(2023, 1, 28, tzinfo=_UTC)),
-        ("in_2_saturdays", datetime(2023, 2, 4, tzinfo=_UTC)),
-        ("in_0_sundays", datetime(2023, 1, 22, tzinfo=_UTC)),
-        ("in_1_sundays", datetime(2023, 1, 29, tzinfo=_UTC)),
-        ("in_2_sundays", datetime(2023, 2, 5, tzinfo=_UTC)),
-        ("in_0_sunday", datetime(2023, 1, 22, tzinfo=_UTC)),
-        ("in_1_sunday", datetime(2023, 1, 29, tzinfo=_UTC)),
-        ("in_2_sunday", datetime(2023, 2, 5, tzinfo=_UTC)),
+        ("today", datetime(2023, 1, 20, tzinfo=UTC)),
+        ("tomorrow", datetime(2023, 1, 21, tzinfo=UTC)),
+        ("monday", datetime(2023, 1, 23, tzinfo=UTC)),
+        ("next_monday", datetime(2023, 1, 30, tzinfo=UTC)),
+        ("tuesday", datetime(2023, 1, 24, tzinfo=UTC)),
+        ("next_tuesday", datetime(2023, 1, 31, tzinfo=UTC)),
+        ("wednesday", datetime(2023, 1, 25, tzinfo=UTC)),
+        ("next_wednesday", datetime(2023, 2, 1, tzinfo=UTC)),
+        ("thursday", datetime(2023, 1, 26, tzinfo=UTC)),
+        ("next_thursday", datetime(2023, 2, 2, tzinfo=UTC)),
+        ("friday", datetime(2023, 1, 20, tzinfo=UTC)),
+        ("next_friday", datetime(2023, 1, 27, tzinfo=UTC)),
+        ("saturday", datetime(2023, 1, 21, tzinfo=UTC)),
+        ("next_saturday", datetime(2023, 1, 28, tzinfo=UTC)),
+        ("sunday", datetime(2023, 1, 22, tzinfo=UTC)),
+        ("next_sunday", datetime(2023, 1, 29, tzinfo=UTC)),
+        ("2023-02-01", datetime(2023, 2, 1, tzinfo=UTC)),
+        ("2023-2-1", datetime(2023, 2, 1, tzinfo=UTC)),
+        ("2023/02/01", datetime(2023, 2, 1, tzinfo=UTC)),
+        ("2023/2/1", datetime(2023, 2, 1, tzinfo=UTC)),
+        ("0_days", datetime(2023, 1, 20, tzinfo=UTC)),
+        ("in_0_days", datetime(2023, 1, 20, tzinfo=UTC)),
+        ("1_days", datetime(2023, 1, 21, tzinfo=UTC)),
+        ("in_1_days", datetime(2023, 1, 21, tzinfo=UTC)),
+        ("1_day", datetime(2023, 1, 21, tzinfo=UTC)),
+        ("in_1_day", datetime(2023, 1, 21, tzinfo=UTC)),
+        ("90_days", datetime(2023, 4, 20, tzinfo=UTC)),
+        ("in_90_days", datetime(2023, 4, 20, tzinfo=UTC)),
+        ("90_day", datetime(2023, 4, 20, tzinfo=UTC)),
+        ("in_90_day", datetime(2023, 4, 20, tzinfo=UTC)),
+        ("0_mondays", datetime(2023, 1, 23, tzinfo=UTC)),
+        ("1_mondays", datetime(2023, 1, 30, tzinfo=UTC)),
+        ("2_mondays", datetime(2023, 2, 6, tzinfo=UTC)),
+        ("in_0_mondays", datetime(2023, 1, 23, tzinfo=UTC)),
+        ("in_1_mondays", datetime(2023, 1, 30, tzinfo=UTC)),
+        ("in_2_mondays", datetime(2023, 2, 6, tzinfo=UTC)),
+        ("in_0_tuesdays", datetime(2023, 1, 24, tzinfo=UTC)),
+        ("in_1_tuesdays", datetime(2023, 1, 31, tzinfo=UTC)),
+        ("in_2_tuesdays", datetime(2023, 2, 7, tzinfo=UTC)),
+        ("in_0_wednesdays", datetime(2023, 1, 25, tzinfo=UTC)),
+        ("in_1_wednesdays", datetime(2023, 2, 1, tzinfo=UTC)),
+        ("in_2_wednesdays", datetime(2023, 2, 8, tzinfo=UTC)),
+        ("in_0_thursdays", datetime(2023, 1, 26, tzinfo=UTC)),
+        ("in_1_thursdays", datetime(2023, 2, 2, tzinfo=UTC)),
+        ("in_2_thursdays", datetime(2023, 2, 9, tzinfo=UTC)),
+        ("in_0_fridays", datetime(2023, 1, 20, tzinfo=UTC)),
+        ("in_1_fridays", datetime(2023, 1, 27, tzinfo=UTC)),
+        ("in_2_fridays", datetime(2023, 2, 3, tzinfo=UTC)),
+        ("in_0_saturdays", datetime(2023, 1, 21, tzinfo=UTC)),
+        ("in_1_saturdays", datetime(2023, 1, 28, tzinfo=UTC)),
+        ("in_2_saturdays", datetime(2023, 2, 4, tzinfo=UTC)),
+        ("in_0_sundays", datetime(2023, 1, 22, tzinfo=UTC)),
+        ("in_1_sundays", datetime(2023, 1, 29, tzinfo=UTC)),
+        ("in_2_sundays", datetime(2023, 2, 5, tzinfo=UTC)),
+        ("in_0_sunday", datetime(2023, 1, 22, tzinfo=UTC)),
+        ("in_1_sunday", datetime(2023, 1, 29, tzinfo=UTC)),
+        ("in_2_sunday", datetime(2023, 2, 5, tzinfo=UTC)),
     ],
 )
 def test_resolve_date_from_query(query: str, expected_datetime: datetime):
-    today = datetime(2023, 1, 20, tzinfo=_UTC)
+    today = datetime(2023, 1, 20, tzinfo=UTC)
 
     assert resolve_date_from_query(query, today) == expected_datetime
 
@@ -98,7 +96,7 @@ def test_resolve_date_from_query(query: str, expected_datetime: datetime):
     ],
 )
 def test_expected_errors(query: str):
-    today = datetime(2023, 1, 20, tzinfo=_UTC)
+    today = datetime(2023, 1, 20, tzinfo=UTC)
 
     assert resolve_date_from_query(query, today) is None
 
@@ -107,7 +105,7 @@ def test_expected_errors(query: str):
 @pytest.mark.parametrize("weekday_offset", range(7))
 def test_get_next_date(weekday_offset: int, week_offset: int):
     start_date = datetime(
-        2023, 1, 16 + weekday_offset, 0, 0, 0, 0, pytz.timezone("America/Phoenix")
+        2023, 1, 16 + weekday_offset, 0, 0, 0, 0, ZoneInfo("America/Phoenix")
     )
 
     same_day = get_next_date_from_weekday_and_week_offset(

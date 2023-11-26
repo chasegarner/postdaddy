@@ -375,12 +375,3 @@ def _delete_fields_if_empty_string(data: dict[str, Any], csv_fields: list[str]):
     for field in csv_fields:
         if data.get(field) == "":
             del data[field]
-
-
-# def _offset_date_for_timezone(date: datetime, timezone: str):
-#     user_zone = pytz.timezone(timezone)
-#     try:
-#         localmoment = user_zone.localize(date, is_dst=None)
-#         return localmoment.astimezone(pytz.utc)
-#     except pytz.exceptions.NonExistentTimeError:
-#         raise

@@ -2,9 +2,9 @@ from collections.abc import Callable
 import functools
 from http import HTTPStatus
 from typing import Any, Literal, TypedDict
+import zoneinfo
 
 from aws_lambda_powertools import Tracer
-import pytz
 
 from shared.cognito import UserNotAuthorizedError, UserRateLimitedError
 from shared.principal import AuthenticatedPrincipal, Principal
@@ -164,8 +164,8 @@ def resolve_timezone(localzone: str | None, settings: UserSettings):
         else:
             timezone = localzone
         try:
-            pytz.timezone(timezone)
-        except pytz.UnknownTimeZoneError:
+            zoneinfo.ZoneInfo(timezone)
+        except zoneinfo.ZoneInfoNotFoundError:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid local zone")
 
     return timezone

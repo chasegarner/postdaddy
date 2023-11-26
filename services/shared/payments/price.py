@@ -3,10 +3,10 @@ import itertools
 import json
 import logging
 from typing import Any, NotRequired, TypedDict
+import zoneinfo
 
 from cachetools import TTLCache, cached
 from cachetools.keys import hashkey
-import pytz
 
 from shared.config import (
     LookupKeyPerStage,
@@ -364,10 +364,8 @@ def _get_prices_for_sale(sale: Sale, category: PricingCategory):
 
 
 def _get_current_date_in_timezone(timezone: str):
-    tz = pytz.timezone(timezone)
-    return tz.localize(datetime.now()).replace(
-        hour=0, minute=0, second=0, microsecond=0
-    )
+    tz = zoneinfo.ZoneInfo(timezone)
+    return datetime.now(tz=tz).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 def _find_sale(sales: list[Sale], current_date: datetime):

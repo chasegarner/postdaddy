@@ -2,8 +2,7 @@ from collections.abc import Iterable
 import contextlib
 import functools
 from typing import Any, Literal, TypedDict, cast, get_args
-
-from pytz import all_timezones_set
+from zoneinfo import available_timezones
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 
@@ -15,6 +14,8 @@ COLOR_MODES = get_args(ColorMode)
 
 FirstDay = Literal["sunday", "monday"]
 FIRST_DAYS = get_args(FirstDay)
+
+_ALL_TIMEZONES = available_timezones()
 
 
 class UserSettings(TypedDict):
@@ -37,7 +38,7 @@ def _in(collection: Iterable[Any], x: Any):
 
 
 def _is_timezone(x: Any):
-    return x is None or x in all_timezones_set
+    return x is None or x in _ALL_TIMEZONES
 
 
 DEFAULT_SETTINGS: UserSettings = {

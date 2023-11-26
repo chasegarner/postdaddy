@@ -17,7 +17,6 @@ mypy_boto3_sqs
 pycryptodome
 pyjwt
 python-dateutil
-pytz
 pyuploadcare
 regex
 requests
