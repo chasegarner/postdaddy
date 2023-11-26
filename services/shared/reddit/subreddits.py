@@ -73,8 +73,7 @@ class SubredditManager:
         result = self._adapter.read(
             _make_pid_key(principal), _make_subreddit_sort_key(subreddit_name)
         )
-        result = cast(SubredditManagementRow | None, result)
-        return result
+        return cast(SubredditManagementRow | None, result)
 
     def _write_empty_row_if_needed(self, principal: Principal, subreddit_name: str):
         if existing_row := self._get_row(principal, subreddit_name):

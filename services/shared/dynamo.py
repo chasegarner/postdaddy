@@ -816,7 +816,7 @@ class DynamoAdapter:
         strict_update: bool = False,
     ):
         if not values_to_update:
-            return
+            return None
 
         update_attribute_values: dict[str, DynamoDbBaseTypes] = {}
         update_expression_parts: list[str] = []
@@ -976,7 +976,7 @@ class DynamoAdapter:
         keys_to_remove: list[str],
     ):
         if not keys_to_remove:
-            return
+            return None
 
         # Constructing UpdateExpression and ExpressionAttributeNames
         update_expression_parts: list[str] = []

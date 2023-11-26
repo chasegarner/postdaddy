@@ -74,8 +74,7 @@ class BaseInfoGetter(InfoGetter[dict[str, Any]]):
 class SubredditInfoGetter(BaseInfoGetter):
     def get_title(self, item: dict[str, Any]):
         title: str = item["title"]
-        title = title.replace("&amp;", "&")
-        return title
+        return title.replace("&amp;", "&")
 
     def get_comment_count(self, item: dict[str, Any]):
         return item["num_comments"]
@@ -84,8 +83,7 @@ class SubredditInfoGetter(BaseInfoGetter):
 class CommentInfoGetter(BaseInfoGetter):
     def get_title(self, item: dict[str, Any]):
         title: str = item["body"]
-        title = title.replace("&amp;", "&")
-        return title
+        return title.replace("&amp;", "&")
 
     # TODO: Idk if this field works for comments, so just return 0 for now
     def get_comment_count(self, item: dict[str, Any]):

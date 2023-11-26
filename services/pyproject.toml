@@ -57,14 +57,16 @@ select = [
     "YTT"
 ]
 ignore = [
+    # Permanently disabled
     "A003",      # Don't allow class attributes to shadow Python builtins; disabled because of TypeDicts
+    "COM812",    # Trailing commas; doesn't work with black
+    "E501",      # Line too long; doesn't work with black
+    # Re-enable later
     "ARG002",    # Unused method arguments; enable later
     "BLE001",    # Disallow blind exception handling; enable later
     "B904",      # Always raise from the previous exception or none; disabled, low priority
     "C90",       # McCabe complexity rules; enable later
-    "COM812",    # Trailing commas; permanently disabled, doesn't work with black
     "D",         # Docstrings; disabled, extremely low priority
-    "E501",      # Line too long; permanently disabled, doesn't work with black
     "EM",        # Don't use string literals or templates for error messages; enable later
     "ERA001",    # Disallow commented out code; enable later
     "N818",      # Exceptions should end with an "Error" suffix; consider enabling
@@ -74,7 +76,8 @@ ignore = [
     "PLR0913",   # Too many function arguments; consider enabling
     "PLR0915",   # Too many statements in function/method; consider enabling
     "PLR2004",   # Magic numbers in comparison; consider enabling
-    "RET",       # Addresses "return" issues; enable later
+    "RET505",    # Unnecessary else/elif after return; consider enabling later
+    "RET506",    # Unnecessary else/elif after raise; consider enabling later
     "SIM108",    # Prefer ternary over simple if-else; consider enabling
     "TCH001",    # Move application imports into type checking blocks; consider enabling
     "TCH002",    # Move 3rd party imports into type checking blocks; consider enabling

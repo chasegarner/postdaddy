@@ -488,7 +488,7 @@ class UsageLimitTracker:
             self._entity_start_date, new_datetime
         )
         if old_period == new_period:
-            return
+            return None
         return self.validate_can_schedule_post(new_scheduled_date)
 
     def push_post(self, scheduled_date: str):

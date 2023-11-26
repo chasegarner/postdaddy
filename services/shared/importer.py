@@ -310,8 +310,7 @@ def _add_table_keys_to_post_stubs(
         post_with_keys[_SORT_KEY_NAME] = _build_pending_post_string(
             import_session_id, int(post["csv_index"])
         )
-    new_posts = cast(list[CsvCreatePostRequestWithKeys], posts)
-    return new_posts
+    return cast(list[CsvCreatePostRequestWithKeys], posts)
 
 
 def _remove_table_keys_from_post_stubs(posts: Iterable[CsvCreatePostRequestWithKeys]):

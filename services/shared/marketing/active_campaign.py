@@ -516,7 +516,7 @@ class ActiveCampaignAdapter:
             and phone is None
             and fields is None
         ):
-            return  # no-op
+            return None  # no-op
 
         contact_data: _UpdateContactRequestData = {}
 

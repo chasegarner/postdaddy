@@ -48,7 +48,7 @@ class OauthAccountConnectionAdapter:
         )
 
         if not record:
-            return
+            return None
 
         return ProxyPrincipal(
             record[_ENTITY_ID_KEY_NAME],

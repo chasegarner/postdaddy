@@ -148,6 +148,9 @@ class RedditorHandler:
                 elif status == raw_redditor.AccountStatus.SUSPENDED:
                     return {"status": "failed", "reason": "suspended"}
                 self._request_indexing(username)
+                return None
+            return None
+        return None
 
     def _get_all_data_rows(self, username: str):
         results = self._table_adapter.batch_read(

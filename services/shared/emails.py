@@ -126,7 +126,7 @@ class EmailUpdater:
     ):
         updated_email = updated_email.lower().strip()
         if updated_email == last_email:
-            return
+            return None
         if not self._user_manager.is_email_address_available(updated_email):
             raise ConflictError("Cannot update to specified email address")
         if previous_email_verified:

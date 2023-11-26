@@ -100,8 +100,7 @@ class PasswordUpdater:
         record = self._reset_table_adapter.read(
             {"name": "id", "value": "reset_" + confirmation_id}
         )
-        record = cast(_PasswordResetRecord | None, record)
-        return record
+        return cast(_PasswordResetRecord | None, record)
 
     def get_password_reset_record(self, confirmation_id: str):
         reset_record = self._get_password_change_record(confirmation_id)

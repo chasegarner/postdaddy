@@ -43,9 +43,7 @@ class InnerStandalonePostRequestSchema(Schema):
         if not isinstance(data, Mapping):
             raise MValidationError("Improper format")
         shared_fields.strip_strings_in_place(data)
-        data = shared_fields.clean_data(data)
-
-        return data
+        return shared_fields.clean_data(data)
 
     @validates_schema
     def validate_local_semantics(self, data: dict[str, Any], **kwargs: Any):

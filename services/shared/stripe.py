@@ -150,7 +150,7 @@ class StripeManager:
         return prices
 
     def _get_price_chunk(self, keys: list[str]):
-        results = cast(
+        return cast(
             StripePriceResponse,
             stripe.Price.list(
                 lookup_keys=list(keys),
@@ -159,7 +159,6 @@ class StripeManager:
                 api_key=self._keys["secret_key"],
             ),
         )
-        return results
 
     def _create_customer(
         self,
@@ -271,7 +270,7 @@ class StripeManager:
             }
         ]
 
-        invoice = cast(
+        return cast(
             Invoice,
             stripe.Invoice.upcoming(
                 customer=existing_subscription["customer"],
@@ -281,8 +280,6 @@ class StripeManager:
                 api_key=self._keys["secret_key"],
             ),
         )
-
-        return invoice
 
     def _get_payment_intent_from_invoice(self, invoice_id: str):
         invoice = cast(

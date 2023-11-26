@@ -139,9 +139,9 @@ class UploadHandler(Generic[AuthorizationInfo, DeletionInfo]):
     def delete_content(self, principal: SimplePrincipal, url: str):
         record = self._get_upload_deletion_record(principal, url)
         if not record:
-            return None
+            return
         if record["deletion_data"] is None:
-            return None
+            return
         self._uploader.delete_media(self._authorization, record["deletion_data"])
         self._table_adapter.update(
             _make_partition_key(principal),

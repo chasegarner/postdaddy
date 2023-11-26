@@ -111,9 +111,7 @@ def _get_table_name_from_arn(arn: str):
     if len(resource_segments) != 4 or resource_segments[0] != "table":
         raise AssertionError(f'ARN "{arn}" does not appear to reference a table stream')
 
-    table_name = resource_segments[1]
-
-    return table_name
+    return resource_segments[1]
 
 
 def _make_failure_response(failures: list[str]):

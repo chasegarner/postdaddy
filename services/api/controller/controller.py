@@ -425,10 +425,7 @@ class Controller:
                 raise PermissionsError(
                     "You must connect at least one Reddit account to do this"
                 )
-        user_facing_metadata = self._content_validator.provide_metadata(
-            subreddit_name, session
-        ).copy()
-        return user_facing_metadata
+        return self._content_validator.provide_metadata(subreddit_name, session).copy()
 
     def get_subreddit_link_flair(
         self,

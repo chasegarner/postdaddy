@@ -141,9 +141,7 @@ class PostScheduler:
         )
 
         updated_content = cast(DynamoStandalonePost, values_to_update)
-        merged_post = cast(DynamoStandalonePost, {**post, **updated_content})
-
-        return merged_post
+        return cast(DynamoStandalonePost, {**post, **updated_content})
 
     def get_post(self, principal: SimplePrincipal, user_visible_post_id: str):
         sort_key = _decode_post_id(user_visible_post_id)
@@ -495,7 +493,7 @@ class PostScheduler:
         post = self.get_raw_post(principal, sort_key)
 
         if not post:
-            return
+            return None
 
         upload_data = post["upload"]
 

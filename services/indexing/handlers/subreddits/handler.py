@@ -582,6 +582,7 @@ class SubredditPostsHandler:
             return {"status": "failed", "reason": SubredditErrorCode.QUARANTINED}
         if aggregate_status_row["other_error"]:
             return {"status": "failed", "reason": SubredditErrorCode.OTHER}
+        return None
 
     def _get_all_data_rows(self, subreddit_name: str, period: ContentPeriod):
         results = self._table_adapter.batch_read(

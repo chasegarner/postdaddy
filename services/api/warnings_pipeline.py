@@ -28,10 +28,10 @@ class ContentPreviouslyUsedStrategy:
         subscription: Subscription | None,
     ) -> _ContentPreviouslyUsedWarning | None:
         if subscription is not None:
-            return
+            return None
 
         if (file_id := new_post["content"].get("file_id")) is None:
-            return
+            return None
 
         if (
             existing_post is not None
@@ -40,14 +40,14 @@ class ContentPreviouslyUsedStrategy:
             new_file_id = new_post["content"].get("file_id")
             old_file_id = existing_post["content"]["body"]["info"]["file_id"]
             if new_file_id is not None and new_file_id == old_file_id:
-                return
+                return None
 
         usage_count = self.reddit_metadata_manager.get_file_usage_count(
             principal.id, file_id
         )
 
         if usage_count <= 0:
-            return
+            return None
 
         file_info = self.content_filesystem.get_file_info(principal.id, file_id)
 

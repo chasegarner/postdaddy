@@ -161,8 +161,9 @@ def resolve_timezone(localzone: str | None, settings: UserSettings):
             raise ErrorResponse(
                 HTTPStatus.BAD_REQUEST, "Timezone not found in the request"
             )
-        else:
-            timezone = localzone
+
+        timezone = localzone
+
         try:
             zoneinfo.ZoneInfo(timezone)
         except zoneinfo.ZoneInfoNotFoundError:

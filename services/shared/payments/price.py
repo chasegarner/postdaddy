@@ -49,8 +49,7 @@ def _custom_key(
     if category == "business":
         raise NotImplementedError
     pricing_config_str = json.dumps(pricing_config[category])
-    key = hashkey(pricing_config_str, *args, **kwargs)
-    return key
+    return hashkey(pricing_config_str, *args, **kwargs)
 
 
 class PricingManager:
@@ -202,7 +201,7 @@ class PricingManager:
     ):
         if category == "business":
             raise NotImplementedError
-        results = self._lemonsqueezy_adapter.get_prices_by_variant_ids(
+        return self._lemonsqueezy_adapter.get_prices_by_variant_ids(
             itertools.chain(
                 _get_price_ids_from_chunk(
                     pricing_config[category]["prices"]["default"]["annual"], self._stage
@@ -213,7 +212,6 @@ class PricingManager:
                 ),
             )
         )
-        return results
 
     def _get_prices_for_tier(
         self,
@@ -283,8 +281,7 @@ class PricingManager:
         ]
         variant_id = complimentary_pricing[period][subscription_plan][self._stage]
 
-        price = self._lemonsqueezy_adapter.get_price_by_variant_id(variant_id)
-        return price
+        return self._lemonsqueezy_adapter.get_price_by_variant_id(variant_id)
 
     def get_price_for_product_type_and_tier(
         self,
@@ -309,8 +306,7 @@ class PricingManager:
             variant_id = pricing_config[pricing_category]["prices"]["default"][period][
                 subscription_plan
             ][self._stage]
-        price = self._lemonsqueezy_adapter.get_price_by_variant_id(variant_id)
-        return price
+        return self._lemonsqueezy_adapter.get_price_by_variant_id(variant_id)
 
     def get_current_variant_id(
         self,

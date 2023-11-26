@@ -221,10 +221,7 @@ class RedditHighLevelScheduler:
     def get_imported_post(
         self, principal: Principal, import_session_id: str, index: int
     ):
-        dynamo_post = self.importer.get_pending_post(
-            principal, import_session_id, index
-        )
-        return dynamo_post
+        return self.importer.get_pending_post(principal, import_session_id, index)
 
     def get_imported_posts(
         self, principal: Principal, import_session_id: str, target_timezone: str

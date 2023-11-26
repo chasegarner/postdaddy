@@ -101,8 +101,7 @@ def is_in_future_with_minute_offset_iso_as_local(date: str, zone: str, offset: i
 def round_to_next_x_minute_interval(dt: datetime, interval_in_minutes: int = 5):
     time = dt + timedelta(minutes=interval_in_minutes)
     time = time - timedelta(minutes=time.minute % interval_in_minutes)
-    time = time.replace(second=0, microsecond=0)
-    return time
+    return time.replace(second=0, microsecond=0)
 
 
 def compute_rounded_date_with_offset(

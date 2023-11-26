@@ -172,11 +172,14 @@ async def _run_event(
 
         if initalize_client_result["type"] == "error":
             if initalize_client_result["code"] == "revoked_token":
-                return _handle_praw_authentication_failure(context, event_body)
+                _handle_praw_authentication_failure(context, event_body)
+                return
             elif initalize_client_result["code"] == "transient_failure":
-                return _handle_transient_praw_failure(context, event_body)
+                _handle_transient_praw_failure(context, event_body)
+                return
             else:
-                return _handle_other_praw_failure(context, event_body)
+                _handle_other_praw_failure(context, event_body)
+                return
 
         if event_body["event_type"] == "post":
             is_user_paid = (

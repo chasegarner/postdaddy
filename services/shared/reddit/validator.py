@@ -297,6 +297,7 @@ def _exact_match_flair(
                 return {"id": flair["id"], "flair": flair}
         elif flair["f"] == search or flair["id"] == search:
             return {"id": flair["id"], "flair": flair}
+    return None
 
 
 def _best_match_flair(
@@ -311,6 +312,7 @@ def _best_match_flair(
             flair_text = flair["f"]
             if search in flair_text:
                 return {"id": flair["id"], "flair": flair}
+    return None
 
 
 def _validate_title(title: str, subreddit_name: str, rules: SubredditSpecificRules):

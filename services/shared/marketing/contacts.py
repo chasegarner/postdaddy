@@ -79,6 +79,7 @@ class ContactManager:
             contact_id,
             first_name=new_name,
         )
+        return None
 
     def update_contact_email_address(self, contact_id: int, new_email: str):
         if not self._active_campaign_adapter:

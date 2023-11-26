@@ -1,6 +1,7 @@
 # pyright: reportUnknownMemberType=false
 # pyright: reportUnknownParameterType=false
 # pyright: reportUnknownVariableType=false
+# ruff: noqa: PLR2004
 
 from pathlib import Path
 from unittest.mock import MagicMock

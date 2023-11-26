@@ -307,7 +307,7 @@ class RedditClient:
         url = f"https://oauth.reddit.com/r/{subreddit}/{category}?t={timeframe}&limit={limit}{after_param}"
 
         with self._use_long_timeout():
-            response = self._run_reddit_request(
+            return self._run_reddit_request(
                 httpx.Request(
                     "GET",
                     url,
@@ -318,8 +318,6 @@ class RedditClient:
                 ),
                 "/r/<subreddit>/<category>",
             )
-
-        return response
 
     def get_post_requirements(self, access_token: str, subreddit_name: str):
         try:

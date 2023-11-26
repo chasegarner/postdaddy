@@ -399,7 +399,7 @@ class RedditConnectionsAccessor:
     def get_non_specific_refresh_token(self, entity_id: str):
         accounts = self._get_account_token_records(entity_id)
         if not accounts:
-            return
+            return None
         return accounts[0]["refresh_token"]
 
     def delete_connection(self, entity_id: str, account_name: str):

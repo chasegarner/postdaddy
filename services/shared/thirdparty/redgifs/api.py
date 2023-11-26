@@ -221,7 +221,7 @@ class Redgifs:
 
 def get_tokens(form_data: dict[str, str]):
     with httpx.Client(timeout=5) as client:
-        payload = _run_request(
+        return _run_request(
             client,
             httpx.Request(
                 "POST",
@@ -232,11 +232,9 @@ def get_tokens(form_data: dict[str, str]):
             _RedgifsAccessTokenResponse,
         )
 
-    return payload
-
 
 def _get_user_information(client: httpx.Client, access_token: str):
-    payload = _run_request(
+    return _run_request(
         client,
         httpx.Request(
             "GET",
@@ -247,8 +245,6 @@ def _get_user_information(client: httpx.Client, access_token: str):
         ),
         RedgifsUserInfoResponse,
     )
-
-    return payload
 
 
 async def _get_file_upload_token(
