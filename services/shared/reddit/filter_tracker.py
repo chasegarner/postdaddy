@@ -211,7 +211,8 @@ def _get_sort_key_prefix(category_type: KnownCategoryTypes):
     elif category_type == "subreddit":
         return _SUBREDDIT_SORT_KEY_PREFIX
     else:
-        raise ValueError("Invalid category_type")
+        error_message = "Invalid category_type"
+        raise ValueError(error_message)
 
 
 def _make_filter_sort_key(

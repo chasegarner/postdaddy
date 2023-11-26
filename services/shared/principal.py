@@ -57,7 +57,8 @@ class AuthenticatedPrincipal(Principal):
     @property
     def auth_token(self):
         if not self._auth_token:
-            raise PreconditionError("No auth token for spoofed user")
+            error_message = "No auth token for spoofed user"
+            raise PreconditionError(error_message)
         return self._auth_token
 
     @property
@@ -75,7 +76,8 @@ class ProxyPrincipal(Principal):
 
     @property
     def auth_token(self):
-        raise PreconditionError("No auth token available for proxy user")
+        error_message = "No auth token available for proxy user"
+        raise PreconditionError(error_message)
 
     @property
     def user(self):

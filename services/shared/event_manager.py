@@ -269,9 +269,10 @@ class EventManager:
         else:
             sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
         if not (retry_data := event["retry_data"]):
-            raise PreconditionError(
+            error_message = (
                 "Attempting to reschedule an event that doesn't support retries"
             )
+            raise PreconditionError(error_message)
         if recurring_event := is_recurring_scheduled_event(event):
             self._retry_recurring_event(
                 recurring_event, sort_key, iso_date, short_uuid, retry_data

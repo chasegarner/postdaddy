@@ -63,21 +63,22 @@ class AdminController:
         user = self._user_manager.get_user_by_email_address(grantee_email_address)
 
         if not user:
-            raise ResourceNotFoundError(
-                f'No user with email address "{grantee_email_address}"'
-            )
+            error_message = f'No user with email address "{grantee_email_address}"'
+            raise ResourceNotFoundError(error_message)
 
         if plan_name not in get_buyable_plan_types(
             self._get_app_config()["pricing"], "personal"
         ):
-            raise InvalidInputError(f'Plan type "{plan_name}" is not buyable')
+            error_message = f'Plan type "{plan_name}" is not buyable'
+            raise InvalidInputError(error_message)
 
         existing_offer = (
             self._subscription_manager.get_complimentary_subscription_offer(user.id)
         )
 
         if existing_offer:
-            raise ConflictError("An offer has already been granted to the user")
+            error_message = "An offer has already been granted to the user"
+            raise ConflictError(error_message)
 
         self._subscription_manager.write_complimentary_subscription_offer(
             user.id, plan_name, billing_period
@@ -93,9 +94,8 @@ class AdminController:
         user = self._user_manager.get_user_by_email_address(revokee_email_address)
 
         if not user:
-            raise ResourceNotFoundError(
-                f'No user with email address "{revokee_email_address}"'
-            )
+            error_message = f'No user with email address "{revokee_email_address}"'
+            raise ResourceNotFoundError(error_message)
 
         self._subscription_manager.revoke_complimentary_subscription_offer(
             user.id,

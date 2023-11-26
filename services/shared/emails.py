@@ -66,12 +66,12 @@ class EmailSender:
                 },
             )
         except self._client.exceptions.MessageRejected:
-            raise PreconditionError(
-                "Email address is not verified; this should not happen unless the email sandbox is enabled"
-            )
+            error_message = "Email address is not verified; this should not happen unless the email sandbox is enabled"
+            raise PreconditionError(error_message)
         except self._client.exceptions.ClientError:
             # TODO: Is there another error code on ClientError?
-            raise InvalidInputError("Invalid email address")
+            error_message = "Invalid email address"
+            raise InvalidInputError(error_message)
 
 
 class EmailUpdater:
@@ -128,7 +128,8 @@ class EmailUpdater:
         if updated_email == last_email:
             return None
         if not self._user_manager.is_email_address_available(updated_email):
-            raise ConflictError("Cannot update to specified email address")
+            error_message = "Cannot update to specified email address"
+            raise ConflictError(error_message)
         if previous_email_verified:
             return self._write_temporary_change_record(user.id, updated_email)
         return self._update_email_unverified(user, updated_email)
@@ -164,7 +165,8 @@ class EmailUpdater:
             if not record or record["confirmation_id"] != confirmation_id:
                 return False
             if not self._user_manager.is_email_address_available(record["new_email"]):
-                raise ConflictError("Cannot update to specified email address")
+                error_message = "Cannot update to specified email address"
+                raise ConflictError(error_message)
             self._user_manager.update_email_address(
                 user, record["new_email"], verified=True
             )

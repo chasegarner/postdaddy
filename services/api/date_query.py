@@ -107,9 +107,11 @@ def get_next_date_from_weekday_and_week_offset(
     today: datetime, target_day_number: int, week_offset: int
 ):
     if target_day_number > 6 or target_day_number < 0:
-        raise ValueError("Invalid weekday number")
+        error_message = "Invalid weekday number"
+        raise ValueError(error_message)
     if week_offset < 0:
-        raise ValueError("Invalid week offset")
+        error_message = "Invalid week offset"
+        raise ValueError(error_message)
 
     day_offset = (target_day_number - today.weekday() + 7) % 7
 

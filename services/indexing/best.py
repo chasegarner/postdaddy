@@ -74,13 +74,15 @@ def _get_timezone_offset_in_hours(timezone_name: str):
     try:
         timezone = zoneinfo.ZoneInfo(timezone_name)
     except zoneinfo.ZoneInfoNotFoundError:
-        raise PreconditionError("Bad timezone detected")
+        error_message = "Bad timezone detected"
+        raise PreconditionError(error_message)
     date_in_timezone = datetime.datetime.now(timezone)
 
     utc_timedelta = date_in_timezone.utcoffset()
 
     if not utc_timedelta:
-        raise PreconditionError("Timezone error")
+        error_message = "Timezone error"
+        raise PreconditionError(error_message)
 
     return int(utc_timedelta.total_seconds() // 60 // 60)
 

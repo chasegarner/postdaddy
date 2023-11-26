@@ -47,11 +47,14 @@ def compute_local_date_bounds(
     utc_offset: int, year: int, month: int | None = None, day: int | None = None
 ):
     if utc_offset < -12 or utc_offset > 14:
-        raise ValueError("Invalid UTC offset specified")
+        error_message = "Invalid UTC offset specified"
+        raise ValueError(error_message)
     if month is not None and (month < 1 or month > 12):
-        raise ValueError("Invalid month")
+        error_message = "Invalid month"
+        raise ValueError(error_message)
     if day is not None and (day < 1 or day > 31):
-        raise ValueError("Invalid day")
+        error_message = "Invalid day"
+        raise ValueError(error_message)
 
     base_date = get_datetime_from_iso_string(
         f"{f'{year:04d}'}-{f'{month:02d}' if month else '01'}-{f'{day:02d}' if day else '01'}T00:00:00Z"
@@ -154,7 +157,8 @@ class DateRange:
 
     def get_days_in_range(self) -> list[datetime]:
         if self.start_date > self.end_date:
-            raise ValueError("Start date is greater than end date")
+            error_message = "Start date is greater than end date"
+            raise ValueError(error_message)
 
         dates: list[datetime] = []
 

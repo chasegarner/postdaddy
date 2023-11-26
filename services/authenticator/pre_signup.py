@@ -78,13 +78,13 @@ def _handler(event: CognitoPreSignUpEvent):
             "Somehow an email address was not provided for a new user, see full event: %s",
             event,
         )
-        raise KnownError("Email attribute not provided for new user")
+        error_message = "Email attribute not provided for new user"
+        raise KnownError(error_message)
 
     checker = get_access_checker(_STAGE)
     if not checker.is_allowed(user_email):
-        raise KnownError(
-            "User is not allowed to use PostDaddy. For more information, contact support."
-        )
+        error_message = "User is not allowed to use PostDaddy. For more information, contact support."
+        raise KnownError(error_message)
 
     if event["triggerSource"] == _EXTERNAL_PROVIDER_TRIGGER_SOURCE:
         client = HighLevelCognitoClient(
@@ -111,7 +111,8 @@ def _start_proxy_sign_up(user_pool_id: str, email_address: str, username: str):
     }
     payload = cast(dict[str, Any], linkage_request)
     _sqs_queue.enqueue(payload, deduplication_id=username)
-    raise KnownError(f"BT {token} ET")
+    error_message = f"BT {token} ET"
+    raise KnownError(error_message)
 
 
 class KnownError(Exception):

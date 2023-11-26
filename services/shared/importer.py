@@ -353,7 +353,8 @@ def _build_pending_post_key(import_session_id: str, index: int) -> DynamoKey:
 
 def _build_pending_post_string(import_session_id: str, index: int):
     if index >= 10_000:
-        raise PreconditionError("Shouldn't have more than 9,999 rows")
+        error_message = "Shouldn't have more than 9,999 rows"
+        raise PreconditionError(error_message)
     return f"post_{import_session_id}_{index:04}"
 
 

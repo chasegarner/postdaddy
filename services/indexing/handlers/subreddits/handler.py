@@ -382,10 +382,12 @@ class SubredditPostsHandler:
         media_only: bool = False,
     ):
         if page_size < 1:
-            raise ValueError("Bad page size")
+            error_message = "Bad page size"
+            raise ValueError(error_message)
 
         if page_number < 0:
-            raise ValueError("Bad page number")
+            error_message = "Bad page number"
+            raise ValueError(error_message)
 
         normalized_subreddit_name = subreddit_name.lower()
         aggregate_status_row, top_posts_index_row = self._get_top_listings_index_row(
@@ -408,7 +410,8 @@ class SubredditPostsHandler:
             start_index = page_number * page_size
 
             if start_index >= row_count:
-                raise ValueError("Out of range")
+                error_message = "Out of range"
+                raise ValueError(error_message)
 
             end_index = min(row_count, start_index + page_size) - 1
 
@@ -718,7 +721,8 @@ def _replace_with_best_time(
     try:
         dt = get_datetime_from_iso_string(iso_date)
     except Exception:
-        raise InvalidInputError("Bad date format")
+        error_message = "Bad date format"
+        raise InvalidInputError(error_message)
     best_time = best_times_per_weekday[dt.weekday()]
     dt = dt.replace(
         hour=int(best_time["h"]), minute=int(best_time["m"]), second=0, microsecond=0

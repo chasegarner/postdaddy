@@ -257,14 +257,16 @@ class Controller:
         try:
             url = self._reddit_accessor.initiate_account_connection(principal)
         except InitiateConnectionError:
-            raise PreconditionError("Error initiating Reddit account connection")
+            error_message = "Error initiating Reddit account connection"
+            raise PreconditionError(error_message)
         return url
 
     def initiate_connect_service_reddit_account(self, account_identifier: str):
         try:
             url = self._reddit_accessor.initiate_service_connection(account_identifier)
         except InitiateConnectionError:
-            raise PreconditionError("Error initiating Reddit account connection")
+            error_message = "Error initiating Reddit account connection"
+            raise PreconditionError(error_message)
         return url
 
     @require(Permission.ADD_REDDIT_ACCOUNTS)
@@ -309,7 +311,8 @@ class Controller:
                 principal.entity_id, username
             )
         except NonExistentConnectionError:
-            raise ResourceNotFoundError("Reddit account connection not found")
+            error_message = "Reddit account connection not found"
+            raise ResourceNotFoundError(error_message)
 
     def get_redgifs_account_settings(self, principal: Principal, username: str):
         try:
@@ -317,7 +320,8 @@ class Controller:
                 principal, username
             )
         except redgifs_authorizer.AuthorizationNotFoundError:
-            raise ResourceNotFoundError("RedGIFs account connection not found")
+            error_message = "RedGIFs account connection not found"
+            raise ResourceNotFoundError(error_message)
 
     @require(Permission.DELETE_REDDIT_ACCOUNTS)
     def delete_reddit_account_connection(
@@ -337,7 +341,8 @@ class Controller:
                 principal
             )
         except InitiateConnectionError:
-            raise PreconditionError("Error initiating Reddit account connection")
+            error_message = "Error initiating Reddit account connection"
+            raise PreconditionError(error_message)
         return url
 
     def connect_redgifs_account(
@@ -389,15 +394,18 @@ class Controller:
                 principal.entity_id, reddit_account_name
             )
         except NonExistentConnectionError:
-            raise PermissionsError(
+            error_message = (
                 f'Reddit account "{reddit_account_name}" is not linked to PostDaddy'
             )
+            raise PermissionsError(error_message)
         except RedditServiceUnavaliableError:
-            raise ServiceUnavaliableError("Reddit is unavailable")
+            error_message = "Reddit is unavailable"
+            raise ServiceUnavaliableError(error_message)
         if not session:
-            raise PermissionsError(
+            error_message = (
                 f'Reddit account "{reddit_account_name}" must be relinked to PostDaddy'
             )
+            raise PermissionsError(error_message)
         return session
 
     def _get_non_specific_reddit_session(self, principal: Principal):
@@ -406,9 +414,11 @@ class Controller:
                 principal.entity_id
             )
         except RedditServiceUnavaliableError:
-            raise ServiceUnavaliableError("Reddit is unavailable")
+            error_message = "Reddit is unavailable"
+            raise ServiceUnavaliableError(error_message)
         if not session:
-            raise PermissionsError("No accounts are linked and authorized to PostDaddy")
+            error_message = "No accounts are linked and authorized to PostDaddy"
+            raise PermissionsError(error_message)
         return session
 
     def get_subreddit_metadata(
@@ -422,9 +432,10 @@ class Controller:
         else:
             session = self._get_non_specific_reddit_session(principal)
             if not session:
-                raise PermissionsError(
+                error_message = (
                     "You must connect at least one Reddit account to do this"
                 )
+                raise PermissionsError(error_message)
         return self._content_validator.provide_metadata(subreddit_name, session).copy()
 
     def get_subreddit_link_flair(
@@ -438,13 +449,13 @@ class Controller:
         else:
             session = self._get_non_specific_reddit_session(principal)
             if not session:
-                raise PermissionsError(
+                error_message = (
                     "You must connect at least one Reddit account to do this"
                 )
+                raise PermissionsError(error_message)
         if not session:
-            raise PermissionsError(
-                f'Reddit account "{reddit_account_name}" has been disconnected from PostDaddy'
-            )
+            error_message = f'Reddit account "{reddit_account_name}" has been disconnected from PostDaddy'
+            raise PermissionsError(error_message)
         return self._content_validator.provide_flair(session, subreddit_name)
 
     @require(Permission.ACCESS_CSV_IMPORT)
@@ -558,7 +569,8 @@ class Controller:
                 principal.entity_id, principal.context_id
             )
         except EventAlreadyRunningError:
-            raise ConflictError("Posts are already being deleted")
+            error_message = "Posts are already being deleted"
+            raise ConflictError(error_message)
 
     def get_scheduled_post_count_for_account(
         self, principal: Principal, account_name: str
@@ -627,19 +639,18 @@ class Controller:
 
     def _get_redgifs_access_token(self, principal: Principal, username: str | None):
         if username is None:
-            raise PermissionsError("Not authorized")
+            error_message = "Not authorized"
+            raise PermissionsError(error_message)
         try:
             return self._redgifs_connections_accessor.get_access_token_for_account(
                 principal, username
             )
         except redgifs_authorizer.AuthorizationNotFoundError:
-            raise PermissionsError(
-                f"RedGIFs user {username} is not authorized with PostDaddy"
-            )
+            error_message = f"RedGIFs user {username} is not authorized with PostDaddy"
+            raise PermissionsError(error_message)
         except redgifs_authorizer.AuthorizationExpiredError:
-            raise PermissionsError(
-                f"RedGIFs user {username} has an expired authorization, please reconnect the account"
-            )
+            error_message = f"RedGIFs user {username} has an expired authorization, please reconnect the account"
+            raise PermissionsError(error_message)
 
     def get_account_filters(
         self, principal: Principal, category: LifecycleStatus | None

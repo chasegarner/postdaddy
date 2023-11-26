@@ -233,7 +233,8 @@ class ReadOnlyUserManager:
         cognito_user = self._cognito_client.get_user(auth_token)
         if not cognito_user:
             # TODO
-            raise UserDoesNotExistError("internal")
+            error_message = "internal"
+            raise UserDoesNotExistError(error_message)
         native_user = self._native_user_manager.get_user(cognito_user.id)
         return User(
             id=native_user.id,

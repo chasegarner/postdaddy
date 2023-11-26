@@ -130,9 +130,10 @@ class StripeManager:
             type_=_CustomerRow,
         )
         if not customer:
-            raise StripeSynchronizationError(
+            error_message = (
                 f'Could not find a customer row for customer id: "{customer_id}"'
             )
+            raise StripeSynchronizationError(error_message)
         return customer
 
     def get_price(self, price_id: str):
@@ -340,9 +341,8 @@ class StripeManager:
                     "Subscription has a pending update but no new invoice; Stripe customer id: %s",
                     subscription["customer"],
                 )
-                raise PreconditionError(
-                    "Subscription has a pending update but no new invoice"
-                )
+                error_message = "Subscription has a pending update but no new invoice"
+                raise PreconditionError(error_message)
             logger.warning("Subscription has a pending update: %s", subscription)
             payment_intent = self._get_payment_intent_from_invoice(new_invoice_id)
             return payment_intent["client_secret"]
@@ -437,7 +437,8 @@ class StripeManager:
             logger.exception("Failed to construct a webhook event")
             logger.error(event_body)
             logger.error(signature_header)
-            raise RuntimeError("Webhook payload is invalid")
+            error_message = "Webhook payload is invalid"
+            raise RuntimeError(error_message)
 
 
 def _make_chunks(data: list[Any], size: int):

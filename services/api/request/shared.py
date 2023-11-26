@@ -38,7 +38,8 @@ class DelimitedListField(fields.List):
             return super()._deserialize(value.split(","), attr, data, **kwargs)  # type: ignore
         except AttributeError:
             logger.error("Field %s is not a delimited list (value: %s)", attr, value)
-            raise MValidationError("Failed to parse string list")
+            error_message = "Failed to parse string list"
+            raise MValidationError(error_message)
 
 
 class CaseInsensitiveBooleanField(fields.Boolean):
@@ -191,18 +192,15 @@ def _ensure_scheme(url: str):
 def validate_scheduled_date(scheduled_date: datetime, field_name: str):
     # Validate that the time is not in the past or within 2 minutes
     if not is_in_future_with_minute_offset(scheduled_date, 2):
-        raise MValidationError(
-            "Posts must be scheduled more than 2 minutes in advance", field_name
-        )
+        error_message = "Posts must be scheduled more than 2 minutes in advance"
+        raise MValidationError(error_message, field_name)
 
     # Validate that seconds are unused
     if scheduled_date.second != 0:
-        raise MValidationError(
-            "Posts cannot be scheduled with seconds granularity", field_name
-        )
+        error_message = "Posts cannot be scheduled with seconds granularity"
+        raise MValidationError(error_message, field_name)
 
     # Validate the time is on a 5 minute boundary
     if scheduled_date.minute % 5 != 0:
-        raise MValidationError(
-            "Scheduled date must be on a 5 minute boundary", field_name
-        )
+        error_message = "Scheduled date must be on a 5 minute boundary"
+        raise MValidationError(error_message, field_name)

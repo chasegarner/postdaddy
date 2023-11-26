@@ -305,7 +305,8 @@ class SubscriptionManager:
         existing_subscription = self._get_subscription_row(entity_id)
 
         if not existing_subscription:
-            raise PreconditionError("No subscription found for entity %s", entity_id)
+            error_message = "No subscription found for entity %s"
+            raise PreconditionError(error_message, entity_id)
 
         updates: dict[str, Any] = {
             "plan": new_plan,
@@ -379,9 +380,8 @@ class SubscriptionManager:
             type_=RawSubscriptionRow,
         )
         if not subscription_row:
-            raise InvalidInputError(
-                f'Could not find a subscription row for subscription id: "{subscription_id}"'
-            )
+            error_message = f'Could not find a subscription row for subscription id: "{subscription_id}"'
+            raise InvalidInputError(error_message)
         return subscription_row
 
     def delete_subscription(self, subscription_id: str):
@@ -471,5 +471,6 @@ def _compute_expiry_date_string(end_date: str, period: SubscriptionPeriod):
     elif period == "annual":
         expiry_datetime = end_period + relativedelta(days=5)
     else:
-        raise RuntimeError("Unrecognized subscription time period")
+        error_message = "Unrecognized subscription time period"
+        raise RuntimeError(error_message)
     return end_date, get_iso_time_string(expiry_datetime)

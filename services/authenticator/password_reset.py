@@ -105,5 +105,6 @@ class PasswordUpdater:
     def get_password_reset_record(self, confirmation_id: str):
         reset_record = self._get_password_change_record(confirmation_id)
         if not reset_record:
-            raise ResourceNotFoundError("Invalid password change ID")
+            error_message = "Invalid password change ID"
+            raise ResourceNotFoundError(error_message)
         return reset_record

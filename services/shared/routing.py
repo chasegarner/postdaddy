@@ -313,9 +313,8 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
             with contextlib.suppress(KeyError):
                 existing_route = self._authenticated_routes[route][method]
                 if existing_route:
-                    raise PreconditionError(
-                        f"Route {route} already exists for method {method}"
-                    )
+                    error_message = f"Route {route} already exists for method {method}"
+                    raise PreconditionError(error_message)
             self._authenticated_routes[route][method] = RouteOptions(
                 cast(Any, f), None, cast(Any, authorizer)
             )
@@ -337,9 +336,8 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
             with contextlib.suppress(KeyError):
                 existing_route = self._authenticated_routes[route][method]
                 if existing_route:
-                    raise PreconditionError(
-                        f"Route {route} already exists for method {method}"
-                    )
+                    error_message = f"Route {route} already exists for method {method}"
+                    raise PreconditionError(error_message)
             self._authenticated_routes[route][method] = RouteOptions(
                 cast(Any, f), principal_builder, cast(Any, authorizer)
             )
@@ -519,7 +517,8 @@ def _get_main_file_content(body: str):
             last_line = line_number
 
     if first_line is None or last_line is None:
-        raise ValueError("Did not expect this type of post body input")
+        error_message = "Did not expect this type of post body input"
+        raise ValueError(error_message)
 
     body_content = content[first_line:last_line]
 

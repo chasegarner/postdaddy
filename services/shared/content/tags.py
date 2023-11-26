@@ -107,13 +107,16 @@ class TagManager:
 
 def validate_tag_value(tag_name: str):
     if tag_name.strip() == "":
-        raise InvalidInputError("Tag name cannot be empty")
+        error_message = "Tag name cannot be empty"
+        raise InvalidInputError(error_message)
     if len(tag_name) > _MAXIMUM_TAG_NAME_LENGTH:
-        raise InvalidInputError(
+        error_message = (
             f"Tag name cannot be more than {_MAXIMUM_TAG_NAME_LENGTH} characters long"
         )
+        raise InvalidInputError(error_message)
     if any(c.isspace() for c in tag_name):
-        raise InvalidInputError("Tag name cannot contain whitespace")
+        error_message = "Tag name cannot contain whitespace"
+        raise InvalidInputError(error_message)
 
 
 def normalize_tag_value(tag_value: str):

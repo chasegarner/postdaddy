@@ -8,9 +8,8 @@ def require(environment_variable_name: str):
     try:
         return os.environ[environment_variable_name]
     except KeyError:
-        raise RuntimeError(
-            f'Required environment variable "{environment_variable_name}" is not defined'
-        )
+        error_message = f'Required environment variable "{environment_variable_name}" is not defined'
+        raise RuntimeError(error_message)
 
 
 def get_application_stage_name():

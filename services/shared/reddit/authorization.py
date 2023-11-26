@@ -169,7 +169,8 @@ def _make_account_token_record(
     response_data: _AccessTokenPayload,
 ) -> _RawRedditAccountTokenRow:
     if not response_data["refresh_token"]:
-        raise RuntimeError("Did not retrieve refresh token from Reddit")
+        error_message = "Did not retrieve refresh token from Reddit"
+        raise RuntimeError(error_message)
     return {
         _PARTITION_KEY_NAME: entity_id,
         _SORT_KEY_NAME: f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{sort_key.lower()}",
@@ -236,7 +237,8 @@ class RedditConnectionsAccessor:
         )
 
         if account_info is None:
-            raise CreateRedditConnectionError("unknown")
+            error_message = "unknown"
+            raise CreateRedditConnectionError(error_message)
 
         display_username = account_info["name"]
 
@@ -248,13 +250,15 @@ class RedditConnectionsAccessor:
                 self._reddit_client.revoke_refresh_token(
                     access_token_payload["refresh_token"]
                 )
-            raise CreateRedditConnectionError("quota")
+            error_message = "quota"
+            raise CreateRedditConnectionError(error_message)
 
         # This will revoke the existing access token, if one exists
         self.delete_connection(entity_id, display_username)
 
         if display_username.lower() in blacklist:
-            raise CreateRedditConnectionError("banned")
+            error_message = "banned"
+            raise CreateRedditConnectionError(error_message)
 
         tokens = _make_account_token_record(
             entity_id,
@@ -291,13 +295,15 @@ class RedditConnectionsAccessor:
                     code, _make_redirect_url(self._base_api_endpoint)
                 )
             except (RedditPermissionsError, RedditServiceUnavaliableError):
-                raise CreateRedditConnectionError("unknown")
+                error_message = "unknown"
+                raise CreateRedditConnectionError(error_message)
         else:
             authorization_response = cast(
                 _AuthorizationErrorResponse, authorization_response
             )
             if authorization_response["error"] == "access_denied":
-                raise CreateRedditConnectionError("denied")
+                error_message = "denied"
+                raise CreateRedditConnectionError(error_message)
             else:
                 logger.error(
                     "An unexpected error was returned from Reddit during the OAuth flow: %s (reference state %s in Dynamo table); response: %s",
@@ -305,7 +311,8 @@ class RedditConnectionsAccessor:
                     authorization_response["state"],
                     authorization_response,
                 )
-                raise CreateRedditConnectionError("unknown")
+                error_message = "unknown"
+                raise CreateRedditConnectionError(error_message)
 
     def create_service_connection(
         self,
@@ -322,7 +329,8 @@ class RedditConnectionsAccessor:
         )
 
         if account_info is None:
-            raise CreateRedditConnectionError("unknown")
+            error_message = "unknown"
+            raise CreateRedditConnectionError(error_message)
 
         display_username = account_info["name"]
 

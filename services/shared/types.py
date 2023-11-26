@@ -137,7 +137,8 @@ def verify_running_in_eventbridge(
     @wraps(handler_to_wrap)
     def wrapper(event: LambdaEventBridgeEvent, context: LambdaContext):
         if not _is_scheduled_event(event):
-            raise RuntimeError("EventsLoader called outside of an EventBridge context")
+            error_message = "EventsLoader called outside of an EventBridge context"
+            raise RuntimeError(error_message)
         return handler_to_wrap(event, context)
 
     return wrapper

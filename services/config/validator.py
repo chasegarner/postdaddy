@@ -64,7 +64,8 @@ def _validate_config(raw_data: dict[str, Any]):
     try:
         jsonschema.validate(raw_data, CONFIGURATION_SCHEMA)
     except jsonschema.exceptions.ValidationError:
-        raise RuntimeError("Config doesn't match the schema")
+        error_message = "Config doesn't match the schema"
+        raise RuntimeError(error_message)
     instance = cast(AppConfig, raw_data)
     _validate_pricing_config(instance["pricing"])
     _validate_marketing_config(instance["marketing"])
@@ -83,7 +84,8 @@ def _validate_pricing_config(pricing_config: PricingConfig):
 
 def _validate_timezone(timezone: str):
     if timezone not in zoneinfo.available_timezones():
-        raise RuntimeError(f'Invalid timezone: "{timezone}"')
+        error_message = f'Invalid timezone: "{timezone}"'
+        raise RuntimeError(error_message)
 
 
 def _validate_price_ids_in_stripe(pricing_config: PricingConfig):
@@ -92,9 +94,8 @@ def _validate_price_ids_in_stripe(pricing_config: PricingConfig):
     prices = _lemonsqueezy_adapter.get_prices_by_variant_ids(price_ids)
 
     if len(prices) != len(price_ids):
-        raise RuntimeError(
-            "One or more price IDs listed in config don't exist in Stripe"
-        )
+        error_message = "One or more price IDs listed in config don't exist in Stripe"
+        raise RuntimeError(error_message)
 
 
 def _collect_all_price_ids(pricing_config: PricingConfig):
@@ -124,17 +125,20 @@ def _validate_date_range(start_date_str: str, end_date_str: str):
     try:
         start_date = convert_simple_date_to_datetime(start_date_str)
     except Exception as e:
-        raise RuntimeError(f"Invalid start date string [{start_date_str}] found: {e}")
+        error_message = f"Invalid start date string [{start_date_str}] found: {e}"
+        raise RuntimeError(error_message)
 
     try:
         end_date = convert_simple_date_to_datetime(end_date_str)
     except Exception as e:
-        raise RuntimeError(f"Invalid end date string [{end_date_str}] found: {e}")
+        error_message = f"Invalid end date string [{end_date_str}] found: {e}"
+        raise RuntimeError(error_message)
 
     if start_date > end_date:
-        raise RuntimeError(
+        error_message = (
             f"Start date [{start_date_str}] is greater than end date [{end_date_str}]"
         )
+        raise RuntimeError(error_message)
 
 
 def _validate_plan_names_match_pricing_keys(pricing_config: PricingConfig):
@@ -158,9 +162,11 @@ def _validate_subcategory_plan_names_match_pricing_keys(
 
 def _validate_keys(known_keys: set[str], prices: PriceLookupKeys):
     if set(prices["annual"].keys()) != known_keys:
-        raise RuntimeError("Annual pricing plans don't match known plans")
+        error_message = "Annual pricing plans don't match known plans"
+        raise RuntimeError(error_message)
     if set(prices["monthly"].keys()) != known_keys:
-        raise RuntimeError("Monthly pricing plans don't match known plans")
+        error_message = "Monthly pricing plans don't match known plans"
+        raise RuntimeError(error_message)
 
 
 def _validate_sale_tier_prices_exist(pricing_config: PricingConfig):
@@ -172,7 +178,8 @@ def _validate_sale_tier_prices_exist_for_category(pricing_category: PricingCateg
     tier_names = {sale["name"] for sale in pricing_category["prices"]["tiers"]}
     for sale in pricing_category["sales"]:
         if sale["tier"] not in tier_names:
-            raise RuntimeError(f"Sale tier {sale['tier']} doesn't exist")
+            error_message = f"Sale tier {sale['tier']} doesn't exist"
+            raise RuntimeError(error_message)
 
 
 def _validate_marketing_config(marketing_config: MarketingConfig):
@@ -198,4 +205,5 @@ def _validate_marketing_config(marketing_config: MarketingConfig):
         )
         != 7
     ):
-        raise RuntimeError("Marketing list IDs must be unique")
+        error_message = "Marketing list IDs must be unique"
+        raise RuntimeError(error_message)

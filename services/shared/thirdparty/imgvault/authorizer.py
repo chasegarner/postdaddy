@@ -52,7 +52,8 @@ class ImgvaultConnectionsAccessor:
             )
 
         if response is None:
-            raise AuthorizationError("Could not generate credentials for user")
+            error_message = "Could not generate credentials for user"
+            raise AuthorizationError(error_message)
 
         user_data = response["user"]
 

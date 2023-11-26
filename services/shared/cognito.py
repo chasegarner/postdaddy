@@ -135,17 +135,25 @@ class HighLevelCognitoClient:
             exceptions.ParamValidationError,
         ):
             if old_password_is_empty and password_is_empty:
-                raise InvalidInputError("Old password and new password cannot be empty")
+                error_message = "Old password and new password cannot be empty"
+                raise InvalidInputError(error_message)
             elif old_password_is_empty:
-                raise InvalidInputError("Old password cannot be empty")
+                error_message = "Old password cannot be empty"
+                raise InvalidInputError(error_message)
             elif password_is_empty:
-                raise InvalidInputError("Password cannot be empty")
-            raise InvalidInputError("Password too simple")
+                error_message = "Password cannot be empty"
+                raise InvalidInputError(error_message)
+            error_message = "Password too simple"
+            raise InvalidInputError(error_message)
         except self._client.exceptions.NotAuthorizedException:
-            raise InvalidInputError("Old password is incorrect")
+            error_message = "Old password is incorrect"
+            raise InvalidInputError(error_message)
         except self._client.exceptions.LimitExceededException:
+            error_message = (
+                "Too many password change requests in too short a period of time"
+            )
             raise RateLimitError(
-                "Too many password change requests in too short a period of time",
+                error_message,
             )
         except Exception:
             logger.exception(
@@ -199,8 +207,9 @@ class HighLevelCognitoClient:
             )
         except KeyError:
             # If the UID isn't assigned by the time the application is loaded, it ends up here...
+            error_message = "Failed to resolve attributes for the current user"
             raise PreconditionError(
-                "Failed to resolve attributes for the current user",
+                error_message,
             )
 
     def _get_user_attributes(self, auth_token: str) -> KnownUserAttributes | None:

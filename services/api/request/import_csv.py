@@ -103,14 +103,14 @@ class DeleteAfterField(fields.Integer):
         **kwargs: Any,
     ):
         if not isinstance(value, str):
-            raise MValidationError("Bad time interval")
+            error_message = "Bad time interval"
+            raise MValidationError(error_message)
 
         try:
             int_value = convert_friendly_interval_to_hours(value)
         except ValueError:
-            raise MValidationError(
-                f'Unknown time interval {value}; must use suffix "h" for hours or "d" for days'
-            )
+            error_message = f'Unknown time interval {value}; must use suffix "h" for hours or "d" for days'
+            raise MValidationError(error_message)
 
         return super()._deserialize(int_value, attr, data, **kwargs)  # type: ignore
 
@@ -130,12 +130,14 @@ class PostAtField(fields.String):
                     cleaned_string.removeprefix("best_")
                 )
                 if not resolved_date:
-                    raise MValidationError("Unrecognized best date format")
+                    error_message = "Unrecognized best date format"
+                    raise MValidationError(error_message)
                 return get_iso_time_string(resolved_date) + "_best"
         try:
             dt = du_parser.parse(value)
         except Exception:
-            raise MValidationError("Scheduled date not found or recognized")
+            error_message = "Scheduled date not found or recognized"
+            raise MValidationError(error_message)
         reduce_by_minutes = dt.minute % 5
         dt = dt.replace(minute=(dt.minute - reduce_by_minutes), second=0, microsecond=0)
         return get_iso_time_string(dt)
@@ -168,7 +170,8 @@ class _CsvEntrySchema(Schema):
         **kwargs: Any,
     ):
         if not isinstance(data, Mapping):
-            raise MValidationError("Improper format")
+            error_message = "Improper format"
+            raise MValidationError(error_message)
 
         shared_fields.strip_strings_in_place(data)
 
@@ -198,8 +201,9 @@ class _CsvEntrySchema(Schema):
     def validate_local_semantics(self, data: dict[str, Any], **kwargs: Any):
         # Validate one of: text content, link, or file
         if data.get("text") and data.get("link") and data.get("file"):
+            error_message = "Post may contain text content, a link, or a file, but not more than one"
             raise MValidationError(
-                "Post may contain text content, a link, or a file, but not more than one",
+                error_message,
                 "link",
             )
         return data
@@ -315,7 +319,8 @@ def _validate_csv_row(
             errors = e.messages_dict
         except TypeError:
             logger.exception("Expected messages to be a dict, got %s", e.messages)  # type: ignore
-            raise PreconditionError("Errors should be in a dict format")
+            error_message = "Errors should be in a dict format"
+            raise PreconditionError(error_message)
         valid_data = cast(Any, e.valid_data)
         # Apply the validated data, keeping raw fields only of bad data
         raw_row = cast(CsvEntry, {**row, **valid_data})

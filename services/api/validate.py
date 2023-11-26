@@ -453,9 +453,8 @@ class RedditValidationPipeline:
             principal.entity_id, reddit_account_name
         )
         if not token_data:
-            raise ResourceNotFoundError(
-                f'Reddit account "{reddit_account_name}" not linked'
-            )
+            error_message = f'Reddit account "{reddit_account_name}" not linked'
+            raise ResourceNotFoundError(error_message)
         return token_data
 
 

@@ -125,9 +125,10 @@ class BetweenExpression(Generic[T]):
 
     def build(self, attribute_helper: _AttributeHelper) -> str:
         if self.min_value > self.max_value:
-            raise PreconditionError(
+            error_message = (
                 "In a between filter, the min value must be less than the max value"
             )
+            raise PreconditionError(error_message)
 
         name_key, value_keys = attribute_helper.get_set(
             self.attribute_name, [self.min_value, self.max_value]
@@ -191,7 +192,8 @@ class CompoundExpressionBase(metaclass=abc.ABCMeta):
 
     def build(self, attribute_helper: _AttributeHelper) -> str:
         if len(self.filters) < 1:
-            raise PreconditionError("No filters in compound filter")
+            error_message = "No filters in compound filter"
+            raise PreconditionError(error_message)
         if len(self.filters) == 1:
             the_filter = self.filters[0]
             return the_filter.build(attribute_helper)

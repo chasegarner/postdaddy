@@ -25,9 +25,8 @@ def handle(
     raw_subscription_metadata = webhook_data["meta"].get("custom_data")
 
     if raw_subscription_metadata is None:
-        raise PreconditionError(
-            "Subscription metadata is missing in the subscription_created Lemonsqueezy webhook"
-        )
+        error_message = "Subscription metadata is missing in the subscription_created Lemonsqueezy webhook"
+        raise PreconditionError(error_message)
 
     subscription = webhook_data["data"]
     subscription_metadata = cast(
@@ -59,9 +58,10 @@ def handle(
     )
 
     if existing_subscription is None:
-        raise PreconditionError(
+        error_message = (
             f"Entity {subscription_metadata['entity_id']} has no existing subscription"
         )
+        raise PreconditionError(error_message)
 
     new_variant_id = str(subscription["attributes"]["variant_id"])
     existing_variant_id = existing_subscription.variant_id

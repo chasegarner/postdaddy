@@ -60,9 +60,10 @@ class PostHandler(TableEventHandler):
         new_item = self._cast(get_new_image(record))
 
         if new_item.get("type") != "standalone":
-            raise PreconditionError(
+            error_message = (
                 f"Unsupported event hit the stream handler; inserted item: {new_item}"
             )
+            raise PreconditionError(error_message)
 
         self._usage_manager.add_scheduled_post(
             new_item["entity_id"], new_item["scheduled_date"]
@@ -76,9 +77,8 @@ class PostHandler(TableEventHandler):
             updated_item.get("type") != "standalone"
             and previous_item.get("type") != "standalone"
         ):
-            raise PreconditionError(
-                f"Unsupported event hit the stream handler; updated item: {updated_item}; previous item {previous_item}"
-            )
+            error_message = f"Unsupported event hit the stream handler; updated item: {updated_item}; previous item {previous_item}"
+            raise PreconditionError(error_message)
 
         if (
             previous_item["status"] != LifecycleStatus.COMPLETED
@@ -101,9 +101,8 @@ class PostHandler(TableEventHandler):
         removed_item = self._cast(get_old_image(record))
 
         if removed_item.get("type") != "standalone":
-            raise PreconditionError(
-                f"Unsupported event hit the stream handler; removed item: {removed_item}"
-            )
+            error_message = f"Unsupported event hit the stream handler; removed item: {removed_item}"
+            raise PreconditionError(error_message)
 
         self._usage_manager.delete_scheduled_post(
             removed_item["entity_id"], removed_item["scheduled_date"]
@@ -120,22 +119,25 @@ class SocialAccountHandler(TableEventHandler):
     def handle_insert(self, record: DynamoRecordInfo):
         new_item = self._cast(get_new_image(record))
         if not new_item["sk"].startswith("account_"):
-            raise PreconditionError(
+            error_message = (
                 f"Unsupported event hit the stream handler; inserted item: {new_item}"
             )
+            raise PreconditionError(error_message)
         self._usage_manager.add_social_account(
             new_item["id"], new_item["service"], new_item["username"]
         )
 
     def handle_modify(self, record: DynamoRecordInfo):
-        raise PreconditionError("Modify events are unsupported for this table")
+        error_message = "Modify events are unsupported for this table"
+        raise PreconditionError(error_message)
 
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = self._cast(get_old_image(record))
         if not old_item["sk"].startswith("account_"):
-            raise PreconditionError(
+            error_message = (
                 f"Unsupported event hit the stream handler; removed item: {old_item}"
             )
+            raise PreconditionError(error_message)
         self._usage_manager.delete_social_account(
             old_item["id"], old_item["service"], old_item["username"]
         )
@@ -162,10 +164,12 @@ class SubscriptionHandler(TableEventHandler):
         self._event_manager.run_event(new_item["id"], event)
 
     def handle_modify(self, record: DynamoRecordInfo):
-        raise PreconditionError("Modify events are unsupported for this table")
+        error_message = "Modify events are unsupported for this table"
+        raise PreconditionError(error_message)
 
     def handle_remove(self, record: DynamoRecordInfo):
-        raise PreconditionError("Remove events are unsupported for this table")
+        error_message = "Remove events are unsupported for this table"
+        raise PreconditionError(error_message)
 
     def _cast(self, record: dict[str, Any]):
         return cast(RawSubscriptionRow, record)
@@ -178,20 +182,19 @@ class FileQuotaHandler(TableEventHandler):
     def handle_insert(self, record: DynamoRecordInfo):
         new_item = self._cast(get_new_image(record))
         if "filename" not in new_item:
-            raise PreconditionError(
-                f"Unsupported event hit the file stream handler; inserted item: {new_item}"
-            )
+            error_message = f"Unsupported event hit the file stream handler; inserted item: {new_item}"
+            raise PreconditionError(error_message)
         self._usage_manager.add_file(new_item["pid"], new_item["size"])
 
     def handle_modify(self, record: DynamoRecordInfo):
-        raise PreconditionError("Modify events are unsupported for this table")
+        error_message = "Modify events are unsupported for this table"
+        raise PreconditionError(error_message)
 
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = self._cast(get_old_image(record))
         if "filename" not in old_item:
-            raise PreconditionError(
-                f"Unsupported event hit the file stream handler; removed item: {old_item}"
-            )
+            error_message = f"Unsupported event hit the file stream handler; removed item: {old_item}"
+            raise PreconditionError(error_message)
         self._usage_manager.delete_file(old_item["pid"], old_item["size"])
 
     def _cast(self, record: dict[str, Any]):
@@ -207,14 +210,14 @@ class ImportSessionHandler(TableEventHandler):
         self._usage_manager.add_import_session(new_item["principal_id"])
 
     def handle_modify(self, record: DynamoRecordInfo):
-        raise PreconditionError("Modify events are unsupported for this table")
+        error_message = "Modify events are unsupported for this table"
+        raise PreconditionError(error_message)
 
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = self._cast(get_old_image(record))
         if "filename" not in old_item:
-            raise PreconditionError(
-                f"Unsupported event hit the file stream handler; removed item: {old_item}"
-            )
+            error_message = f"Unsupported event hit the file stream handler; removed item: {old_item}"
+            raise PreconditionError(error_message)
         self._usage_manager.delete_import_session(old_item["principal_id"])
 
     def _cast(self, record: dict[str, Any]):

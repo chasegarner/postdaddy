@@ -118,7 +118,8 @@ class RedgifsAuthorizer:
         auth_response = trycast(RedgifsAuthorizationResponse, response)
 
         if not auth_response:
-            raise AuthorizationError("bad-request")
+            error_message = "bad-request"
+            raise AuthorizationError(error_message)
 
         if (error := auth_response.get("error")) is not None:
             raise AuthorizationError(error)
@@ -126,7 +127,8 @@ class RedgifsAuthorizer:
         if code := response.get("code"):
             authorization = self._get_initial_authorization(code)
         else:
-            raise AuthorizationError("bad-request")
+            error_message = "bad-request"
+            raise AuthorizationError(error_message)
 
         return authorization
 
@@ -185,7 +187,8 @@ class RedgifsAuthorizer:
             # (ie: doesn't account for server errors from RG)
             raise _AuthorizationRevokedError
         elif token_response is None:
-            raise AuthorizationError("internal")
+            error_message = "internal"
+            raise AuthorizationError(error_message)
 
         authorization: _RedgifsAuthorization = {
             "access_token": token_response["access_token"],
@@ -226,7 +229,8 @@ class RedgifsConnectionsAccessor:
         authorization_data = self._authorizer.create_new_authorization(response)
 
         if (state := response.get("state")) is None:
-            raise AuthorizationError("bad-request")
+            error_message = "bad-request"
+            raise AuthorizationError(error_message)
 
         principal = self._get_principal_from_state_id(state)
 
@@ -245,14 +249,16 @@ class RedgifsConnectionsAccessor:
             )
 
         if not user_information:
-            raise AuthorizationError("internal")
+            error_message = "internal"
+            raise AuthorizationError(error_message)
 
         existing_settings = self._get_account_settings(
             principal, user_information["username"]
         )
 
         if not existing_settings and relink_only:
-            raise AuthorizationError("quota")
+            error_message = "quota"
+            raise AuthorizationError(error_message)
 
         self._write_user_info_to_accounts_table(
             principal,
@@ -271,11 +277,13 @@ class RedgifsConnectionsAccessor:
 
     def _get_principal_from_state_id(self, state: str):
         if not self._account_connection_adapter:
-            raise AuthorizationError("internal")
+            error_message = "internal"
+            raise AuthorizationError(error_message)
 
         principal = self._account_connection_adapter.get_principal_for_auth_id(state)
         if not principal:
-            raise AuthorizationError("expired-state")
+            error_message = "expired-state"
+            raise AuthorizationError(error_message)
         return principal
 
     def _write_user_info_to_accounts_table(

@@ -158,9 +158,11 @@ class FilesController:
                 principal.id, file_id, new_filename
             )
         except FileDoesNotExistError as e:
-            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
+            error_message = f"File with id {e.file_id} does not exist"
+            raise ResourceNotFoundError(error_message)
         except FilenameInUseError as e:
-            raise ConflictError(f'The name "{e.filename}" is in use by another file.')
+            error_message = f'The name "{e.filename}" is in use by another file.'
+            raise ConflictError(error_message)
 
     def add_tag_to_file(
         self,
@@ -173,15 +175,17 @@ class FilesController:
                 principal.id, file_id, tag_to_add
             )
         except FileDoesNotExistError as e:
-            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
+            error_message = f"File with id {e.file_id} does not exist"
+            raise ResourceNotFoundError(error_message)
         except InvalidTagValueError as e:
-            raise InvalidInputError(f'Tag "{e.tag_value}" is not valid')
+            error_message = f'Tag "{e.tag_value}" is not valid'
+            raise InvalidInputError(error_message)
         except TagLimitExceededError as e:
-            raise InvalidInputError(
-                f"Cannot assign more than {e.limit} tags per account"
-            )
+            error_message = f"Cannot assign more than {e.limit} tags per account"
+            raise InvalidInputError(error_message)
         except TooManyTagsError as e:
-            raise InvalidInputError(f"Cannot assign more than {e.limit} tags per file")
+            error_message = f"Cannot assign more than {e.limit} tags per file"
+            raise InvalidInputError(error_message)
 
     def delete_tag_from_file(
         self,
@@ -194,7 +198,8 @@ class FilesController:
                 principal.id, file_id, tag_to_delete
             )
         except FileDoesNotExistError as e:
-            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
+            error_message = f"File with id {e.file_id} does not exist"
+            raise ResourceNotFoundError(error_message)
 
     @require(Permission.EDIT_CONTENT)
     def update_content_comment(
@@ -205,7 +210,8 @@ class FilesController:
                 principal.id, file_id, {"comment": new_comment}
             )
         except FileDoesNotExistError as e:
-            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
+            error_message = f"File with id {e.file_id} does not exist"
+            raise ResourceNotFoundError(error_message)
 
     @require(Permission.EDIT_CONTENT)
     def update_content_classification(
@@ -219,7 +225,8 @@ class FilesController:
                 principal.id, file_id, {"classification": new_classification}
             )
         except FileDoesNotExistError as e:
-            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
+            error_message = f"File with id {e.file_id} does not exist"
+            raise ResourceNotFoundError(error_message)
 
     @require(Permission.DELETE_CONTENT)
     def delete_content_files(self, principal: Principal, file_ids: list[str]):

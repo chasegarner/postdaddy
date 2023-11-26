@@ -18,16 +18,16 @@ def get_optional_secret(secret_name: str) -> dict[str, str] | None:
 def get_secret(secret_name: str) -> dict[str, str]:
     secret = get_optional_secret(secret_name)
     if not secret:
-        raise RuntimeError(f'Failed to load secret "{secret_name}"')
+        error_message = f'Failed to load secret "{secret_name}"'
+        raise RuntimeError(error_message)
     return secret
 
 
 def get_typed_secret(secret_name: str, type_: type[T]) -> T:
     typed_secret = trycast(type_, get_secret(secret_name))
     if typed_secret is None:
-        raise RuntimeError(
-            f'Format for secret named "{secret_name}" is invalid; expected type "{type_.__name__}"'
-        )
+        error_message = f'Format for secret named "{secret_name}" is invalid; expected type "{type_.__name__}"'
+        raise RuntimeError(error_message)
     return typed_secret
 
 
@@ -37,9 +37,8 @@ def get_optional_typed_secret(secret_name: str, type_: type[T]) -> T | None:
         return None
     typed_secret = trycast(type_, secret)
     if typed_secret is None:
-        raise RuntimeError(
-            f'Format for secret named "{secret_name}" is invalid; expected type "{type_.__name__}"'
-        )
+        error_message = f'Format for secret named "{secret_name}" is invalid; expected type "{type_.__name__}"'
+        raise RuntimeError(error_message)
     return typed_secret
 
 

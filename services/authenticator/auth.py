@@ -135,7 +135,8 @@ class AuthSpecificHighLevelCognitoClient(HighLevelCognitoClient):
                     response.status_code,
                     response.text,
                 )
-                raise RuntimeError("Failed to retrieve token for login")
+                error_message = "Failed to retrieve token for login"
+                raise RuntimeError(error_message)
             try:
                 token_data: TokenResponse = response.json()
             except json.JSONDecodeError:
@@ -143,18 +144,21 @@ class AuthSpecificHighLevelCognitoClient(HighLevelCognitoClient):
                     "Failed to decode a response from the token endpoint as JSON, data %s",
                     response.text,
                 )
-                raise RuntimeError("Failed to retrieve token for login")
+                error_message = "Failed to retrieve token for login"
+                raise RuntimeError(error_message)
         except httpx.TimeoutException:
             logger.error(
                 "Request to the token endpoint (%s) timed out", self.token_endpoint
             )
-            raise RuntimeError("Login timed out")
+            error_message = "Login timed out"
+            raise RuntimeError(error_message)
 
         if "error" in token_data:
             logger.error("Critical error; failed to get tokens for a federated login")
             logger.error("Request to %s: data [%s]", self.token_endpoint, data)
             logger.error("Response: [%s]", token_data)
-            raise RuntimeError("Failed to complete login; internal error")
+            error_message = "Failed to complete login; internal error"
+            raise RuntimeError(error_message)
 
         return Tokens(token_data["access_token"], token_data["refresh_token"])
 
@@ -278,7 +282,8 @@ def _get_tokens_from_response(
     try:
         result = response["AuthenticationResult"]
     except KeyError:
-        raise RuntimeError("Did not expect a challenge here")
+        error_message = "Did not expect a challenge here"
+        raise RuntimeError(error_message)
     try:
         return Tokens(
             result["AccessToken"],
@@ -287,7 +292,8 @@ def _get_tokens_from_response(
             else result["RefreshToken"],
         )
     except KeyError:
-        raise RuntimeError(f"Failed to auth, tokens not in response: {result}")
+        error_message = f"Failed to auth, tokens not in response: {result}"
+        raise RuntimeError(error_message)
 
 
 def _make_basic_authentication_header_value(*, client_id: str, client_secret: str):

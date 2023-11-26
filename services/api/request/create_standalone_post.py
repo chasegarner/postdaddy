@@ -41,7 +41,8 @@ class InnerStandalonePostRequestSchema(Schema):
         **kwargs: Any,
     ):
         if not isinstance(data, Mapping):
-            raise MValidationError("Improper format")
+            error_message = "Improper format"
+            raise MValidationError(error_message)
         shared_fields.strip_strings_in_place(data)
         return shared_fields.clean_data(data)
 
@@ -54,8 +55,9 @@ class InnerStandalonePostRequestSchema(Schema):
             data.get("file_id") is not None,
         ]
         if ensure_one.count(True) > 1:
+            error_message = "Post may contain text, a link, or a file reference, but not more that one"
             raise MValidationError(
-                "Post may contain text, a link, or a file reference, but not more that one",
+                error_message,
                 "link",
             )
         return data

@@ -74,7 +74,8 @@ class DynamoStreamHandler:
             elif event_type == "REMOVE":
                 handler_method = handler.handle_remove
             else:
-                raise AssertionError(f'Unrecognized event name "{event_type}"')
+                error_message = f'Unrecognized event name "{event_type}"'
+                raise AssertionError(error_message)
 
             try:
                 handler_method(event["dynamodb"])
@@ -89,27 +90,31 @@ def get_new_image(record: DynamoRecordInfo):
     try:
         return record["NewImage"]
     except KeyError:
-        raise RuntimeError("Record does not include the new image")
+        error_message = "Record does not include the new image"
+        raise RuntimeError(error_message)
 
 
 def get_old_image(record: DynamoRecordInfo):
     try:
         return record["OldImage"]
     except KeyError:
-        raise RuntimeError("Record does not include the old image")
+        error_message = "Record does not include the old image"
+        raise RuntimeError(error_message)
 
 
 def _get_table_name_from_arn(arn: str):
     arn_segments = arn.split(":", maxsplit=5)
 
     if len(arn_segments) != 6:
-        raise AssertionError(f'ARN "{arn}" not in expected format')
+        error_message = f'ARN "{arn}" not in expected format'
+        raise AssertionError(error_message)
 
     resource = arn_segments[-1]
     resource_segments = resource.split("/")
 
     if len(resource_segments) != 4 or resource_segments[0] != "table":
-        raise AssertionError(f'ARN "{arn}" does not appear to reference a table stream')
+        error_message = f'ARN "{arn}" does not appear to reference a table stream'
+        raise AssertionError(error_message)
 
     return resource_segments[1]
 

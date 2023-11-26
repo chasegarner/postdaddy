@@ -131,7 +131,8 @@ class RedditClient:
                 "Could not retrieve a new access token (endpoint %s)",
                 _REDDIT_ACCESS_TOKEN_ENDPOINT,
             )
-            raise RedditServiceUnavaliableError("Failed to connect to Reddit")
+            error_message = "Failed to connect to Reddit"
+            raise RedditServiceUnavaliableError(error_message)
 
         if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
             logger.error(
@@ -139,9 +140,10 @@ class RedditClient:
                 response.status_code,
                 response.text,
             )
-            raise RedditServiceUnavaliableError(
+            error_message = (
                 "Reddit account authentication failed. Reddit is probably down."
             )
+            raise RedditServiceUnavaliableError(error_message)
 
         if response.status_code >= HTTPStatus.BAD_REQUEST:
             logger.error(
@@ -149,7 +151,8 @@ class RedditClient:
                 response.status_code,
                 response.text,
             )
-            raise RedditPermissionsError("Error authenticating with Reddit")
+            error_message = "Error authenticating with Reddit"
+            raise RedditPermissionsError(error_message)
 
         try:
             response_data = response.json()
@@ -158,14 +161,16 @@ class RedditClient:
                 "Could not deserialize a Reddit access token response, response: %s",
                 response.text,
             )
-            raise RedditPermissionsError("Error authenticating with Reddit")
+            error_message = "Error authenticating with Reddit"
+            raise RedditPermissionsError(error_message)
 
         if "error" in response_data:
             logger.error(
                 "Error in Reddit access token response data, response JSON: %s",
                 response_data,
             )
-            raise RedditPermissionsError("Error authenticating with Reddit")
+            error_message = "Error authenticating with Reddit"
+            raise RedditPermissionsError(error_message)
 
         return response_data
 
@@ -249,11 +254,13 @@ class RedditClient:
                 "/api/subreddit_autocomplete",
             )
         except httpx.TransportError:
-            raise RedditServiceUnavaliableError("Could not reach Reddit")
+            error_message = "Could not reach Reddit"
+            raise RedditServiceUnavaliableError(error_message)
 
         if response.status_code >= HTTPStatus.BAD_REQUEST:
             logger.error("Autocomplete request failed")
-            raise RedditPermissionsError("Request was non-200")
+            error_message = "Request was non-200"
+            raise RedditPermissionsError(error_message)
 
         return response.json()
 

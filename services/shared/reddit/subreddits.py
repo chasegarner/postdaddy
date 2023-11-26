@@ -84,7 +84,8 @@ class SubredditManager:
         )
 
         if not normalized_subreddit_name:
-            raise ResourceNotFoundError('Subreddit "{}" cannot be added to a list')
+            error_message = 'Subreddit "{}" cannot be added to a list'
+            raise ResourceNotFoundError(error_message)
 
         row = _make_empty_row(principal, normalized_subreddit_name)
         self._adapter.write(row)

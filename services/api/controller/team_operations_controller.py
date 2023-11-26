@@ -15,7 +15,8 @@ class TeamOperationsController:
     def create_team(self, principal: Principal, name: str, description: str):
         # Should this logic (checking subscriptions) be one level up? (yes)
         if not self._can_create_team():
-            raise LimitError("User cannot create a new team")
+            error_message = "User cannot create a new team"
+            raise LimitError(error_message)
         return self._team_manager.create_new_team(
             principal.user.id, TeamMetadata(name, description)
         )

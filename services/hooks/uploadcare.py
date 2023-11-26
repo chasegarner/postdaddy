@@ -354,7 +354,8 @@ def _get_token_from_payload(payload: UcWebhookPayloadV07):
     raw_metadata = payload["data"]["metadata"]
     token = raw_metadata.get("token")
     if not token:
-        raise RuntimeError("No token in metadata payload")
+        error_message = "No token in metadata payload"
+        raise RuntimeError(error_message)
     return token
 
 
@@ -362,7 +363,8 @@ def _get_metadata_from_payload(payload: UcWebhookPayloadV07):
     raw_metadata = payload["data"]["metadata"]
     metadata = trycast(ExpectedMetadata, raw_metadata)
     if not metadata:
-        raise RuntimeError("Bad metadata payload")
+        error_message = "Bad metadata payload"
+        raise RuntimeError(error_message)
     return metadata
 
 

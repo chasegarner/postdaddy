@@ -81,7 +81,8 @@ class _GetPostsRequestSchema(Schema):
         **kwargs: Any,
     ):
         if not isinstance(data, Mapping):
-            raise MValidationError("Improper format")
+            error_message = "Improper format"
+            raise MValidationError(error_message)
 
         data = dict(data)
         _strip_strings(data)
@@ -91,7 +92,8 @@ class _GetPostsRequestSchema(Schema):
             with contextlib.suppress(KeyError):
                 data["subreddits"] = _split_on_comma(data["subreddits"])
         except AttributeError:
-            raise MValidationError("Invalid filter format")
+            error_message = "Invalid filter format"
+            raise MValidationError(error_message)
         return data
 
     @post_load
@@ -113,17 +115,20 @@ class _GetPostsRequestSchema(Schema):
     def validate_local_semantics(self, data: dict[str, Any], **kwargs: Any):
         # Validate content or link but not both
         if data.get("cursor") and len(data) != 1:
-            raise MValidationError(
-                "A request with a cursor cannot contain other information."
-            )
+            error_message = "A request with a cursor cannot contain other information."
+            raise MValidationError(error_message)
         if data.get("end") and not data.get("start"):
-            raise MValidationError("Must specify the start of a range.")
+            error_message = "Must specify the start of a range."
+            raise MValidationError(error_message)
         if data.get("start") and data.get("year"):
-            raise MValidationError("Cannot specify a range and use date selection.")
+            error_message = "Cannot specify a range and use date selection."
+            raise MValidationError(error_message)
         if data.get("month") and not data.get("year"):
-            raise MValidationError("Cannot specify a month without a year.")
+            error_message = "Cannot specify a month without a year."
+            raise MValidationError(error_message)
         if data.get("day") and not data.get("month"):
-            raise MValidationError("Cannot specify a day without a month and a year.")
+            error_message = "Cannot specify a day without a month and a year."
+            raise MValidationError(error_message)
         return data
 
 
@@ -152,7 +157,8 @@ def validate_get_posts_request(context: RequestContext):
         try:
             validated_body["range"] = _compute_range_from_date_bounds(validated_body)
         except ValueError:
-            raise InvalidInputError("Invalid date")
+            error_message = "Invalid date"
+            raise InvalidInputError(error_message)
 
     if "start" in validated_body:
         validated_body["range"] = _make_range(validated_body)

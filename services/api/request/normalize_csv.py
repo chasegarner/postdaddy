@@ -92,7 +92,8 @@ class HeaderNormalizer:
 
     def _replace_column_name(self, old_name: str, new_name: str):
         if new_name in self._header_set:
-            raise PreconditionError("Error in the CSV parser")
+            error_message = "Error in the CSV parser"
+            raise PreconditionError(error_message)
         self._header_set.remove(old_name)
         self._header_set.add(new_name)
         alias_index = self._header_list.index(old_name)

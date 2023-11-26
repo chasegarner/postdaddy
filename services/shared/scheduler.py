@@ -105,22 +105,25 @@ class PostScheduler:
         )
         existing_post = self.get_raw_post(principal, complete_post[_SORT_KEY_NAME])
         if not existing_post:
-            raise InvalidInputError("Post with update request does not exist")
+            error_message = "Post with update request does not exist"
+            raise InvalidInputError(error_message)
 
         # Ensure existing post isn't already completed.
         # TODO: this should be moved to "update" as a condition expression, but that's
         # complicated atm.
         if existing_post["lifecycle"] == LifecycleStatus.COMPLETED:
-            raise DisallowedOperationError("Cannot modify a completed post")
+            error_message = "Cannot modify a completed post"
+            raise DisallowedOperationError(error_message)
 
         if existing_post["status"] == PostStatus.PENDING:
             is_stuck_post = get_datetime_from_iso_string(existing_post["fire_date"]) < (
                 now() + timedelta(minutes=5)
             )
             if not is_stuck_post:
-                raise DisallowedOperationError(
+                error_message = (
                     "This post cannot be edited since it's already submitted for upload"
                 )
+                raise DisallowedOperationError(error_message)
 
         updated_content = cast(dict[str, Any], complete_post)
         del updated_content["date_created"]
@@ -169,9 +172,8 @@ class PostScheduler:
     ):
         post = self.get_raw_post(principal, sort_key)
         if not post:
-            raise RuntimeError(
-                f"Internal logic error. Post to mark as {lifecycle_status}:{post_status} was not found."
-            )
+            error_message = f"Internal logic error. Post to mark as {lifecycle_status}:{post_status} was not found."
+            raise RuntimeError(error_message)
         return self._update_post_status(
             post, lifecycle_status, post_status, additional_values
         )
@@ -291,7 +293,8 @@ class PostScheduler:
     def _make_get_post_query(self, principal: SimplePrincipal, query: QueryOpArgs):
         index_name = query["index_name"]
         if not index_name:
-            raise PreconditionError("Missing index")
+            error_message = "Missing index"
+            raise PreconditionError(error_message)
         key_name = (
             "composite_key" if index_name == "GroupLookupIndex" else "calendar_key"
         )
@@ -314,7 +317,8 @@ class PostScheduler:
     def _make_get_post_query_all(self, query: QueryOpArgs):
         index_name = query["index_name"]
         if not index_name:
-            raise PreconditionError("Missing index")
+            error_message = "Missing index"
+            raise PreconditionError(error_message)
         all_posts = list(self._engine.query_all(query))
         posts = self._build_posts(
             cast(list[DynamoStandalonePost], all_posts),
@@ -381,7 +385,8 @@ class PostScheduler:
                 NeExpression("lifecycle", LifecycleStatus.COMPLETED),
             )
         except ConditionError:
-            raise DisallowedOperationError("Cannot delete a completed post")
+            error_message = "Cannot delete a completed post"
+            raise DisallowedOperationError(error_message)
 
     def delete_all_scheduled_posts(
         self, principal: SimplePrincipal, created_before: str

@@ -41,7 +41,8 @@ def _get_entity_refresh_token(
 ):
     token_data = accessor.get_refresh_token(entity_id, account_name)
     if not token_data:
-        raise ResourceNotFoundError(
+        error_message = (
             f'Reddit account "{account_name}" is not linked to entity_id "{entity_id}"'
         )
+        raise ResourceNotFoundError(error_message)
     return token_data.token

@@ -384,9 +384,10 @@ def _is_same_period(entity_start_date: datetime, first_date: str, second_date: s
 
 def _assert_team(principal_id: str):
     if "_t" not in principal_id:
-        raise AssertionError(
+        error_message = (
             f"Calling a team usage tracking operation on non-team {principal_id}"
         )
+        raise AssertionError(error_message)
 
 
 class UsageReaggregator:

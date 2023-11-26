@@ -226,7 +226,8 @@ class PricingManager:
             (item for item in pricing_tier_list if item["name"] == pricing_tier), None
         )
         if not match:
-            raise PreconditionError("Invalid pricing tier")
+            error_message = "Invalid pricing tier"
+            raise PreconditionError(error_message)
         results = self._lemonsqueezy_adapter.get_prices_by_variant_ids(
             itertools.chain(
                 _get_price_ids_from_chunk(match["prices"]["annual"], self._stage),
@@ -300,7 +301,8 @@ class PricingManager:
                 (item for item in pricing_tier_list if item["name"] == tier), None
             )
             if not match:
-                raise PreconditionError("Invalid pricing tier")
+                error_message = "Invalid pricing tier"
+                raise PreconditionError(error_message)
             variant_id = match["prices"][period][subscription_plan][self._stage]
         else:
             variant_id = pricing_config[pricing_category]["prices"]["default"][period][
@@ -355,7 +357,8 @@ def _get_prices_for_sale(sale: Sale, category: PricingCategory):
         (item for item in pricing_tier_list if item["name"] == sale["tier"]), None
     )
     if match is None:
-        raise PreconditionError("No matching price tier found for sale")
+        error_message = "No matching price tier found for sale"
+        raise PreconditionError(error_message)
     return match["prices"]
 
 

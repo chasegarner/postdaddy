@@ -46,7 +46,8 @@ class WeekIntervalHeatmap(Generic[SourceDataType]):
 
     def consolidate(self, new_interval: int):
         if new_interval <= self._interval_in_minutes:
-            raise ValueError("Heatmap cannot be consolidated to a lesser interval")
+            error_message = "Heatmap cannot be consolidated to a lesser interval"
+            raise ValueError(error_message)
 
         x = new_interval // self._interval_in_minutes
         new_map: list[int] = []

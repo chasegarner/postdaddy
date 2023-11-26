@@ -613,7 +613,8 @@ class DynamoAdapter:
                     pass
                 else:
                     if code == "ValidationException":
-                        raise LogicError("Key validation failed", exception)
+                        error_message = "Key validation failed"
+                        raise LogicError(error_message, exception)
             # if error := exception.response.get("Error"):
             #     if error.get("Code") == "ValidationException":
             #         raise LogicError("Key validation failed", exception)
@@ -742,7 +743,8 @@ class DynamoAdapter:
         merge_maps: bool = False,
     ):
         if len(values_to_update) == 0:
-            raise ValueError("Update statement should contain values to update")
+            error_message = "Update statement should contain values to update"
+            raise ValueError(error_message)
         sort_key_name = sort_key["name"] if sort_key is not None else ""
         update_components = _build_update_components(
             values_to_update,

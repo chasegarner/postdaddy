@@ -116,7 +116,8 @@ class RedditHighLevelScheduler:
             )
         existing_post = self.scheduler.get_post(principal, existing_post_id)
         if not existing_post:
-            raise InvalidInputError("Post with update request does not exist")
+            error_message = "Post with update request does not exist"
+            raise InvalidInputError(error_message)
         subscription = self.subscription_manager.get_subscription(principal.entity_id)
         self.limit_checker.validate_can_edit_post(
             principal,

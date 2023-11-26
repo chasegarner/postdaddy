@@ -90,7 +90,8 @@ class PaymentsController:
         app_config = self._get_app_config()
 
         if plan_name not in get_buyable_plan_types(app_config["pricing"], "personal"):
-            raise InvalidInputError("Invalid subscription type")
+            error_message = "Invalid subscription type"
+            raise InvalidInputError(error_message)
 
         existing_subscription = self._subscription_manager.get_subscription(
             principal.user.id
@@ -136,7 +137,8 @@ class PaymentsController:
                 principal.user.id
             )
         ):
-            raise PermissionsError("Unavailable")
+            error_message = "Unavailable"
+            raise PermissionsError(error_message)
 
         app_config = self._get_app_config()
 
@@ -169,7 +171,8 @@ class PaymentsController:
                 principal.user.id
             )
         ):
-            raise PermissionsError("Unavailable")
+            error_message = "Unavailable"
+            raise PermissionsError(error_message)
 
         app_config = self._get_app_config()
 
@@ -269,7 +272,8 @@ class PaymentsController:
         app_config = self._get_app_config()
 
         if plan_name not in get_buyable_plan_types(app_config["pricing"], "personal"):
-            raise InvalidInputError("Invalid subscription type")
+            error_message = "Invalid subscription type"
+            raise InvalidInputError(error_message)
 
         existing_subscription = self._subscription_manager.get_subscription(
             principal.user.id
@@ -282,9 +286,8 @@ class PaymentsController:
             next_subscription["period"]["value"] == billing_period
             and next_subscription["plan"]["value"] == plan_name
         ):
-            raise InvalidInputError(
-                "Selected subscription already has the same plan and period"
-            )
+            error_message = "Selected subscription already has the same plan and period"
+            raise InvalidInputError(error_message)
 
         is_downgrade = False
 
@@ -328,9 +331,8 @@ class PaymentsController:
                     existing_subscription.billing_date
                 ) - timedelta(minutes=30):
                     # TODO: This should resolved to a typed error for the front-end
-                    raise DisallowedOperationError(
-                        "Cannot schedule a subscription downgrade because the billing date is less than 30 minutes away; if you want to downgrade, cancel your subscription and resubscribe once it expires"
-                    )
+                    error_message = "Cannot schedule a subscription downgrade because the billing date is less than 30 minutes away; if you want to downgrade, cancel your subscription and resubscribe once it expires"
+                    raise DisallowedOperationError(error_message)
                 self._clear_staged_downgrade_if_exists(existing_subscription)
                 event_run_time = get_datetime_from_iso_string(
                     existing_subscription.billing_date
@@ -401,9 +403,8 @@ class PaymentsController:
                 subscription.owner, subscription.downgrade_event_sort_key
             )
         except EventAlreadyEnqueuedError:
-            raise InvalidInputError(
-                "Could not modify the subscription. The scheduled downgrade is already in-progress."
-            )
+            error_message = "Could not modify the subscription. The scheduled downgrade is already in-progress."
+            raise InvalidInputError(error_message)
 
         self._subscription_manager.cancel_staged_downgrade(subscription.owner)
 
@@ -416,12 +417,14 @@ class PaymentsController:
                 subscription.id
             )
         except PaymentServiceUnavailableError:
-            raise ServiceUnavaliableError(
+            error_message = (
                 "Could not connect to payment service, please try again later"
             )
+            raise ServiceUnavaliableError(error_message)
         except PaymentOperationInternalError:
             # TODO: ALARM
-            raise PreconditionError("Please try again later")
+            error_message = "Please try again later"
+            raise PreconditionError(error_message)
 
     def deny_complimentary_subscription_offer(self, principal: Principal):
         existing_subscription = self._subscription_manager.get_subscription(
@@ -433,7 +436,8 @@ class PaymentsController:
         if not self._subscription_manager.get_complimentary_subscription_offer(
             principal.user.id
         ):
-            raise PermissionsError("Unavailable")
+            error_message = "Unavailable"
+            raise PermissionsError(error_message)
 
         self._subscription_manager.revoke_complimentary_subscription_offer(
             principal.user.id

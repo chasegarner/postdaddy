@@ -697,9 +697,8 @@ class ContentFilesystem:
 
     def delete_files(self, principal_id: str, file_ids: list[str]):
         if not self._event_manager:
-            raise PreconditionError(
-                "Unable to delete file; not connected to events system"
-            )
+            error_message = "Unable to delete file; not connected to events system"
+            raise PreconditionError(error_message)
         self._table_adapter.batch_delete(
             [
                 {
@@ -920,7 +919,8 @@ class ContentFilesystem:
                 principal_id,
                 query_owner,
             )
-            raise InvalidInputError("Bad cursor")
+            error_message = "Bad cursor"
+            raise InvalidInputError(error_message)
 
         return self._get_files_common(
             principal_id,

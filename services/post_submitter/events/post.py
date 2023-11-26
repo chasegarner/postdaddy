@@ -520,9 +520,10 @@ async def _prepare_post_for_praw(
             principal_id, inner_content["info"]["file_id"]
         )
         if not file_record:
-            raise _MediaNotFoundError(
+            error_message = (
                 f"Media with id {inner_content['info']['file_id']} not found"
             )
+            raise _MediaNotFoundError(error_message)
 
         # TODO: over18 applies to stuff like r/cigars but also r/ass...need another way to disambiguate the image host
         # Or just force the user to select a tag with a combo box with no default...
