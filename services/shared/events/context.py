@@ -12,7 +12,7 @@ from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
 from shared.event_manager import EventManager
-from shared.events.model import RawRecurringScheduledEvent
+from shared.events.model import EventInfo, RawRecurringScheduledEvent
 from shared.internal_analytics.customers import CustomerAnalyticsManager
 from shared.internal_analytics.ip_resolver import IpInfoResolver
 from shared.lemonsqueezy.base import LemonsqueezyAdapter
@@ -171,7 +171,7 @@ class RunnerContext:
         )
 
 
-EventHandler = Callable[[RunnerContext, str, Any], bool]
+EventHandler = Callable[[RunnerContext, str, Any, EventInfo], bool]
 
 
 class NextEventTimeHandler(Protocol):

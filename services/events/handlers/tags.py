@@ -6,13 +6,16 @@ from shared.events.content import (
     UpdateFileEventPayload,
 )
 from shared.events.context import RunnerContext
-from shared.events.model import EventType
+from shared.events.model import EventInfo, EventType
 
 logger = logging.getLogger(__name__)
 
 
 def _increment_tag_counters(
-    context: RunnerContext, principal_id: str, event: CreateFileEventPayload
+    context: RunnerContext,
+    principal_id: str,
+    event: CreateFileEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     tag_values = event["created_file"]["tags"]
     if not tag_values:
@@ -24,7 +27,10 @@ def _increment_tag_counters(
 
 
 def _update_tag_counters(
-    context: RunnerContext, principal_id: str, event: UpdateFileEventPayload
+    context: RunnerContext,
+    principal_id: str,
+    event: UpdateFileEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     old_version_tags = set(event["previous_version"]["tags"])
     new_version_tags = set(event["current_version"]["tags"])
@@ -41,7 +47,10 @@ def _update_tag_counters(
 
 
 def _decrement_tag_counters(
-    context: RunnerContext, principal_id: str, event: DeleteFileEventPayload
+    context: RunnerContext,
+    principal_id: str,
+    event: DeleteFileEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     logger.info(
         "Received file deletion event for user %s, file_id %s",

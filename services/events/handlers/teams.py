@@ -1,6 +1,6 @@
 from shared.events.account import EmailVerifiedEventPayload
 from shared.events.context import RunnerContext
-from shared.events.model import EventType
+from shared.events.model import EventInfo, EventType
 from shared.teams import InviteEventPayload
 
 
@@ -15,13 +15,17 @@ def _convert_email_invites_to_uuid_invites(
     context: RunnerContext,
     _principal_id: str,
     confirm_email_record: EmailVerifiedEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     context.team_manager.link_invites_to_account(confirm_email_record["email_address"])
     return True
 
 
 def _send_email_to_invitee(
-    context: RunnerContext, _principal_id: str, invite_event: InviteEventPayload
+    context: RunnerContext,
+    _principal_id: str,
+    invite_event: InviteEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     invite = context.team_manager.get_invite(
         invite_event["app_user_id_or_email"], invite_event["team_id"]

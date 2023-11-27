@@ -8,6 +8,7 @@ import pytest
 from events.process_events import run_recurring_scheduled_event, run_scheduled_event
 from shared.events.context import RunnerContext
 from shared.events.model import (
+    EventInfo,
     EventNotRetryableError,
     EventType,
     RawRecurringScheduledEvent,
@@ -40,6 +41,7 @@ _non_retryable_scheduled_event: RawScheduledEvent = {
     "runtime": None,
     "exception_type": None,
     "enqueue_lock": 0,
+    "lookup_key": "find_me",
 }
 
 _retryable_scheduled_event: RawScheduledEvent = {
@@ -59,6 +61,7 @@ _retryable_scheduled_event: RawScheduledEvent = {
     "runtime": None,
     "exception_type": None,
     "enqueue_lock": 0,
+    "lookup_key": "find_me",
 }
 
 _non_retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
@@ -78,6 +81,7 @@ _non_retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
     "disabled": False,
     "recurring": True,
     "ttl": None,
+    "lookup_key": "find_me",
 }
 
 _retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
@@ -100,6 +104,7 @@ _retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
     "disabled": False,
     "recurring": True,
     "ttl": None,
+    "lookup_key": "find_me",
 }
 
 _non_retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = {
@@ -119,6 +124,7 @@ _non_retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = 
     "disabled": True,
     "recurring": True,
     "ttl": None,
+    "lookup_key": "find_me",
 }
 
 _retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = {
@@ -141,23 +147,24 @@ _retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = {
     "disabled": True,
     "recurring": True,
     "ttl": None,
+    "lookup_key": "find_me",
 }
 
 
 def _success_event_handler(
-    _context: RunnerContext, _principal_id: str, _payload: Any
+    _context: RunnerContext, _principal_id: str, _payload: Any, _event_info: EventInfo
 ) -> bool:
     return True
 
 
 def _non_retryable_error_event_handler(
-    _context: RunnerContext, _principal_id: str, _payload: Any
+    _context: RunnerContext, _principal_id: str, _payload: Any, _event_info: EventInfo
 ) -> bool:
     raise EventNotRetryableError
 
 
 def _retryable_error_event_handler(
-    _context: RunnerContext, _principal_id: str, _payload: Any
+    _context: RunnerContext, _principal_id: str, _payload: Any, _event_info: EventInfo
 ) -> bool:
     raise Exception  # noqa: TRY002
 

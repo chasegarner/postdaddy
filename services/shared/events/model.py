@@ -88,7 +88,7 @@ class RetryInfo(TypedDict):
 class RawEvent(TypedDict):
     principal_id: str
     event_type: EventType
-    # retry_data: Optional[_RetryInfo]
+    retry_data: RetryInfo | None
     payload: Mapping[str, Any]
     uuid: str  # To cross-reference in logs
 
@@ -107,6 +107,7 @@ class RawScheduledEvent(TypedDict):
     runtime: float | None
     exception_type: str | None
     enqueue_lock: int
+    lookup_key: str
 
 
 class RawRecurringScheduledEvent(RawScheduledEvent):
@@ -116,6 +117,12 @@ class RawRecurringScheduledEvent(RawScheduledEvent):
 
 
 RawEvents = RawEvent | RawScheduledEvent | RawRecurringScheduledEvent
+
+
+@dataclass(frozen=True)
+class EventInfo:
+    _: KW_ONLY
+    will_retry: bool
 
 
 @dataclass

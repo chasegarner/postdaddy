@@ -290,13 +290,17 @@ class PaymentsController:
             raise InvalidInputError(error_message)
 
         is_downgrade = False
+        is_plan_downgrade = False
+        is_period_downgrade = False
 
         if existing_subscription.period == "annual" and billing_period == "monthly":
             is_downgrade = True
+            is_period_downgrade = True
         if is_personal_subscription_plan_downgrade(
             app_config["pricing"], existing_subscription.plan, plan_name
         ):
             is_downgrade = True
+            is_plan_downgrade = True
 
         is_same_as_now = (
             existing_subscription.plan == plan_name
@@ -344,8 +348,17 @@ class PaymentsController:
                         "new_variant_id": price["id"],
                     },
                 }
-                self._event_manager.schedule_single_event(
+                downgrade_event_lookup_key = self._event_manager.schedule_single_event(
                     principal.user.id, subscription_downgrade_event, event_run_time
+                )
+                self._subscription_manager.prepare_subscription_downgrade(
+                    existing_subscription.id,
+                    plan_name,
+                    billing_period,
+                    price["id"],
+                    downgrade_event_lookup_key,
+                    plan_downgrade=is_plan_downgrade,
+                    period_downgrade=is_period_downgrade,
                 )
                 send_notification(
                     f"User {principal.user.email} ({principal.entity_id}) has downgraded their subscription"
@@ -394,13 +407,13 @@ class PaymentsController:
     def _clear_staged_downgrade_if_exists(self, subscription: Subscription):
         if (
             not subscription.staged_downgrade
-            or not subscription.downgrade_event_sort_key
+            or not subscription.downgrade_event_lookup_key
         ):
             return
 
         try:
             self._event_manager.delete_scheduled_event(
-                subscription.owner, subscription.downgrade_event_sort_key
+                subscription.owner, subscription.downgrade_event_lookup_key
             )
         except EventAlreadyEnqueuedError:
             error_message = "Could not modify the subscription. The scheduled downgrade is already in-progress."

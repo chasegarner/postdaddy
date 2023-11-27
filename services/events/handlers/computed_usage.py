@@ -2,7 +2,7 @@ import logging
 
 from shared.events.computed_usage import UpdateEntityStartDateEventPayload
 from shared.events.context import RunnerContext
-from shared.events.model import EventType
+from shared.events.model import EventInfo, EventType
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +17,7 @@ def _update_entity_start_date(
     context: RunnerContext,
     _principal_id: str,
     update_entity_start_date_event_payload: UpdateEntityStartDateEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     # TODO: Need to increase event runner lambda timeout...
     context.usage_reaggregator.reaggregate_scheduled_post_counts(

@@ -2,7 +2,7 @@ import logging
 
 from shared.events.account_token_rotation import RotateConnectionTokenEventPayload
 from shared.events.context import RunnerContext
-from shared.events.model import EventType
+from shared.events.model import EventInfo, EventType
 from shared.principal import SimplePrincipal
 
 logger = logging.getLogger(__name__)
@@ -18,6 +18,7 @@ def _rotate_account_connection_token(
     context: RunnerContext,
     _principal_id: str,
     rotate_connection_token_payload: RotateConnectionTokenEventPayload,
+    _event_info: EventInfo,
 ):
     match rotate_connection_token_payload["service"]:
         case "redgifs":

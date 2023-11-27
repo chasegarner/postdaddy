@@ -4,7 +4,7 @@ from shared.content.uc import UcDeleter
 from shared.content.uc_types import UcKeys
 from shared.events.content import DelayedDeleteFileEventPayload, DeleteFileEventPayload
 from shared.events.context import RunnerContext
-from shared.events.model import EventType
+from shared.events.model import EventInfo, EventType
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +17,10 @@ def register_event_types():
 
 
 def run_delete_file_event(
-    context: RunnerContext, principal_id: str, event: DeleteFileEventPayload
+    context: RunnerContext,
+    principal_id: str,
+    event: DeleteFileEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     deleted_file = event["deleted_file"]
     file_id = deleted_file["sk"]
@@ -36,7 +39,10 @@ def run_delete_file_event(
 
 
 def run_delayed_delete_file_event(
-    context: RunnerContext, _principal_id: str, event: DelayedDeleteFileEventPayload
+    context: RunnerContext,
+    _principal_id: str,
+    event: DelayedDeleteFileEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     _delete_file_from_uploadcare(context.uc_secret, event["uuid"])
     return True

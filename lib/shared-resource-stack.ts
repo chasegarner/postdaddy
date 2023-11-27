@@ -256,6 +256,12 @@ export class SharedResourceStack extends Stack {
       sortKey: { name: "sort_key", type: AttributeType.STRING },
     });
 
+    this.scheduledEventsTable.addGlobalSecondaryIndex({
+      indexName: "ByLookupKey",
+      partitionKey: { name: "principal_id", type: AttributeType.STRING },
+      sortKey: { name: "lookup_key", type: AttributeType.STRING },
+    });
+
     this.teamTable = new Table(this, "TeamTable", {
       partitionKey: {
         name: "id",

@@ -285,7 +285,12 @@ export class ApiServiceStack extends Stack {
       "dynamodb:UpdateItem",
     );
 
-    props.eventTable.grant(lambda, "dynamodb:PutItem");
+    props.eventTable.grant(
+      lambda,
+      "dynamodb:DeleteItem",
+      "dynamodb:PutItem",
+      "dynamodb:Query",
+    );
 
     props.subredditManagementTable.grant(
       lambda,

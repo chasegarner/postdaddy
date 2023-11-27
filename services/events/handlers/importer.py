@@ -1,6 +1,6 @@
 from shared.dynamo import DynamoAdapter
 from shared.events.context import RunnerContext
-from shared.events.model import EventType
+from shared.events.model import EventInfo, EventType
 from shared.importer import RedditPostImporter
 from shared.principal import SimplePrincipal
 from shared.teams import DeleteContextEventPayload, DeleteTeamEventPayload
@@ -17,6 +17,7 @@ def _delete_active_import_sessions_for_team(
     context: RunnerContext,
     principal_id: str,
     delete_team_payload: DeleteTeamEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     importer = RedditPostImporter(DynamoAdapter(context.import_reddit_post_table_name))
 
@@ -33,6 +34,7 @@ def _delete_active_import_sessions_for_context(
     context: RunnerContext,
     principal_id: str,
     delete_context_payload: DeleteContextEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     principal = SimplePrincipal(
         principal_id,

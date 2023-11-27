@@ -1,10 +1,10 @@
 from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime, timedelta
 import logging
-from typing import Any
+from typing import Any, cast
 
 from shared.date import get_epoch_with_offset, get_iso_time_string, now
-from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey
+from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import LteExpression
 from shared.error import PreconditionError
 from shared.events.model import (  # SystemEventCore,; SystemEventType,
@@ -40,8 +40,9 @@ class EventManager:
         event: EventCore[_AnyDict, EventType],
         *,
         delay_in_seconds: int = 0,
+        max_retries: int | None = None,
     ):
-        self._run_event(principal_id, event, delay_in_seconds)
+        self._run_event(principal_id, event, delay_in_seconds, max_retries)
 
     def batch_run_events(
         self,
@@ -50,7 +51,7 @@ class EventManager:
     ):
         self._queue_adapter.batch_enqueue(
             [
-                {"message": _make_raw_event(principal_id_getter(event), event)}
+                {"message": _make_raw_event(principal_id_getter(event), event, None)}
                 for event in events
             ]
         )
@@ -59,10 +60,15 @@ class EventManager:
     #     self._run_event(_SYSTEM_PRINCIPAL_ID, event)
 
     def _run_event(
-        self, principal_id: str, event: EventCore[_AnyDict, Any], delay_in_seconds: int
+        self,
+        principal_id: str,
+        event: EventCore[_AnyDict, Any],
+        delay_in_seconds: int,
+        max_retries: int | None,
     ):
         self._queue_adapter.enqueue(
-            _make_raw_event(principal_id, event), delay_in_seconds=delay_in_seconds
+            _make_raw_event(principal_id, event, max_retries),
+            delay_in_seconds=delay_in_seconds,
         )
 
     def schedule_single_event(
@@ -70,12 +76,15 @@ class EventManager:
         principal_id: str,
         event: EventCore[_AnyDict, EventType],
         fire_date: datetime,
+        *,
+        max_retries: int | None = None,
     ):
         # TODO: Assert cleaned_fire_date is in the future
         cleaned_fire_date = fire_date.replace(second=0, microsecond=0)
         iso_date = get_iso_time_string(cleaned_fire_date)
-        short_uuid = make_short_uuid()
-        sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
+        internal_uuid = make_short_uuid()
+        lookup_key_prefix = make_short_uuid()
+        sort_key = f"{event['event_type']}_{iso_date}_{internal_uuid}"
         raw_scheduled_event: RawScheduledEvent = {
             "principal_id": principal_id,
             "sort_key": sort_key,
@@ -83,27 +92,34 @@ class EventManager:
             "started_date": None,
             "completed_date": None,
             "event_type": event["event_type"],
-            "uuid": short_uuid,
+            "uuid": internal_uuid,
             "payload": event["payload"],
-            "retry_data": None,
+            "retry_data": {"current_retries": 0, "max_retries": max_retries}
+            if max_retries is not None
+            else None,
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
             "exception_type": None,
             "enqueue_lock": 0,
+            "lookup_key": f"{lookup_key_prefix}_{iso_date}",
         }
         self._table_adapter.write(raw_scheduled_event)
+        return lookup_key_prefix
 
     def schedule_recurring_event(
         self,
         principal_id: str,
         event: EventCore[_AnyDict, EventType],
         first_fire_date: datetime,
+        *,
+        max_retries: int | None = None,
     ):
         # TODO: Assert cleaned_fire_date is in the future
         cleaned_fire_date = first_fire_date.replace(second=0, microsecond=0)
         iso_date = get_iso_time_string(cleaned_fire_date)
-        short_uuid = make_short_uuid()
-        sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
+        internal_uuid = make_short_uuid()
+        lookup_key_prefix = make_short_uuid()
+        sort_key = f"{event['event_type']}_{iso_date}_{internal_uuid}"
         raw_scheduled_event: RawRecurringScheduledEvent = {
             "principal_id": principal_id,
             "sort_key": sort_key,
@@ -112,17 +128,21 @@ class EventManager:
             "completed_date": None,
             "ttl": None,
             "event_type": event["event_type"],
-            "uuid": short_uuid,
+            "uuid": internal_uuid,
             "payload": event["payload"],
-            "retry_data": None,
+            "retry_data": {"current_retries": 0, "max_retries": max_retries}
+            if max_retries is not None
+            else None,
             "disabled": False,
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
             "exception_type": None,
             "recurring": True,
             "enqueue_lock": 0,
+            "lookup_key": f"{lookup_key_prefix}_{iso_date}",
         }
         self._table_adapter.write(raw_scheduled_event)
+        return lookup_key_prefix
 
     # def schedule_system_event(
     #     self,
@@ -155,11 +175,24 @@ class EventManager:
 
         return True
 
-    def delete_scheduled_event(self, principal_id: str, sort_key: str):
+    def delete_scheduled_event(self, principal_id: str, event_lookup_key: str):
+        results = self._table_adapter.query(
+            QueryArgsBuilder(
+                {"name": "principal_id", "value": principal_id},
+                1,
+                index_name="ByLookupKey",
+                ascending=False,
+            ).begins_with("lookup_key", event_lookup_key)
+        )
+        try:
+            result = cast(RawScheduledEvent, results["Items"][0])
+        except Exception:
+            raise EventNotFoundError
+
         try:
             self._table_adapter.delete_conditionally(
                 {"name": "principal_id", "value": principal_id},
-                {"name": "sort_key", "value": sort_key},
+                {"name": "sort_key", "value": result["sort_key"]},
                 condition=LteExpression("enqueue_lock", 0),
             )
         except ConditionError:
@@ -254,6 +287,7 @@ class EventManager:
             "exception_type": None,
             "recurring": True,
             "enqueue_lock": 0,
+            "lookup_key": event["lookup_key"],
         }
         self._table_adapter.write(raw_scheduled_event)
 
@@ -263,11 +297,12 @@ class EventManager:
         # TODO: Support exp backoff using the offset with the current retry count vs the max
         new_date = (now() + offset).replace(second=0, microsecond=0)
         iso_date = get_iso_time_string(new_date)
-        short_uuid = event["uuid"]
+        internal_uuid = event["uuid"]
+        lookup_key_prefix = event["lookup_key"].split("_")[0]
         if event["principal_id"] == _SYSTEM_PRINCIPAL_ID:
             sort_key = event["sort_key"]
         else:
-            sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
+            sort_key = f"{event['event_type']}_{iso_date}_{internal_uuid}"
         if not (retry_data := event["retry_data"]):
             error_message = (
                 "Attempting to reschedule an event that doesn't support retries"
@@ -275,17 +310,25 @@ class EventManager:
             raise PreconditionError(error_message)
         if recurring_event := is_recurring_scheduled_event(event):
             self._retry_recurring_event(
-                recurring_event, sort_key, iso_date, short_uuid, retry_data
+                recurring_event,
+                sort_key,
+                iso_date,
+                internal_uuid,
+                lookup_key_prefix,
+                retry_data,
             )
         else:
-            self._retry_event(event, sort_key, iso_date, short_uuid, retry_data)
+            self._retry_event(
+                event, sort_key, iso_date, internal_uuid, lookup_key_prefix, retry_data
+            )
 
     def _retry_event(
         self,
         event: RawScheduledEvent,
         sort_key: str,
         fire_date: str,
-        uuid: str,
+        internal_uuid: str,
+        lookup_key_prefix: str,
         retry_data: RetryInfo,
     ):
         raw_scheduled_event: RawScheduledEvent = {
@@ -295,7 +338,7 @@ class EventManager:
             "started_date": None,
             "completed_date": None,
             "event_type": event["event_type"],
-            "uuid": uuid,
+            "uuid": internal_uuid,
             "payload": event["payload"],
             "retry_data": {
                 "current_retries": retry_data["current_retries"] + 1,
@@ -305,6 +348,7 @@ class EventManager:
             "runtime": None,
             "exception_type": None,
             "enqueue_lock": 0,
+            "lookup_key": f"{lookup_key_prefix}_{fire_date}",
         }
         self._table_adapter.write(raw_scheduled_event)
 
@@ -313,7 +357,8 @@ class EventManager:
         event: RawRecurringScheduledEvent,
         sort_key: str,
         fire_date: str,
-        uuid: str,
+        internal_uuid: str,
+        lookup_key_prefix: str,
         retry_data: RetryInfo,
     ):
         raw_scheduled_event: RawRecurringScheduledEvent = {
@@ -324,7 +369,7 @@ class EventManager:
             "completed_date": None,
             "ttl": None,
             "event_type": event["event_type"],
-            "uuid": uuid,
+            "uuid": internal_uuid,
             "payload": event["payload"],
             "retry_data": {
                 "current_retries": retry_data["current_retries"] + 1,
@@ -336,6 +381,7 @@ class EventManager:
             "exception_type": None,
             "recurring": event["recurring"],
             "enqueue_lock": 0,
+            "lookup_key": f"{lookup_key_prefix}_{fire_date}",
         }
         self._table_adapter.write(raw_scheduled_event)
 
@@ -350,12 +396,16 @@ def _make_keys(pkey_value: str, skey_value: str) -> dict[str, DynamoKey]:
 def _make_raw_event(
     principal_id: str,
     event: EventCore[_AnyDict, Any],
+    max_retries: int | None,
 ):
     raw_event: RawEvent = {
         "principal_id": principal_id,
         "event_type": event["event_type"],
         "payload": event["payload"],
         "uuid": make_short_uuid(),
+        "retry_data": {"current_retries": 0, "max_retries": max_retries}
+        if max_retries is not None
+        else None,
     }
     return raw_event
 
@@ -365,6 +415,10 @@ class EventError(Exception):
 
 
 class EventAlreadyEnqueuedError(EventError):
+    pass
+
+
+class EventNotFoundError(EventError):
     pass
 
 

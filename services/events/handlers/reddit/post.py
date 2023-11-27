@@ -1,5 +1,5 @@
 from shared.events.context import RunnerContext
-from shared.events.model import EventType
+from shared.events.model import EventInfo, EventType
 from shared.events.reddit import (
     RedditPostCreatedPayload,
     RedditPostDeletedPayload,
@@ -18,7 +18,10 @@ def register_event_types():
 
 
 def handle_reddit_post_created(
-    context: RunnerContext, principal_id: str, payload: RedditPostCreatedPayload
+    context: RunnerContext,
+    principal_id: str,
+    payload: RedditPostCreatedPayload,
+    _event_info: EventInfo,
 ) -> bool:
     manager = RedditMetadataManager(context.content_filesystem)
     manager.handle_new_post(principal_id, payload["new_info"])
@@ -37,7 +40,10 @@ def handle_reddit_post_created(
 
 
 def handle_reddit_post_updated(
-    context: RunnerContext, principal_id: str, payload: RedditPostUpdatedPayload
+    context: RunnerContext,
+    principal_id: str,
+    payload: RedditPostUpdatedPayload,
+    _event_info: EventInfo,
 ) -> bool:
     manager = RedditMetadataManager(context.content_filesystem)
     manager.handle_update_post(principal_id, payload["old_info"], payload["new_info"])
@@ -67,7 +73,10 @@ def handle_reddit_post_updated(
 
 
 def handle_reddit_post_deleted(
-    context: RunnerContext, principal_id: str, payload: RedditPostDeletedPayload
+    context: RunnerContext,
+    principal_id: str,
+    payload: RedditPostDeletedPayload,
+    _event_info: EventInfo,
 ) -> bool:
     manager = RedditMetadataManager(context.content_filesystem)
     manager.handle_deleted_post(principal_id, payload["old_info"])

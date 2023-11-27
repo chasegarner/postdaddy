@@ -53,7 +53,7 @@ class _StagedDowngrade(TypedDict):
     plan_downgrade: bool
     period_downgrade: bool
     variant_id: str
-    event_sort_key: str
+    event_lookup_key: str
 
 
 ExternalSubscriptionStatus = Literal[
@@ -101,7 +101,7 @@ class Subscription:
     next: SubscriptionTerms | None
     comp: bool
     _external_status: ExternalSubscriptionStatus
-    downgrade_event_sort_key: str | None
+    downgrade_event_lookup_key: str | None
 
     def is_personal(self):
         return self._personal
@@ -245,8 +245,8 @@ class SubscriptionManager:
             pricing_tier=pricing_tier,
             comp=subscription_row["comp"],
             _external_status=subscription_row["external_status"],
-            downgrade_event_sort_key=subscription_row["pending_downgrade"][
-                "event_sort_key"
+            downgrade_event_lookup_key=subscription_row["pending_downgrade"][
+                "event_lookup_key"
             ]
             if subscription_row["pending_downgrade"] is not None
             else None,
@@ -328,7 +328,7 @@ class SubscriptionManager:
         new_plan: SubscriptionTypeLiteral,
         new_period: SubscriptionPeriod,
         new_variant_id: str,
-        event_sort_key: str,
+        event_lookup_key: str,
         *,
         plan_downgrade: bool,
         period_downgrade: bool,
@@ -343,7 +343,7 @@ class SubscriptionManager:
             "plan_downgrade": plan_downgrade,
             "period_downgrade": period_downgrade,
             "variant_id": new_variant_id,
-            "event_sort_key": event_sort_key,
+            "event_lookup_key": event_lookup_key,
         }
         self._data_handle.update(
             {

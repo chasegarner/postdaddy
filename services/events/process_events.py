@@ -5,6 +5,7 @@ from shared.alerts import send_alarm
 from shared.date import get_iso_time_string
 from shared.events.context import EventHandler, NextEventTimeHandler, RunnerContext
 from shared.events.model import (
+    EventInfo,
     EventNotRetryableError,
     EventResult,
     RawEvent,
@@ -32,9 +33,18 @@ def run_event(
 
     start_time = get_iso_time_string()
 
+    # Tech Debt: Although events that run immediately contain retry data, they are not retryable since the retry
+    # code is only completed for scheduled events
+    event_info = EventInfo(
+        will_retry=event["retry_data"] is not None
+        and event["retry_data"]["current_retries"] < event["retry_data"]["max_retries"]
+    )
+
     try:
         with Timer() as timer:
-            success = handler(context, event["principal_id"], event["payload"])
+            success = handler(
+                context, event["principal_id"], event["payload"], event_info
+            )
     except Exception as e:
         metrics.put_metric("UnhandledFailure", 1)
         metrics.set_property("ExceptionType", e.__class__.__name__)

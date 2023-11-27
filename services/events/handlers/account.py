@@ -11,7 +11,7 @@ from shared.events.account import (
     UserNameUpdatedEventPayload,
 )
 from shared.events.context import RunnerContext
-from shared.events.model import EventType
+from shared.events.model import EventInfo, EventType
 from shared.marketing.model import MarketingTier
 
 logger = logging.getLogger(__name__)
@@ -32,7 +32,10 @@ def register_event_types():
 
 
 def run_user_name_updated_event(
-    context: RunnerContext, user_id: str, event: UserNameUpdatedEventPayload
+    context: RunnerContext,
+    user_id: str,
+    event: UserNameUpdatedEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     user = context.native_user_manager.get_user(user_id)
     if user.email_verified and user.marketing["contact_id"] is not None:
@@ -51,7 +54,10 @@ def run_user_name_updated_event(
 
 
 def run_user_email_address_updated_event(
-    context: RunnerContext, user_id: str, event: UserEmailAddressUpdatedEventPayload
+    context: RunnerContext,
+    user_id: str,
+    event: UserEmailAddressUpdatedEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     try:
         context.lemonsqueezy_adapter.update_customer_email_address_if_exists(
@@ -90,7 +96,10 @@ def run_user_email_address_updated_event(
 
 
 def run_email_address_confirmed_event(
-    context: RunnerContext, user_id: str, event: UserEmailAddressUpdatedEventPayload
+    context: RunnerContext,
+    user_id: str,
+    event: UserEmailAddressUpdatedEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     user = context.native_user_manager.get_user(user_id)
     if user.marketing["contact_id"] is None:
@@ -110,7 +119,10 @@ def run_email_address_confirmed_event(
 
 
 def run_confirm_subscription_event(
-    context: RunnerContext, user_id: str, event: SubscriptionCreatedPayload
+    context: RunnerContext,
+    user_id: str,
+    event: SubscriptionCreatedPayload,
+    _event_info: EventInfo,
 ) -> bool:
     user = context.native_user_manager.get_user(user_id)
     if user.email_verified:
@@ -150,7 +162,10 @@ def run_confirm_subscription_event(
 
 
 def run_subscription_deleted_event(
-    context: RunnerContext, user_id: str, event: SubscriptionDeletedPayload
+    context: RunnerContext,
+    user_id: str,
+    event: SubscriptionDeletedPayload,
+    _event_info: EventInfo,
 ) -> bool:
     user = context.native_user_manager.get_user(user_id)
     new_tier = (
@@ -169,7 +184,10 @@ def run_subscription_deleted_event(
 
 
 def run_subscribe_user_to_list_event(
-    context: RunnerContext, user_id: str, event: UpdateUserSubscriptionPayload
+    context: RunnerContext,
+    user_id: str,
+    event: UpdateUserSubscriptionPayload,
+    _event_info: EventInfo,
 ) -> bool:
     try:
         context.contact_manager.subscribe_contact_to_list(
@@ -186,7 +204,10 @@ def run_subscribe_user_to_list_event(
 
 
 def run_unsubscribe_user_from_list_event(
-    context: RunnerContext, user_id: str, event: UpdateUserSubscriptionPayload
+    context: RunnerContext,
+    user_id: str,
+    event: UpdateUserSubscriptionPayload,
+    _event_info: EventInfo,
 ) -> bool:
     try:
         context.contact_manager.unsubscribe_contact_from_list(
@@ -203,7 +224,10 @@ def run_unsubscribe_user_from_list_event(
 
 
 def run_sign_up_completed_event(
-    context: RunnerContext, user_id: str, event: SignUpCompletedEventPayload
+    context: RunnerContext,
+    user_id: str,
+    event: SignUpCompletedEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
     config = context.config_getter()
 
@@ -246,7 +270,10 @@ def run_sign_up_completed_event(
 
 
 def run_conversion_considered_event(
-    context: RunnerContext, user_id: str, event: ConversionConsideredEventPayload
+    context: RunnerContext,
+    user_id: str,
+    event: ConversionConsideredEventPayload,
+    _event_info: EventInfo,
 ) -> bool:
 
     try:

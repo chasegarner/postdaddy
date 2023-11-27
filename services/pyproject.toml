@@ -62,7 +62,7 @@ ignore = [
     "COM812",    # Trailing commas; doesn't work with black
     "E501",      # Line too long; doesn't work with black
     "PGH003",    # Use specific rule codes when using type ignores; not portable among type-checkers
-    "TRY003",    # Disallow long exception messages outside of the class itself; cool but not practical, also breaks with EM101 enforcement
+    "TRY003",    # Disallow long exception messages outside of the class itself; cool but not practical; brittle, not detected with EM101-style errors
     # High priority
     "ARG002",    # Unused method arguments
     "C90",       # McCabe complexity rules

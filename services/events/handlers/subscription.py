@@ -1,8 +1,9 @@
 import logging
+import time
 
 from shared.alerts import send_alarm, send_alert
 from shared.events.context import RunnerContext
-from shared.events.model import EventType
+from shared.events.model import EventInfo, EventType
 from shared.events.subscription import SubscriptionDowngradedEventPayload
 from shared.lemonsqueezy.ls import PaymentServiceUnavailableError
 
@@ -17,8 +18,20 @@ def register_event_types():
 
 
 def run_subscription_downgraded_event(
-    context: RunnerContext, _entity_id: str, event: SubscriptionDowngradedEventPayload
+    context: RunnerContext,
+    _entity_id: str,
+    event: SubscriptionDowngradedEventPayload,
+    event_info: EventInfo,
 ) -> bool:
+    downgrade_succeeded = _attempt_downgrade(context, event)
+
+    if not downgrade_succeeded and not event_info.will_retry:
+        # Cancel the user's subscription to ensure that they're not charged?
+        # Or maybe cancel it, then stick them on a grace period since it's not their fault
+        pass
+
+    return downgrade_succeeded
+
     try:
         context.lemonsqueezy_adapter.downgrade_subscription(
             event["subscription_id"], event["new_variant_id"]
@@ -40,21 +53,29 @@ def run_subscription_downgraded_event(
     return True
 
 
+# This is my KISS exponential backoff
+_ATTEMPT_TIMES = [0, 1, 3]
+
+
 def _attempt_downgrade(
     context: RunnerContext, event: SubscriptionDowngradedEventPayload
 ):
-    try:
-        context.lemonsqueezy_adapter.downgrade_subscription(
-            event["subscription_id"], event["new_variant_id"]
-        )
-    except PaymentServiceUnavailableError:
-        # Retry with exp backoff
-        pass
-    except Exception:
-        # Fail entire because it's not a known retryable exception
-        logger.exception("Failed to downgrade")
-        pass
+    for attempt_wait_time in _ATTEMPT_TIMES:
+        if attempt_wait_time > 0:
+            time.sleep(attempt_wait_time)
+        try:
+            context.lemonsqueezy_adapter.downgrade_subscription(
+                event["subscription_id"], event["new_variant_id"]
+            )
+        except PaymentServiceUnavailableError:
+            logger.exception(
+                "Transient error attempting to downgrade subscription; will attempt up to %s time(s)",
+                len(_ATTEMPT_TIMES),
+            )
+        except Exception:
+            logger.exception("Failed to downgrade user's subscription")
+            return False
+        else:
+            return True
 
-
-def _cancel_as_fallback():
-    pass
+    return False
