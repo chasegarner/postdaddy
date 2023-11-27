@@ -1,13 +1,15 @@
 from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime, timedelta
 import logging
-from typing import Any, cast
+import math
+import random
+from typing import Any, TypedDict, cast
 
 from shared.date import get_epoch_with_offset, get_iso_time_string, now
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import LteExpression
 from shared.error import PreconditionError
-from shared.events.model import (  # SystemEventCore,; SystemEventType,
+from shared.events.model import (
     EventCore,
     EventResult,
     EventType,
@@ -16,6 +18,7 @@ from shared.events.model import (  # SystemEventCore,; SystemEventType,
     RawRecurringScheduledEvent,
     RawScheduledEvent,
     RetryInfo,
+    RetryStrategy,
     ScheduledEventStatus,
 )
 from shared.sqs import SqsAdapter
@@ -25,8 +28,14 @@ _AnyDict = Mapping[str, Any]
 
 
 _SYSTEM_PRINCIPAL_ID = "system"
+_MINIMUM_DELAY = timedelta(minutes=2)
 
 logger = logging.getLogger(__name__)
+
+
+class RetryConfig(TypedDict):
+    max_retries: int
+    strategy: RetryStrategy
 
 
 class EventManager:
@@ -40,9 +49,9 @@ class EventManager:
         event: EventCore[_AnyDict, EventType],
         *,
         delay_in_seconds: int = 0,
-        max_retries: int | None = None,
+        retry_config: RetryConfig | None = None,
     ):
-        self._run_event(principal_id, event, delay_in_seconds, max_retries)
+        self._run_event(principal_id, event, delay_in_seconds, retry_config)
 
     def batch_run_events(
         self,
@@ -64,10 +73,10 @@ class EventManager:
         principal_id: str,
         event: EventCore[_AnyDict, Any],
         delay_in_seconds: int,
-        max_retries: int | None,
+        retry_config: RetryConfig | None,
     ):
         self._queue_adapter.enqueue(
-            _make_raw_event(principal_id, event, max_retries),
+            _make_raw_event(principal_id, event, retry_config),
             delay_in_seconds=delay_in_seconds,
         )
 
@@ -77,7 +86,7 @@ class EventManager:
         event: EventCore[_AnyDict, EventType],
         fire_date: datetime,
         *,
-        max_retries: int | None = None,
+        retry_config: RetryConfig | None = None,
     ):
         # TODO: Assert cleaned_fire_date is in the future
         cleaned_fire_date = fire_date.replace(second=0, microsecond=0)
@@ -94,8 +103,12 @@ class EventManager:
             "event_type": event["event_type"],
             "uuid": internal_uuid,
             "payload": event["payload"],
-            "retry_data": {"current_retries": 0, "max_retries": max_retries}
-            if max_retries is not None
+            "retry_data": {
+                "current_retries": 0,
+                "max_retries": retry_config["max_retries"],
+                "strategy": retry_config["strategy"],
+            }
+            if retry_config is not None
             else None,
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
@@ -112,7 +125,7 @@ class EventManager:
         event: EventCore[_AnyDict, EventType],
         first_fire_date: datetime,
         *,
-        max_retries: int | None = None,
+        retry_config: RetryConfig | None = None,
     ):
         # TODO: Assert cleaned_fire_date is in the future
         cleaned_fire_date = first_fire_date.replace(second=0, microsecond=0)
@@ -130,8 +143,12 @@ class EventManager:
             "event_type": event["event_type"],
             "uuid": internal_uuid,
             "payload": event["payload"],
-            "retry_data": {"current_retries": 0, "max_retries": max_retries}
-            if max_retries is not None
+            "retry_data": {
+                "current_retries": 0,
+                "max_retries": retry_config["max_retries"],
+                "strategy": retry_config["strategy"],
+            }
+            if retry_config is not None
             else None,
             "disabled": False,
             "status": ScheduledEventStatus.SCHEDULED,
@@ -267,6 +284,7 @@ class EventManager:
             new_retry_data: RetryInfo | None = {
                 "current_retries": 0,
                 "max_retries": retry_data["max_retries"],
+                "strategy": retry_data["strategy"],
             }
         else:
             new_retry_data = None
@@ -291,11 +309,32 @@ class EventManager:
         }
         self._table_adapter.write(raw_scheduled_event)
 
-    def retry_event(
-        self, event: RawScheduledEvent | RawRecurringScheduledEvent, offset: timedelta
-    ):
-        # TODO: Support exp backoff using the offset with the current retry count vs the max
-        new_date = (now() + offset).replace(second=0, microsecond=0)
+    def retry_event(self, event: RawScheduledEvent | RawRecurringScheduledEvent):
+        if not event["retry_data"]:
+            error_message = "Attempting to retry a non-retryable event"
+            raise PreconditionError(error_message)
+        if event["retry_data"]["strategy"]["type"] == "fixed":
+            new_date = (
+                now()
+                + timedelta(
+                    minutes=int(event["retry_data"]["strategy"]["offset_in_minutes"])
+                )
+            ).replace(second=0, microsecond=0)
+        else:
+            new_date = now() + timedelta(
+                minutes=math.floor(
+                    get_exponential_backoff_interval(
+                        int(event["retry_data"]["current_retries"]),
+                        min_delay=int(
+                            event["retry_data"]["strategy"]["maximum_delay_in_minutes"]
+                        ),
+                        max_delay=int(
+                            event["retry_data"]["strategy"]["maximum_delay_in_minutes"]
+                        ),
+                    )
+                )
+            )
+        new_date = new_date + _MINIMUM_DELAY
         iso_date = get_iso_time_string(new_date)
         internal_uuid = event["uuid"]
         lookup_key_prefix = event["lookup_key"].split("_")[0]
@@ -343,6 +382,7 @@ class EventManager:
             "retry_data": {
                 "current_retries": retry_data["current_retries"] + 1,
                 "max_retries": retry_data["max_retries"],
+                "strategy": retry_data["strategy"],
             },
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
@@ -374,6 +414,7 @@ class EventManager:
             "retry_data": {
                 "current_retries": retry_data["current_retries"] + 1,
                 "max_retries": retry_data["max_retries"],
+                "strategy": retry_data["strategy"],
             },
             "disabled": False,
             "status": ScheduledEventStatus.SCHEDULED,
@@ -396,15 +437,19 @@ def _make_keys(pkey_value: str, skey_value: str) -> dict[str, DynamoKey]:
 def _make_raw_event(
     principal_id: str,
     event: EventCore[_AnyDict, Any],
-    max_retries: int | None,
+    retry_config: RetryConfig | None,
 ):
     raw_event: RawEvent = {
         "principal_id": principal_id,
         "event_type": event["event_type"],
         "payload": event["payload"],
         "uuid": make_short_uuid(),
-        "retry_data": {"current_retries": 0, "max_retries": max_retries}
-        if max_retries is not None
+        "retry_data": {
+            "current_retries": 0,
+            "max_retries": retry_config["max_retries"],
+            "strategy": retry_config["strategy"],
+        }
+        if retry_config is not None
         else None,
     }
     return raw_event
@@ -432,3 +477,25 @@ def is_scheduled_event(event: RawEvents) -> RawScheduledEvent | None:
     if "sort_key" in event:
         return event
     return None
+
+
+def get_exponential_backoff_interval(
+    attempt: int,
+    *,
+    min_delay: int,
+    max_delay: int | None = None,
+    randomization_factor: float = 0.5,
+):
+    delay: float = min_delay * (2**attempt)
+
+    random_multiplier = 1 + random.uniform(  # noqa: S311
+        -randomization_factor, randomization_factor
+    )
+    delay *= random_multiplier
+
+    delay = max(delay, min_delay)
+
+    if max_delay is not None:
+        delay = min(delay, max_delay)
+
+    return delay

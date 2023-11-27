@@ -56,6 +56,7 @@ _retryable_scheduled_event: RawScheduledEvent = {
     "retry_data": {
         "current_retries": 0,
         "max_retries": 3,
+        "strategy": {"type": "fixed", "offset_in_minutes": 1},
     },
     "status": ScheduledEventStatus.SCHEDULED,
     "runtime": None,
@@ -96,6 +97,7 @@ _retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
     "retry_data": {
         "current_retries": 0,
         "max_retries": 3,
+        "strategy": {"type": "fixed", "offset_in_minutes": 1},
     },
     "status": ScheduledEventStatus.SCHEDULED,
     "runtime": None,
@@ -139,6 +141,7 @@ _retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = {
     "retry_data": {
         "current_retries": 0,
         "max_retries": 3,
+        "strategy": {"type": "fixed", "offset_in_minutes": 1},
     },
     "status": ScheduledEventStatus.SCHEDULED,
     "runtime": None,

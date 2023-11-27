@@ -349,7 +349,17 @@ class PaymentsController:
                     },
                 }
                 downgrade_event_lookup_key = self._event_manager.schedule_single_event(
-                    principal.user.id, subscription_downgrade_event, event_run_time
+                    principal.user.id,
+                    subscription_downgrade_event,
+                    event_run_time,
+                    retry_config={
+                        "max_retries": 3,
+                        "strategy": {
+                            "type": "exp",
+                            "maximum_delay_in_minutes": 8,
+                            "minimum_delay_in_minutes": 1,
+                        },
+                    },
                 )
                 self._subscription_manager.prepare_subscription_downgrade(
                     existing_subscription.id,

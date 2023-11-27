@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any, Generic, Literal, TypeVar
 
@@ -80,9 +81,24 @@ class EventCore(TypedDict, Generic[EventPayloadType, EventTypeLiteral]):
 #     payload: EventPayloadType
 
 
+class _FixedTimeRetryStrategy(TypedDict):
+    type: Literal["fixed"]
+    offset_in_minutes: int | Decimal
+
+
+class _ExponentialBackoffRetryStrategy(TypedDict):
+    type: Literal["exp"]
+    minimum_delay_in_minutes: int | Decimal
+    maximum_delay_in_minutes: int | Decimal
+
+
+RetryStrategy = _FixedTimeRetryStrategy | _ExponentialBackoffRetryStrategy
+
+
 class RetryInfo(TypedDict):
-    current_retries: int
-    max_retries: int
+    current_retries: int | Decimal
+    max_retries: int | Decimal
+    strategy: RetryStrategy
 
 
 class RawEvent(TypedDict):
@@ -106,14 +122,14 @@ class RawScheduledEvent(TypedDict):
     status: ScheduledEventStatus
     runtime: float | None
     exception_type: str | None
-    enqueue_lock: int
+    enqueue_lock: int | Decimal
     lookup_key: str
 
 
 class RawRecurringScheduledEvent(RawScheduledEvent):
     recurring: Literal[True]
     disabled: bool
-    ttl: int | None
+    ttl: int | Decimal | None
 
 
 RawEvents = RawEvent | RawScheduledEvent | RawRecurringScheduledEvent

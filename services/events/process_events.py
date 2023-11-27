@@ -1,4 +1,3 @@
-from datetime import timedelta
 import logging
 
 from shared.alerts import send_alarm
@@ -98,7 +97,7 @@ def run_scheduled_event(
     event_is_retryable = event["retry_data"] is not None
 
     if not result.success and event_is_retryable and retry_permitted:
-        context.event_manager.retry_event(event, timedelta(minutes=1))
+        context.event_manager.retry_event(event)
         return False, True
     elif not result.success and not event_is_retryable:
         logger.error(
