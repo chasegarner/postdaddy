@@ -1,15 +1,15 @@
 import json
 import logging
-from typing import Any
+from typing import Any, cast
 
 import jwt
 from jwt import exceptions as jwt_exceptions
 
+from shared.environment import get_application_stage_name, require
 from shared.routing import CaseInsensitiveStringMapping, load_cookies
 from shared.secret import get_secret
 from shared.simple_hmac import validate_hmac
 from shared.types import LambdaApiGatewayEvent
-from shared.util import get_application_stage_name, require
 
 from .key_fetch import UnknownKeyError, get_known_key
 
@@ -40,7 +40,7 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
     if origin_verify_token != _ORIGIN_VERIFY_TOKEN:
         return {"isAuthorized": False}
 
-    cookies = load_cookies(event.get("cookies", []), headers, DEBUG)
+    cookies = load_cookies(event.get("cookies", []), headers, is_dev_stage=DEBUG)
 
     if not (token := cookies.get("auth")):
         return {"isAuthorized": False}
@@ -70,7 +70,7 @@ def validate_jwt(raw_token: str):
         logger.error('Key ID "%s" is not a known JWT key', e.requested_key_id)
         return False
 
-    public_key: str = jwt.algorithms.RSAAlgorithm.from_jwk(json.dumps(matching_key))
+    public_key = cast(str, jwt.algorithms.RSAAlgorithm.from_jwk(json.dumps(matching_key)))  # type: ignore
     try:
         token: dict[str, Any] = jwt.decode(
             raw_token,

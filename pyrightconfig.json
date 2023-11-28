@@ -1,10 +1,7 @@
 {
   "include": ["services"],
   "exclude": ["services/.tox"],
-  "ignore": [
-    "scripts/index_backfill/scrape_redditlist.py",
-    "services/authorizer/app.py"
-  ],
+  "ignore": ["scripts/index_backfill/scrape_redditlist.py"],
   "reportMissingTypeStubs": false,
   "reportUnnecessaryTypeIgnoreComment": true,
   "reportUnnecessaryCast": true
