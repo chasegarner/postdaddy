@@ -425,4 +425,9 @@ def _delete_file(principal_id: str, uuid: str):
         "event_type": EventType.DELETE_FILE_DELAYED,
         "payload": {"uuid": uuid},
     }
-    _event_manager.run_event(principal_id, delete_event, delay_in_seconds=900)
+    _event_manager.run_event(
+        principal_id,
+        delete_event,
+        delay_in_seconds=900,
+        retry_config={"max_retries": 3},
+    )

@@ -281,7 +281,7 @@ class UserManager(ReadOnlyUserManager):
             "event_type": EventType.UPDATE_USER_NAME,
             "payload": {"name": name},
         }
-        self._event_manager.run_event(user.id, event)
+        self._event_manager.run_event(user.id, event, retry_config={"max_retries": 3})
 
     def update_email_address(self, user: User, email_address: str, *, verified: bool):
         self._cognito_client.update_user_attributes_via_username(
@@ -298,7 +298,7 @@ class UserManager(ReadOnlyUserManager):
             "event_type": EventType.UPDATE_USER_EMAIL_ADDRESS,
             "payload": {"email_address": email_address},
         }
-        self._event_manager.run_event(user.id, event)
+        self._event_manager.run_event(user.id, event, retry_config={"max_retries": 3})
 
     def mark_email_address_as_verified(self, user: User):
         self._cognito_client.update_user_attributes_via_username(
@@ -310,7 +310,7 @@ class UserManager(ReadOnlyUserManager):
             "event_type": EventType.CONFIRM_EMAIL,
             "payload": {"email_address": user.email},
         }
-        self._event_manager.run_event(user.id, event)
+        self._event_manager.run_event(user.id, event, retry_config={"max_retries": 3})
 
     def update_password(
         self, auth_token: str, previous_password: str, new_password: str
@@ -337,7 +337,9 @@ class UserManager(ReadOnlyUserManager):
                     "marketing_tier": user.marketing["tier"],
                 },
             }
-            self._event_manager.run_event(user.id, event)
+            self._event_manager.run_event(
+                user.id, event, retry_config={"max_retries": 3}
+            )
 
     def unsubscribe_user_from_list(self, user: User, email_type: MarketingEmailType):
         self._native_user_manager.unsafe_update_marketing_email_preference(
@@ -354,4 +356,6 @@ class UserManager(ReadOnlyUserManager):
                     "marketing_tier": user.marketing["tier"],
                 },
             }
-            self._event_manager.run_event(user.id, event)
+            self._event_manager.run_event(
+                user.id, event, retry_config={"max_retries": 3}
+            )

@@ -17,9 +17,9 @@ from shared.events.model import (
     RawEvents,
     RawRecurringScheduledEvent,
     RawScheduledEvent,
-    RetryInfo,
     RetryStrategy,
     ScheduledEventStatus,
+    ScheduledRetryInfo,
 )
 from shared.sqs import SqsAdapter
 from shared.util import make_short_uuid
@@ -33,7 +33,12 @@ _MINIMUM_DELAY = timedelta(minutes=2)
 logger = logging.getLogger(__name__)
 
 
-class RetryConfig(TypedDict):
+class OneTimeRetryConfig(TypedDict):
+    max_retries: int
+    # delay_in_seconds: NotRequired[int]
+
+
+class ScheduledRetryConfig(TypedDict):
     max_retries: int
     strategy: RetryStrategy
 
@@ -49,7 +54,7 @@ class EventManager:
         event: EventCore[_AnyDict, EventType],
         *,
         delay_in_seconds: int = 0,
-        retry_config: RetryConfig | None = None,
+        retry_config: OneTimeRetryConfig | None,
     ):
         self._run_event(principal_id, event, delay_in_seconds, retry_config)
 
@@ -73,7 +78,7 @@ class EventManager:
         principal_id: str,
         event: EventCore[_AnyDict, Any],
         delay_in_seconds: int,
-        retry_config: RetryConfig | None,
+        retry_config: OneTimeRetryConfig | None,
     ):
         self._queue_adapter.enqueue(
             _make_raw_event(principal_id, event, retry_config),
@@ -86,7 +91,7 @@ class EventManager:
         event: EventCore[_AnyDict, EventType],
         fire_date: datetime,
         *,
-        retry_config: RetryConfig | None = None,
+        retry_config: ScheduledRetryConfig | None = None,
     ):
         # TODO: Assert cleaned_fire_date is in the future
         cleaned_fire_date = fire_date.replace(second=0, microsecond=0)
@@ -112,7 +117,6 @@ class EventManager:
             else None,
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
-            "exception_type": None,
             "enqueue_lock": 0,
             "lookup_key": f"{lookup_key_prefix}_{iso_date}",
         }
@@ -125,7 +129,7 @@ class EventManager:
         event: EventCore[_AnyDict, EventType],
         first_fire_date: datetime,
         *,
-        retry_config: RetryConfig | None = None,
+        retry_config: ScheduledRetryConfig | None = None,
     ):
         # TODO: Assert cleaned_fire_date is in the future
         cleaned_fire_date = first_fire_date.replace(second=0, microsecond=0)
@@ -153,7 +157,6 @@ class EventManager:
             "disabled": False,
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
-            "exception_type": None,
             "recurring": True,
             "enqueue_lock": 0,
             "lookup_key": f"{lookup_key_prefix}_{iso_date}",
@@ -235,31 +238,19 @@ class EventManager:
         self,
         event: RawScheduledEvent | RawRecurringScheduledEvent,
         result: EventResult,
-        *,
-        exception: Exception | None = None,
     ):
         keys: dict[str, Any] = _make_keys(event["principal_id"], event["sort_key"])
         logger.error("Event failed; reference keys [%s]", keys)
-        if exception:
-            self._table_adapter.update(
-                **keys,
-                values_to_update={
-                    "ttl": get_epoch_with_offset(timedelta(days=90)),
-                    "status": ScheduledEventStatus.ERROR,
-                    "exception_type": exception.__class__.__name__,
-                },
-            )
-        else:
-            self._table_adapter.update(
-                **keys,
-                values_to_update={
-                    "ttl": get_epoch_with_offset(timedelta(days=90)),
-                    "started_date": result.start_time,
-                    "completed_date": result.end_time,
-                    "status": ScheduledEventStatus.FAILED,
-                    "runtime": result.runtime,
-                },
-            )
+        self._table_adapter.update(
+            **keys,
+            values_to_update={
+                "ttl": get_epoch_with_offset(timedelta(days=90)),
+                "started_date": result.start_time,
+                "completed_date": result.end_time,
+                "status": ScheduledEventStatus.FAILED,
+                "runtime": result.runtime,
+            },
+        )
 
     def mark_event_as_skipped(self, event: RawRecurringScheduledEvent):
         self._table_adapter.update(
@@ -281,7 +272,7 @@ class EventManager:
         else:
             sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
         if (retry_data := event["retry_data"]) is not None:
-            new_retry_data: RetryInfo | None = {
+            new_retry_data: ScheduledRetryInfo | None = {
                 "current_retries": 0,
                 "max_retries": retry_data["max_retries"],
                 "strategy": retry_data["strategy"],
@@ -302,12 +293,21 @@ class EventManager:
             "disabled": False,
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
-            "exception_type": None,
             "recurring": True,
             "enqueue_lock": 0,
             "lookup_key": event["lookup_key"],
         }
         self._table_adapter.write(raw_scheduled_event)
+
+    def retry_one_time_event(self, event: RawEvent):
+        new_event = event.copy()
+        if new_event["retry_data"] is None:
+            error_message = "Attemping to retry a one-time event that isn't retryable"
+            raise PreconditionError(error_message)
+        new_event["retry_data"]["current_retries"] = (
+            new_event["retry_data"]["current_retries"] + 1
+        )
+        self._queue_adapter.enqueue(new_event)
 
     def retry_event(self, event: RawScheduledEvent | RawRecurringScheduledEvent):
         if not event["retry_data"]:
@@ -368,7 +368,7 @@ class EventManager:
         fire_date: str,
         internal_uuid: str,
         lookup_key_prefix: str,
-        retry_data: RetryInfo,
+        retry_data: ScheduledRetryInfo,
     ):
         raw_scheduled_event: RawScheduledEvent = {
             "principal_id": event["principal_id"],
@@ -386,7 +386,6 @@ class EventManager:
             },
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
-            "exception_type": None,
             "enqueue_lock": 0,
             "lookup_key": f"{lookup_key_prefix}_{fire_date}",
         }
@@ -399,7 +398,7 @@ class EventManager:
         fire_date: str,
         internal_uuid: str,
         lookup_key_prefix: str,
-        retry_data: RetryInfo,
+        retry_data: ScheduledRetryInfo,
     ):
         raw_scheduled_event: RawRecurringScheduledEvent = {
             "principal_id": event["principal_id"],
@@ -419,7 +418,6 @@ class EventManager:
             "disabled": False,
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
-            "exception_type": None,
             "recurring": event["recurring"],
             "enqueue_lock": 0,
             "lookup_key": f"{lookup_key_prefix}_{fire_date}",
@@ -437,7 +435,7 @@ def _make_keys(pkey_value: str, skey_value: str) -> dict[str, DynamoKey]:
 def _make_raw_event(
     principal_id: str,
     event: EventCore[_AnyDict, Any],
-    retry_config: RetryConfig | None,
+    retry_config: OneTimeRetryConfig | None,
 ):
     raw_event: RawEvent = {
         "principal_id": principal_id,
@@ -447,7 +445,7 @@ def _make_raw_event(
         "retry_data": {
             "current_retries": 0,
             "max_retries": retry_config["max_retries"],
-            "strategy": retry_config["strategy"],
+            # "delay_in_seconds": retry_config.get("delay_in_seconds"),
         }
         if retry_config is not None
         else None,

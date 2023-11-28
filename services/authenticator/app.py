@@ -646,4 +646,4 @@ def _record_sign_up(
         },
     }
 
-    _event_manager.run_event(user_id, event)
+    _event_manager.run_event(user_id, event, retry_config={"max_retries": 3})

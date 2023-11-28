@@ -296,7 +296,9 @@ class TeamManager:
             "event_type": EventType.DELETE_TEAM,
             "payload": {"initiator": initiator, "contexts": contexts},
         }
-        self._event_manager.run_event(team_id, delete_event)
+        self._event_manager.run_event(
+            team_id, delete_event, retry_config={"max_retries": 3}
+        )
         return team_id
 
     def _delete_team_metadata_row(self, team_id: str):
@@ -428,6 +430,7 @@ class TeamManager:
             self._event_manager.run_event(
                 principal_id,
                 {"event_type": EventType.SEND_INVITE, "payload": unsafe_payload},
+                retry_config={"max_retries": 3},
             )
 
         return sorted(succeeded_invite_emails)

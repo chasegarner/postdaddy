@@ -16,7 +16,7 @@ from events.handlers import (
 )
 from events.handlers.reddit import post
 from events.process_events import (
-    run_event,
+    run_one_time_event,
     run_recurring_scheduled_event,
     run_scheduled_event,
 )
@@ -146,6 +146,8 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         try:
             failure = _handle_event(record)
         except Exception as e:
+            # The DLQ is only ever used for unhandled exceptions in the event runner itself, otherwise an event's
+            # retry logic governs itself
             logger.exception("Completely unhandled exception")
             send_alarm(f"Unhandled exception in event runner: {e}")
             failures.append(record["messageId"])
@@ -171,7 +173,7 @@ def _handle_event(event: SqsMessage):
         send_alarm(
             f"Could not find handlers for event type \"{body['event_type']}\"; this is probably an oversight"
         )
-        return None
+        return
 
     # This ensures that the scheduled event wasn't deleted in-between enqueuing the event and running it.
     if (scheduled_event := is_recurring_scheduled_event(body)) or (
@@ -185,9 +187,8 @@ def _handle_event(event: SqsMessage):
                 "Scheduled event was deleted before running: %s",
                 event,
             )
-            return None
+            return
 
-    # Don't use the DLQ for scheduled events because they have their own retry mechanism
     if scheduled_event := is_recurring_scheduled_event(body):
         try:
             next_time_handler = _next_runtime_handlers[scheduled_event["event_type"]]
@@ -210,8 +211,4 @@ def _handle_event(event: SqsMessage):
     elif scheduled_event := is_scheduled_event(body):
         run_scheduled_event(_runner_context, scheduled_event, handlers, use_metrics)
     else:
-        result = run_event(_runner_context, body, handlers, use_metrics)
-        if not result.success:
-            return event["messageId"]
-
-    return None
+        run_one_time_event(_runner_context, body, handlers, use_metrics)

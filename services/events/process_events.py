@@ -5,7 +5,6 @@ from shared.date import get_iso_time_string
 from shared.events.context import EventHandler, NextEventTimeHandler, RunnerContext
 from shared.events.model import (
     EventInfo,
-    EventNotRetryableError,
     EventResult,
     RawEvent,
     RawRecurringScheduledEvent,
@@ -16,7 +15,23 @@ from shared.metrics import MetricConstants, MetricsGenerator, Timer
 logger = logging.getLogger(__name__)
 
 
-def run_event(
+def run_one_time_event(
+    context: RunnerContext,
+    event: RawEvent,
+    handlers: list[EventHandler],
+    metrics_generator: MetricsGenerator,
+):
+    result = _run_event(context, event, handlers, metrics_generator)
+
+    event_is_retryable = event["retry_data"] is not None and (
+        event["retry_data"]["current_retries"] < event["retry_data"]["max_retries"]
+    )
+
+    if not result.success and event_is_retryable:
+        context.event_manager.retry_one_time_event(event)
+
+
+def _run_event(
     context: RunnerContext,
     event: RawEvent,
     handlers: list[EventHandler],
@@ -56,6 +71,12 @@ def run_event(
                             context, event["principal_id"], event["payload"], event_info
                         )
                 except Exception as e:
+                    logger.exception(
+                        "For event with type %s, method %s failed with an unhandled exception; event body %s",
+                        event["event_type"],
+                        handler.__name__,
+                        event,
+                    )
                     metrics.put_metric("UnhandledFailure", 1)
                     metrics.set_property("ExceptionType", e.__class__.__name__)
                     overall_success = False
@@ -84,46 +105,27 @@ def run_scheduled_event(
     handlers: list[EventHandler],
     metrics_generator: MetricsGenerator,
 ):
-    failure_exception = None
-    retry_permitted = True
-
-    try:
-        result = run_event(context, event, handlers, metrics_generator)
-    except EventNotRetryableError:
-        retry_permitted = False
-        result = EventResult(success=False, start_time="", end_time="", runtime=0)
-    except Exception as e:
-        logger.exception("Failed to run event with body: %s", event)
-        result = EventResult(success=False, start_time="", end_time="", runtime=0)
-        failure_exception = e
+    result = _run_event(context, event, handlers, metrics_generator)
 
     if result.success:
         context.event_manager.mark_event_as_succeeded(event, result)
     else:
-        context.event_manager.mark_event_as_failed(
-            event, result, exception=failure_exception
-        )
+        context.event_manager.mark_event_as_failed(event, result)
 
-    event_is_retryable = event["retry_data"] is not None
+    event_is_retryable = event["retry_data"] is not None and (
+        event["retry_data"]["current_retries"] < event["retry_data"]["max_retries"]
+    )
 
-    if not result.success and event_is_retryable and retry_permitted:
+    if not result.success and event_is_retryable:
         context.event_manager.retry_event(event)
         return False, True
     elif not result.success and not event_is_retryable:
         logger.error(
-            "A scheduled event failed to complete, and it's not retryable: %s", event
-        )
-        send_alarm(
-            f"A scheduled event failed to complete, and it's not retryable: {event}"
-        )
-        return False, False
-    elif not result.success and event_is_retryable and not retry_permitted:
-        logger.error(
-            "A scheduled event failed to complete, and it's retry is not permitted: %s",
+            "A scheduled event failed to complete, and it's not retryable or has run out of retries: %s",
             event,
         )
         send_alarm(
-            f"A scheduled event failed to complete, and it's retry is not permitted:: {event}"
+            f"A scheduled event failed to complete, and it's not retryable or has run out of retries: {event}"
         )
         return False, False
 

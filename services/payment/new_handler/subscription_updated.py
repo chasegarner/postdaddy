@@ -118,7 +118,7 @@ def _handle_expired_subscription(
     }
 
     try:
-        event_manager.run_event(user_id, event)
+        event_manager.run_event(user_id, event, retry_config={"max_retries": 3})
     except Exception:
         logger.exception(
             "Failed to enqueue subscription expired event for user id %s; event payload %s",

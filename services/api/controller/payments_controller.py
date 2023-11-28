@@ -121,7 +121,9 @@ class PaymentsController:
             "payload": {"timestamp": get_iso_time_string()},
         }
 
-        self._event_manager.run_event(principal.user.id, event)
+        self._event_manager.run_event(
+            principal.user.id, event, retry_config={"max_retries": 3}
+        )
 
         return checkout_url
 

@@ -3,7 +3,7 @@ import time
 
 from shared.alerts import send_alarm, send_alert
 from shared.events.context import RunnerContext
-from shared.events.model import EventInfo, EventNotRetryableError, EventType
+from shared.events.model import EventInfo, EventType
 from shared.events.subscription import SubscriptionDowngradedEventPayload
 from shared.lemonsqueezy.ls import (
     PaymentOperationInternalError,
@@ -26,11 +26,7 @@ def run_subscription_downgraded_event(
     event: SubscriptionDowngradedEventPayload,
     event_info: EventInfo,
 ) -> bool:
-    try:
-        downgrade_succeeded = _attempt_downgrade(context, event)
-    except EventNotRetryableError:
-        # TODO: Downgrade behavior
-        raise
+    downgrade_succeeded = _attempt_downgrade(context, event)
 
     if not downgrade_succeeded and not event_info.will_retry:
         # TODO

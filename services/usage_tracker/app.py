@@ -161,7 +161,9 @@ class SubscriptionHandler(TableEventHandler):
             "event_type": EventType.UPDATE_ENTITY_START_DATE,
             "payload": {"entity_id": new_item["id"], "date": new_item["start_date"]},
         }
-        self._event_manager.run_event(new_item["id"], event)
+        self._event_manager.run_event(
+            new_item["id"], event, retry_config={"max_retries": 3}
+        )
 
     def handle_modify(self, record: DynamoRecordInfo):
         error_message = "Modify events are unsupported for this table"

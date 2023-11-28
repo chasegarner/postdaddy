@@ -90,7 +90,7 @@ def _provision_subscription(
     }
 
     try:
-        event_manager.run_event(entity_id, event)
+        event_manager.run_event(entity_id, event, retry_config={"max_retries": 3})
     except Exception:
         logger.exception(
             "Failed to enqueue SUBSCRIPTION_CREATED event for user id %s; event payload %s",

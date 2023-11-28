@@ -10,7 +10,6 @@ from events.process_events import run_recurring_scheduled_event, run_scheduled_e
 from shared.events.context import RunnerContext
 from shared.events.model import (
     EventInfo,
-    EventNotRetryableError,
     EventType,
     RawRecurringScheduledEvent,
     RawScheduledEvent,
@@ -40,7 +39,6 @@ _non_retryable_scheduled_event: RawScheduledEvent = {
     "retry_data": None,
     "status": ScheduledEventStatus.SCHEDULED,
     "runtime": None,
-    "exception_type": None,
     "enqueue_lock": 0,
     "lookup_key": "find_me",
 }
@@ -61,7 +59,6 @@ _retryable_scheduled_event: RawScheduledEvent = {
     },
     "status": ScheduledEventStatus.SCHEDULED,
     "runtime": None,
-    "exception_type": None,
     "enqueue_lock": 0,
     "lookup_key": "find_me",
 }
@@ -78,7 +75,6 @@ _non_retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
     "retry_data": None,
     "status": ScheduledEventStatus.SCHEDULED,
     "runtime": None,
-    "exception_type": None,
     "enqueue_lock": 0,
     "disabled": False,
     "recurring": True,
@@ -102,7 +98,6 @@ _retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
     },
     "status": ScheduledEventStatus.SCHEDULED,
     "runtime": None,
-    "exception_type": None,
     "enqueue_lock": 0,
     "disabled": False,
     "recurring": True,
@@ -122,7 +117,6 @@ _non_retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = 
     "retry_data": None,
     "status": ScheduledEventStatus.SCHEDULED,
     "runtime": None,
-    "exception_type": None,
     "enqueue_lock": 0,
     "disabled": True,
     "recurring": True,
@@ -146,7 +140,6 @@ _retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = {
     },
     "status": ScheduledEventStatus.SCHEDULED,
     "runtime": None,
-    "exception_type": None,
     "enqueue_lock": 0,
     "disabled": True,
     "recurring": True,
@@ -159,12 +152,6 @@ def _success_event_handler(
     _context: RunnerContext, _principal_id: str, _payload: Any, _event_info: EventInfo
 ) -> bool:
     return True
-
-
-def _non_retryable_error_event_handler(
-    _context: RunnerContext, _principal_id: str, _payload: Any, _event_info: EventInfo
-) -> bool:
-    raise EventNotRetryableError
 
 
 def _retryable_error_event_handler(
@@ -245,33 +232,7 @@ class TestNonRecurringEventHandling:
         runner_context_mock.event_manager.retry_event.assert_not_called()
         runner_context_mock.event_manager.schedule_next_event.assert_not_called()
 
-    @pytest.mark.parametrize(
-        "event",
-        [_non_retryable_scheduled_event, _retryable_scheduled_event],
-    )
-    def test_all_events_with_non_retryable_exception(
-        self,
-        runner_context: RunnerContext,
-        event: RawScheduledEvent,
-        mock_metrics_generator: MetricsGenerator,
-    ):
-        event_succeeded, event_retried = run_scheduled_event(
-            runner_context,
-            event,
-            [_non_retryable_error_event_handler],
-            mock_metrics_generator,
-        )
-
-        assert not event_succeeded
-        assert not event_retried
-
-        runner_context_mock = cast(Any, runner_context)
-        runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
-        runner_context_mock.event_manager.mark_event_as_failed.assert_called_once()
-        runner_context_mock.event_manager.retry_event.assert_not_called()
-        runner_context_mock.event_manager.schedule_next_event.assert_not_called()
-
-    def test_non_retryable_event_with_retryable_exception(
+    def test_non_retryable_event_with_exception(
         self,
         runner_context: RunnerContext,
         mock_metrics_generator: MetricsGenerator,
@@ -292,7 +253,7 @@ class TestNonRecurringEventHandling:
         runner_context_mock.event_manager.retry_event.assert_not_called()
         runner_context_mock.event_manager.schedule_next_event.assert_not_called()
 
-    def test_retryable_event_with_retryable_exception(
+    def test_retryable_event_with_exception(
         self,
         runner_context: RunnerContext,
         mock_metrics_generator: MetricsGenerator,
@@ -371,35 +332,7 @@ class TestRecurringEventHandling:
         runner_context_mock.event_manager.mark_event_as_skipped.assert_called_once()
         runner_context_mock.event_manager.schedule_next_event.assert_called_once()
 
-    @pytest.mark.parametrize(
-        "event",
-        [
-            _non_retryable_recurring_scheduled_event,
-            _retryable_recurring_scheduled_event,
-        ],
-    )
-    def test_all_events_with_non_retryable_exception(
-        self,
-        runner_context: RunnerContext,
-        event: RawRecurringScheduledEvent,
-        mock_metrics_generator: MetricsGenerator,
-    ):
-        run_recurring_scheduled_event(
-            runner_context,
-            event,
-            [_non_retryable_error_event_handler],
-            _next_time_handler,
-            mock_metrics_generator,
-        )
-
-        runner_context_mock = cast(Any, runner_context)
-        runner_context_mock.event_manager.mark_event_as_succeeded.assert_not_called()
-        runner_context_mock.event_manager.mark_event_as_failed.assert_called_once()
-        runner_context_mock.event_manager.retry_event.assert_not_called()
-        runner_context_mock.event_manager.mark_event_as_skipped.assert_not_called()
-        runner_context_mock.event_manager.schedule_next_event.assert_called_once()
-
-    def test_non_retryable_event_with_retryable_exception(
+    def test_non_retryable_event_with_exception(
         self,
         runner_context: RunnerContext,
         mock_metrics_generator: MetricsGenerator,
@@ -419,7 +352,7 @@ class TestRecurringEventHandling:
         runner_context_mock.event_manager.mark_event_as_skipped.assert_not_called()
         runner_context_mock.event_manager.schedule_next_event.assert_called_once()
 
-    def test_retryable_event_with_retryable_exception(
+    def test_retryable_event_with_exception(
         self,
         runner_context: RunnerContext,
         mock_metrics_generator: MetricsGenerator,

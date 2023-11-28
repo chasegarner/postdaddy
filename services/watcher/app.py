@@ -67,7 +67,9 @@ class PostHandler(TableEventHandler):
                 }
             },
         }
-        self._event_manager.run_event(principal_id, payload)
+        self._event_manager.run_event(
+            principal_id, payload, retry_config={"max_retries": 3}
+        )
 
     def handle_modify(self, record: DynamoRecordInfo):
         new_item = self._cast(get_new_image(record))
@@ -94,7 +96,9 @@ class PostHandler(TableEventHandler):
                 },
             },
         }
-        self._event_manager.run_event(principal_id, payload)
+        self._event_manager.run_event(
+            principal_id, payload, retry_config={"max_retries": 3}
+        )
 
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = self._cast(get_old_image(record))
@@ -112,7 +116,9 @@ class PostHandler(TableEventHandler):
                 }
             },
         }
-        self._event_manager.run_event(principal_id, payload)
+        self._event_manager.run_event(
+            principal_id, payload, retry_config={"max_retries": 3}
+        )
 
     def _cast(self, item: dict[str, Any]):
         return cast(DynamoStandalonePost, item)
@@ -135,7 +141,9 @@ class FileHandler(TableEventHandler):
             "event_type": EventType.CREATE_FILE,
             "payload": {"created_file": _make_abbreviated_file_record(new_item)},
         }
-        self._event_manager.run_event(new_item["pid"], payload)
+        self._event_manager.run_event(
+            new_item["pid"], payload, retry_config={"max_retries": 3}
+        )
 
     def handle_modify(self, record: DynamoRecordInfo):
         old_item = self._cast(get_old_image(record))
@@ -147,7 +155,9 @@ class FileHandler(TableEventHandler):
                 "current_version": _make_abbreviated_file_record(new_item),
             },
         }
-        self._event_manager.run_event(new_item["pid"], payload)
+        self._event_manager.run_event(
+            new_item["pid"], payload, retry_config={"max_retries": 3}
+        )
 
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = self._cast(get_old_image(record))
@@ -155,7 +165,9 @@ class FileHandler(TableEventHandler):
             "event_type": EventType.DELETE_FILE,
             "payload": {"deleted_file": _make_abbreviated_file_record(old_item)},
         }
-        self._event_manager.run_event(old_item["pid"], payload)
+        self._event_manager.run_event(
+            old_item["pid"], payload, retry_config={"max_retries": 3}
+        )
 
     def _cast(self, item: dict[str, Any]):
         return cast(RawFileRecord, item)

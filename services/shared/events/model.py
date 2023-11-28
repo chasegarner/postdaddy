@@ -95,16 +95,22 @@ class _ExponentialBackoffRetryStrategy(TypedDict):
 RetryStrategy = _FixedTimeRetryStrategy | _ExponentialBackoffRetryStrategy
 
 
-class RetryInfo(TypedDict):
+class ScheduledRetryInfo(TypedDict):
     current_retries: int | Decimal
     max_retries: int | Decimal
     strategy: RetryStrategy
 
 
+class OneTimeRetryInfo(TypedDict):
+    current_retries: int | Decimal
+    max_retries: int | Decimal
+    # delay_in_seconds: int | Decimal | None
+
+
 class RawEvent(TypedDict):
     principal_id: str
     event_type: EventType
-    retry_data: RetryInfo | None
+    retry_data: OneTimeRetryInfo | None
     payload: Mapping[str, Any]
     uuid: str  # To cross-reference in logs
 
@@ -118,10 +124,9 @@ class RawScheduledEvent(TypedDict):
     event_type: EventType
     uuid: str
     payload: Mapping[str, Any]
-    retry_data: RetryInfo | None
+    retry_data: ScheduledRetryInfo | None
     status: ScheduledEventStatus
     runtime: float | None
-    exception_type: str | None
     enqueue_lock: int | Decimal
     lookup_key: str
 
@@ -148,7 +153,3 @@ class EventResult:
     start_time: str
     end_time: str
     runtime: float
-
-
-class EventNotRetryableError(Exception):
-    pass

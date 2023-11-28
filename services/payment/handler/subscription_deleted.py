@@ -139,7 +139,7 @@ def _cancel_subscription(
     }
 
     try:
-        event_manager.run_event(user_id, event)
+        event_manager.run_event(user_id, event, retry_config={"max_retries": 3})
     except Exception:
         logger.exception(
             "Failed to enqueue SUBSCRIPTION_DELETED event for user id %s; event payload %s",
