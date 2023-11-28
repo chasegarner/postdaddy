@@ -1,5 +1,6 @@
 import asyncio
-from contextlib import asynccontextmanager, contextmanager
+from collections.abc import Callable
+from contextlib import AbstractContextManager, asynccontextmanager, contextmanager
 from dataclasses import dataclass
 from time import perf_counter_ns
 from types import TracebackType
@@ -7,8 +8,7 @@ from types import TracebackType
 from aws_embedded_metrics.logger.metrics_logger import MetricsLogger
 from aws_embedded_metrics.logger.metrics_logger_factory import create_metrics_logger
 
-# Always import MetricsLogger from this file, not aws_embedded_metrics
-MetricsLogger = MetricsLogger  # noqa: PLW0127
+MetricsGenerator = Callable[[], AbstractContextManager[MetricsLogger]]
 
 
 @contextmanager

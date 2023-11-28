@@ -11,7 +11,7 @@ from shared.events.model import (
     RawRecurringScheduledEvent,
     RawScheduledEvent,
 )
-from shared.metrics import MetricConstants, MetricsLogger, Timer
+from shared.metrics import MetricConstants, MetricsGenerator, Timer
 
 logger = logging.getLogger(__name__)
 
@@ -19,66 +19,76 @@ logger = logging.getLogger(__name__)
 def run_event(
     context: RunnerContext,
     event: RawEvent,
-    handler: EventHandler,
-    metrics: MetricsLogger,
+    handlers: list[EventHandler],
+    metrics_generator: MetricsGenerator,
 ):
-    metrics.put_dimensions(
-        {MetricConstants.OPERATION: "RunEvent", "EventType": event["event_type"]}
-    )
-    metrics.set_property(MetricConstants.PRINCIPAL_ID, event["principal_id"])
-    metrics.set_property("TraceUuid", event["uuid"])
-    metrics.set_property(MetricConstants.METHOD_NAME, handler.__name__)
-    metrics.put_metric(MetricConstants.COUNT, 1)
+    overall_start_time = get_iso_time_string()
+    overall_success = True
 
-    start_time = get_iso_time_string()
+    with Timer() as overall_timer:
+        for handler in handlers:
+            with metrics_generator() as metrics:
+                metrics.put_dimensions(
+                    {
+                        MetricConstants.OPERATION: "RunEvent",
+                        "EventType": event["event_type"],
+                        MetricConstants.METHOD_NAME: handler.__name__,
+                    }
+                )
+                metrics.set_property(
+                    MetricConstants.PRINCIPAL_ID, event["principal_id"]
+                )
+                metrics.set_property("TraceUuid", event["uuid"])
+                metrics.set_property(MetricConstants.METHOD_NAME, handler.__name__)
+                metrics.put_metric(MetricConstants.COUNT, 1)
 
-    # Tech Debt: Although events that run immediately contain retry data, they are not retryable since the retry
-    # code is only completed for scheduled events
-    event_info = EventInfo(
-        will_retry=event["retry_data"] is not None
-        and event["retry_data"]["current_retries"] < event["retry_data"]["max_retries"]
-    )
+                # Tech Debt: Although events that run immediately contain retry data, they are not retryable since the retry
+                # code is only completed for scheduled events
+                event_info = EventInfo(
+                    will_retry=event["retry_data"] is not None
+                    and event["retry_data"]["current_retries"]
+                    < event["retry_data"]["max_retries"]
+                )
 
-    try:
-        with Timer() as timer:
-            success = handler(
-                context, event["principal_id"], event["payload"], event_info
-            )
-    except Exception as e:
-        metrics.put_metric("UnhandledFailure", 1)
-        metrics.set_property("ExceptionType", e.__class__.__name__)
-        raise
-    else:
-        metrics.put_metric(
-            MetricConstants.DURATION,
-            timer.elapsed_time_in_milliseconds,
-            MetricConstants.MILLISECONDS,
+                try:
+                    with Timer() as handler_timer:
+                        success = handler(
+                            context, event["principal_id"], event["payload"], event_info
+                        )
+                except Exception as e:
+                    metrics.put_metric("UnhandledFailure", 1)
+                    metrics.set_property("ExceptionType", e.__class__.__name__)
+                    overall_success = False
+                else:
+                    metrics.put_metric(
+                        MetricConstants.DURATION,
+                        handler_timer.elapsed_time_in_milliseconds,
+                        MetricConstants.MILLISECONDS,
+                    )
+                    if success:
+                        metrics.put_metric(MetricConstants.SUCCESS, 1)
+                    else:
+                        metrics.put_metric(MetricConstants.FAILURE, 1)
+
+        return EventResult(
+            success=overall_success,
+            start_time=overall_start_time,
+            end_time=get_iso_time_string(),
+            runtime=overall_timer.elapsed_time_in_milliseconds,
         )
-        end_time = get_iso_time_string()
-        if success:
-            metrics.put_metric(MetricConstants.SUCCESS, 1)
-        else:
-            metrics.put_metric(MetricConstants.FAILURE, 1)
-
-    return EventResult(
-        success=success,
-        start_time=start_time,
-        end_time=end_time,
-        runtime=timer.elapsed_time_in_milliseconds,
-    )
 
 
 def run_scheduled_event(
     context: RunnerContext,
     event: RawScheduledEvent,
-    handler: EventHandler,
-    metrics: MetricsLogger,
+    handlers: list[EventHandler],
+    metrics_generator: MetricsGenerator,
 ):
     failure_exception = None
     retry_permitted = True
 
     try:
-        result = run_event(context, event, handler, metrics)
+        result = run_event(context, event, handlers, metrics_generator)
     except EventNotRetryableError:
         retry_permitted = False
         result = EventResult(success=False, start_time="", end_time="", runtime=0)
@@ -123,9 +133,9 @@ def run_scheduled_event(
 def run_recurring_scheduled_event(
     context: RunnerContext,
     event: RawRecurringScheduledEvent,
-    handler: EventHandler,
+    handlers: list[EventHandler],
     next_time_handler: NextEventTimeHandler,
-    metrics: MetricsLogger,
+    metrics_generator: MetricsGenerator,
 ):
     if event["disabled"]:
         event_ran = False
@@ -135,7 +145,7 @@ def run_recurring_scheduled_event(
     else:
         event_ran = True
         event_succeeded, event_retried = run_scheduled_event(
-            context, event, handler, metrics
+            context, event, handlers, metrics_generator
         )
 
     if not event_retried:

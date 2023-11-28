@@ -40,7 +40,7 @@ from shared.reddit.client import RedditSecret
 from shared.secret import get_optional_typed_secret, get_secret, get_typed_secret
 from shared.sqs import SqsAdapter
 from shared.thirdparty.redgifs.authorizer import RedgifsSecret
-from shared.types import LambdaContext, LambdaSqsEvent
+from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 
 _REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 _REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
@@ -140,77 +140,78 @@ _next_runtime_handlers: dict[EventType, NextEventTimeHandler] = {}
 @with_lambda_profiler("EventRunner")
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]
-
     failures: list[str] = []
 
     for record in records:
-        body: RawEvents = json.loads(record["body"])
-
-        logger.info("Running %s event", body["event_type"])
-
         try:
-            handlers = _all_event_handlers[body["event_type"]]
-        except KeyError:
-            logger.error(
-                'Handler(s) cannot be found for payload type "%s". This may be due to an oversight or an internal error in the dynamic dispatch.',
-                body["event_type"],
-            )
-            # TODO: This should be a metric rather than a failure
+            failure = _handle_event(record)
+        except Exception as e:
+            logger.exception("Completely unhandled exception")
+            send_alarm(f"Unhandled exception in event runner: {e}")
             failures.append(record["messageId"])
-            continue
-
-        # TODO: Originally, this had been designed for a single hander per event type. However, this doesn't work for a dynamic
-        # router. This should be redesigned so that each handler is attempted once before raising an exception. Each
-        # event handler should be idempotent so that if there is a partial failure (eg: one of three operations fails),
-        # re-running previously run events doesn't break application behavior (eg: the two previously successful events
-        # don't [meaningfully] run again).
-        for handler in handlers:
-            try:
-                with use_metrics() as metrics:
-                    if scheduled_event := is_recurring_scheduled_event(body):
-                        # Note: We never want to use the DLQ for scheduled events because they have their own retry mechanism
-                        try:
-                            next_time_handler = _next_runtime_handlers[
-                                scheduled_event["event_type"]
-                            ]
-                        except KeyError:
-                            logger.error(
-                                'Could not find a next runtime handler for event type "%s"; this is probably an oversight',
-                                scheduled_event["event_type"],
-                            )
-                            send_alarm(
-                                f"Could not find a next runtime handler for event type \"{scheduled_event['event_type']}\"; this is probably an oversight"
-                            )
-                        else:
-                            run_recurring_scheduled_event(
-                                _runner_context,
-                                scheduled_event,
-                                handler,
-                                next_time_handler,
-                                metrics,
-                            )
-                    elif scheduled_event := is_scheduled_event(body):
-                        # This ensures that the scheduled event wasn't deleted in-between enqueuing the event
-                        # and running it.
-                        lock_succeeded = (
-                            _runner_context.event_manager.lock_scheduled_event(
-                                scheduled_event
-                            )
-                        )
-                        if not lock_succeeded:
-                            logger.warning(
-                                "Scheduled event was deleted before running: %s",
-                                event,
-                            )
-                            continue
-                        run_scheduled_event(
-                            _runner_context, scheduled_event, handler, metrics
-                        )
-                    else:
-                        run_event(_runner_context, body, handler, metrics)
-            except Exception as e:
-                logger.exception("Completely unhandled exception")
-                send_alarm(f"Unhandled exception in event runner: {e}")
-                failures.append(record["messageId"])
+        else:
+            if failure is not None:
+                failures.append(failure)
 
     return generate_batch_item_failures(failures)
+
+
+def _handle_event(event: SqsMessage):
+    body: RawEvents = json.loads(event["body"])
+
+    logger.info("Running %s event", body["event_type"])
+
+    try:
+        handlers = _all_event_handlers[body["event_type"]]
+    except KeyError:
+        logger.error(
+            'Handler(s) cannot be found for payload type "%s". This may be due to an oversight or an internal error in the dynamic dispatch.',
+            body["event_type"],
+        )
+        send_alarm(
+            f"Could not find handlers for event type \"{body['event_type']}\"; this is probably an oversight"
+        )
+        return None
+
+    # This ensures that the scheduled event wasn't deleted in-between enqueuing the event and running it.
+    if (scheduled_event := is_recurring_scheduled_event(body)) or (
+        scheduled_event := is_scheduled_event(body)
+    ):
+        lock_succeeded = _runner_context.event_manager.lock_scheduled_event(
+            scheduled_event
+        )
+        if not lock_succeeded:
+            logger.warning(
+                "Scheduled event was deleted before running: %s",
+                event,
+            )
+            return None
+
+    # Don't use the DLQ for scheduled events because they have their own retry mechanism
+    if scheduled_event := is_recurring_scheduled_event(body):
+        try:
+            next_time_handler = _next_runtime_handlers[scheduled_event["event_type"]]
+        except KeyError:
+            logger.error(
+                'Could not find a next runtime handler for event type "%s"; this is probably an oversight',
+                scheduled_event["event_type"],
+            )
+            send_alarm(
+                f"Could not find a next runtime handler for event type \"{scheduled_event['event_type']}\"; this is probably an oversight"
+            )
+        else:
+            run_recurring_scheduled_event(
+                _runner_context,
+                scheduled_event,
+                handlers,
+                next_time_handler,
+                use_metrics,
+            )
+    elif scheduled_event := is_scheduled_event(body):
+        run_scheduled_event(_runner_context, scheduled_event, handlers, use_metrics)
+    else:
+        result = run_event(_runner_context, body, handlers, use_metrics)
+        if not result.success:
+            return event["messageId"]
+
+    return None

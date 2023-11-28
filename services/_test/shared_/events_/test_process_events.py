@@ -1,7 +1,8 @@
+from contextlib import contextmanager
 from dataclasses import fields
 from datetime import timedelta
 from typing import Any, cast
-from unittest.mock import MagicMock, create_autospec, patch
+from unittest.mock import MagicMock, create_autospec
 
 import pytest
 
@@ -15,7 +16,7 @@ from shared.events.model import (
     RawScheduledEvent,
     ScheduledEventStatus,
 )
-from shared.metrics import MetricsLogger
+from shared.metrics import MetricsGenerator
 
 
 def create_dataclass_spec(
@@ -189,8 +190,32 @@ def runner_context():
 
 @pytest.fixture(scope="session")
 def mock_metrics():
-    with patch("shared.metrics.MetricsLogger", new=MagicMock()) as mock_metrics:
+    return MagicMock()
+
+
+@pytest.fixture(scope="session")
+def mock_metrics_generator(mock_metrics: MagicMock):
+    @contextmanager
+    def get_metrics():
         yield mock_metrics
+
+    return get_metrics
+
+
+# class FakeMetricsContextManager:
+#     def __init__(self):
+#         self._metrics = MagicMock()
+
+#     def __enter__(self):
+#         return self._metrics
+
+#     def __exit__(
+#         self,
+#         _exc_type: type[BaseException] | None,
+#         _exc_val: BaseException | None,
+#         _exc_tb: TracebackType | None,
+#     ):
+#         pass
 
 
 class TestNonRecurringEventHandling:
@@ -202,13 +227,13 @@ class TestNonRecurringEventHandling:
         self,
         runner_context: RunnerContext,
         event: RawScheduledEvent,
-        mock_metrics: MetricsLogger,
+        mock_metrics_generator: MetricsGenerator,
     ):
         event_succeeded, event_retried = run_scheduled_event(
             runner_context,
             event,
-            _success_event_handler,
-            mock_metrics,
+            [_success_event_handler],
+            mock_metrics_generator,
         )
 
         assert event_succeeded
@@ -228,10 +253,13 @@ class TestNonRecurringEventHandling:
         self,
         runner_context: RunnerContext,
         event: RawScheduledEvent,
-        mock_metrics: MetricsLogger,
+        mock_metrics_generator: MetricsGenerator,
     ):
         event_succeeded, event_retried = run_scheduled_event(
-            runner_context, event, _non_retryable_error_event_handler, mock_metrics
+            runner_context,
+            event,
+            [_non_retryable_error_event_handler],
+            mock_metrics_generator,
         )
 
         assert not event_succeeded
@@ -246,13 +274,13 @@ class TestNonRecurringEventHandling:
     def test_non_retryable_event_with_retryable_exception(
         self,
         runner_context: RunnerContext,
-        mock_metrics: MetricsLogger,
+        mock_metrics_generator: MetricsGenerator,
     ):
         event_succeeded, event_retried = run_scheduled_event(
             runner_context,
             _non_retryable_scheduled_event,
-            _retryable_error_event_handler,
-            mock_metrics,
+            [_retryable_error_event_handler],
+            mock_metrics_generator,
         )
 
         assert not event_succeeded
@@ -267,13 +295,13 @@ class TestNonRecurringEventHandling:
     def test_retryable_event_with_retryable_exception(
         self,
         runner_context: RunnerContext,
-        mock_metrics: MetricsLogger,
+        mock_metrics_generator: MetricsGenerator,
     ):
         event_succeeded, event_retried = run_scheduled_event(
             runner_context,
             _retryable_scheduled_event,
-            _retryable_error_event_handler,
-            mock_metrics,
+            [_retryable_error_event_handler],
+            mock_metrics_generator,
         )
 
         assert not event_succeeded
@@ -298,14 +326,14 @@ class TestRecurringEventHandling:
         self,
         runner_context: RunnerContext,
         event: RawRecurringScheduledEvent,
-        mock_metrics: MetricsLogger,
+        mock_metrics_generator: MetricsGenerator,
     ):
         run_recurring_scheduled_event(
             runner_context,
             event,
-            _success_event_handler,
+            [_success_event_handler],
             _next_time_handler,
-            mock_metrics,
+            mock_metrics_generator,
         )
 
         runner_context_mock = cast(Any, runner_context)
@@ -326,14 +354,14 @@ class TestRecurringEventHandling:
         self,
         runner_context: RunnerContext,
         event: RawRecurringScheduledEvent,
-        mock_metrics: MetricsLogger,
+        mock_metrics_generator: MetricsGenerator,
     ):
         run_recurring_scheduled_event(
             runner_context,
             event,
-            _success_event_handler,
+            [_success_event_handler],
             _next_time_handler,
-            mock_metrics,
+            mock_metrics_generator,
         )
 
         runner_context_mock = cast(Any, runner_context)
@@ -354,14 +382,14 @@ class TestRecurringEventHandling:
         self,
         runner_context: RunnerContext,
         event: RawRecurringScheduledEvent,
-        mock_metrics: MetricsLogger,
+        mock_metrics_generator: MetricsGenerator,
     ):
         run_recurring_scheduled_event(
             runner_context,
             event,
-            _non_retryable_error_event_handler,
+            [_non_retryable_error_event_handler],
             _next_time_handler,
-            mock_metrics,
+            mock_metrics_generator,
         )
 
         runner_context_mock = cast(Any, runner_context)
@@ -374,14 +402,14 @@ class TestRecurringEventHandling:
     def test_non_retryable_event_with_retryable_exception(
         self,
         runner_context: RunnerContext,
-        mock_metrics: MetricsLogger,
+        mock_metrics_generator: MetricsGenerator,
     ):
         run_recurring_scheduled_event(
             runner_context,
             _non_retryable_recurring_scheduled_event,
-            _retryable_error_event_handler,
+            [_retryable_error_event_handler],
             _next_time_handler,
-            mock_metrics,
+            mock_metrics_generator,
         )
 
         runner_context_mock = cast(Any, runner_context)
@@ -394,14 +422,14 @@ class TestRecurringEventHandling:
     def test_retryable_event_with_retryable_exception(
         self,
         runner_context: RunnerContext,
-        mock_metrics: MetricsLogger,
+        mock_metrics_generator: MetricsGenerator,
     ):
         run_recurring_scheduled_event(
             runner_context,
             _retryable_recurring_scheduled_event,
-            _retryable_error_event_handler,
+            [_retryable_error_event_handler],
             _next_time_handler,
-            mock_metrics,
+            mock_metrics_generator,
         )
 
         runner_context_mock = cast(Any, runner_context)

@@ -3,9 +3,12 @@ import time
 
 from shared.alerts import send_alarm, send_alert
 from shared.events.context import RunnerContext
-from shared.events.model import EventInfo, EventType
+from shared.events.model import EventInfo, EventNotRetryableError, EventType
 from shared.events.subscription import SubscriptionDowngradedEventPayload
-from shared.lemonsqueezy.ls import PaymentServiceUnavailableError
+from shared.lemonsqueezy.ls import (
+    PaymentOperationInternalError,
+    PaymentServiceUnavailableError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -23,9 +26,14 @@ def run_subscription_downgraded_event(
     event: SubscriptionDowngradedEventPayload,
     event_info: EventInfo,
 ) -> bool:
-    downgrade_succeeded = _attempt_downgrade(context, event)
+    try:
+        downgrade_succeeded = _attempt_downgrade(context, event)
+    except EventNotRetryableError:
+        # TODO: Downgrade behavior
+        raise
 
     if not downgrade_succeeded and not event_info.will_retry:
+        # TODO
         # Cancel the user's subscription to ensure that they're not charged?
         # Or maybe cancel it, then stick them on a grace period since it's not their fault
         pass
@@ -72,6 +80,8 @@ def _attempt_downgrade(
                 "Transient error attempting to downgrade subscription; will attempt up to %s time(s)",
                 len(_ATTEMPT_TIMES),
             )
+        except PaymentOperationInternalError:
+            pass
         except Exception:
             logger.exception("Failed to downgrade user's subscription")
             return False
