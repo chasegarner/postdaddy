@@ -6,12 +6,21 @@ from typing import Any, TypedDict, cast
 
 from api.controller.payments_controller import (
     NoSubscriptionError,
+    SubscriptionBillingDateReachedError,
     SubscriptionExistsError,
+    SubscriptionReferenceOutOfDateError,
+    SubscriptionUpdateInProgressError,
 )
 from api.router import payments_controller, router
 from shared.payments.churn import ChurnCode
 from shared.principal import AuthenticatedPrincipal, Principal
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
+from shared.routing import (
+    ErrorResponse,
+    HttpMethod,
+    RequestContext,
+    TypedErrorResponse,
+    success,
+)
 from shared.subscription import SubscriptionPeriod
 from shared.tc import trycast
 
@@ -41,7 +50,7 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
             buyable_caveat,
         ) = payments_controller.get_subscription_update_pricing_for_user(principal)
     except NoSubscriptionError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+        raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "no-subscription")
 
     return success(
         cast(
@@ -137,7 +146,15 @@ def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincip
             principal, churn_code, request["feedback"]
         )
     except NoSubscriptionError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+        raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "no-subscription")
+    except SubscriptionBillingDateReachedError:
+        raise TypedErrorResponse(
+            HTTPStatus.BAD_REQUEST,
+            "subscription-changes-not-allowed",
+            {"reason": "subscription-billing-period-reached"},
+        )
+    except SubscriptionUpdateInProgressError:
+        raise TypedErrorResponse(HTTPStatus.CONFLICT, "subscription-update-in-progress")
 
     return success()
 
@@ -149,7 +166,13 @@ def undo_cancel_subscription(
     try:
         payments_controller.resume_subscription(principal)
     except NoSubscriptionError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+        raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "no-subscription")
+    except SubscriptionBillingDateReachedError:
+        raise TypedErrorResponse(
+            HTTPStatus.BAD_REQUEST,
+            "subscription-changes-not-allowed",
+            {"reason": "subscription-billing-period-reached"},
+        )
     except Exception:
         logger.exception("Error restoring subscription for user %s", principal.user.id)
         raise ErrorResponse(
@@ -166,7 +189,7 @@ def get_update_payment_method_url(
     try:
         update_url = payments_controller.get_update_payment_method_url(principal)
     except NoSubscriptionError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+        raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "no-subscription")
 
     return success({"url": update_url})
 
@@ -176,7 +199,7 @@ def get_next_payment(_context: RequestContext, principal: Principal):
     try:
         next_update_price = payments_controller.get_next_update_price(principal)
     except NoSubscriptionError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+        raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "no-subscription")
     return success({"next": next_update_price})
 
 
@@ -184,6 +207,8 @@ class _UpdateSubscriptionRequest(TypedDict):
     plan: str
     period: SubscriptionPeriod
     confirm: bool
+    current_plan: str
+    current_period: SubscriptionPeriod
 
 
 @router.authorized_route("/subscription/update", method=HttpMethod.PUT)
@@ -195,12 +220,26 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
     try:
         update_data = payments_controller.update_subscription(
             principal,
-            request["plan"],
-            request["period"],
+            plan_name=request["plan"],
+            billing_period=request["period"],
+            client_provided_current_plan_name=request["current_plan"],
+            client_provided_current_billing_period=request["current_period"],
             confirm=request["confirm"],
         )
     except NoSubscriptionError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+        raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "no-subscription")
+    except SubscriptionBillingDateReachedError:
+        raise TypedErrorResponse(
+            HTTPStatus.BAD_REQUEST,
+            "subscription-changes-not-allowed",
+            {"reason": "subscription-billing-period-reached"},
+        )
+    except SubscriptionUpdateInProgressError:
+        raise TypedErrorResponse(HTTPStatus.CONFLICT, "subscription-update-in-progress")
+    except SubscriptionReferenceOutOfDateError:
+        raise TypedErrorResponse(
+            HTTPStatus.CONFLICT, "subscription-state-out-of-date-error"
+        )
 
     return success(update_data)
 

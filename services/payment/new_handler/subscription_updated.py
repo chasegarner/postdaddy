@@ -2,9 +2,11 @@ import logging
 from typing import Any, cast
 
 from shared.config import AppConfig
+from shared.date import get_datetime_from_iso_string
 from shared.error import InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
 from shared.events.account import SubscriptionDeletedEvent as EmSubscriptionDeletedEvent
+from shared.events.computed_usage import UpdateEntityStartDateEvent
 from shared.events.model import EventType
 from shared.lemonsqueezy.ls import PostDaddySubscriptionMetadata
 from shared.lemonsqueezy.webhooks.subscription_updated import (
@@ -85,7 +87,21 @@ def handle(
             new_variant_id=new_variant_id,
         )
 
-        # TODO: If the renews_at date is on a different boundary, recompute usage periods?
+        if _did_billing_boundary_change(
+            existing_subscription.billing_date, subscription["attributes"]["renews_at"]
+        ):
+            update_usage_period_event: UpdateEntityStartDateEvent = {
+                "event_type": EventType.UPDATE_ENTITY_START_DATE,
+                "payload": {
+                    "date": subscription["attributes"]["renews_at"],
+                    "entity_id": subscription_metadata["entity_id"],
+                },
+            }
+            event_manager.run_event(
+                subscription_metadata["entity_id"],
+                update_usage_period_event,
+                retry_config={"max_retries": 3},
+            )
 
     logger.warning("Updating general subscription info")
     subscription_manager.update_subscription_data(
@@ -125,3 +141,16 @@ def _handle_expired_subscription(
             user_id,
             event,
         )
+
+
+def _did_billing_boundary_change(
+    existing_billing_iso_date: str, new_billing_iso_date: str
+):
+    existing_billing_date = get_datetime_from_iso_string(existing_billing_iso_date)
+    new_billing_date = get_datetime_from_iso_string(new_billing_iso_date)
+
+    return (
+        existing_billing_date.second != new_billing_date.second
+        or existing_billing_date.minute != new_billing_date.minute
+        or existing_billing_date.hour != new_billing_date.hour
+    )

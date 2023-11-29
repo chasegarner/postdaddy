@@ -76,6 +76,7 @@ class RawSubscriptionRow(TypedDict):
     start_date: str
     comp: bool
     external_status: ExternalSubscriptionStatus
+    downgrade_failure_fallback: Literal["paused", "canceled"] | None
 
 
 class RawComplimentarySubscriptionRow(TypedDict):
@@ -102,6 +103,7 @@ class Subscription:
     comp: bool
     _external_status: ExternalSubscriptionStatus
     downgrade_event_lookup_key: str | None
+    downgrade_failure_fallback: Literal["paused", "canceled"] | None
 
     def is_personal(self):
         return self._personal
@@ -154,6 +156,7 @@ class SubscriptionManager:
             # subscription types.
             "comp": comp,
             "external_status": external_status,
+            "downgrade_failure_fallback": None,
         }
 
         self._data_handle.write(subscription_row)
@@ -250,6 +253,7 @@ class SubscriptionManager:
             ]
             if subscription_row["pending_downgrade"] is not None
             else None,
+            downgrade_failure_fallback=subscription_row["downgrade_failure_fallback"],
         )
 
     def _get_pricing_tier_for_variant_id(self, variant_id: str):

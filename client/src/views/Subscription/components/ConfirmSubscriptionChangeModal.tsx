@@ -15,6 +15,7 @@ import {
 } from "../../../context/NotificationContext";
 import {
   reloadUserInfo,
+  useApplicationContext,
   useContextDispatch,
   useDatePreferences,
 } from "../../../context/UserInfoContext";
@@ -42,6 +43,7 @@ export function ConfirmSubscriptionChangeModal(
   const navigate = useNavigate();
   const contextDispatch = useContextDispatch();
 
+  const appContext = useApplicationContext();
   const { timezone, use24HourTime } = useDatePreferences();
 
   const [subscriptionPreview, setSubscriptionPreview] = React.useState<
@@ -55,9 +57,14 @@ export function ConfirmSubscriptionChangeModal(
   }, []);
 
   async function loadChangePreview() {
+    if (appContext.subscription.current === null) {
+      return;
+    }
     const [success, response, code] = await previewChangeSubscription(
       props.newSubscription.plan,
       props.newSubscription.period,
+      appContext.subscription.current.plan.value,
+      appContext.subscription.current.period.value,
     );
     if (success) {
       setSubscriptionPreview(response);
@@ -81,11 +88,17 @@ export function ConfirmSubscriptionChangeModal(
       isOpen={props.isOpen}
       modalProps={{ size: "2xl", initialFocusRef }}
       okButtonAction={async () => {
+        if (appContext.subscription.current === null) {
+          return;
+        }
+
         setLoading(true);
 
         const [success, response] = await changeSubscription(
           props.newSubscription.plan,
           props.newSubscription.period,
+          appContext.subscription.current.plan.value,
+          appContext.subscription.current.period.value,
         );
 
         if (success) {

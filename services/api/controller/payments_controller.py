@@ -9,7 +9,6 @@ from shared.config import (
 )
 from shared.date import get_datetime_from_iso_string, get_iso_time_string, now
 from shared.error import (
-    DisallowedOperationError,
     InvalidInputError,
     PermissionsError,
     PreconditionError,
@@ -233,6 +232,7 @@ class PaymentsController:
         if not subscription:
             raise NoSubscriptionError
 
+        self._check_if_too_close_to_billing_date(subscription)
         self._clear_staged_downgrade_if_exists(subscription)
 
         # TODO: Better exception handling
@@ -247,15 +247,15 @@ class PaymentsController:
         )
 
     def resume_subscription(self, principal: Principal):
-        subscription_id = self._subscription_manager.get_subscription_id(
-            principal.user.id
-        )
+        subscription = self._subscription_manager.get_subscription(principal.user.id)
 
-        if not subscription_id:
+        if not subscription:
             raise NoSubscriptionError
 
+        self._check_if_too_close_to_billing_date(subscription)
+
         # TODO: Better exception handling
-        self._lemonsqueezy_adapter.resume_subscription(subscription_id)
+        self._lemonsqueezy_adapter.resume_subscription(subscription.id)
 
         self._churn_tracker.nullify_churn_record(principal.entity_id)
 
@@ -266,9 +266,11 @@ class PaymentsController:
     def update_subscription(
         self,
         principal: Principal,
+        *,
         plan_name: str,
         billing_period: SubscriptionPeriod,
-        *,
+        client_provided_current_plan_name: str,
+        client_provided_current_billing_period: SubscriptionPeriod,
         confirm: bool,
     ):
         app_config = self._get_app_config()
@@ -283,6 +285,12 @@ class PaymentsController:
 
         if not existing_subscription:
             raise NoSubscriptionError
+
+        if confirm and (
+            client_provided_current_billing_period != existing_subscription.period
+            or client_provided_current_plan_name != existing_subscription.plan
+        ):
+            raise SubscriptionReferenceOutOfDateError
 
         if (next_subscription := existing_subscription.next) and (
             next_subscription["period"]["value"] == billing_period
@@ -331,47 +339,54 @@ class PaymentsController:
             tier=existing_subscription.pricing_tier,
         )
 
+        if confirm:
+            self._check_if_too_close_to_billing_date(existing_subscription)
+
         if is_downgrade:
             if confirm:
+                self._clear_staged_downgrade_if_exists(existing_subscription)
+
                 if now() > get_datetime_from_iso_string(
                     existing_subscription.billing_date
                 ) - timedelta(minutes=30):
-                    # TODO: This should resolved to a typed error for the front-end
-                    error_message = "Cannot schedule a subscription downgrade because the billing date is less than 30 minutes away; if you want to downgrade, cancel your subscription and resubscribe once it expires"
-                    raise DisallowedOperationError(error_message)
-                self._clear_staged_downgrade_if_exists(existing_subscription)
-                event_run_time = get_datetime_from_iso_string(
-                    existing_subscription.billing_date
-                ) + timedelta(minutes=-20)
-                subscription_downgrade_event: SubscriptionDowngradedEvent = {
-                    "event_type": EventType.SUBSCRIPTION_DOWNGRADED,
-                    "payload": {
-                        "subscription_id": existing_subscription.id,
-                        "new_variant_id": price["id"],
-                    },
-                }
-                downgrade_event_lookup_key = self._event_manager.schedule_single_event(
-                    principal.user.id,
-                    subscription_downgrade_event,
-                    event_run_time,
-                    retry_config={
-                        "max_retries": 3,
-                        "strategy": {
-                            "type": "exp",
-                            "maximum_delay_in_minutes": 8,
-                            "minimum_delay_in_minutes": 1,
+                    self._lemonsqueezy_adapter.downgrade_subscription(
+                        existing_subscription.id, price["id"]
+                    )
+                else:
+                    event_run_time = get_datetime_from_iso_string(
+                        existing_subscription.billing_date
+                    ) + timedelta(minutes=-20)
+                    subscription_downgrade_event: SubscriptionDowngradedEvent = {
+                        "event_type": EventType.SUBSCRIPTION_DOWNGRADED,
+                        "payload": {
+                            "subscription_id": existing_subscription.id,
+                            "new_variant_id": price["id"],
                         },
-                    },
-                )
-                self._subscription_manager.prepare_subscription_downgrade(
-                    existing_subscription.id,
-                    plan_name,
-                    billing_period,
-                    price["id"],
-                    downgrade_event_lookup_key,
-                    plan_downgrade=is_plan_downgrade,
-                    period_downgrade=is_period_downgrade,
-                )
+                    }
+                    downgrade_event_lookup_key = (
+                        self._event_manager.schedule_single_event(
+                            principal.user.id,
+                            subscription_downgrade_event,
+                            event_run_time,
+                            retry_config={
+                                "max_retries": 3,
+                                "strategy": {
+                                    "type": "exp",
+                                    "maximum_delay_in_minutes": 8,
+                                    "minimum_delay_in_minutes": 1,
+                                },
+                            },
+                        )
+                    )
+                    self._subscription_manager.prepare_subscription_downgrade(
+                        existing_subscription.id,
+                        plan_name,
+                        billing_period,
+                        price["id"],
+                        downgrade_event_lookup_key,
+                        plan_downgrade=is_plan_downgrade,
+                        period_downgrade=is_period_downgrade,
+                    )
                 send_notification(
                     f"User {principal.user.email} ({principal.entity_id}) has downgraded their subscription"
                 )
@@ -428,10 +443,16 @@ class PaymentsController:
                 subscription.owner, subscription.downgrade_event_lookup_key
             )
         except EventAlreadyEnqueuedError:
-            error_message = "Could not modify the subscription. The scheduled downgrade is already in-progress."
-            raise InvalidInputError(error_message)
+            # TODO: Should be a typed error message on the front-end
+            raise SubscriptionUpdateInProgressError
 
         self._subscription_manager.cancel_staged_downgrade(subscription.owner)
+
+    def _check_if_too_close_to_billing_date(self, existing_subscription: Subscription):
+        if now() > get_datetime_from_iso_string(
+            existing_subscription.billing_date
+        ) - timedelta(minutes=5):
+            raise SubscriptionBillingDateReachedError
 
     def get_update_payment_method_url(self, principal: Principal):
         subscription = self._subscription_manager.get_subscription(principal.user.id)
@@ -478,4 +499,16 @@ class NoSubscriptionError(SubscriptionError):
 
 
 class SubscriptionExistsError(SubscriptionError):
+    pass
+
+
+class SubscriptionBillingDateReachedError(SubscriptionError):
+    pass
+
+
+class SubscriptionUpdateInProgressError(SubscriptionError):
+    pass
+
+
+class SubscriptionReferenceOutOfDateError(SubscriptionError):
     pass

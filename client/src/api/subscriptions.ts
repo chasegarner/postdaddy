@@ -16,7 +16,7 @@ import {
   getApiEndpoint,
   makeApiResponse,
 } from "./base";
-import { Price } from "./context";
+import { ApplicationContext, Price } from "./context";
 
 interface GetSubscriptionPricesResponse extends GenericSuccessResponse {
   subscriptions: SubscriptionPrices;
@@ -165,10 +165,14 @@ export type ChangeSubscriptionResponse =
 export function previewChangeSubscription(
   plan: string,
   period: PaymentPeriod,
+  current_plan: string,
+  current_period: PaymentPeriod,
 ): AsyncApiResponse<PreviewChangeSubscriptionResponse> {
   return _changeSubscription(
     plan,
     period,
+    current_plan,
+    current_period,
     true,
   ) as AsyncApiResponse<PreviewChangeSubscriptionResponse>;
 }
@@ -176,10 +180,14 @@ export function previewChangeSubscription(
 export function changeSubscription(
   plan: string,
   period: PaymentPeriod,
+  current_plan: string,
+  current_period: PaymentPeriod,
 ): AsyncApiResponse<ChangeSubscriptionResponse> {
   return _changeSubscription(
     plan,
     period,
+    current_plan,
+    current_period,
     false,
   ) as AsyncApiResponse<ChangeSubscriptionResponse>;
 }
@@ -187,11 +195,15 @@ export function changeSubscription(
 async function _changeSubscription(
   plan: string,
   period: PaymentPeriod,
+  current_plan: string,
+  current_period: PaymentPeriod,
   preview: boolean,
 ) {
   const response = await runPutRequest(getApiEndpoint("subscription/update"), {
     plan,
     period,
+    current_plan,
+    current_period,
     confirm: !preview,
   });
   return makeApiResponse(response, new Set([200, 402]));
@@ -282,3 +294,50 @@ export async function declineComplimentarySubscription(): AsyncApiResponse<Gener
   );
   return makeApiResponse(response);
 }
+
+export interface NoSubscriptionError {
+  status: "error";
+  type: "no-subscription";
+}
+
+export interface SubscriptionChangesNotAllowedError {
+  status: "error";
+  type: "subscription-changes-not-allowed";
+  error: {
+    reason: "subscription-billing-period-reached";
+  };
+}
+
+export interface SubscriptionUpdateInProgressError {
+  status: "error";
+  type: "subscription-update-in-progress";
+}
+
+export interface SubscriptionStateOutOfDateError {
+  status: "error";
+  type: "subscription-state-out-of-date-error";
+}
+
+function buildChangesNotAllowedError(
+  _applicationContext: ApplicationContext,
+  _error: SubscriptionChangesNotAllowedError,
+) {
+  return "It is too close to the billing period to make changes to your subscription.";
+}
+
+export type SubscriptionErrorType =
+  | NoSubscriptionError
+  | SubscriptionChangesNotAllowedError
+  | SubscriptionUpdateInProgressError
+  | SubscriptionStateOutOfDateError;
+export const subscriptionErrorStringBuilders: Record<
+  SubscriptionErrorType["type"],
+  (applicationContext: ApplicationContext, error: any) => string
+> = {
+  "no-subscription": () => "You don't have a PostDaddy subscription.",
+  "subscription-changes-not-allowed": buildChangesNotAllowedError,
+  "subscription-update-in-progress": () =>
+    "Can't change your subscription. A scheduled subscription downgrade is already in-progress.",
+  "subscription-state-out-of-date-error": () =>
+    "Your subscription has changed since loading this page. Please reload the page, and try again.",
+};
