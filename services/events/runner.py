@@ -146,8 +146,8 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         try:
             failure = _handle_event(record)
         except Exception as e:
-            # The DLQ is only ever used for unhandled exceptions in the event runner itself, otherwise an event's
-            # retry logic governs itself
+            # The DLQ is only ever used for unhandled exceptions in EventRunner and lambda timeouts,
+            # otherwise an event's retry logic governs itself
             logger.exception("Completely unhandled exception")
             send_alarm(f"Unhandled exception in event runner: {e}")
             failures.append(record["messageId"])

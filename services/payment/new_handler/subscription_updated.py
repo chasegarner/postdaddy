@@ -92,7 +92,7 @@ def handle(
         subscription["id"],
         card_brand=subscription["attributes"]["card_brand"],
         card_last4=subscription["attributes"]["card_last_four"],
-        external_status=subscription["attributes"]["status"],
+        external_status=new_status,
         period_end_date=subscription["attributes"]["renews_at"],
     )
 

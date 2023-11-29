@@ -21,6 +21,7 @@ from shared.lemonsqueezy.requests.update_customer import (
 )
 from shared.lemonsqueezy.requests.update_subscription import (
     LemonsqueezyUpdateSubscriptionRequest,
+    PauseOptions,
 )
 from shared.lemonsqueezy.responses.create_checkout import (
     LemonsqueezyCreateCheckoutResponse,
@@ -177,6 +178,7 @@ class LemonsqueezyAdapter:
         billing_anchor: int | None = None,
         invoice_immediately: bool | None = None,
         disable_prorations: bool | None = None,
+        pause_options: PauseOptions | None = None,
     ):
         request_data: LemonsqueezyUpdateSubscriptionRequest = {
             "data": {"type": "subscriptions", "id": subscription_id, "attributes": {}}
@@ -197,6 +199,18 @@ class LemonsqueezyAdapter:
             request_data["data"]["attributes"][
                 "disable_prorations"
             ] = disable_prorations
+
+        if pause_options is not None:
+            if pause_options["type"] == "unpause":
+                request_data["data"]["attributes"]["pause"] = None
+            else:
+                request_data["data"]["attributes"]["pause"] = {
+                    "mode": pause_options["mode"]
+                }
+                if pause_options["resumes_at"] is not None:
+                    request_data["data"]["attributes"]["pause"][
+                        "resumes_at"
+                    ] = pause_options["resumes_at"]
 
         logger.warning(
             "Sending an update subscription request to Lemonsqueezy; %s", request_data

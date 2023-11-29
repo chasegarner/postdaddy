@@ -165,6 +165,40 @@ class HighLevelLemonsqueezyAdapter:
         except LemonsqueezyApiError as e:
             raise PaymentServiceUnavailableError from e
 
+    def pause_subscription(
+        self,
+        subscription_id: str,
+        *,
+        mode: Literal["free", "void"],
+        resumes_at: str | None,
+    ):
+        try:
+            self._lemonsqueezy.update_subscription(
+                subscription_id,
+                pause_options={
+                    "type": "pause",
+                    "mode": mode,
+                    "resumes_at": resumes_at,
+                },
+            )
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
+            raise PaymentOperationInternalError from e
+        except LemonsqueezyApiError as e:
+            raise PaymentServiceUnavailableError from e
+
+    def unpause_subscription(self, subscription_id: str):
+        try:
+            self._lemonsqueezy.update_subscription(
+                subscription_id,
+                pause_options={
+                    "type": "unpause",
+                },
+            )
+        except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
+            raise PaymentOperationInternalError from e
+        except LemonsqueezyApiError as e:
+            raise PaymentServiceUnavailableError from e
+
     def get_update_payment_method_url(self, subscription_id: str) -> str:
         cached_update_payment_method_row = self._data_table_adapter.read_typed(
             {

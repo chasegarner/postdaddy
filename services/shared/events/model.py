@@ -143,7 +143,9 @@ RawEvents = RawEvent | RawScheduledEvent | RawRecurringScheduledEvent
 @dataclass(frozen=True)
 class EventInfo:
     _: KW_ONLY
-    will_retry: bool
+    is_retryable: bool
+    current_attempt: int
+    max_attempts: int
 
 
 @dataclass
