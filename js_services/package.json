@@ -1,14 +1,23 @@
 {
   "name": "js_services",
   "version": "1.0.0",
+  "type": "module",
   "scripts": {
-    "format": "prettier --write '*/**/*.ts'"
+    "dev": "email dev",
+    "format": "prettier --write '*/**/*.ts' '*/**/*.tsx' '*.json' '*.js'"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.129"
+    "@types/aws-lambda": "^8.10.130",
+    "@types/react": "^18.2.39",
+    "prettier": "^3.1.0",
+    "prettier-plugin-tailwindcss": "^0.5.7"
   },
   "dependencies": {
     "@aws-sdk/client-ses": "^3.462.0",
-    "@react-email/render": "^0.0.9"
+    "@react-email/components": "^0.0.11",
+    "@react-email/render": "^0.0.9",
+    "@react-email/tailwind": "^0.0.13-dev.user-build-problems.0",
+    "react-email": "^1.9.5",
+    "tailwind-merge": "^2.0.0"
   }
 }

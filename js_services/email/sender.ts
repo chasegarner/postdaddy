@@ -55,11 +55,9 @@ async function processEmailMessage(ses: SES, message: EmailPayload) {
     return false;
   }
 
-  console.info("About to send email");
-
-  // TODO: Try/catch
   try {
     const output = await ses.sendEmail({
+      ConfigurationSetName: message.configuration_set_name,
       Source: `no-reply@${domainName}`,
       Destination: {
         ToAddresses: [message.recipient.email],
@@ -79,13 +77,10 @@ async function processEmailMessage(ses: SES, message: EmailPayload) {
     });
     console.info(JSON.stringify(output));
   } catch (e) {
-    console.info("Error hit");
+    console.error("Error hit");
     console.error(e);
-    // TODO: false
-    return true;
+    return false;
   }
-
-  console.info("Operation succeeded");
 
   return true;
 }

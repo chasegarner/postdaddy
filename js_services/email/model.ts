@@ -1,3 +1,6 @@
+import { render } from "@react-email/render";
+import ConfirmEmailAddress from "../emails/confirm-email-address";
+
 type EmailContents = {
   subject: string;
   contents: string;
@@ -13,9 +16,12 @@ function buildConfirmEmailAddressEmail(
   recipient: Recipient,
   model: ConfirmEmailAddressEmail,
 ): EmailContents {
+  const htmlContents = render(
+    ConfirmEmailAddress({ recipient, domainName, model }),
+  );
   return {
     subject: "Verify Email Address - PostDaddy",
-    contents: `Hello ${recipient.email},\n\nClick this link to verify your email address: https://app.${domainName}/email/confirm?code=${model.confirmation_id}\n\n-The PostDaddy Team`,
+    contents: htmlContents,
   };
 }
 

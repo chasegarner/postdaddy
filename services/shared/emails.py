@@ -119,16 +119,14 @@ class EmailUpdater:
             "email_address": email_address,
         }
         self._table_adapter.write(record)
-        try:
-            self._sender.send_email(
-                "ConfirmEmailAddress",
-                email_address,
-                "Verify Email Address",
-                f"Click this link to verify your email address: https://app.{self._domain_name}/email/confirm?code={confirmation_id}",
-            )
-        except PreconditionError:
-            self._delete_email_record(user_id)
-            raise
+        self._sender.enqueue_email(
+            template={
+                "type": "confirm-email-address",
+                "confirmation_id": confirmation_id,
+            },
+            recipient_email=email_address,
+            config_set_name="ConfirmEmailAddress",
+        )
 
     def resend_confirm_email_message(self, user_id: str, email: str):
         email = email.strip().lower()

@@ -20,7 +20,7 @@
     "strict": true,
     "strictNullChecks": true,
     "strictPropertyInitialization": false,
-    "target": "esnext",
+    "target": "esnext"
   },
   "exclude": ["node_modules"]
 }
