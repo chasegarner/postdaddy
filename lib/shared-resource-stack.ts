@@ -49,9 +49,10 @@ export class SharedResourceStack extends Stack {
   eventsDlq: Queue;
   redditIndexingFifoQueue: Queue;
   redditIndexingFifoDlq: Queue;
-  // emailQueue: Queue;
   cleanupQueue: Queue;
   cleanupDlq: Queue;
+  sendEmailQueue: Queue;
+  sendEmailDlq: Queue;
 
   redditApplicationSecret: ISecret;
   lemonsqueezySecret: ISecret;
@@ -460,6 +461,15 @@ export class SharedResourceStack extends Stack {
       visibilityTimeout: Duration.minutes(20),
       deadLetterQueue: {
         queue: this.cleanupDlq,
+        maxReceiveCount: 3,
+      },
+    });
+
+    this.sendEmailDlq = new Queue(this, "SendEmailDlq");
+    this.sendEmailQueue = new Queue(this, "SendEmailQueue", {
+      visibilityTimeout: Duration.minutes(1),
+      deadLetterQueue: {
+        queue: this.sendEmailDlq,
         maxReceiveCount: 3,
       },
     });

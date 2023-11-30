@@ -32,6 +32,7 @@ import { CleanupServiceStack } from "./cleanup-service-stack";
 import { WafStack } from "./waf-stack";
 import { ActiveCampaignHookProcessorStack } from "./active-campaign-hook-processor";
 import { StageName } from "./types";
+import { EmailSenderServiceStack } from "./email-sender-service-stack";
 
 interface ApplicationStageProps extends StageProps {
   stage: StageName;
@@ -533,6 +534,13 @@ export class ApplicationStage extends Stage {
         eventRunnerServiceStack.logGroup,
       ],
       exceptionAlertLogGroups: [eventRunnerServiceStack.logGroup],
+    });
+
+    new EmailSenderServiceStack(this, "EmailSenderService", {
+      stage: props.stage,
+      sendEmailQueue: sharedResourceStack.sendEmailQueue,
+      sendEmailDlq: sharedResourceStack.sendEmailDlq,
+      alarmTopic: sharedResourceStack.alarmTopic,
     });
   }
 }
