@@ -250,6 +250,7 @@ export class ApplicationStage extends Stage {
         webAclId,
         eventTable: sharedResourceStack.scheduledEventsTable,
         eventQueue: sharedResourceStack.eventsQueue,
+        sendEmailQueue: sharedResourceStack.sendEmailQueue,
       },
     );
 
@@ -289,6 +290,7 @@ export class ApplicationStage extends Stage {
         activeCampaignSecret: sharedResourceStack.activeCampaignSecret,
         customerAnalyticsTable: sharedResourceStack.customerAnalyticsTable,
         maxmindSecret: sharedResourceStack.maxmindSecret,
+        sendEmailQueue: sharedResourceStack.sendEmailQueue,
       },
     );
 
@@ -364,6 +366,7 @@ export class ApplicationStage extends Stage {
       customerAnalyticsTable: sharedResourceStack.customerAnalyticsTable,
       maxmindSecret: sharedResourceStack.maxmindSecret,
       churnTable: sharedResourceStack.churnTable,
+      sendEmailQueue: sharedResourceStack.sendEmailQueue,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(
@@ -541,6 +544,7 @@ export class ApplicationStage extends Stage {
       sendEmailQueue: sharedResourceStack.sendEmailQueue,
       sendEmailDlq: sharedResourceStack.sendEmailDlq,
       alarmTopic: sharedResourceStack.alarmTopic,
+      domainName: webDomainName,
     });
   }
 }

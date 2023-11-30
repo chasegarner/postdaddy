@@ -6,6 +6,7 @@ from aws_lambda_powertools import Tracer
 from shared.emails import EmailSender
 from shared.environment import get_application_stage_name, require
 from shared.notification_types import RedgifsConnectionNotificationMessage
+from shared.sqs import SqsAdapter
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.types import LambdaContext, LambdaSqsEvent
 
@@ -19,6 +20,7 @@ logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
 _DOMAIN_NAME = require("DOMAIN_NAME")
+_SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
 
 
 tracer = Tracer(service="NotificationService")
@@ -40,7 +42,7 @@ def _resolve_route(message: Message):
 
 route_resolver = StringDictionaryRouteResolver(_resolve_route)
 router = SqsRouter(route_resolver)
-_email_sender = EmailSender(_DOMAIN_NAME)
+_email_sender = EmailSender(_DOMAIN_NAME, SqsAdapter(_SEND_EMAIL_QUEUE_URL))
 
 
 @tracer.capture_lambda_handler  # type: ignore
@@ -49,7 +51,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 
 @router.route("/notification/connection/redgifs")
-def handle_file_uploaded(message: Message):
+def send_redgifs_expiration_message(message: Message):
     message_info = cast(RedgifsConnectionNotificationMessage, message.json_body)
     logger.info("Received a RedGIFs account re-authorization notification")
     _email_sender.send_email(

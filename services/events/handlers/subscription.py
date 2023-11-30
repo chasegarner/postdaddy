@@ -58,7 +58,9 @@ def run_subscription_downgraded_event(
             "pause",
         )
 
-        if not pause_succeeded:
+        if pause_succeeded:
+            _send_subscription_paused_email(context, user_info.email)
+        else:
             error_message = f"The subscription cancelation attempt for {user_info.email} ({user_info.id}) also failed; will attempt to cancel it as a second fallback"
             send_alert(error_message)
             logger.error(error_message)
@@ -70,8 +72,11 @@ def run_subscription_downgraded_event(
                 "cancel",
             )
 
-            if not cancel_succeeded:
+            if cancel_succeeded:
+                _send_subscription_canceled_email(context, user_info.email)
+            else:
                 error_message = f"Could not cancel the subscription for {user_info.email} ({user_info.id}); manual intervention is needed"
+                _send_oh_shit_email(context, user_info.email)
                 send_alarm(error_message)
                 logger.critical(error_message)
 
@@ -119,3 +124,15 @@ def _attempt_with_retries(operation: Callable[[], None], operation_name: str):
         len(_ATTEMPT_TIMES),
     )
     return False
+
+
+def _send_subscription_paused_email(context: RunnerContext, email_address: str):
+    pass
+
+
+def _send_subscription_canceled_email(context: RunnerContext, email_address: str):
+    pass
+
+
+def _send_oh_shit_email(context: RunnerContext, entity_id: str):
+    pass

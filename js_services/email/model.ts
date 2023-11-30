@@ -1,22 +1,16 @@
-type BaseEmailModel = {
-  recipient: {
-    email: string;
-    name?: string;
-  };
-};
-
 type EmailContents = {
   subject: string;
   contents: string;
 };
 
-export type ConfirmEmailAddressEmail = BaseEmailModel & {
+export type ConfirmEmailAddressEmail = {
   type: "confirm-email-address";
   confirmation_id: string;
 };
 
 function buildConfirmEmailAddressEmail(
   domainName: string,
+  recipient: Recipient,
   model: ConfirmEmailAddressEmail,
 ): EmailContents {
   return {
@@ -25,11 +19,22 @@ function buildConfirmEmailAddressEmail(
   };
 }
 
-export type EmailMessage = ConfirmEmailAddressEmail;
+export type EmailMessageBody = ConfirmEmailAddressEmail;
+
+export type Recipient = {
+  email: string;
+  name?: string;
+};
+
+export type EmailPayload = {
+  recipient: Recipient;
+  configuration_set_name: string;
+  body: EmailMessageBody;
+};
 
 export const emailBuilders: Record<
-  EmailMessage["type"],
-  (domainName: string, model: any) => EmailContents
+  EmailMessageBody["type"],
+  (domainName: string, recipient: Recipient, model: any) => EmailContents
 > = {
   "confirm-email-address": buildConfirmEmailAddressEmail,
 };

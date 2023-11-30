@@ -1,5 +1,10 @@
 import { Context, SQSBatchResponse, SQSEvent } from "aws-lambda";
-import { EmailMessage, emailBuilders } from "./model";
+import {
+  EmailMessageBody,
+  EmailPayload,
+  Recipient,
+  emailBuilders,
+} from "./model";
 import { SES } from "@aws-sdk/client-ses";
 
 const ses = new SES({ region: process.env["AWS_SES_REGION"] });
@@ -16,7 +21,7 @@ export const handler = async (
   event.Records.forEach((record) => {
     const recordId = record.messageId;
 
-    let emailMessage: EmailMessage;
+    let emailMessage: EmailPayload;
     try {
       emailMessage = JSON.parse(record.body);
     } catch (e) {
@@ -34,18 +39,12 @@ export const handler = async (
   return generateBatchItemFailures(failureIds);
 };
 
-function processEmailMessage(ses: SES, message: EmailMessage) {
-  const builder = emailBuilders[message.type];
+function processEmailMessage(ses: SES, message: EmailPayload) {
+  const emailContents = buildEmail(message.body, message.recipient);
 
-  if (builder === undefined) {
-    console.log(
-      "Couldn't find a email builder for message %s",
-      JSON.stringify(message),
-    );
+  if (emailContents === undefined) {
     return false;
   }
-
-  const emailContents = builder(domainName, message);
 
   // TODO: Try/catch
   ses.sendEmail({
@@ -68,6 +67,20 @@ function processEmailMessage(ses: SES, message: EmailMessage) {
   });
 
   return true;
+}
+
+function buildEmail(body: EmailMessageBody, recipient: Recipient) {
+  const builder = emailBuilders[body.type];
+
+  if (builder === undefined) {
+    console.log(
+      "Couldn't find a email builder for message %s",
+      JSON.stringify(body),
+    );
+    return undefined;
+  }
+
+  return builder(domainName, recipient, body);
 }
 
 function generateBatchItemFailures(failureIds: string[]): {

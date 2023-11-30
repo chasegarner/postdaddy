@@ -83,6 +83,7 @@ EMPTY_COOKIES = {
 UNKNOWN_ERROR_STRING = "An unknown error occurred. Please try again later."
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
+_SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
 
 
 logger = logging.getLogger(__name__)
@@ -103,12 +104,13 @@ _user_manager = UserSignUpManager(
     NativeUserManager(_users_table_adapter),
     _client,
 )
+_email_queue_adapter = SqsAdapter(_SEND_EMAIL_QUEUE_URL)
 _password_updater = PasswordUpdater(
     DynamoAdapter(MISC_AUTH_TABLE_NAME),
     DynamoAdapter(EMAIL_VERIFICATION_TABLE_NAME),
     _user_manager,
     DOMAIN_NAME,
-    EmailSender(DOMAIN_NAME),
+    EmailSender(DOMAIN_NAME, _email_queue_adapter),
 )
 _id_builder = VerifiedUniqueUuidBuilder(DynamoAdapter(MISC_AUTH_TABLE_NAME))
 _event_manager = EventManager(
@@ -215,7 +217,7 @@ def sign_up(context: RequestContext):
         _email_verification_table_adapter,
         _user_manager,
         DOMAIN_NAME,
-        EmailSender(DOMAIN_NAME),
+        EmailSender(DOMAIN_NAME, _email_queue_adapter),
     )
 
     try:

@@ -53,6 +53,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   webAclId: string | undefined;
   eventTable: ITable;
   eventQueue: IQueue;
+  sendEmailQueue: IQueue;
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -85,6 +86,7 @@ export class AuthenticationServiceStack extends Stack {
         USERS_TABLE_NAME: props.usersTable.tableName,
         EVENT_QUEUE_URL: props.eventQueue.queueUrl,
         EVENT_TABLE_NAME: props.eventTable.tableName,
+        SEND_EMAIL_QUEUE_URL: props.sendEmailQueue.queueName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "AuthenticationService",
       },
@@ -164,6 +166,7 @@ export class AuthenticationServiceStack extends Stack {
     props.eventTable.grant(lambda, "dynamodb:PutItem");
 
     props.eventQueue.grantSendMessages(lambda);
+    props.sendEmailQueue.grantSendMessages(lambda);
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "RPAuthLambdaIntegration",

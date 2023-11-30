@@ -9,6 +9,7 @@ from typing_extensions import TypedDict
 from shared.date import get_iso_time_string, was_at_least_x_minutes_ago_iso
 from shared.dynamo import DynamoAdapter
 from shared.error import ConflictError, InvalidInputError, PreconditionError
+from shared.sqs import SqsAdapter
 from shared.user import User, UserManager
 from shared.util import make_short_uuid
 
@@ -33,7 +34,8 @@ class EmailChangeRecord(TypedDict):
 
 
 class EmailSender:
-    def __init__(self, domain_name: str):
+    def __init__(self, domain_name: str, email_queue_adapter: SqsAdapter):
+        self._email_queue_adapter = email_queue_adapter
         self._client: SESClient = boto3.client("ses")  # type: ignore
         self._domain_name = domain_name
 

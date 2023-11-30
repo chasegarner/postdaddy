@@ -68,6 +68,7 @@ interface Props extends StackProps {
   customerAnalyticsTable: ITable;
   maxmindSecret: ISecret;
   churnTable: ITable;
+  sendEmailQueue: IQueue;
 }
 
 export class ApiServiceStack extends Stack {
@@ -128,6 +129,7 @@ export class ApiServiceStack extends Stack {
         CUSTOMER_ANALYTICS_TABLE_NAME: props.customerAnalyticsTable.tableName,
         MAXMIND_SECRET_NAME: props.maxmindSecret.secretName,
         CHURN_TABLE_NAME: props.churnTable.tableName,
+        SEND_EMAIL_QUEUE_URL: props.sendEmailQueue.queueName,
         EFFECTIVE_STAGE: getEffectiveStageName(props.stage),
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "MainApi",
@@ -302,6 +304,7 @@ export class ApiServiceStack extends Stack {
 
     props.eventsQueue.grantSendMessages(lambda);
     props.cleanupQueue.grantSendMessages(lambda);
+    props.sendEmailQueue.grantSendMessages(lambda);
 
     props.redditIndexingQueue.grantSendMessages(lambda);
     props.redditIndexTable.grant(

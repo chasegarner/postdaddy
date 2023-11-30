@@ -443,7 +443,6 @@ class PaymentsController:
                 subscription.owner, subscription.downgrade_event_lookup_key
             )
         except EventAlreadyEnqueuedError:
-            # TODO: Should be a typed error message on the front-end
             raise SubscriptionUpdateInProgressError
 
         self._subscription_manager.cancel_staged_downgrade(subscription.owner)

@@ -115,6 +115,7 @@ _CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
 _LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
 _EFFECTIVE_STAGE = get_effective_application_stage_name()
 _CHURN_TABLE_NAME = require("CHURN_TABLE_NAME")
+_SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
 
 logger = logging.getLogger(__name__)
 
@@ -175,7 +176,8 @@ _team_manager = TeamManager(
     _event_manager,
 )
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
-_email_sender = EmailSender(DOMAIN_NAME)
+_email_queue_adapter = SqsAdapter(_SEND_EMAIL_QUEUE_URL)
+_email_sender = EmailSender(DOMAIN_NAME, _email_queue_adapter)
 _email_updater = EmailUpdater(
     _pending_authorizations_table_adapter,
     _user_manager,

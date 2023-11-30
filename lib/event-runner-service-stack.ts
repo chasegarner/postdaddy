@@ -17,7 +17,7 @@ import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
-import { Queue } from "aws-cdk-lib/aws-sqs";
+import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 import { StageName } from "./types";
@@ -50,6 +50,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   activeCampaignSecret: ISecret;
   customerAnalyticsTable: ITable;
   maxmindSecret: ISecret;
+  sendEmailQueue: IQueue;
 }
 
 export class EventRunnerServiceStack extends Stack {
@@ -105,6 +106,7 @@ export class EventRunnerServiceStack extends Stack {
         ACTIVE_CAMPAIGN_SECRET_NAME: props.activeCampaignSecret.secretName,
         MAXMIND_SECRET_NAME: props.maxmindSecret.secretName,
         CUSTOMER_ANALYTICS_TABLE_NAME: props.customerAnalyticsTable.tableName,
+        SEND_EMAIL_QUEUE_URL: props.sendEmailQueue.queueName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "EventRunner",
       },
@@ -239,6 +241,7 @@ export class EventRunnerServiceStack extends Stack {
 
     props.eventsQueue.grantConsumeMessages(lambda);
     props.eventsQueue.grantSendMessages(lambda);
+    props.sendEmailQueue.grantSendMessages(lambda);
 
     props.redditApplicationSecret.grantRead(lambda);
     props.redgifsSecret.grantRead(lambda);

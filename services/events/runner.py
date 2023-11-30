@@ -66,6 +66,7 @@ _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _USER_POOL_ID = require("USER_POOL_ID")
 _CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
 _MAXMIND_SECRET_NAME = require("MAXMIND_SECRET_NAME")
+_SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
 
 _lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
@@ -91,7 +92,7 @@ _runner_context = RunnerContext(
     post_table_index_name=_POST_TABLE_INDEX_NAME,
     team_table_name=_TEAM_TABLE_NAME,
     users_table_name=_USERS_TABLE_NAME,
-    email_sender=EmailSender(_DOMAIN_NAME),
+    email_sender=EmailSender(_DOMAIN_NAME, SqsAdapter(_SEND_EMAIL_QUEUE_URL)),
     event_manager=EventManager(
         SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
     ),
