@@ -1,11 +1,11 @@
 import logging
-from typing import cast
 
 from aws_lambda_powertools import Tracer
 
 from shared.emails import EmailSender
 from shared.environment import get_application_stage_name, require
-from shared.notification_types import RedgifsConnectionNotificationMessage
+
+# from shared.notification_types import RedgifsConnectionNotificationMessage
 from shared.sqs import SqsAdapter
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.types import LambdaContext, LambdaSqsEvent
@@ -51,14 +51,14 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 
 @router.route("/notification/connection/redgifs")
-def send_redgifs_expiration_message(message: Message):
-    message_info = cast(RedgifsConnectionNotificationMessage, message.json_body)
+def send_redgifs_expiration_message(_message: Message):
+    # message_info = cast(RedgifsConnectionNotificationMessage, message.json_body)
     logger.info("Received a RedGIFs account re-authorization notification")
-    _email_sender.send_email(
-        "Notification",
-        message_info["recipient_email"],
-        f"[ACTION REQUIRED] Reauthorize RedGIFs Account: {message_info['username']}",
-        f"The connection to your RedGIFs account {message_info['username']} expires at {message_info['expiration_date']}. PostDaddy requires this authorization to be current to upload photos and videos to this account.\n\nIf you do not re-authorize the account within {message_info['days_until_expiration']} days, any posts scheduled for this account will fail.\n\nGo to the connected accounts settings page to re-authorize the account: {_DOMAIN_NAME}/settings/accounts",
-        name=message_info["recipient_name"],
-    )
+    # _email_sender.send_email(
+    #     "Notification",
+    #     message_info["recipient_email"],
+    #     f"[ACTION REQUIRED] Reauthorize RedGIFs Account: {message_info['username']}",
+    #     f"The connection to your RedGIFs account {message_info['username']} expires at {message_info['expiration_date']}. PostDaddy requires this authorization to be current to upload photos and videos to this account.\n\nIf you do not re-authorize the account within {message_info['days_until_expiration']} days, any posts scheduled for this account will fail.\n\nGo to the connected accounts settings page to re-authorize the account: {_DOMAIN_NAME}/settings/accounts",
+    #     name=message_info["recipient_name"],
+    # )
     return True

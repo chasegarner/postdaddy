@@ -61,6 +61,21 @@ export function ResetPasswordConfirmView() {
   const [valid, passwordFormErrorMessage] = evaluateForm();
   const dirty = newPasswordTouched || newPasswordRepeatedTouched;
 
+  const resetPasswordEvent = async () => {
+    const code = new URLSearchParams(location.search).get("code");
+    if (code === null) {
+      return;
+    }
+    setLoading(true);
+    const [success, response] = await changePassword(code, newPassword);
+    if (success) {
+      window.location.href = `${Paths.LogIn}?reset=completed`;
+    } else {
+      setResetPasswordErrorMessage(response);
+    }
+    setLoading(false);
+  };
+
   return (
     <Stack className="flex-grow" spacing={8}>
       <Stack spacing={3}>
@@ -90,6 +105,11 @@ export function ResetPasswordConfirmView() {
             onChange={(f) => setNewPassword(f.target.value)}
             type="password"
             value={newPassword}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                resetPasswordEvent();
+              }
+            }}
           />
         </div>
         <div>
@@ -104,6 +124,11 @@ export function ResetPasswordConfirmView() {
             onChange={(f) => setNewPasswordRepeated(f.target.value)}
             type="password"
             value={newPasswordRepeated}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                resetPasswordEvent();
+              }
+            }}
           />
         </div>
       </div>
@@ -111,20 +136,7 @@ export function ResetPasswordConfirmView() {
         disabled={!dirty || !valid}
         isLoading={loading}
         loadingText="Resetting password..."
-        onClick={async () => {
-          const code = new URLSearchParams(location.search).get("code");
-          if (code === null) {
-            return;
-          }
-          setLoading(true);
-          const [success, response] = await changePassword(code, newPassword);
-          if (success) {
-            window.location.href = `${Paths.LogIn}?reset=completed`;
-          } else {
-            setResetPasswordErrorMessage(response);
-          }
-          setLoading(false);
-        }}
+        onClick={resetPasswordEvent}
       >
         Reset Password
       </Button>

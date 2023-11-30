@@ -9,6 +9,7 @@ import { SES } from "@aws-sdk/client-ses";
 
 const ses = new SES();
 const domainName: string = process.env["DOMAIN_NAME"] ?? "";
+const stage: string = process.env["DOMAIN_NAME"] ?? "dev";
 
 export async function handler(
   event: SQSEvent,
@@ -35,7 +36,7 @@ export async function handler(
       return;
     }
 
-    const succeeded = await processEmailMessage(ses, emailMessage);
+    const succeeded = await processEmailMessage(ses, emailMessage, stage);
     if (!succeeded) {
       console.error("Failed to send email");
       failureIds.push(recordId);
@@ -47,7 +48,11 @@ export async function handler(
   return generateBatchItemFailures(failureIds);
 }
 
-async function processEmailMessage(ses: SES, message: EmailPayload) {
+async function processEmailMessage(
+  ses: SES,
+  message: EmailPayload,
+  stage: string,
+) {
   const emailContents = buildEmail(message.body, message.recipient);
 
   if (emailContents === undefined) {
@@ -58,7 +63,9 @@ async function processEmailMessage(ses: SES, message: EmailPayload) {
   try {
     const output = await ses.sendEmail({
       ConfigurationSetName: message.configuration_set_name,
-      Source: `no-reply@${domainName}`,
+      Source: `PostDaddy${
+        stage === "prod" ? "" : ` (${stage})`
+      } <no-reply@${domainName}>`,
       Destination: {
         ToAddresses: [message.recipient.email],
       },

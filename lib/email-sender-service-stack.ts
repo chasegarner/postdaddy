@@ -31,6 +31,7 @@ export class EmailSenderServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         DOMAIN_NAME: props.domainName,
+        STAGE: props.stage,
       },
       timeout: Duration.seconds(30),
       tracing: Tracing.ACTIVE,

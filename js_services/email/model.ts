@@ -2,6 +2,7 @@ import { render } from "@react-email/render";
 import ConfirmEmailAddress from "../emails/confirm-email-address";
 import UpdateEmailAddress from "../emails/update-email-address";
 import { NotifyEmailAddressUpdated } from "../emails/notify-email-address-updated";
+import { ResetPassword } from "../emails/reset-password";
 
 type EmailContents = {
   subject: string;
@@ -22,7 +23,7 @@ function buildConfirmEmailAddressEmail(
     ConfirmEmailAddress({ recipient, domainName, model }),
   );
   return {
-    subject: "Verify Email Address - PostDaddy",
+    subject: "Verify Email Address",
     contents: htmlContents,
   };
 }
@@ -42,7 +43,7 @@ function buildConfirmEmailAddressChangeEmail(
     UpdateEmailAddress({ recipient, domainName, model }),
   );
   return {
-    subject: "Confirm Email Change - PostDaddy",
+    subject: "Confirm Email Change",
     contents: htmlContents,
   };
 }
@@ -61,7 +62,24 @@ function buildNotifyEmailAddressChangedEmail(
     NotifyEmailAddressUpdated({ recipient, domainName, model }),
   );
   return {
-    subject: "Email Address Updated - PostDaddy",
+    subject: "Email Address Updated",
+    contents: htmlContents,
+  };
+}
+
+export type ResetPasswordEmail = {
+  type: "reset-password";
+  confirmation_id: string;
+};
+
+function buildPasswordResetEmail(
+  domainName: string,
+  recipient: Recipient,
+  model: ResetPasswordEmail,
+): EmailContents {
+  const htmlContents = render(ResetPassword({ recipient, domainName, model }));
+  return {
+    subject: "Reset Password",
     contents: htmlContents,
   };
 }
@@ -69,7 +87,8 @@ function buildNotifyEmailAddressChangedEmail(
 export type EmailMessageBody =
   | ConfirmEmailAddressEmail
   | ConfirmEmailAddressChangeEmail
-  | NotifyEmailAddressChangedEmail;
+  | NotifyEmailAddressChangedEmail
+  | ResetPasswordEmail;
 
 export type Recipient = {
   email: string;
@@ -89,4 +108,5 @@ export const emailBuilders: Record<
   "confirm-email-address": buildConfirmEmailAddressEmail,
   "confirm-email-address-change": buildConfirmEmailAddressChangeEmail,
   "notify-email-address-changed": buildNotifyEmailAddressChangedEmail,
+  "reset-password": buildPasswordResetEmail,
 };

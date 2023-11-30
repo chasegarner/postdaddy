@@ -47,7 +47,7 @@ class PasswordUpdater:
             return
         self._write_reset_metadata(email_address)
         confirmation_id = self._write_password_reset_record(email_address)
-        self._send_reset_email(email_address, confirmation_id)
+        self._send_reset_email(email_address, confirmation_id, user.name)
 
     def _is_within_reset_email_rate_limit(self, email_address: str):
         metadata = self._metadata_table_adapter.read(
@@ -66,12 +66,14 @@ class PasswordUpdater:
         }
         self._metadata_table_adapter.write(metadata)
 
-    def _send_reset_email(self, email_address: str, confirmation_id: str):
-        self._email_sender.send_email(
-            "PasswordReset",
-            email_address,
-            "Password Reset",
-            f"Click this link to reset your password: https://{self._domain_name}/confirm-password-reset/?code={confirmation_id}",
+    def _send_reset_email(
+        self, email_address: str, confirmation_id: str, user_name: str | None
+    ):
+        self._email_sender.enqueue_email(
+            template={"type": "reset-password", "confirmation_id": confirmation_id},
+            recipient_email=email_address,
+            recipient_name=user_name,
+            config_set_name="PasswordReset",
         )
 
     def update_user_password_from_reset(self, confirmation_id: str, new_password: str):

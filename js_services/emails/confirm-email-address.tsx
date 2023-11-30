@@ -57,8 +57,8 @@ export function ConfirmEmailAddress({
         ,
       </Text>
       <Text className="text-[14px] leading-[24px] text-black">
-        Please confirm your email address on PostDaddy to unlock 3 additional
-        free posts per month!
+        Confirm your email address on PostDaddy to unlock 3 additional free
+        posts per month!
       </Text>
       <Section className="mb-[32px] mt-[32px] text-center">
         <Button
