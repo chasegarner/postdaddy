@@ -2,9 +2,13 @@
   "name": "js_services",
   "version": "1.0.0",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "format": "prettier --write '*/**/*.ts'"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.129"
+  },
+  "dependencies": {
+    "@aws-sdk/client-ses": "^3.462.0",
+    "@react-email/render": "^0.0.9"
   }
 }

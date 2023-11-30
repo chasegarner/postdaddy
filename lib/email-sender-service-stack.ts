@@ -16,6 +16,7 @@ interface Props extends StackProps {
   sendEmailDlq: Queue;
   stage: StageName;
   alarmTopic: ITopic;
+  domainName: string;
 }
 
 export class EmailSenderServiceStack extends Stack {
@@ -24,11 +25,13 @@ export class EmailSenderServiceStack extends Stack {
     super(scope, id, props);
 
     const lambda = new NodejsFunction(this, "EmailSenderService", {
-      entry: "js_services/email-sender.ts",
+      entry: "js_services/email/sender.ts",
       handler: "handler",
       memorySize: 1024,
       architecture: Architecture.ARM_64,
-      environment: {},
+      environment: {
+        DOMAIN_NAME: props.domainName,
+      },
       timeout: Duration.seconds(30),
       tracing: Tracing.ACTIVE,
       runtime: Runtime.NODEJS_LATEST,
