@@ -1,4 +1,4 @@
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 # class _EmailRecipient(TypedDict):
 #     email: str
@@ -27,3 +27,22 @@ class PasswordResetEmailModel(TypedDict):
 
 class ComplimentarySubscriptionOfferEmailModel(TypedDict):
     type: Literal["complimentary-subscription"]
+
+
+EmailTemplate = (
+    ConfirmEmailAddressEmailModel
+    | ConfirmEmailAddressChangeEmailModel
+    | PasswordResetEmailModel
+    | ComplimentarySubscriptionOfferEmailModel
+)
+
+
+class _Recipient(TypedDict):
+    email: str
+    name: NotRequired[str]
+
+
+class EmailPayload(TypedDict):
+    recipient: _Recipient
+    configuration_set_name: str
+    body: EmailTemplate

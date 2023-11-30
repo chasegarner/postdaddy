@@ -8,6 +8,7 @@ from typing_extensions import TypedDict
 
 from shared.date import get_iso_time_string, was_at_least_x_minutes_ago_iso
 from shared.dynamo import DynamoAdapter
+from shared.email_model import EmailPayload, EmailTemplate
 from shared.error import ConflictError, InvalidInputError, PreconditionError
 from shared.sqs import SqsAdapter
 from shared.user import User, UserManager
@@ -38,6 +39,25 @@ class EmailSender:
         self._email_queue_adapter = email_queue_adapter
         self._client: SESClient = boto3.client("ses")  # type: ignore
         self._domain_name = domain_name
+
+    def enqueue_email(
+        self,
+        *,
+        template: EmailTemplate,
+        recipient_email: str,
+        config_set_name: str,
+        recipient_name: str | None = None,
+    ):
+        email_payload: EmailPayload = {
+            "recipient": {
+                "email": recipient_email,
+            },
+            "configuration_set_name": config_set_name,
+            "body": template,
+        }
+        if recipient_name is not None:
+            email_payload["recipient"]["name"] = recipient_name
+        self._email_queue_adapter.enqueue(email_payload)
 
     def send_email(
         self,
@@ -148,11 +168,13 @@ class EmailUpdater:
             "new_email": new_email,
         }
         self._table_adapter.write(record)
-        self._sender.send_email(
-            "ConfirmEmailAddressChange",
-            new_email,
-            "Confirm Email Change",
-            f"Click this link to confirm your recent email address change: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
+        self._sender.enqueue_email(
+            config_set_name="ConfirmEmailAddressChange",
+            recipient_email=new_email,
+            template={
+                "type": "confirm-email-address-change",
+                "confirmation_id": record["confirmation_id"],
+            },
         )
 
     def confirm_change_record(

@@ -7,64 +7,85 @@ import {
 } from "./model";
 import { SES } from "@aws-sdk/client-ses";
 
-const ses = new SES({ region: process.env["AWS_SES_REGION"] });
+const ses = new SES();
 const domainName: string = process.env["DOMAIN_NAME"] ?? "";
 
-export const handler = async (
+export async function handler(
   event: SQSEvent,
   _context: Context,
-): Promise<SQSBatchResponse> => {
+): Promise<SQSBatchResponse> {
   const failureIds: string[] = [];
+
+  console.info(process.env["DOMAIN_NAME"]);
 
   console.info(`Received email send event: ${JSON.stringify(event, null, 2)}`);
 
-  event.Records.forEach((record) => {
+  const processingPromises = event.Records.map(async (record) => {
     const recordId = record.messageId;
 
     let emailMessage: EmailPayload;
     try {
       emailMessage = JSON.parse(record.body);
     } catch (e) {
-      console.error();
+      console.error(
+        "Failed to parse messages body to JSON, body: %s",
+        record.body,
+      );
       failureIds.push(recordId);
       return;
     }
 
-    const succeeded = processEmailMessage(ses, emailMessage);
+    const succeeded = await processEmailMessage(ses, emailMessage);
     if (!succeeded) {
+      console.error("Failed to send email");
       failureIds.push(recordId);
     }
   });
 
-  return generateBatchItemFailures(failureIds);
-};
+  await Promise.all(processingPromises);
 
-function processEmailMessage(ses: SES, message: EmailPayload) {
+  return generateBatchItemFailures(failureIds);
+}
+
+async function processEmailMessage(ses: SES, message: EmailPayload) {
   const emailContents = buildEmail(message.body, message.recipient);
 
   if (emailContents === undefined) {
+    console.error("Could not generate email contents");
     return false;
   }
 
+  console.info("About to send email");
+
   // TODO: Try/catch
-  ses.sendEmail({
-    Source: `no-reply@${domainName}`,
-    Destination: {
-      ToAddresses: [message.recipient.email],
-    },
-    Message: {
-      Body: {
-        Html: {
+  try {
+    const output = await ses.sendEmail({
+      Source: `no-reply@${domainName}`,
+      Destination: {
+        ToAddresses: [message.recipient.email],
+      },
+      Message: {
+        Body: {
+          Html: {
+            Charset: "UTF-8",
+            Data: emailContents.contents,
+          },
+        },
+        Subject: {
           Charset: "UTF-8",
-          Data: emailContents.contents,
+          Data: emailContents.subject,
         },
       },
-      Subject: {
-        Charset: "UTF-8",
-        Data: emailContents.subject,
-      },
-    },
-  });
+    });
+    console.info(JSON.stringify(output));
+  } catch (e) {
+    console.info("Error hit");
+    console.error(e);
+    // TODO: false
+    return true;
+  }
+
+  console.info("Operation succeeded");
 
   return true;
 }
