@@ -3,6 +3,7 @@ import ConfirmEmailAddress from "../emails/confirm-email-address";
 import UpdateEmailAddress from "../emails/update-email-address";
 import { NotifyEmailAddressUpdated } from "../emails/notify-email-address-updated";
 import { ResetPassword } from "../emails/reset-password";
+import ComplimentarySubscriptionOffer from "../emails/complimentary-subscription-offer";
 
 type EmailContents = {
   subject: string;
@@ -84,11 +85,30 @@ function buildPasswordResetEmail(
   };
 }
 
+export type ComplimentarySubscriptionEmail = {
+  type: "complimentary-subscription";
+};
+
+function buildComplimentarySubscriptionEmail(
+  domainName: string,
+  recipient: Recipient,
+  model: ComplimentarySubscriptionEmail,
+): EmailContents {
+  const htmlContents = render(
+    ComplimentarySubscriptionOffer({ recipient, domainName, model }),
+  );
+  return {
+    subject: "Complimentary Subscription",
+    contents: htmlContents,
+  };
+}
+
 export type EmailMessageBody =
   | ConfirmEmailAddressEmail
   | ConfirmEmailAddressChangeEmail
   | NotifyEmailAddressChangedEmail
-  | ResetPasswordEmail;
+  | ResetPasswordEmail
+  | ComplimentarySubscriptionEmail;
 
 export type Recipient = {
   email: string;
@@ -109,4 +129,5 @@ export const emailBuilders: Record<
   "confirm-email-address-change": buildConfirmEmailAddressChangeEmail,
   "notify-email-address-changed": buildNotifyEmailAddressChangedEmail,
   "reset-password": buildPasswordResetEmail,
+  "complimentary-subscription": buildComplimentarySubscriptionEmail,
 };

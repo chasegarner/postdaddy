@@ -2,14 +2,12 @@ import logging
 from time import time
 from typing import cast
 
-import boto3
-from mypy_boto3_ses import SESClient
 from typing_extensions import TypedDict
 
 from shared.date import get_iso_time_string, was_at_least_x_minutes_ago_iso
 from shared.dynamo import DynamoAdapter
 from shared.email_model import EmailPayload, EmailTemplate
-from shared.error import ConflictError, InvalidInputError, PreconditionError
+from shared.error import ConflictError
 from shared.sqs import SqsAdapter
 from shared.user import User, UserManager
 from shared.util import make_short_uuid
@@ -35,10 +33,8 @@ class EmailChangeRecord(TypedDict):
 
 
 class EmailSender:
-    def __init__(self, domain_name: str, email_queue_adapter: SqsAdapter):
+    def __init__(self, email_queue_adapter: SqsAdapter):
         self._email_queue_adapter = email_queue_adapter
-        self._client: SESClient = boto3.client("ses")  # type: ignore
-        self._domain_name = domain_name
 
     def enqueue_email(
         self,
@@ -58,42 +54,6 @@ class EmailSender:
         if recipient_name is not None:
             email_payload["recipient"]["name"] = recipient_name
         self._email_queue_adapter.enqueue(email_payload)
-
-    def send_email(
-        self,
-        config_set_name: str,
-        to: str,
-        subject: str,
-        body: str,
-        *,
-        name: str | None = None,
-    ):
-        to_header = to if name is None else f"{name} <{to}>"
-        try:
-            self._client.send_email(
-                ConfigurationSetName=config_set_name,
-                Source=f"no-reply@{self._domain_name}",
-                Destination={"ToAddresses": [to_header]},
-                Message={
-                    "Subject": {
-                        "Data": f"{subject} - PostDaddy",
-                        "Charset": "utf-8",
-                    },
-                    "Body": {
-                        "Text": {
-                            "Data": f"Hello PostDaddy user!\n\n{body}\n\n- The PostDaddy team",
-                            "Charset": "utf-8",
-                        }
-                    },
-                },
-            )
-        except self._client.exceptions.MessageRejected:
-            error_message = "Email address is not verified; this should not happen unless the email sandbox is enabled"
-            raise PreconditionError(error_message)
-        except self._client.exceptions.ClientError:
-            # TODO: Is there another error code on ClientError?
-            error_message = "Invalid email address"
-            raise InvalidInputError(error_message)
 
 
 class EmailUpdater:

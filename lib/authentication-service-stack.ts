@@ -131,11 +131,6 @@ export class AuthenticationServiceStack extends Stack {
             resources: [props.userPoolStack.userPool.userPoolArn],
             effect: Effect.ALLOW,
           }),
-          new PolicyStatement({
-            actions: ["ses:SendEmail"],
-            resources: ["*"],
-            effect: Effect.ALLOW,
-          }),
         ],
       }),
     );

@@ -83,11 +83,12 @@ class AdminController:
         self._subscription_manager.write_complimentary_subscription_offer(
             user.id, plan_name, billing_period
         )
-        self._email_sender.send_email(
-            "Notification",
-            grantee_email_address,
-            "Complimentary Subscription Offer",
-            f"You've received a free subscription offer for PostDaddy! Accept or deny the offer here: https://app.{self._domain_name}/settings/subscription",
+
+        self._email_sender.enqueue_email(
+            template={"type": "complimentary-subscription"},
+            recipient_email=grantee_email_address,
+            recipient_name=user.name,
+            config_set_name="Notification",
         )
 
     def admin_revoke_complimentary_subscription_offer(self, revokee_email_address: str):

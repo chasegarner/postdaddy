@@ -9,7 +9,7 @@ import { SES } from "@aws-sdk/client-ses";
 
 const ses = new SES();
 const domainName: string = process.env["DOMAIN_NAME"] ?? "";
-const stage: string = process.env["DOMAIN_NAME"] ?? "dev";
+const stage: string = process.env["STAGE"] ?? "dev";
 
 export async function handler(
   event: SQSEvent,

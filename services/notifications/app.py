@@ -42,7 +42,7 @@ def _resolve_route(message: Message):
 
 route_resolver = StringDictionaryRouteResolver(_resolve_route)
 router = SqsRouter(route_resolver)
-_email_sender = EmailSender(_DOMAIN_NAME, SqsAdapter(_SEND_EMAIL_QUEUE_URL))
+_email_sender = EmailSender(SqsAdapter(_SEND_EMAIL_QUEUE_URL))
 
 
 @tracer.capture_lambda_handler  # type: ignore

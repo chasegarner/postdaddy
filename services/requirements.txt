@@ -103,8 +103,6 @@ mypy-boto3-dynamodb==1.28.19
     # via -r requirements.in
 mypy-boto3-secretsmanager==1.28.24
     # via -r requirements.in
-mypy-boto3-ses==1.28.25
-    # via -r requirements.in
 mypy-boto3-sns==1.28.16
     # via -r requirements.in
 mypy-boto3-sqs==1.28.19

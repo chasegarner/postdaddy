@@ -92,7 +92,7 @@ _runner_context = RunnerContext(
     post_table_index_name=_POST_TABLE_INDEX_NAME,
     team_table_name=_TEAM_TABLE_NAME,
     users_table_name=_USERS_TABLE_NAME,
-    email_sender=EmailSender(_DOMAIN_NAME, SqsAdapter(_SEND_EMAIL_QUEUE_URL)),
+    email_sender=EmailSender(SqsAdapter(_SEND_EMAIL_QUEUE_URL)),
     event_manager=EventManager(
         SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
     ),

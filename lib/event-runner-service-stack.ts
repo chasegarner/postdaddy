@@ -216,11 +216,6 @@ export class EventRunnerServiceStack extends Stack {
             effect: Effect.ALLOW,
           }),
           new PolicyStatement({
-            actions: ["ses:SendEmail"],
-            resources: ["*"],
-            effect: Effect.ALLOW,
-          }),
-          new PolicyStatement({
             actions: [
               "appconfig:GetConfiguration",
               "appconfig:StartConfigurationSession",

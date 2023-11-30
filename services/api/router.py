@@ -177,7 +177,7 @@ _team_manager = TeamManager(
 )
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 _email_queue_adapter = SqsAdapter(_SEND_EMAIL_QUEUE_URL)
-_email_sender = EmailSender(DOMAIN_NAME, _email_queue_adapter)
+_email_sender = EmailSender(_email_queue_adapter)
 _email_updater = EmailUpdater(
     _pending_authorizations_table_adapter,
     _user_manager,

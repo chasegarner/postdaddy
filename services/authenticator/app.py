@@ -110,7 +110,7 @@ _password_updater = PasswordUpdater(
     DynamoAdapter(EMAIL_VERIFICATION_TABLE_NAME),
     _user_manager,
     DOMAIN_NAME,
-    EmailSender(DOMAIN_NAME, _email_queue_adapter),
+    EmailSender(_email_queue_adapter),
 )
 _id_builder = VerifiedUniqueUuidBuilder(DynamoAdapter(MISC_AUTH_TABLE_NAME))
 _event_manager = EventManager(
@@ -217,7 +217,7 @@ def sign_up(context: RequestContext):
         _email_verification_table_adapter,
         _user_manager,
         DOMAIN_NAME,
-        EmailSender(DOMAIN_NAME, _email_queue_adapter),
+        EmailSender(_email_queue_adapter),
     )
 
     try:
