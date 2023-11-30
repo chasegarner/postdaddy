@@ -221,7 +221,9 @@ def sign_up(context: RequestContext):
     )
 
     try:
-        email_client.send_confirm_email_message(unique_user_id, credentials.username)
+        email_client.send_confirm_email_message(
+            unique_user_id, credentials.username, None
+        )
     except PreconditionError:
         _user_manager.delete_user_by_id_and_email_address(
             unique_user_id, credentials.username

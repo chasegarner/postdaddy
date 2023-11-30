@@ -109,7 +109,9 @@ class EmailUpdater:
         self._sender = sender
         self._user_manager = user_manager
 
-    def send_confirm_email_message(self, user_id: str, email_address: str):
+    def send_confirm_email_message(
+        self, user_id: str, email_address: str, user_name: str | None
+    ):
         email_address = email_address.strip().lower()
         confirmation_id = make_short_uuid()
         record: EmailConfirmRecord = {
@@ -125,16 +127,19 @@ class EmailUpdater:
                 "confirmation_id": confirmation_id,
             },
             recipient_email=email_address,
+            recipient_name=user_name,
             config_set_name="ConfirmEmailAddress",
         )
 
-    def resend_confirm_email_message(self, user_id: str, email: str):
+    def resend_confirm_email_message(
+        self, user_id: str, email: str, user_name: str | None
+    ):
         email = email.strip().lower()
         current_record = self._get_email_verification_record(user_id)
         if not current_record:
             return
         if was_at_least_x_minutes_ago_iso(current_record["time_last_sent"], 3):
-            self.send_confirm_email_message(user_id, email)
+            self.send_confirm_email_message(user_id, email, user_name)
 
     def update_email_address(
         self,
@@ -151,14 +156,18 @@ class EmailUpdater:
             error_message = "Cannot update to specified email address"
             raise ConflictError(error_message)
         if previous_email_verified:
-            return self._write_temporary_change_record(user.id, updated_email)
+            return self._write_temporary_change_record(
+                user.id, updated_email, last_email, user.name
+            )
         return self._update_email_unverified(user, updated_email)
 
     def _update_email_unverified(self, user: User, updated_email: str):
-        self.send_confirm_email_message(user.id, updated_email)
+        self.send_confirm_email_message(user.id, updated_email, user.name)
         self._user_manager.update_email_address(user, updated_email, verified=False)
 
-    def _write_temporary_change_record(self, user_id: str, new_email: str):
+    def _write_temporary_change_record(
+        self, user_id: str, new_email: str, previous_email: str, name: str | None
+    ):
         record: EmailChangeRecord = {
             "auth_id": user_id,
             "ttl": int(time()) + SECONDS_IN_A_DAY,
@@ -169,9 +178,11 @@ class EmailUpdater:
         self._sender.enqueue_email(
             config_set_name="ConfirmEmailAddressChange",
             recipient_email=new_email,
+            recipient_name=name,
             template={
                 "type": "confirm-email-address-change",
                 "confirmation_id": record["confirmation_id"],
+                "previous_email": previous_email,
             },
         )
 
@@ -193,6 +204,15 @@ class EmailUpdater:
                 user, record["new_email"], verified=True
             )
             self._delete_email_record(user.id)
+            self._sender.enqueue_email(
+                config_set_name="Notification",
+                recipient_email=user.email,
+                recipient_name=user.name,
+                template={
+                    "type": "notify-email-address-changed",
+                    "new_email": record["new_email"],
+                },
+            )
         else:
             record = self._get_email_verification_record(user.id)
             if not record or record["confirmation_id"] != confirmation_id:

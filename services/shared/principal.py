@@ -97,7 +97,7 @@ POSTDADDY_USER = User(
     id="postdaddy",
     email="support@postdaddy.com",
     email_verified=True,
-    name="PostDaddy Internal",
+    _name="PostDaddy Internal",
     marketing={
         "contact_id": None,
         "preferences": {

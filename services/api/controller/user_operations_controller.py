@@ -39,7 +39,9 @@ class UserOperationsController:
 
     def resend_confirm_email_update_email(self, user: User):
         if not user.email_verified:
-            self._email_updater.resend_confirm_email_message(user.id, user.email)
+            self._email_updater.resend_confirm_email_message(
+                user.id, user.email, user.name
+            )
 
     def confirm_update_email_address(self, user: User, confirmation_id: str):
         return self._email_updater.confirm_change_record(

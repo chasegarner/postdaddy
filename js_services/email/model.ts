@@ -1,5 +1,7 @@
 import { render } from "@react-email/render";
 import ConfirmEmailAddress from "../emails/confirm-email-address";
+import UpdateEmailAddress from "../emails/update-email-address";
+import { NotifyEmailAddressUpdated } from "../emails/notify-email-address-updated";
 
 type EmailContents = {
   subject: string;
@@ -28,6 +30,7 @@ function buildConfirmEmailAddressEmail(
 export type ConfirmEmailAddressChangeEmail = {
   type: "confirm-email-address-change";
   confirmation_id: string;
+  previous_email: string;
 };
 
 function buildConfirmEmailAddressChangeEmail(
@@ -35,15 +38,38 @@ function buildConfirmEmailAddressChangeEmail(
   recipient: Recipient,
   model: ConfirmEmailAddressChangeEmail,
 ): EmailContents {
+  const htmlContents = render(
+    UpdateEmailAddress({ recipient, domainName, model }),
+  );
   return {
     subject: "Confirm Email Change - PostDaddy",
-    contents: `Hello ${recipient.email},\n\nClick this link to confirm your recent email address change: https://app.${domainName}/email/confirm?code=${model.confirmation_id}\n\n-The PostDaddy Team`,
+    contents: htmlContents,
+  };
+}
+
+export type NotifyEmailAddressChangedEmail = {
+  type: "notify-email-address-changed";
+  new_email: string;
+};
+
+function buildNotifyEmailAddressChangedEmail(
+  domainName: string,
+  recipient: Recipient,
+  model: NotifyEmailAddressChangedEmail,
+): EmailContents {
+  const htmlContents = render(
+    NotifyEmailAddressUpdated({ recipient, domainName, model }),
+  );
+  return {
+    subject: "Email Address Updated - PostDaddy",
+    contents: htmlContents,
   };
 }
 
 export type EmailMessageBody =
   | ConfirmEmailAddressEmail
-  | ConfirmEmailAddressChangeEmail;
+  | ConfirmEmailAddressChangeEmail
+  | NotifyEmailAddressChangedEmail;
 
 export type Recipient = {
   email: string;
@@ -62,4 +88,5 @@ export const emailBuilders: Record<
 > = {
   "confirm-email-address": buildConfirmEmailAddressEmail,
   "confirm-email-address-change": buildConfirmEmailAddressChangeEmail,
+  "notify-email-address-changed": buildNotifyEmailAddressChangedEmail,
 };

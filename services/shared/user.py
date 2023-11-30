@@ -54,9 +54,13 @@ class User:
     email: str
     email_verified: bool
     marketing: _UserMarketingInfo
-    name: str | None = None
+    _name: str | None = None
     admin: bool = False
     spoofer: bool = False
+
+    @property
+    def name(self):
+        return None if self._name is None or self._name.strip() == "" else self._name
 
     def can_spoof(self):
         return self.spoofer
@@ -104,7 +108,7 @@ class NativeUserManager:
             id=user_record["id"],
             email=user_record["email"],
             email_verified=user_record["verified"],
-            name=user_record["name"],
+            _name=user_record["name"],
             marketing=user_record["marketing"],
         )
 
@@ -116,7 +120,7 @@ class NativeUserManager:
             id=user_record["id"],
             email=user_record["email"],
             email_verified=user_record["verified"],
-            name=user_record["name"],
+            _name=user_record["name"],
             marketing=user_record["marketing"],
         )
 
@@ -240,7 +244,7 @@ class ReadOnlyUserManager:
             id=native_user.id,
             email=native_user.email,
             email_verified=native_user.email_verified,
-            name=native_user.name,
+            _name=native_user.name,
             admin=cognito_user.admin,
             spoofer=cognito_user.spoofer,
             marketing=native_user.marketing,

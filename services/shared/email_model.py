@@ -18,6 +18,12 @@ class ConfirmEmailAddressEmailModel(TypedDict):
 class ConfirmEmailAddressChangeEmailModel(TypedDict):
     type: Literal["confirm-email-address-change"]
     confirmation_id: str
+    previous_email: str
+
+
+class NotifyEmailAddressChangedEmailModel(TypedDict):
+    type: Literal["notify-email-address-changed"]
+    new_email: str
 
 
 class PasswordResetEmailModel(TypedDict):
@@ -32,6 +38,7 @@ class ComplimentarySubscriptionOfferEmailModel(TypedDict):
 EmailTemplate = (
     ConfirmEmailAddressEmailModel
     | ConfirmEmailAddressChangeEmailModel
+    | NotifyEmailAddressChangedEmailModel
     | PasswordResetEmailModel
     | ComplimentarySubscriptionOfferEmailModel
 )
