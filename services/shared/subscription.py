@@ -76,7 +76,7 @@ class RawSubscriptionRow(TypedDict):
     start_date: str
     comp: bool
     external_status: ExternalSubscriptionStatus
-    downgrade_failure_fallback: Literal["paused", "canceled"] | None
+    downgrade_failure_fallback: NotRequired[Literal["paused", "canceled"]]
 
 
 class RawComplimentarySubscriptionRow(TypedDict):
@@ -156,7 +156,6 @@ class SubscriptionManager:
             # subscription types.
             "comp": comp,
             "external_status": external_status,
-            "downgrade_failure_fallback": None,
         }
 
         self._data_handle.write(subscription_row)
@@ -253,7 +252,9 @@ class SubscriptionManager:
             ]
             if subscription_row["pending_downgrade"] is not None
             else None,
-            downgrade_failure_fallback=subscription_row["downgrade_failure_fallback"],
+            downgrade_failure_fallback=subscription_row.get(
+                "downgrade_failure_fallback"
+            ),
         )
 
     def _get_pricing_tier_for_variant_id(self, variant_id: str):
@@ -358,7 +359,7 @@ class SubscriptionManager:
             {"pending_downgrade": downgrade_action},
         )
 
-    def cancel_staged_downgrade(self, entity_id: str):
+    def clear_staged_downgrade(self, entity_id: str):
         self._data_handle.update(
             {
                 "name": _PARTITION_KEY_NAME,

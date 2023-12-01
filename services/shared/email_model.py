@@ -35,12 +35,22 @@ class ComplimentarySubscriptionOfferEmailModel(TypedDict):
     type: Literal["complimentary-subscription"]
 
 
+class SubscriptionDowngradeFailedEmailModel(TypedDict):
+    type: Literal["subscription-downgrade-failed"]
+
+
+class SubscriptionDowngradeFallbackFailedEmailModel(TypedDict):
+    type: Literal["subscription-downgrade-fallback-failed"]
+
+
 EmailTemplate = (
     ConfirmEmailAddressEmailModel
     | ConfirmEmailAddressChangeEmailModel
     | NotifyEmailAddressChangedEmailModel
     | PasswordResetEmailModel
     | ComplimentarySubscriptionOfferEmailModel
+    | SubscriptionDowngradeFailedEmailModel
+    | SubscriptionDowngradeFallbackFailedEmailModel
 )
 
 

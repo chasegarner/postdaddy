@@ -1,10 +1,8 @@
 from collections.abc import Callable
-from datetime import timedelta
 import logging
 import time
 
 from shared.alerts import send_alarm, send_alert
-from shared.date import get_iso_time_string_with_offset
 from shared.events.context import RunnerContext
 from shared.events.model import EventInfo, EventType
 from shared.events.subscription import SubscriptionDowngradedEventPayload
@@ -45,40 +43,39 @@ def run_subscription_downgraded_event(
     )
 
     if not downgrade_succeeded and not event_info.is_retryable:
-        error_message = f"Failed to downgrade the subscription for {user_info.email} ({user_info.id}) within Lemonsqueezy; will pause it as a fallback so the user doesn't get charged for the incorrect subscription"
+        error_message = f"Failed to downgrade the subscription for {user_info.email} ({user_info.id}) within Lemonsqueezy; will cancel it as a fallback so the user doesn't get charged for the incorrect subscription"
         send_alert(error_message)
         logger.error(error_message)
 
-        pause_succeeded = _attempt_with_retries(
-            lambda: context.lemonsqueezy_adapter.pause_subscription(
-                event["subscription_id"],
-                mode="free",
-                resumes_at=get_iso_time_string_with_offset(timedelta(days=7)),
+        cancel_succeeded = _attempt_with_retries(
+            lambda: context.lemonsqueezy_adapter.cancel_subscription(
+                event["subscription_id"]
             ),
-            "pause",
+            "cancel",
         )
 
-        if pause_succeeded:
-            _send_subscription_paused_email(context, user_info.email)
-        else:
-            error_message = f"The subscription cancelation attempt for {user_info.email} ({user_info.id}) also failed; will attempt to cancel it as a second fallback"
-            send_alert(error_message)
-            logger.error(error_message)
-
-            cancel_succeeded = _attempt_with_retries(
-                lambda: context.lemonsqueezy_adapter.cancel_subscription(
-                    event["subscription_id"]
-                ),
-                "cancel",
+        if cancel_succeeded:
+            logger.info("Cancelation succeeded")
+            context.email_sender.enqueue_email(
+                template={
+                    "type": "subscription-downgrade-failed",
+                },
+                recipient_email=user_info.email,
+                recipient_name=user_info.name,
+                config_set_name="Notification",
             )
-
-            if cancel_succeeded:
-                _send_subscription_canceled_email(context, user_info.email)
-            else:
-                error_message = f"Could not cancel the subscription for {user_info.email} ({user_info.id}); manual intervention is needed"
-                _send_oh_shit_email(context, user_info.email)
-                send_alarm(error_message)
-                logger.critical(error_message)
+        else:
+            error_message = f"Could not cancel the subscription for {user_info.email} ({user_info.id}); manual intervention is needed"
+            context.email_sender.enqueue_email(
+                template={
+                    "type": "subscription-downgrade-fallback-failed",
+                },
+                recipient_email=user_info.email,
+                recipient_name=user_info.name,
+                config_set_name="Notification",
+            )
+            send_alarm(error_message)
+            logger.critical(error_message)
 
     return downgrade_succeeded
 
@@ -124,15 +121,3 @@ def _attempt_with_retries(operation: Callable[[], None], operation_name: str):
         len(_ATTEMPT_TIMES),
     )
     return False
-
-
-def _send_subscription_paused_email(context: RunnerContext, email_address: str):
-    pass
-
-
-def _send_subscription_canceled_email(context: RunnerContext, email_address: str):
-    pass
-
-
-def _send_oh_shit_email(context: RunnerContext, entity_id: str):
-    pass

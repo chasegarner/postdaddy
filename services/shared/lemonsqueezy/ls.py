@@ -130,6 +130,7 @@ class HighLevelLemonsqueezyAdapter:
                 new_variant_id=int(new_variant_id),
                 disable_prorations=False,
                 invoice_immediately=True,
+                canceled=False,
             )
         except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
             raise PaymentOperationInternalError from e
@@ -151,7 +152,7 @@ class HighLevelLemonsqueezyAdapter:
 
     def cancel_subscription(self, subscription_id: str):
         try:
-            self._lemonsqueezy.cancel_subscription(subscription_id)
+            self._lemonsqueezy.update_subscription(subscription_id, canceled=True)
         except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
             raise PaymentOperationInternalError from e
         except LemonsqueezyApiError as e:
@@ -159,7 +160,7 @@ class HighLevelLemonsqueezyAdapter:
 
     def resume_subscription(self, subscription_id: str):
         try:
-            self._lemonsqueezy.resume_subscription(subscription_id)
+            self._lemonsqueezy.update_subscription(subscription_id, canceled=False)
         except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
             raise PaymentOperationInternalError from e
         except LemonsqueezyApiError as e:

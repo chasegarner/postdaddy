@@ -10,9 +10,6 @@ from shared.date import get_iso_time_string_with_offset
 from shared.lemonsqueezy.common import LemonsqueezyApiHeaders
 from shared.lemonsqueezy.objects.customer import LemonsqueezyCustomerWithRelationships
 from shared.lemonsqueezy.objects.variant import LemonsqueezyVariantWithPriceModel
-from shared.lemonsqueezy.requests.cancel_subscription import (
-    LemonsqueezyResumeSubscriptionRequest,
-)
 from shared.lemonsqueezy.requests.create_checkout import (
     LemonsqueezyCreateCheckoutRequest,
 )
@@ -179,9 +176,16 @@ class LemonsqueezyAdapter:
         invoice_immediately: bool | None = None,
         disable_prorations: bool | None = None,
         pause_options: PauseOptions | None = None,
+        canceled: bool = False,
     ):
         request_data: LemonsqueezyUpdateSubscriptionRequest = {
-            "data": {"type": "subscriptions", "id": subscription_id, "attributes": {}}
+            "data": {
+                "type": "subscriptions",
+                "id": subscription_id,
+                "attributes": {
+                    "cancelled": canceled,
+                },
+            }
         }
 
         if new_variant_id is not None:
@@ -221,47 +225,6 @@ class LemonsqueezyAdapter:
             f"{_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT}/{subscription_id}",
             json=request_data,
             headers=self._api_headers,
-        )
-
-        response = self._make_api_call(request)
-
-        try:
-            subscription_data: LemonsqueezyGetSubscriptionResponse = response.json()
-        except ValueError:
-            raise LemonsqueezyAssertionError
-
-        return subscription_data["data"]
-
-    def cancel_subscription(self, subscription_id: str):
-        request = httpx.Request(
-            "DELETE",
-            f"{_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT}/{subscription_id}",
-            headers=self._api_headers,
-        )
-
-        response = self._make_api_call(request)
-
-        try:
-            subscription_data: LemonsqueezyGetSubscriptionResponse = response.json()
-        except ValueError:
-            raise LemonsqueezyAssertionError
-
-        return subscription_data["data"]
-
-    def resume_subscription(self, subscription_id: str):
-        request_data: LemonsqueezyResumeSubscriptionRequest = {
-            "data": {
-                "type": "subscriptions",
-                "id": subscription_id,
-                "attributes": {"cancelled": False},
-            }
-        }
-
-        request = httpx.Request(
-            "PATCH",
-            f"{_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT}/{subscription_id}",
-            headers=self._api_headers,
-            json=request_data,
         )
 
         response = self._make_api_call(request)

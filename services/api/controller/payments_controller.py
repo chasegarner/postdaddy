@@ -233,7 +233,7 @@ class PaymentsController:
             raise NoSubscriptionError
 
         self._check_if_too_close_to_billing_date(subscription)
-        self._clear_staged_downgrade_if_exists(subscription)
+        self._delete_downgrade_event_if_exists(subscription)
 
         # TODO: Better exception handling
         self._lemonsqueezy_adapter.cancel_subscription(subscription.id)
@@ -344,7 +344,7 @@ class PaymentsController:
 
         if is_downgrade:
             if confirm:
-                self._clear_staged_downgrade_if_exists(existing_subscription)
+                self._delete_downgrade_event_if_exists(existing_subscription)
 
                 if now() > get_datetime_from_iso_string(
                     existing_subscription.billing_date
@@ -408,7 +408,7 @@ class PaymentsController:
                 }
 
         if confirm:
-            self._clear_staged_downgrade_if_exists(existing_subscription)
+            self._delete_downgrade_event_if_exists(existing_subscription)
             self._lemonsqueezy_adapter.upgrade_subscription(
                 existing_subscription.id, price["id"]
             )
@@ -431,7 +431,7 @@ class PaymentsController:
                 },
             }
 
-    def _clear_staged_downgrade_if_exists(self, subscription: Subscription):
+    def _delete_downgrade_event_if_exists(self, subscription: Subscription):
         if (
             not subscription.staged_downgrade
             or not subscription.downgrade_event_lookup_key
@@ -444,8 +444,6 @@ class PaymentsController:
             )
         except EventAlreadyEnqueuedError:
             raise SubscriptionUpdateInProgressError
-
-        self._subscription_manager.cancel_staged_downgrade(subscription.owner)
 
     def _check_if_too_close_to_billing_date(self, existing_subscription: Subscription):
         if now() > get_datetime_from_iso_string(

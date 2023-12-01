@@ -14,6 +14,7 @@ class _LemonsqueezyUpdateSubscriptionRequestAttributes(TypedDict):
     billing_anchor: NotRequired[int | None]
     invoice_immediately: NotRequired[bool]
     disable_prorations: NotRequired[bool]
+    cancelled: NotRequired[bool]
 
 
 class _LemonsqueezyUpdateSubscriptionRequestInner(TypedDict):

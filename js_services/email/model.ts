@@ -4,6 +4,8 @@ import UpdateEmailAddress from "../emails/update-email-address";
 import { NotifyEmailAddressUpdated } from "../emails/notify-email-address-updated";
 import { ResetPassword } from "../emails/reset-password";
 import ComplimentarySubscriptionOffer from "../emails/complimentary-subscription-offer";
+import SubscriptionDowngradeFailed from "../emails/subscription-downgrade-failed";
+import { SubscriptionDowngradeFallbackFailed } from "../emails/subscription-downgrade-fallback-failed";
 
 type EmailContents = {
   subject: string;
@@ -103,12 +105,50 @@ function buildComplimentarySubscriptionEmail(
   };
 }
 
+export type SubscriptionDowngradeFailedEmail = {
+  type: "subscription-downgrade-failed";
+};
+
+function buildSubscriptionDowngradeFailedEmail(
+  domainName: string,
+  recipient: Recipient,
+  model: SubscriptionDowngradeFailedEmail,
+): EmailContents {
+  const htmlContents = render(
+    SubscriptionDowngradeFailed({ recipient, domainName, model }),
+  );
+  return {
+    subject: "NEEDS ATTENTION - Subscription Canceled",
+    contents: htmlContents,
+  };
+}
+
+export type SubscriptionDowngradeFallbackFailedEmail = {
+  type: "subscription-downgrade-fallback-failed";
+};
+
+function buildSubscriptionDowngradeFallbackFailedEmail(
+  domainName: string,
+  recipient: Recipient,
+  model: SubscriptionDowngradeFallbackFailedEmail,
+): EmailContents {
+  const htmlContents = render(
+    SubscriptionDowngradeFallbackFailed({ recipient, domainName, model }),
+  );
+  return {
+    subject: "NEEDS ATTENTION - Subscription Downgrade Failed",
+    contents: htmlContents,
+  };
+}
+
 export type EmailMessageBody =
   | ConfirmEmailAddressEmail
   | ConfirmEmailAddressChangeEmail
   | NotifyEmailAddressChangedEmail
   | ResetPasswordEmail
-  | ComplimentarySubscriptionEmail;
+  | ComplimentarySubscriptionEmail
+  | SubscriptionDowngradeFailedEmail
+  | SubscriptionDowngradeFallbackFailedEmail;
 
 export type Recipient = {
   email: string;
@@ -130,4 +170,7 @@ export const emailBuilders: Record<
   "notify-email-address-changed": buildNotifyEmailAddressChangedEmail,
   "reset-password": buildPasswordResetEmail,
   "complimentary-subscription": buildComplimentarySubscriptionEmail,
+  "subscription-downgrade-failed": buildSubscriptionDowngradeFailedEmail,
+  "subscription-downgrade-fallback-failed":
+    buildSubscriptionDowngradeFallbackFailedEmail,
 };

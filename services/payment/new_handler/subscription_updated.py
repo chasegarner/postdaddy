@@ -65,6 +65,13 @@ def handle(
         )
         raise PreconditionError(error_message)
 
+    if (
+        existing_subscription.staged_downgrade
+        and not existing_subscription.is_canceled()
+        and subscription["attributes"]["status"] == "cancelled"
+    ):
+        subscription_manager.clear_staged_downgrade(subscription_metadata["entity_id"])
+
     new_variant_id = str(subscription["attributes"]["variant_id"])
     existing_variant_id = existing_subscription.variant_id
 
