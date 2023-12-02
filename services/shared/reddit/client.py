@@ -359,16 +359,16 @@ class RedditClient:
         with use_metrics() as metrics:
             metrics.put_dimensions(
                 {
-                    MetricConstants.EXTERNAL_DEPENDENCY: "Reddit",
-                    "Endpoint": endpoint_for_metric,
-                    "HttpMethod": request.method,
+                    MetricConstants.EXTERNAL_DEPENDENCY: MetricConstants.DEPENDENCY_REDDIT,
+                    MetricConstants.ENDPOINT: endpoint_for_metric,
+                    MetricConstants.HTTP_METHOD: request.method,
                 }
             )
             try:
                 with Timer() as timer:
                     response = self._client.send(request)
             except httpx.TimeoutException:
-                metrics.put_metric("Timeout", 1)
+                metrics.put_metric(MetricConstants.TIMEOUT, 1)
                 metrics.put_metric(MetricConstants.FAILURE, 1)
                 logger.exception("Timeout error occurred, endpoint: %s", request.url)
                 raise
@@ -390,31 +390,31 @@ class RedditClient:
             else:
                 metrics.put_metric(MetricConstants.SUCCESS, 1)
                 metrics.put_metric(MetricConstants.STATUS_CODE, response.status_code)
-                metrics.put_metric("ResponseSize", len(response.content))
+                metrics.put_metric(MetricConstants.RESPONSE_SIZE, len(response.content))
                 if (
                     response.status_code >= HTTPStatus.OK
                     and response.status_code < HTTPStatus.MULTIPLE_CHOICES
                 ):
-                    metrics.put_metric("2xxResponse", 1)
+                    metrics.put_metric(MetricConstants.TWO_XX_RESPONSE, 1)
                 elif (
                     response.status_code >= HTTPStatus.MULTIPLE_CHOICES
                     and response.status_code < HTTPStatus.BAD_REQUEST
                 ):
-                    metrics.put_metric("3xxResponse", 1)
+                    metrics.put_metric(MetricConstants.THREE_XX_RESPONSE, 1)
                 elif (
                     response.status_code >= HTTPStatus.BAD_REQUEST
                     and response.status_code < HTTPStatus.INTERNAL_SERVER_ERROR
                 ):
-                    metrics.put_metric("4xxError", 1)
+                    metrics.put_metric(MetricConstants.FOUR_XX_ERROR, 1)
                 elif response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
-                    metrics.put_metric("5xxError", 1)
+                    metrics.put_metric(MetricConstants.FIVE_XX_ERROR, 1)
                 metrics.put_metric(
                     MetricConstants.DURATION,
                     timer.elapsed_time_in_milliseconds,
                     MetricConstants.MILLISECONDS,
                 )
             finally:
-                metrics.put_metric("RequestCount", 1)
+                metrics.put_metric(MetricConstants.REQUEST_COUNT, 1)
 
         return response
 

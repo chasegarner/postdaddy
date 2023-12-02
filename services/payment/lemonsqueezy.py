@@ -11,6 +11,7 @@ from shared.environment import require
 from shared.event_manager import EventManager
 from shared.lemonsqueezy.base import LemonsqueezyAdapter
 from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
+from shared.metrics import use_metrics
 from shared.secret import get_typed_secret
 from shared.simple_hmac import validate_hmac
 from shared.sqs import SqsAdapter
@@ -31,6 +32,7 @@ _lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
     LemonsqueezyAdapter(
         api_key=_lemonsqueezy_secret["api_key"],
         store_id=_lemonsqueezy_secret["store_id"],
+        metrics_generator=use_metrics,
     ),
     _subscriptions_table_adapter,
 )

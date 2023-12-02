@@ -40,6 +40,7 @@ from shared.internal_analytics.customers import CustomerAnalyticsManager
 from shared.internal_analytics.ip_resolver import IpInfoResolver
 from shared.lemonsqueezy.base import LemonsqueezyAdapter
 from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
+from shared.metrics import use_metrics
 from shared.oauth import OauthAccountConnectionAdapter
 from shared.pagination import CursorManager
 from shared.payments.churn import ChurnTracker
@@ -260,6 +261,7 @@ _lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
     LemonsqueezyAdapter(
         api_key=_lemonsqueezy_secret["api_key"],
         store_id=_lemonsqueezy_secret["store_id"],
+        metrics_generator=use_metrics,
     ),
     _subscription_table_adapter,
 )

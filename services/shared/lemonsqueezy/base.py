@@ -26,6 +26,7 @@ from shared.lemonsqueezy.responses.create_checkout import (
 from shared.lemonsqueezy.responses.get_subscription import (
     LemonsqueezyGetSubscriptionResponse,
 )
+from shared.metrics import MetricConstants, MetricsGenerator, Timer
 
 _LEMONSQUEEZY_CHECKOUTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/checkouts"
 _LEMONSQUEEZY_CUSTOMERS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/customers"
@@ -39,7 +40,9 @@ logger = logging.getLogger(__name__)
 
 
 class LemonsqueezyAdapter:
-    def __init__(self, *, api_key: str, store_id: str):
+    def __init__(
+        self, *, api_key: str, store_id: str, metrics_generator: MetricsGenerator
+    ):
         headers: LemonsqueezyApiHeaders = {
             "accept": "application/vnd.api+json",
             "content-type": "application/vnd.api+json",
@@ -50,6 +53,7 @@ class LemonsqueezyAdapter:
         # TODO: For some reason, setting headers in the client doesn't work.
         # They still need to be set on each request.
         self._http_client = httpx.Client(headers=self._api_headers, timeout=5)
+        self._metrics_generator = metrics_generator
 
     def update_customer(
         self,
@@ -272,44 +276,111 @@ class LemonsqueezyAdapter:
             raise LemonsqueezyAssertionError
 
     def _make_api_call(self, request: httpx.Request) -> httpx.Response:
-        try:
-            response = self._http_client.send(request)
-        except httpx.TimeoutException:
-            raise LemonsqueezyTimeoutError
-        except httpx.HTTPError:
-            raise LemonsqueezyRequestError
-        except httpx.InvalidURL:
-            raise LemonsqueezyAssertionError
+        with self._metrics_generator() as metrics:
+            metrics.put_dimensions(
+                {
+                    MetricConstants.EXTERNAL_DEPENDENCY: MetricConstants.DEPENDENCY_LEMONSQUEEZY,
+                    MetricConstants.ENDPOINT: str(request.url),
+                    MetricConstants.HTTP_METHOD: request.method,
+                }
+            )
+            try:
+                with Timer() as timer:
+                    response = self._http_client.send(request)
+            except httpx.TimeoutException:
+                metrics.put_metric(MetricConstants.TIMEOUT, 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
+                logger.exception(
+                    "Request timeout to Lemonsqueezy: %s %s",
+                    request.method,
+                    request.url,
+                )
+                raise LemonsqueezyTimeoutError
+            except httpx.HTTPError:
+                metrics.put_metric("HttpError", 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
+                logger.exception(
+                    "HTTP-related error encountered during a call to Lemonsqueezy: %s %s",
+                    request.method,
+                    request.url,
+                )
+                raise LemonsqueezyRequestError
+            except httpx.InvalidURL:
+                metrics.put_metric("InvalidUrl", 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
+                logger.exception(
+                    "Invalid URL for a call to Lemonsqueezy: %s %s",
+                    request.method,
+                    request.url,
+                )
+                raise LemonsqueezyAssertionError
+            except Exception:
+                metrics.put_metric("OtherError", 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
+                logger.exception(
+                    "Unhandled exception when making a request to Lemonsqueezy: %s %s",
+                    request.method,
+                    request.url,
+                )
+                raise LemonsqueezyAssertionError
+            else:
+                metrics.put_metric(MetricConstants.SUCCESS, 1)
+                metrics.put_metric(MetricConstants.STATUS_CODE, response.status_code)
+                metrics.put_metric(MetricConstants.RESPONSE_SIZE, len(response.content))
+                metrics.put_metric(
+                    MetricConstants.DURATION,
+                    timer.elapsed_time_in_milliseconds,
+                    MetricConstants.MILLISECONDS,
+                )
+                if (
+                    response.status_code >= HTTPStatus.OK
+                    and response.status_code < HTTPStatus.MULTIPLE_CHOICES
+                ):
+                    metrics.put_metric(MetricConstants.TWO_XX_RESPONSE, 1)
+                elif (
+                    response.status_code >= HTTPStatus.MULTIPLE_CHOICES
+                    and response.status_code < HTTPStatus.BAD_REQUEST
+                ):
+                    metrics.put_metric(MetricConstants.THREE_XX_RESPONSE, 1)
+                elif (
+                    response.status_code >= HTTPStatus.BAD_REQUEST
+                    and response.status_code < HTTPStatus.INTERNAL_SERVER_ERROR
+                ):
+                    metrics.put_metric(MetricConstants.FOUR_XX_ERROR, 1)
+                elif response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
+                    metrics.put_metric(MetricConstants.FIVE_XX_ERROR, 1)
+            finally:
+                metrics.put_metric(MetricConstants.REQUEST_COUNT, 1)
 
-        if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
-            logger.error(
-                "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
-                response.status_code,
-                request.method,
-                request.url,
-                response.text,
-            )
-            raise LemonsqueezyResponseServerError
-        elif response.status_code == HTTPStatus.NOT_FOUND:
-            logger.error(
-                "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
-                response.status_code,
-                request.method,
-                request.url,
-                response.text,
-            )
-            raise LemonsqueezyDataNotFoundError
-        elif response.status_code >= HTTPStatus.MULTIPLE_CHOICES:
-            logger.error(
-                "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
-                response.status_code,
-                request.method,
-                request.url,
-                response.text,
-            )
-            raise LemonsqueezyResponseClientError
+            if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
+                logger.error(
+                    "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
+                    response.status_code,
+                    request.method,
+                    request.url,
+                    response.text,
+                )
+                raise LemonsqueezyResponseServerError
+            elif response.status_code == HTTPStatus.NOT_FOUND:
+                logger.error(
+                    "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
+                    response.status_code,
+                    request.method,
+                    request.url,
+                    response.text,
+                )
+                raise LemonsqueezyDataNotFoundError
+            elif response.status_code >= HTTPStatus.MULTIPLE_CHOICES:
+                logger.error(
+                    "Encountered a %s error in a Lemonsqueezy API call: %s %s; response: %s",
+                    response.status_code,
+                    request.method,
+                    request.url,
+                    response.text,
+                )
+                raise LemonsqueezyResponseClientError
 
-        return response
+            return response
 
 
 class LemonsqueezyApiError(Exception):

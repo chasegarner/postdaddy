@@ -23,6 +23,7 @@ from shared.dynamo import DynamoAdapter
 from shared.environment import get_effective_application_stage_name, require
 from shared.lemonsqueezy.base import LemonsqueezyAdapter
 from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
+from shared.metrics import use_metrics
 from shared.secret import get_typed_secret
 
 _EFFECTIVE_STAGE = get_effective_application_stage_name()
@@ -34,6 +35,7 @@ _lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
     LemonsqueezyAdapter(
         api_key=_lemonsqueezy_secret["api_key"],
         store_id=_lemonsqueezy_secret["store_id"],
+        metrics_generator=use_metrics,
     ),
     DynamoAdapter(_SUBSCRIPTION_TABLE_NAME),
 )

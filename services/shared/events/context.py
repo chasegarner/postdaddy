@@ -20,6 +20,7 @@ from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKey
 from shared.marketing import ActiveCampaignSecret
 from shared.marketing.active_campaign import ActiveCampaignAdapter
 from shared.marketing.contacts import ContactManager
+from shared.metrics import use_metrics
 from shared.reddit.authorization import RedditConnectionsAccessor
 from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
@@ -131,6 +132,7 @@ class RunnerContext:
             LemonsqueezyAdapter(
                 api_key=self.lemonsqueezy_secret["api_key"],
                 store_id=self.lemonsqueezy_secret["store_id"],
+                metrics_generator=use_metrics,
             ),
             DynamoAdapter(self.subscription_table_name),
         )
