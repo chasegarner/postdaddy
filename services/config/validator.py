@@ -73,7 +73,7 @@ def _validate_config(raw_data: dict[str, Any]):
 
 def _validate_pricing_config(pricing_config: PricingConfig):
     _validate_timezone(pricing_config["sale_timezone"])
-    _validate_price_ids_in_stripe(pricing_config)
+    _validate_price_ids_in_processor(pricing_config)
 
     # _validate_date_ranges(pricing_config["business"]["sales"])
     _validate_date_ranges(pricing_config["personal"]["sales"])
@@ -88,13 +88,15 @@ def _validate_timezone(timezone: str):
         raise RuntimeError(error_message)
 
 
-def _validate_price_ids_in_stripe(pricing_config: PricingConfig):
+def _validate_price_ids_in_processor(pricing_config: PricingConfig):
     price_ids = list(_collect_all_price_ids(pricing_config))
 
     prices = _lemonsqueezy_adapter.get_prices_by_variant_ids(price_ids)
 
     if len(prices) != len(price_ids):
-        error_message = "One or more price IDs listed in config don't exist in Stripe"
+        error_message = (
+            "One or more price IDs listed in config don't exist in Lemon Squeezy"
+        )
         raise RuntimeError(error_message)
 
 

@@ -21,6 +21,5 @@ regex
 requests
 rsa
 shortuuid
-stripe
 trycast
 types-cachetools

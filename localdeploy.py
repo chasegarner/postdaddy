@@ -16,7 +16,7 @@ def main():
     alarm_topic_arn = create_sns_topic(args.region, args.alarm_topic)
     write_secrets(
         args.region, pathlib.Path(f"~/.secretsmanager/{APP_NAME}/").expanduser()
-    )  # Reddit key, Telegram secret, Stripe key
+    )  # Reddit key, Telegram secret, etc
     write_config(
         args.stage,
         {

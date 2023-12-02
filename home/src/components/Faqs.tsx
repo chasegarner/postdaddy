@@ -55,7 +55,7 @@ const faqs = [
     {
       question: "How does PostDaddy store my payment information?",
       answer:
-        "PostDaddy uses Stripe, one of the world's most trusted payment processors, for billing. We have no direct access to your payment method.",
+        "PostDaddy uses Lemon Squeezy, a reputable software-centric payment processor, for billing. We have no direct access to your payment method.",
     },
   ],
 ];
