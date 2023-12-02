@@ -17,11 +17,17 @@ class _LemonsqueezyApiErrorJsonApi(TypedDict):
     version: Literal["1.0"]
 
 
+class _LemonsqueezyApiErrorSource(TypedDict):
+    parameter: NotRequired[str]
+    pointer: NotRequired[str]
+
+
 class _LemonsqueezyApiErrorDetails(TypedDict):
     detail: str
     status: str
     title: str
     code: NotRequired[str]
+    source: NotRequired[_LemonsqueezyApiErrorSource]
 
 
 class LemonsqueezyApiError(TypedDict):

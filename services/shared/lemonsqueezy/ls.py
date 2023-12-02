@@ -142,8 +142,9 @@ class HighLevelLemonsqueezyAdapter:
             self._lemonsqueezy.update_subscription(
                 subscription_id,
                 new_variant_id=int(new_variant_id),
-                disable_prorations=False,
-                invoice_immediately=False,
+                disable_prorations=True,
+                invoice_immediately=True,
+                canceled=False,
             )
         except (LemonsqueezyAssertionError, LemonsqueezyResponseClientError) as e:
             raise PaymentOperationInternalError from e

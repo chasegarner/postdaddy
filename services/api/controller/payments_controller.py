@@ -355,7 +355,7 @@ class PaymentsController:
                 else:
                     event_run_time = get_datetime_from_iso_string(
                         existing_subscription.billing_date
-                    ) + timedelta(minutes=-20)
+                    ) - timedelta(minutes=25)
                     subscription_downgrade_event: SubscriptionDowngradedEvent = {
                         "event_type": EventType.SUBSCRIPTION_DOWNGRADED,
                         "payload": {
@@ -369,10 +369,10 @@ class PaymentsController:
                             subscription_downgrade_event,
                             event_run_time,
                             retry_config={
-                                "max_retries": 3,
+                                "max_retries": 2,
                                 "strategy": {
                                     "type": "exp",
-                                    "maximum_delay_in_minutes": 8,
+                                    "maximum_delay_in_minutes": 5,
                                     "minimum_delay_in_minutes": 1,
                                 },
                             },
