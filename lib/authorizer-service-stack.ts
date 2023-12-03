@@ -1,7 +1,7 @@
 import {
   HttpLambdaAuthorizer,
   HttpLambdaResponseType,
-} from "@aws-cdk/aws-apigatewayv2-authorizers-alpha";
+} from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";

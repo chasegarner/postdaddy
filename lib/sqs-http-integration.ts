@@ -7,7 +7,7 @@ import {
   PayloadFormatVersion,
   HttpIntegrationSubtype,
   IntegrationCredentials,
-} from "@aws-cdk/aws-apigatewayv2-alpha";
+} from "aws-cdk-lib/aws-apigatewayv2";
 import {
   Effect,
   PolicyDocument,
