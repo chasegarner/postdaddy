@@ -40,6 +40,17 @@ export class EmailSenderServiceStack extends Stack {
       bundling: {
         forceDockerBundling: true,
         tsconfig: "js_services/tsconfig.json",
+        commandHooks: {
+          beforeBundling(inputDir: string, _outputDir: string) {
+            return [`cd ${inputDir}`, "npm install"];
+          },
+          beforeInstall() {
+            return [];
+          },
+          afterBundling() {
+            return [];
+          },
+        },
       },
     });
     this.logGroup = new LogGroup(this, "EmailSenderServiceLogGroup", {
