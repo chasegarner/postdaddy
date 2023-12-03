@@ -37,6 +37,10 @@ export class EmailSenderServiceStack extends Stack {
       timeout: Duration.seconds(30),
       tracing: Tracing.ACTIVE,
       runtime: Runtime.NODEJS_LATEST,
+      bundling: {
+        forceDockerBundling: true,
+        tsconfig: "js_services/tsconfig.json",
+      },
     });
     this.logGroup = new LogGroup(this, "EmailSenderServiceLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,
