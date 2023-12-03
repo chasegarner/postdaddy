@@ -1,4 +1,10 @@
-import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
+import {
+  Duration,
+  RemovalPolicy,
+  SecretValue,
+  Stack,
+  StackProps,
+} from "aws-cdk-lib";
 import { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
@@ -128,7 +134,7 @@ export class UserPoolStack extends Stack {
         {
           userPool: this.userPool,
           clientId: googleClientId,
-          clientSecret: googleClientSecret,
+          clientSecretValue: SecretValue.unsafePlainText(googleClientSecret),
           scopes: ["email", "profile"],
           attributeMapping: {
             email: ProviderAttribute.GOOGLE_EMAIL,
