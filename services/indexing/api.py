@@ -14,7 +14,6 @@ from indexing.handlers.subreddits.handler import (
 from shared.cognito import HighLevelCognitoClient
 from shared.common_routing import make_user_principal_builder, resolve_timezone
 from shared.config import (
-    AppConfig,
     get_app_config,
     get_subreddit_autocomplete_indexing_period,
     get_subreddit_metadata_indexing_period,
@@ -65,7 +64,6 @@ _user_manager = ReadOnlyUserManager(
 )
 
 
-_app_config: AppConfig = get_app_config()
 router = PrincipalRouter[Principal](
     make_user_principal_builder(_user_manager), development=_IS_DEV
 )

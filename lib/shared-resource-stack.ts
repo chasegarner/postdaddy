@@ -554,11 +554,15 @@ export class SharedResourceStack extends Stack {
     this.churnTable = new Table(this, "SubscriptionChurnTable", {
       partitionKey: { name: "id", type: AttributeType.STRING },
       sortKey: { name: "sk", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      deletionProtection: true,
     });
 
     this.customerAnalyticsTable = new Table(this, "CustomerAnalyticsTable", {
       partitionKey: { name: "id", type: AttributeType.STRING },
       sortKey: { name: "sk", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      deletionProtection: true,
     });
 
     this.customerAnalyticsTable.addGlobalSecondaryIndex({
