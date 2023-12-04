@@ -40,6 +40,9 @@ export class EmailSenderServiceStack extends Stack {
       bundling: {
         forceDockerBundling: true,
         tsconfig: "js_services/tsconfig.json",
+        // References:
+        // - https://github.com/aws/aws-cdk/issues/14823
+        // - https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_lambda_nodejs-readme.html#externals
         commandHooks: {
           beforeBundling(inputDir: string, _outputDir: string) {
             return [`cd ${inputDir}`, "npm install"];

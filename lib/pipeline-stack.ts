@@ -51,6 +51,7 @@ export class PipelineStack extends Stack {
           "master",
           {
             connectionArn: betaConfig.codestarRoleArn,
+            triggerOnPush: false,
           },
         ),
         // Install dependencies, build and run cdk synth
