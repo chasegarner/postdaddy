@@ -84,16 +84,18 @@ export class AuthorizerServiceStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "AuthorizerLambdaThrottleAlarm", {
-      metric: this.lambda.metricThrottles({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription: "The authorizer lambda is getting throttled.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    if (props.stage === "prod") {
+      new Alarm(this, "AuthorizerLambdaThrottleAlarm", {
+        metric: this.lambda.metricThrottles({
+          period: Duration.minutes(5),
+          statistic: "sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription: "The authorizer lambda is getting throttled.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+    }
 
     this.hmacAuthorizerLambda = new DockerImageFunction(
       this,
@@ -140,16 +142,18 @@ export class AuthorizerServiceStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "HmacAuthorizerLambdaThrottleAlarm", {
-      metric: this.hmacAuthorizerLambda.metricThrottles({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription: "The HMAC authorizer lambda is getting throttled.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    if (props.stage === "prod") {
+      new Alarm(this, "HmacAuthorizerLambdaThrottleAlarm", {
+        metric: this.hmacAuthorizerLambda.metricThrottles({
+          period: Duration.minutes(5),
+          statistic: "sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription: "The HMAC authorizer lambda is getting throttled.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+    }
 
     this.originAuthorizerLambda = new DockerImageFunction(
       this,
@@ -193,16 +197,18 @@ export class AuthorizerServiceStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "OriginAuthorizerLambdaThrottleAlarm", {
-      metric: this.originAuthorizerLambda.metricThrottles({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription: "The origin authorizer lambda is getting throttled.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    if (props.stage === "prod") {
+      new Alarm(this, "OriginAuthorizerLambdaThrottleAlarm", {
+        metric: this.originAuthorizerLambda.metricThrottles({
+          period: Duration.minutes(5),
+          statistic: "sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription: "The origin authorizer lambda is getting throttled.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+    }
   }
 
   makeAuthorizer(id: string) {

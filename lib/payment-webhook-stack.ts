@@ -105,7 +105,7 @@ export class PaymentWebhookStack extends Stack {
 
     // TODO (PD-8): Add a high latency alarm
 
-    new Alarm(this, "MainApiErrorAlarm", {
+    new Alarm(this, "PaymentListenerServiceErrorAlarm", {
       metric: lambda.metricErrors({
         period: Duration.minutes(5),
         statistic: "sum",
@@ -116,18 +116,20 @@ export class PaymentWebhookStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "MainApiThrottleAlarm", {
-      metric: lambda.metricThrottles({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription: "The PaymentListenerService is getting throttled.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    if (props.stage === "prod") {
+      new Alarm(this, "PaymentListenerServiceThrottleAlarm", {
+        metric: lambda.metricThrottles({
+          period: Duration.minutes(5),
+          statistic: "sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription: "The PaymentListenerService is getting throttled.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+    }
 
-    new Alarm(this, "PaymentListenerFailureDlqAlarm", {
+    new Alarm(this, "PaymentListenerServiceFailureDlqAlarm", {
       metric: paymentWebhooksDlq.metricApproximateNumberOfMessagesVisible({
         statistic: "sum",
         period: Duration.minutes(5),

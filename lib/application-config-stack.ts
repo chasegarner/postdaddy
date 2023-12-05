@@ -79,7 +79,7 @@ export class ApplicationConfigStack extends Stack {
       threshold: 1,
       evaluationPeriods: 1,
       alarmDescription:
-        "The application configuration validator lambda failed to validate the new configuration.",
+        "The application configuration validator lambda failed.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 

@@ -256,6 +256,7 @@ export class ApplicationStage extends Stage {
     );
 
     new RumMonitorStack(this, "RumMonitorStack", {
+      stage: props.stage,
       webDomainName,
       alarmTopic: sharedResourceStack.alarmTopic,
     });

@@ -97,16 +97,18 @@ export class EmailSenderServiceStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "EmailSenderServiceThrottleAlarm", {
-      metric: lambda.metricThrottles({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription: "The EmailSenderService is getting throttled.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    if (props.stage === "prod") {
+      new Alarm(this, "EmailSenderServiceThrottleAlarm", {
+        metric: lambda.metricThrottles({
+          period: Duration.minutes(5),
+          statistic: "sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription: "The EmailSenderService is getting throttled.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+    }
 
     new Alarm(this, "EmailSenderServiceFailureDlqAlarm", {
       metric: props.sendEmailDlq.metricApproximateNumberOfMessagesVisible({

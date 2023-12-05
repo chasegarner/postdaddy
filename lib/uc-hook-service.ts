@@ -142,16 +142,18 @@ export class UcHookServiceStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "UcHookThrottleAlarm", {
-      metric: lambda.metricThrottles({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription: "The Uploadcare hook lambda is getting throttled.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    if (props.stage === "prod") {
+      new Alarm(this, "UcHookThrottleAlarm", {
+        metric: lambda.metricThrottles({
+          period: Duration.minutes(5),
+          statistic: "sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription: "The Uploadcare hook lambda is getting throttled.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+    }
 
     new Alarm(this, "UploadcareHookProcessorFailureDlqAlarm", {
       metric: ucHookDlq.metricApproximateNumberOfMessagesVisible({

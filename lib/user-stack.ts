@@ -250,16 +250,18 @@ export class UserPoolStack extends Stack {
 
     // There's no error alarm for this lambda because it uses errors as return values.
 
-    new Alarm(this, "PreSignUpTriggerLambdaThrottleAlarm", {
-      metric: preSignUpTriggerLambda.metricThrottles({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription: "The pre sign-up lambda is getting throttled.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    if (props.stage === "prod") {
+      new Alarm(this, "PreSignUpTriggerLambdaThrottleAlarm", {
+        metric: preSignUpTriggerLambda.metricThrottles({
+          period: Duration.minutes(5),
+          statistic: "sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription: "The pre sign-up lambda is getting throttled.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+    }
 
     this.userPool.addTrigger(
       UserPoolOperation.PRE_SIGN_UP,
@@ -356,16 +358,18 @@ export class UserPoolStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "SocialLinkageLambdaThrottleAlarm", {
-      metric: socialLinkageLambda.metricThrottles({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription:
-        "The social account linkage lambda is getting throttled.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    if (props.stage === "prod") {
+      new Alarm(this, "SocialLinkageLambdaThrottleAlarm", {
+        metric: socialLinkageLambda.metricThrottles({
+          period: Duration.minutes(5),
+          statistic: "sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription:
+          "The social account linkage lambda is getting throttled.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+    }
   }
 }

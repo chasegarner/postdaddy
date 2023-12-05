@@ -1,6 +1,5 @@
 from collections.abc import Callable
 
-# from shared.alerts import send_alarm
 from shared.config import MarketingConfig
 from shared.marketing import exceptions as marketing_exceptions
 from shared.marketing.active_campaign import ActiveCampaignAdapter

@@ -38,29 +38,31 @@ export class EmailConfigStack extends Stack {
 
     const alarmAction = new SnsAction(props.alarmTopic);
 
-    new Alarm(this, "BounceRateAlarm", {
-      metric: new Metric({
-        namespace: "AWS/SES",
-        metricName: "Reputation.BounceRate",
-        statistic: "Average",
-      }),
-      threshold: 0.05,
-      evaluationPeriods: 1,
-      alarmDescription: "The SES email bounce rate is higher than 5%.",
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    if (props.stage === "prod") {
+      new Alarm(this, "BounceRateAlarm", {
+        metric: new Metric({
+          namespace: "AWS/SES",
+          metricName: "Reputation.BounceRate",
+          statistic: "Average",
+        }),
+        threshold: 0.05,
+        evaluationPeriods: 1,
+        alarmDescription: "The SES email bounce rate is higher than 5%.",
+        treatMissingData: TreatMissingData.IGNORE,
+      }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "ComplaintRateAlarm", {
-      metric: new Metric({
-        namespace: "AWS/SES",
-        metricName: "Reputation.ComplaintRate",
-        statistic: "Average",
-      }),
-      threshold: 0.001,
-      evaluationPeriods: 1,
-      alarmDescription: "The SES complaint rate is higher than 1%.",
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+      new Alarm(this, "ComplaintRateAlarm", {
+        metric: new Metric({
+          namespace: "AWS/SES",
+          metricName: "Reputation.ComplaintRate",
+          statistic: "Average",
+        }),
+        threshold: 0.001,
+        evaluationPeriods: 1,
+        alarmDescription: "The SES complaint rate is higher than 1%.",
+        treatMissingData: TreatMissingData.IGNORE,
+      }).addAlarmAction(alarmAction);
+    }
 
     const confirmEmailConfigurationSet = new ConfigurationSet(
       this,
@@ -219,16 +221,18 @@ export class EmailConfigStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "BounceComplaintHandlerThrottleAlarm", {
-      metric: lambda.metricThrottles({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription:
-        "The email bounce/complaint handler is getting throttled.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    if (props.stage === "prod") {
+      new Alarm(this, "BounceComplaintHandlerThrottleAlarm", {
+        metric: lambda.metricThrottles({
+          period: Duration.minutes(5),
+          statistic: "sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription:
+          "The email bounce/complaint handler is getting throttled.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+    }
   }
 }
