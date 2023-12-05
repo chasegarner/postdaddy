@@ -6,7 +6,7 @@ from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
 from shared.analytics import AnalyticsManager
-from shared.config import get_app_config
+from shared.config import ConfigGetter
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
@@ -58,6 +58,7 @@ DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require("THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME")
 REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
 IMGVAULT_SECRET_NAME = require("IMGVAULT_SECRET_NAME")
+_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 
 
 logger = logging.getLogger(__name__)
@@ -83,8 +84,9 @@ _content_dynamo_adapter = DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME)
 _content_filesystem = ContentFilesystem(
     _content_dynamo_adapter, TagManager(_content_dynamo_adapter), None
 )
+_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 _subscription_manager = SubscriptionManager(
-    DynamoAdapter(SUBSCRIPTIONS_TABLE_NAME), get_app_config
+    DynamoAdapter(SUBSCRIPTIONS_TABLE_NAME), _get_app_config
 )
 _third_party_upload_tracker_table_adapter = DynamoAdapter(
     THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME

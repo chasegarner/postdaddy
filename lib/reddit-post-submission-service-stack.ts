@@ -27,6 +27,7 @@ import { Construct } from "constructs";
 import * as path from "path";
 import { StageName } from "./types";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { IBucket } from "aws-cdk-lib/aws-s3";
 
 interface Props extends StackProps {
   stage: StageName;
@@ -42,6 +43,7 @@ interface Props extends StackProps {
   fireDateIndexName: string;
   subscriptionsTable: Table;
   thirdPartyUploadTrackerTable: Table;
+  appConfigBucket: IBucket;
 }
 
 export class RedditPostSubmissionServiceStack extends Stack {
@@ -91,6 +93,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
         SUBSCRIPTIONS_TABLE_NAME: props.subscriptionsTable.tableName,
         THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME:
           props.thirdPartyUploadTrackerTable.tableName,
+        APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "RedditPostSubmissionService",
       },
@@ -151,6 +154,8 @@ export class RedditPostSubmissionServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:PutItem",
     );
+
+    props.appConfigBucket.grantRead(lambda);
 
     const sqsEventSource = new SqsEventSource(this.queue, {
       reportBatchItemFailures: true,

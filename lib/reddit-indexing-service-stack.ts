@@ -25,6 +25,7 @@ import path = require("path");
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { StageName } from "./types";
+import { IBucket } from "aws-cdk-lib/aws-s3";
 
 interface Props extends StackProps {
   stage: StageName;
@@ -42,6 +43,7 @@ interface Props extends StackProps {
   redditSecret: ISecret;
   socialAccountsTable: ITable;
   usersTable: ITable;
+  appConfigBucket: IBucket;
 }
 
 export class RedditIndexingServiceStack extends Stack {
@@ -71,6 +73,7 @@ export class RedditIndexingServiceStack extends Stack {
           SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
           REDDIT_SECRET_NAME: props.redditSecret.secretName,
           USERS_TABLE_NAME: props.usersTable.tableName,
+          APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "IndexingApi",
         },
@@ -170,6 +173,8 @@ export class RedditIndexingServiceStack extends Stack {
     props.redditSecret.grantRead(apiLambda);
 
     props.settingsTable.grant(apiLambda, "dynamodb:GetItem");
+
+    props.appConfigBucket.grantRead(apiLambda);
 
     const indexProfilingGroup = new ProfilingGroup(
       this,

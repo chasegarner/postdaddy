@@ -35,6 +35,7 @@ import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 import { IQueue } from "aws-cdk-lib/aws-sqs";
 import { StageName } from "./types";
+import { IBucket } from "aws-cdk-lib/aws-s3";
 
 interface AuthenticationServiceStackProps extends StackProps {
   certificate: Certificate;
@@ -54,6 +55,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   eventTable: ITable;
   eventQueue: IQueue;
   sendEmailQueue: IQueue;
+  appConfigBucket: IBucket;
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -87,6 +89,7 @@ export class AuthenticationServiceStack extends Stack {
         EVENT_QUEUE_URL: props.eventQueue.queueUrl,
         EVENT_TABLE_NAME: props.eventTable.tableName,
         SEND_EMAIL_QUEUE_URL: props.sendEmailQueue.queueName,
+        APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "AuthenticationService",
       },
@@ -162,6 +165,8 @@ export class AuthenticationServiceStack extends Stack {
 
     props.eventQueue.grantSendMessages(lambda);
     props.sendEmailQueue.grantSendMessages(lambda);
+
+    props.appConfigBucket.grantRead(lambda);
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "RPAuthLambdaIntegration",

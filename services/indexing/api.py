@@ -14,7 +14,7 @@ from indexing.handlers.subreddits.handler import (
 from shared.cognito import HighLevelCognitoClient
 from shared.common_routing import make_user_principal_builder, resolve_timezone
 from shared.config import (
-    get_app_config,
+    ConfigGetter,
     get_subreddit_autocomplete_indexing_period,
     get_subreddit_metadata_indexing_period,
     get_subreddit_posts_indexing_period,
@@ -53,6 +53,7 @@ _SETTINGS_TABLE_NAME = require("SETTINGS_TABLE_NAME")
 _SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
 _REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
+_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
@@ -83,6 +84,7 @@ _service_token_getter = TokenGetter(
         reddit_client=_reddit_client,
     )
 )
+_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 _subreddit_handler = SubredditPostsHandler(
     _index_table_adapter,
     _event_queue_adapter,
@@ -90,7 +92,7 @@ _subreddit_handler = SubredditPostsHandler(
     functools.partial(_service_token_getter.get_latest_token, "indexing"),
     allow_new_indexing=True,
     get_indexing_periods=(
-        lambda: get_subreddit_posts_indexing_period(get_app_config())
+        lambda: get_subreddit_posts_indexing_period(_get_app_config())
     ),
 )
 
@@ -105,7 +107,7 @@ _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
     ),
     allow_new_indexing=True,
     get_indexing_period=(
-        lambda: get_subreddit_autocomplete_indexing_period(get_app_config())
+        lambda: get_subreddit_autocomplete_indexing_period(_get_app_config())
     ),
 )
 _subreddit_rules_handler = SubredditMetadataHandler(
@@ -114,7 +116,7 @@ _subreddit_rules_handler = SubredditMetadataHandler(
     _reddit_client,
     allow_new_indexing=True,
     get_indexing_period=(
-        lambda: get_subreddit_metadata_indexing_period(get_app_config())
+        lambda: get_subreddit_metadata_indexing_period(_get_app_config())
     ),
     get_access_token=functools.partial(
         _service_token_getter.get_latest_token, "indexing"

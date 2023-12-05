@@ -8,8 +8,10 @@ cryptography
 httpx
 jsonschema
 marshmallow
+mypy_boto3_codepipeline
 mypy_boto3_cognito_idp
 mypy_boto3_dynamodb
+mypy_boto3_s3
 mypy_boto3_secretsmanager
 mypy_boto3_sns
 mypy_boto3_sqs

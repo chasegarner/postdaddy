@@ -251,6 +251,7 @@ export class ApplicationStage extends Stage {
         eventTable: sharedResourceStack.scheduledEventsTable,
         eventQueue: sharedResourceStack.eventsQueue,
         sendEmailQueue: sharedResourceStack.sendEmailQueue,
+        appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
       },
     );
 
@@ -291,6 +292,7 @@ export class ApplicationStage extends Stage {
         customerAnalyticsTable: sharedResourceStack.customerAnalyticsTable,
         maxmindSecret: sharedResourceStack.maxmindSecret,
         sendEmailQueue: sharedResourceStack.sendEmailQueue,
+        appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
       },
     );
 
@@ -367,6 +369,7 @@ export class ApplicationStage extends Stage {
       maxmindSecret: sharedResourceStack.maxmindSecret,
       churnTable: sharedResourceStack.churnTable,
       sendEmailQueue: sharedResourceStack.sendEmailQueue,
+      appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(
@@ -405,6 +408,7 @@ export class ApplicationStage extends Stage {
           subscriptionsTable: sharedResourceStack.subscriptionsTable,
           thirdPartyUploadTrackerTable:
             sharedResourceStack.thirdPartyUploadTrackerTable,
+          appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
         },
       );
 
@@ -420,6 +424,7 @@ export class ApplicationStage extends Stage {
         subscriptionTable: sharedResourceStack.subscriptionsTable,
         usageTrackingTable: sharedResourceStack.usageTrackingTable,
         usersTable: sharedResourceStack.usersTable,
+        appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
       },
     );
 
@@ -437,7 +442,9 @@ export class ApplicationStage extends Stage {
     );
     new ConfigurationPipelineStack(this, "ConfigPipeline", {
       stage: props.stage,
-      appConfigStack: appConfig,
+      validationLambda: appConfig.validationLambda,
+      applicationConfigurationBucket:
+        sharedResourceStack.applicationConfigurationBucket,
       codestarRoleArn: props.stageConfig.codestarRoleArn,
       pipelineName,
     });
@@ -458,6 +465,7 @@ export class ApplicationStage extends Stage {
       redditSecret: sharedResourceStack.redditApplicationSecret,
       socialAccountsTable: sharedResourceStack.socialAccountsTable,
       usersTable: sharedResourceStack.usersTable,
+      appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
     });
 
     const hooksApiStack = new HooksApiStack(this, "HooksApiStack", {
@@ -484,6 +492,7 @@ export class ApplicationStage extends Stage {
       usersTable: sharedResourceStack.usersTable,
       eventsQueue: sharedResourceStack.eventsQueue,
       eventTable: sharedResourceStack.scheduledEventsTable,
+      appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
     });
 
     new ActiveCampaignHookProcessorStack(this, "ActiveCampaignHookProcessor", {
@@ -496,6 +505,7 @@ export class ApplicationStage extends Stage {
       usersTable: sharedResourceStack.usersTable,
       eventsQueue: sharedResourceStack.eventsQueue,
       eventTable: sharedResourceStack.scheduledEventsTable,
+      appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
     });
 
     new TableWatcherServiceStack(this, "TableWatcherService", {
@@ -518,6 +528,7 @@ export class ApplicationStage extends Stage {
         eventsQueue: sharedResourceStack.eventsQueue,
         eventTable: sharedResourceStack.scheduledEventsTable,
         alarmTopic: sharedResourceStack.alarmTopic,
+        appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
       },
     );
 

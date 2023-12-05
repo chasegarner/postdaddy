@@ -21,6 +21,7 @@ import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 import { StageName } from "./types";
+import { IBucket } from "aws-cdk-lib/aws-s3";
 
 interface EventRunnerServiceStackProps extends StackProps {
   eventsQueue: Queue;
@@ -51,6 +52,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   customerAnalyticsTable: ITable;
   maxmindSecret: ISecret;
   sendEmailQueue: IQueue;
+  appConfigBucket: IBucket;
 }
 
 export class EventRunnerServiceStack extends Stack {
@@ -107,6 +109,7 @@ export class EventRunnerServiceStack extends Stack {
         MAXMIND_SECRET_NAME: props.maxmindSecret.secretName,
         CUSTOMER_ANALYTICS_TABLE_NAME: props.customerAnalyticsTable.tableName,
         SEND_EMAIL_QUEUE_URL: props.sendEmailQueue.queueName,
+        APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "EventRunner",
       },
@@ -201,6 +204,8 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:PutItem",
     );
+
+    props.appConfigBucket.grantRead(lambda);
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "RunnerServicePolicy", {

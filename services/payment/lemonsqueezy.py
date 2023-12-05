@@ -5,7 +5,7 @@ from typing import Any
 from aws_lambda_powertools import Tracer
 
 from payment.new_handler import subscription_created, subscription_updated
-from shared.config import get_app_config
+from shared.config import ConfigGetter
 from shared.dynamo import DynamoAdapter
 from shared.environment import require
 from shared.event_manager import EventManager
@@ -26,6 +26,7 @@ _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 _LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 _lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
 _subscriptions_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
 _lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
@@ -36,8 +37,9 @@ _lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
     ),
     _subscriptions_table_adapter,
 )
+_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 _subscription_manager = SubscriptionManager(
-    _subscriptions_table_adapter, get_app_config
+    _subscriptions_table_adapter, _get_app_config
 )
 _event_manager = EventManager(
     SqsAdapter(_EVENT_QUEUE_URL),
@@ -119,14 +121,14 @@ def _handle_lemonsqueezy_webhook(webhook_event_name: str, raw_webhook: dict[str,
                 _lemonsqueezy_adapter,
                 _subscription_manager,
                 _event_manager,
-                get_app_config(),
+                _get_app_config(),
             )
         case "subscription_updated":
             subscription_updated.handle(
                 raw_webhook,
                 _subscription_manager,
                 _event_manager,
-                get_app_config(),
+                _get_app_config(),
             )
         case _:
             logger.error(

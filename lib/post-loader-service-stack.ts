@@ -16,6 +16,7 @@ import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 import { StageName } from "./types";
+import { IBucket } from "aws-cdk-lib/aws-s3";
 
 interface PostLoaderServiceStackProps extends StackProps {
   stage: StageName;
@@ -26,6 +27,7 @@ interface PostLoaderServiceStackProps extends StackProps {
   subscriptionTable: Table;
   usageTrackingTable: Table;
   usersTable: Table;
+  appConfigBucket: IBucket;
 }
 
 export class PostLoaderServiceStack extends Stack {
@@ -54,6 +56,7 @@ export class PostLoaderServiceStack extends Stack {
         USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
+        APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "PostLoader",
       },
@@ -81,6 +84,8 @@ export class PostLoaderServiceStack extends Stack {
         ],
       }),
     );
+
+    props.appConfigBucket.grantRead(lambda);
 
     props.postTable.grant(lambda, "dynamodb:Query", "dynamodb:UpdateItem");
     props.subscriptionTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");

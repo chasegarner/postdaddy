@@ -21,7 +21,7 @@ from events.process_events import (
     run_scheduled_event,
 )
 from shared.alerts import send_alarm
-from shared.config import get_app_config
+from shared.config import ConfigGetter
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
@@ -67,6 +67,7 @@ _USER_POOL_ID = require("USER_POOL_ID")
 _CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
 _MAXMIND_SECRET_NAME = require("MAXMIND_SECRET_NAME")
 _SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
+_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 
 _lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
@@ -75,6 +76,7 @@ _active_campaign_secret = get_optional_typed_secret(
     _ACTIVE_CAMPAIGN_SECRET_NAME, ActiveCampaignSecret
 )
 _ip_resolver_secret = get_secret(_MAXMIND_SECRET_NAME)
+_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 
 
 logging.getLogger().setLevel(logging.INFO)
@@ -104,7 +106,7 @@ _runner_context = RunnerContext(
     subscription_table_name=_SUBSCRIPTION_TABLE_NAME,
     base_api_endpoint=_BASE_API_ENDPOINT,
     usage_table_name=_USAGE_TABLE_NAME,
-    config_getter=get_app_config,
+    config_getter=_get_app_config,
     user_pool_id=_USER_POOL_ID,
     customer_analytics_table_name=_CUSTOMER_ANALYTICS_TABLE_NAME,
     maxmind_secret=_ip_resolver_secret,

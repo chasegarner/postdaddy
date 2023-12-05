@@ -1,12 +1,16 @@
-import base64
 import itertools
 import json
 import logging
-from typing import Any, TypedDict, cast
+import os
+import shutil
+from typing import Any, Literal, TypedDict, cast
 import zoneinfo
 
+import boto3
 import jsonschema
 import jsonschema.exceptions
+from mypy_boto3_codepipeline import CodePipelineClient
+from mypy_boto3_s3 import S3Client
 
 from config.schema import CONFIGURATION_SCHEMA
 from shared.config import (
@@ -45,21 +49,129 @@ logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
 
-class ConfigValidationEvent(TypedDict):
-    content: str
-    uri: str  # eg: codepipeline://ConfigurationPipeline
-    applicationId: str  # eg: guvzhp7
-    configurationProfileId: str  # eg: 4gfokpi
-    configurationVersion: str  # UUID
+class _CodePipelineJobAttributesDataActionConfigurationAttributes(TypedDict):
+    FunctionName: str
 
 
-def handler(event: ConfigValidationEvent, _context: Any):
-    decoded_content = base64.b64decode(event["content"])
-    logger.info("Decoded config is: %s", decoded_content)
+class _CodePipelineJobAttributesDataActionConfiguration(TypedDict):
+    configuration: _CodePipelineJobAttributesDataActionConfigurationAttributes
 
-    deserialized_config = json.loads(decoded_content)
 
-    _validate_config(deserialized_config)
+class _CodePipelineJobAttributesDataArtifactCredentials(TypedDict):
+    accessKeyId: str
+    secretAccessKey: str
+    sessionToken: str
+    expirationTime: int
+
+
+class _CodePipelineJobAttributesDataArtifactS3Location(TypedDict):
+    bucketName: str
+    objectKey: str
+
+
+class _CodePipelineJobAttributesDataArtifactS3(TypedDict):
+    type: Literal["S3"]
+    s3Location: _CodePipelineJobAttributesDataArtifactS3Location
+
+
+class _CodePipelineJobAttributesDataArtifact(TypedDict):
+    name: str
+    revision: str | None
+    location: _CodePipelineJobAttributesDataArtifactS3
+
+
+class _CodePipelineJobAttributesData(TypedDict):
+    actionConfiguration: _CodePipelineJobAttributesDataActionConfiguration
+    inputArtifacts: list[_CodePipelineJobAttributesDataArtifact]
+    outputArtifacts: list[_CodePipelineJobAttributesDataArtifact]
+    artifactCredentials: _CodePipelineJobAttributesDataArtifactCredentials
+
+
+class _CodePipelineJobAttributes(TypedDict):
+    id: str
+    accountId: str
+    data: _CodePipelineJobAttributesData
+
+
+class CodePipelineEvent(
+    TypedDict(
+        "_CodePipelineEvent",
+        {"CodePipeline.job": _CodePipelineJobAttributes},
+    )
+):
+    pass
+
+
+def handler(event: CodePipelineEvent, _context: Any):
+    logger.error(event)
+
+    code_pipeline: CodePipelineClient = boto3.client("codepipeline")  # type: ignore
+
+    try:
+        built_artifact = event["CodePipeline.job"]["data"]["inputArtifacts"][0]
+    except (KeyError, IndexError, AttributeError):
+        code_pipeline.put_job_failure_result(
+            jobId=event["CodePipeline.job"]["id"],
+            failureDetails={
+                "message": "Failed to find the artifact",
+                "type": "JobFailed",
+            },
+        )
+        return
+
+    s3_location = built_artifact["location"]["s3Location"]
+
+    os.chdir("/tmp")
+
+    s3: S3Client = boto3.client("s3")  # type: ignore
+    try:
+        s3.download_file(
+            Bucket=s3_location["bucketName"],
+            Key=s3_location["objectKey"],
+            Filename="artifact.zip",
+        )
+    except Exception:
+        logger.exception("Failed to load artifact from S3")
+        code_pipeline.put_job_failure_result(
+            jobId=event["CodePipeline.job"]["id"],
+            failureDetails={
+                "message": "Failed to load artifact from S3",
+                "type": "JobFailed",
+            },
+        )
+        return
+
+    shutil.unpack_archive("artifact.zip", format="zip")
+
+    logger.error(os.listdir())
+
+    try:
+        with open("/tmp/full-config.json") as config_file:
+            config = json.load(config_file)
+    except Exception:
+        logger.exception("Failed to load the config file")
+        code_pipeline.put_job_failure_result(
+            jobId=event["CodePipeline.job"]["id"],
+            failureDetails={
+                "message": "Failed to load the config file",
+                "type": "JobFailed",
+            },
+        )
+        return
+
+    try:
+        _validate_config(config)
+    except Exception:
+        logger.exception("Failed to validate config")
+        code_pipeline.put_job_failure_result(
+            jobId=event["CodePipeline.job"]["id"],
+            failureDetails={
+                "message": "Failed to validate the config",
+                "type": "JobFailed",
+            },
+        )
+    else:
+        code_pipeline.put_job_success_result(jobId=event["CodePipeline.job"]["id"])
 
 
 def _validate_config(raw_data: dict[str, Any]):

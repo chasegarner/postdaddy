@@ -19,6 +19,7 @@ import { Construct } from "constructs";
 import * as path from "path";
 import { SqsSendMessageIntegration } from "./sqs-http-integration";
 import { StageName } from "./types";
+import { IBucket } from "aws-cdk-lib/aws-s3";
 
 interface UcHookServiceStackProps extends StackProps {
   api: HttpApi;
@@ -33,6 +34,7 @@ interface UcHookServiceStackProps extends StackProps {
   usersTable: Table;
   eventsQueue: IQueue;
   eventTable: ITable;
+  appConfigBucket: IBucket;
 }
 
 export class UcHookServiceStack extends Stack {
@@ -58,6 +60,7 @@ export class UcHookServiceStack extends Stack {
         USERS_TABLE_NAME: props.usersTable.tableName,
         EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
         EVENT_TABLE_NAME: props.eventTable.tableName,
+        APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "UploadcareListener",
       },
@@ -136,6 +139,8 @@ export class UcHookServiceStack extends Stack {
     props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
 
     props.ucSecret.grantRead(lambda);
+
+    props.appConfigBucket.grantRead(lambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

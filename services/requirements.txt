@@ -97,9 +97,13 @@ multidict==6.0.4
     # via
     #   aiohttp
     #   yarl
+mypy-boto3-codepipeline==1.33.0
+    # via -r requirements.in
 mypy-boto3-cognito-idp==1.28.18
     # via -r requirements.in
 mypy-boto3-dynamodb==1.28.19
+    # via -r requirements.in
+mypy-boto3-s3==1.33.2
     # via -r requirements.in
 mypy-boto3-secretsmanager==1.28.24
     # via -r requirements.in
@@ -163,6 +167,8 @@ typing-extensions==4.7.1
     # via
     #   aiosqlite
     #   aws-lambda-powertools
+    #   mypy-boto3-codepipeline
+    #   mypy-boto3-s3
     #   pydantic
     #   pyuploadcare
 update-checker==0.18.0

@@ -3,7 +3,7 @@ from typing import TypedDict, cast
 
 from aws_lambda_powertools import Tracer
 
-from shared.config import get_app_config
+from shared.config import ConfigGetter
 from shared.content.filesystem import (
     ContentClassification,
     ContentFilesystem,
@@ -52,6 +52,7 @@ _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
+_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 _ALLOWED_CONTENT_TYPES: frozenset[ContentType] = frozenset(
     ["image", "animation", "video"]
 )
@@ -82,8 +83,9 @@ _tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None)
 _uc_deleter = UcDeleter(_uc_keys)
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
+_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 _subscription_manager = SubscriptionManager(
-    DynamoAdapter(_SUBSCRIPTION_TABLE_NAME), get_app_config
+    DynamoAdapter(_SUBSCRIPTION_TABLE_NAME), _get_app_config
 )
 _user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 _event_manager = EventManager(

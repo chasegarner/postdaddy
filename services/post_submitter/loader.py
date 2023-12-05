@@ -1,6 +1,6 @@
 import logging
 
-from shared.config import AppConfig, get_app_config
+from shared.config import ConfigGetter
 from shared.dynamo import DynamoAdapter
 from shared.environment import get_application_stage_name, require
 from shared.scheduler import PostScheduler
@@ -29,11 +29,12 @@ REDDIT_POST_QUEUE_URL = require("REDDIT_POST_QUEUE_URL")
 USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
+_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
-_app_config: AppConfig = get_app_config()
+_config_getter = ConfigGetter(_APP_CONFIG_BUCKET)
 _user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 _post_scheduler = PostScheduler(DynamoAdapter(POST_TABLE_NAME), DATE_INDEX_NAME)
 
@@ -45,7 +46,7 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
 
     usage_manager = UsageManager(DynamoAdapter(USAGE_TABLE_NAME))
     subscription_manager = SubscriptionManager(
-        DynamoAdapter(SUBSCRIPTION_TABLE_NAME), get_app_config
+        DynamoAdapter(SUBSCRIPTION_TABLE_NAME), _config_getter.get_app_config
     )
 
     logger.info("Running post enqueue event for %s", event_iso_date)
@@ -55,4 +56,4 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
         usage_manager,
         subscription_manager,
         _user_manager,
-    ).enqueue_for_timestamp(event_iso_date, _app_config["limits"])
+    ).enqueue_for_timestamp(event_iso_date, _config_getter.get_app_config()["limits"])

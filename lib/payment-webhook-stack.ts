@@ -20,6 +20,7 @@ import { StageName } from "./types";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { ITopic } from "aws-cdk-lib/aws-sns";
+import { IBucket } from "aws-cdk-lib/aws-s3";
 
 interface PaymentServiceStackProps extends StackProps {
   stage: StageName;
@@ -29,6 +30,7 @@ interface PaymentServiceStackProps extends StackProps {
   eventsQueue: IQueue;
   eventTable: ITable;
   alarmTopic: ITopic;
+  appConfigBucket: IBucket;
 }
 
 export class PaymentWebhookStack extends Stack {
@@ -64,6 +66,7 @@ export class PaymentWebhookStack extends Stack {
           SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
           EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
           EVENT_TABLE_NAME: props.eventTable.tableName,
+          APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "PaymentWebhookProcessor",
         },
@@ -110,6 +113,8 @@ export class PaymentWebhookStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
     );
+
+    props.appConfigBucket.grantRead(lambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

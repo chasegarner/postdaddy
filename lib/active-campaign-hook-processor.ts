@@ -18,6 +18,7 @@ import { Construct } from "constructs";
 import * as path from "path";
 import { SqsSendMessageIntegration } from "./sqs-http-integration";
 import { StageName } from "./types";
+import { IBucket } from "aws-cdk-lib/aws-s3";
 
 interface Props extends StackProps {
   api: HttpApi;
@@ -29,6 +30,7 @@ interface Props extends StackProps {
   usersTable: Table;
   eventsQueue: IQueue;
   eventTable: ITable;
+  appConfigBucket: IBucket;
 }
 
 export class ActiveCampaignHookProcessorStack extends Stack {
@@ -50,6 +52,7 @@ export class ActiveCampaignHookProcessorStack extends Stack {
         environment: {
           STAGE: props.stage,
           USERS_TABLE_NAME: props.usersTable.tableName,
+          APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "ActiveCampaignHookProcessor",
         },
@@ -64,6 +67,8 @@ export class ActiveCampaignHookProcessorStack extends Stack {
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
+
+    props.appConfigBucket.grantRead(lambda);
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "ActiveCampaignHookProcessorPolicy", {

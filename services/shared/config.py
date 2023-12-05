@@ -1,16 +1,15 @@
 from collections.abc import Callable, Mapping
 from datetime import timedelta
-from http import HTTPStatus
 import json
 import logging
 from typing import Literal, NotRequired, TypedDict, cast
 
 from cachetools import TTLCache, cached
 from cachetools.keys import hashkey
-import httpx
 
 from shared.date import convert_friendly_interval_to_hours
 from shared.reddit import ContentPeriod
+from shared.s3 import S3Adapter
 
 logger = logging.getLogger(__name__)
 
@@ -167,48 +166,30 @@ class AppConfig(_StaticAppConfig):
 AppConfigGetter = Callable[[], AppConfig]
 
 
-def get_configuration(config: str) -> _StaticAppConfig:
-    logger.info("Loading configuration")
-    app = "PostDaddy"
-    env = "Main"
-    url = f"http://localhost:2772/applications/{app}/environments/{env}/configurations/{config}"
-    try:
-        response = httpx.get(url, timeout=10)
-        if (
-            response.status_code < HTTPStatus.OK
-            or response.status_code >= HTTPStatus.MULTIPLE_CHOICES
-        ):
-            logger.error(
-                "Failed to load configuration from AppConfig, code %s, response %s",
-                response.status_code,
-                response.text,
-            )
-            raise ConfigurationLoadError
-        logger.info("Configuration loaded")
+class ConfigGetter:
+    def __init__(
+        self, config_bucket_name: str, config_filename: str = "full-config.json"
+    ):
+        self._s3_adapter = S3Adapter(config_bucket_name)
+        self._config_filename = config_filename
+
+    @cached(cache=TTLCache(maxsize=1, ttl=600), key=hashkey)
+    def get_app_config(self) -> AppConfig:
+        static_config = self._get_config_from_s3()
+
+        return {
+            **static_config,
+            "variant_id_to_pricing_data": _build_variant_id_to_subscription_tier_map(
+                static_config["pricing"]
+            ),
+        }
+
+    def _get_config_from_s3(self) -> _StaticAppConfig:
         try:
-            return response.json()
-        except json.JSONDecodeError:
-            logger.error(
-                "Failed to read JSON data from AppConfig, code %s, data %s",
-                response.status_code,
-                response.text,
-            )
+            return json.loads(self._s3_adapter.read_file(self._config_filename))
+        except Exception:
+            logger.exception("Failed to load configuration from S3")
             raise ConfigurationLoadError
-    except httpx.TimeoutException:
-        logger.error("Failed to load dynamic configuration, timed out")
-        raise ConfigurationLoadError
-
-
-@cached(cache=TTLCache(maxsize=1, ttl=600), key=hashkey)
-def get_app_config() -> AppConfig:
-    static_config = get_configuration("MainConfig")
-
-    return {
-        **static_config,
-        "variant_id_to_pricing_data": _build_variant_id_to_subscription_tier_map(
-            static_config["pricing"]
-        ),
-    }
 
 
 class AccessChecker:
@@ -282,8 +263,8 @@ def _get_access_blacklist(config: AccessConfig, stage: str) -> list[str] | None:
             return stage_whitelist
 
 
-def get_access_checker(stage: str):
-    return AccessChecker.from_config(get_app_config(), stage)
+def get_access_checker(config: AppConfig, stage: str):
+    return AccessChecker.from_config(config, stage)
 
 
 def get_reddit_blacklist(config: AppConfig):

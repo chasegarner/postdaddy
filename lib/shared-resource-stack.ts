@@ -11,6 +11,7 @@ import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import { StageName } from "./types";
+import { Bucket } from "aws-cdk-lib/aws-s3";
 
 interface Props extends StackProps {
   stage: StageName;
@@ -63,6 +64,8 @@ export class SharedResourceStack extends Stack {
   imgvaultSecret: ISecret;
   activeCampaignSecret: ISecret;
   maxmindSecret: ISecret;
+
+  applicationConfigurationBucket: Bucket;
 
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
@@ -564,13 +567,9 @@ export class SharedResourceStack extends Stack {
       indexName: "ByCompoundType",
     });
 
-    // const emailDlq = new Queue(this, "NotificationEmailDLQ");
-    // this.emailQueue = new Queue(this, "NotificationEmailQueue", {
-    //   visibilityTimeout: Duration.minutes(1 * 6),
-    //   deadLetterQueue: {
-    //     queue: emailDlq,
-    //     maxReceiveCount: 1, // Don't attempt to resend emails
-    //   },
-    // });
+    this.applicationConfigurationBucket = new Bucket(this, "ConfigBucket", {
+      versioned: true,
+      removalPolicy: RemovalPolicy.RETAIN,
+    });
   }
 }

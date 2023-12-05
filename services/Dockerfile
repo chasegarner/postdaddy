@@ -2,16 +2,6 @@ FROM public.ecr.aws/lambda/python:3.11
 
 WORKDIR /tmp/install
 
-# Install the AWS AppConfig lambda extension
-# How to download the ZIP file:
-# https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-integration-lambda-extensions-container-image.html
-# https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-integration-lambda-extensions-versions.html
-COPY appconfig_extension.zip appconfig_extension.zip
-RUN mkdir -p /opt/extensions
-RUN yum install -y unzip \
-  && unzip -o appconfig_extension.zip -d /opt \
-  && rm -f appconfig_extension.zip
-
 COPY account_token_rotation ./account_token_rotation
 COPY alert_listener ./alert_listener
 COPY api ./api

@@ -27,6 +27,7 @@ import { Construct } from "constructs";
 import * as path from "path";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 import { StageName, getEffectiveStageName } from "./types";
+import { IBucket } from "aws-cdk-lib/aws-s3";
 
 interface Props extends StackProps {
   api: HttpApi;
@@ -69,6 +70,7 @@ interface Props extends StackProps {
   maxmindSecret: ISecret;
   churnTable: ITable;
   sendEmailQueue: IQueue;
+  appConfigBucket: IBucket;
 }
 
 export class ApiServiceStack extends Stack {
@@ -130,6 +132,7 @@ export class ApiServiceStack extends Stack {
         MAXMIND_SECRET_NAME: props.maxmindSecret.secretName,
         CHURN_TABLE_NAME: props.churnTable.tableName,
         SEND_EMAIL_QUEUE_URL: props.sendEmailQueue.queueName,
+        APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
         EFFECTIVE_STAGE: getEffectiveStageName(props.stage),
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "MainApi",
@@ -358,6 +361,8 @@ export class ApiServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:Query",
     );
+
+    props.appConfigBucket.grantRead(lambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

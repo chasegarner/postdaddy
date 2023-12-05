@@ -7,16 +7,17 @@ import {
   Role,
   ServicePrincipal,
 } from "aws-cdk-lib/aws-iam";
-import { Bucket } from "aws-cdk-lib/aws-s3";
+import { Bucket, IBucket } from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
-import { ApplicationConfigStack } from "./application-config-stack";
 import { StageName } from "./types";
+import { IFunction } from "aws-cdk-lib/aws-lambda";
 
 interface ConfigurationPipelineStackProps extends StackProps {
   pipelineName: string;
   stage: StageName;
-  appConfigStack: ApplicationConfigStack;
   codestarRoleArn: string;
+  validationLambda: IFunction;
+  applicationConfigurationBucket: IBucket;
 }
 
 export class ConfigurationPipelineStack extends Stack {
@@ -113,31 +114,53 @@ export class ConfigurationPipelineStack extends Stack {
       actions: [buildAction],
     };
 
-    const actionDeclarationProperty: CfnPipeline.ActionDeclarationProperty = {
+    const lambdaInvokeAction: CfnPipeline.ActionDeclarationProperty = {
       actionTypeId: {
-        category: "Deploy",
+        category: "Invoke",
         owner: "AWS",
-        provider: "AppConfig",
+        provider: "Lambda",
         version: "1",
       },
-      name: "ServerlessAppConfigDeploy",
+      name: "InvokeValidationLambda",
+      configuration: {
+        FunctionName: props.validationLambda.functionName,
+      },
       inputArtifacts: [
         {
           name: "BuildArtifact",
         },
       ],
-      configuration: {
-        Application: props.appConfigStack.application.ref,
-        Environment: props.appConfigStack.configEnvironment.ref,
-        ConfigurationProfile: props.appConfigStack.profile.ref,
-        InputArtifactConfigurationPath: "full-config.json",
-        DeploymentStrategy: props.appConfigStack.deploymentStrategy.ref,
+      outputArtifacts: [],
+      runOrder: 3,
+    };
+
+    const validationStage: CfnPipeline.StageDeclarationProperty = {
+      name: "Validation",
+      actions: [lambdaInvokeAction],
+    };
+
+    const deployAction: CfnPipeline.ActionDeclarationProperty = {
+      actionTypeId: {
+        category: "Deploy",
+        owner: "AWS",
+        provider: "S3",
+        version: "1",
       },
+      name: "S3DeployAction",
+      configuration: {
+        BucketName: props.applicationConfigurationBucket.bucketName,
+        Extract: true,
+      },
+      inputArtifacts: [
+        {
+          name: "BuildArtifact",
+        },
+      ],
     };
 
     const deployStage: CfnPipeline.StageDeclarationProperty = {
       name: "Deploy",
-      actions: [actionDeclarationProperty],
+      actions: [deployAction],
     };
 
     const document = PolicyDocument.fromJson({
@@ -290,15 +313,6 @@ export class ConfigurationPipelineStack extends Stack {
           ],
           Resource: "*",
         },
-        {
-          Effect: "Allow",
-          Action: [
-            "appconfig:StartDeployment",
-            "appconfig:StopDeployment",
-            "appconfig:GetDeployment",
-          ],
-          Resource: "*",
-        },
       ],
       Version: "2012-10-17",
     });
@@ -312,14 +326,14 @@ export class ConfigurationPipelineStack extends Stack {
       managedPolicies: [policy],
     });
 
-    const pipeline = new CfnPipeline(this, "AgentConfigPipeline", {
+    const pipeline = new CfnPipeline(this, "ApplicationConfigurationPipeline", {
       name: props.pipelineName,
       artifactStore: {
         location: pipelineArtifact.bucketName,
         type: "S3",
       },
       roleArn: role.roleArn,
-      stages: [sourceStage, buildStage, deployStage],
+      stages: [sourceStage, buildStage, validationStage, deployStage],
     });
   }
 }

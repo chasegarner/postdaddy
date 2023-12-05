@@ -496,7 +496,7 @@ class DynamoAdapter:
         )
 
     def _query_all(
-        self, args: QueryOpArgs, *, consistent: bool, is_parallel: bool, task_name: str
+        self, args: QueryOpArgs, consistent: bool, is_parallel: bool, task_name: str
     ) -> _QueryReturnType:
         yield from self._query_all_impl(
             args, consistent=consistent, is_parallel=is_parallel, task_name=task_name

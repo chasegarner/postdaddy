@@ -17,7 +17,7 @@ from shared.analytics import AnalyticsManager
 from shared.cognito import HighLevelCognitoClient
 from shared.common_routing import make_principal_builder
 from shared.config import (
-    get_app_config,
+    ConfigGetter,
     get_subreddit_metadata_indexing_period,
     get_subreddit_posts_indexing_period,
 )
@@ -117,9 +117,11 @@ _LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
 _EFFECTIVE_STAGE = get_effective_application_stage_name()
 _CHURN_TABLE_NAME = require("CHURN_TABLE_NAME")
 _SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
+_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 
 logger = logging.getLogger(__name__)
 
+get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 _app_secrets = get_secret(_CURSOR_ENC_KEY_NAME)
 _enc_key = _app_secrets["key"].encode("ascii")
 _hmac_secret = _app_secrets["hmac"]

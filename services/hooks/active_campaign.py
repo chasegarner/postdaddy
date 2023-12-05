@@ -3,7 +3,7 @@ from typing import TypedDict
 
 from aws_lambda_powertools import Tracer
 
-from shared.config import MarketingConfig, get_app_config
+from shared.config import ConfigGetter, MarketingConfig
 from shared.dynamo import DynamoAdapter
 from shared.environment import get_application_stage_name, require
 from shared.marketing.model import MarketingEmailType
@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 tracer = Tracer(service="UcHookService")
 
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
+_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 
 
 class _List(TypedDict):
@@ -77,6 +78,7 @@ def _get_fields(data: dict[str, str]):
 
 
 _user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
+_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 
 
 def _validate_hook(_message: Message):
@@ -112,7 +114,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 def synchronize_unsubscribe_user(message: Message):
     unsubscription = UnsubscriptionMessage(message.json_body)
 
-    app_config = get_app_config()
+    app_config = _get_app_config()
 
     user = unsubscription.contact
     user_id = user["fields"][app_config["marketing"]["fields"]["user_id"]]

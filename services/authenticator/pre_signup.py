@@ -5,7 +5,7 @@ from typing import Any, NotRequired, TypedDict, cast
 
 from authenticator.model import LinkageRequest
 from shared.cognito import HighLevelCognitoClient
-from shared.config import get_access_checker
+from shared.config import ConfigGetter, get_access_checker
 from shared.environment import require
 from shared.sqs import SqsAdapter
 
@@ -41,6 +41,7 @@ class CognitoPreSignUpEvent(TypedDict):
 _STAGE = os.environ.get("STAGE", "prod")
 _LINKAGE_QUEUE_URL = require("LINKAGE_QUEUE_URL")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
+_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 
 if _STAGE == "localstack":
     import boto3
@@ -56,6 +57,7 @@ logging.getLogger().setLevel(logging.INFO)
 
 
 _sqs_queue = SqsAdapter(_LINKAGE_QUEUE_URL)
+_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 
 
 def handler(event: CognitoPreSignUpEvent, _context: Any):
@@ -81,7 +83,7 @@ def _handler(event: CognitoPreSignUpEvent):
         error_message = "Email attribute not provided for new user"
         raise KnownError(error_message)
 
-    checker = get_access_checker(_STAGE)
+    checker = get_access_checker(_get_app_config(), _STAGE)
     if not checker.is_allowed(user_email):
         error_message = "User is not allowed to use PostDaddy. For more information, contact support."
         raise KnownError(error_message)
