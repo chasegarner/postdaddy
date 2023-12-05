@@ -6,9 +6,12 @@ from api.admin_controller import AdminController
 from api.controller.controller import Controller
 from api.controller.files_controller import FilesController
 from api.controller.payments_controller import PaymentsController
+from api.controller.reddit_indexing_controller import RedditIndexingController
 from api.controller.team_operations_controller import TeamOperationsController
 from api.controller.user_operations_controller import UserOperationsController
 from api.validate import FileValidator, RedditValidationPipeline
+from indexing.handlers.autocomplete import SubredditAutocompleteHandler
+from indexing.handlers.redditor import RedditorHandler
 from indexing.handlers.subreddits.handler import (
     SubredditMetadataHandler,
     SubredditPostsHandler,
@@ -18,6 +21,7 @@ from shared.cognito import HighLevelCognitoClient
 from shared.common_routing import make_principal_builder
 from shared.config import (
     ConfigGetter,
+    get_subreddit_autocomplete_indexing_period,
     get_subreddit_metadata_indexing_period,
     get_subreddit_posts_indexing_period,
 )
@@ -45,7 +49,11 @@ from shared.oauth import OauthAccountConnectionAdapter
 from shared.pagination import CursorManager
 from shared.payments.churn import ChurnTracker
 from shared.payments.price import PricingManager
-from shared.reddit.authorization import RedditConnectionsAccessor, TokenGetter
+from shared.reddit.authorization import (
+    RedditConnectionsAccessor,
+    TokenGetter,
+    has_service_tokens_for,
+)
 from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.filter_tracker import CategoryFilterTracker
@@ -135,7 +143,7 @@ _post_scheduler = PostScheduler(
     _DATE_INDEX_NAME,
 )
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
-_reddit_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
+_social_accounts_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
 _pending_authorizations_table_adapter = DynamoAdapter(PENDING_AUTHORIZATIONS_TABLE_NAME)
 _users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
 _native_user_manager = NativeUserManager(_users_table_adapter)
@@ -147,14 +155,14 @@ _oauth_account_connection_adapter = OauthAccountConnectionAdapter(
 )
 _reddit_client = RedditClient(_reddit_secret)
 _reddit_connections_accessor = RedditConnectionsAccessor(
-    reddit_table_adapter=_reddit_table_adapter,
+    reddit_table_adapter=_social_accounts_table_adapter,
     base_api_endpoint=_BASE_API_ENDPOINT,
     account_connection_adapter=_oauth_account_connection_adapter,
     reddit_secret=_reddit_secret,
     reddit_client=_reddit_client,
 )
 _redgifs_connections_accessor = RedgifsConnectionsAccessor(
-    social_accounts_table_adapter=_reddit_table_adapter,
+    social_accounts_table_adapter=_social_accounts_table_adapter,
     account_connection_adapter=_oauth_account_connection_adapter,
     authorizer=RedgifsAuthorizer(
         redgifs_secret=_redgifs_secret, own_base_api_endpoint=_BASE_API_ENDPOINT
@@ -163,7 +171,7 @@ _redgifs_connections_accessor = RedgifsConnectionsAccessor(
 _imgvault_secret = get_typed_secret(_IMGVAULT_SECRET_NAME, ImgvaultSecret)
 _imgvault_connecitons_accessor = ImgvaultConnectionsAccessor(
     broker_key=ImgvaultKey(_imgvault_secret["id"], _imgvault_secret["secret"]),
-    social_accounts_table_adapter=_reddit_table_adapter,
+    social_accounts_table_adapter=_social_accounts_table_adapter,
 )
 _reddit_post_importer = RedditPostImporter(
     DynamoAdapter(_IMPORT_REDDIT_POST_TABLE_NAME)
@@ -269,6 +277,23 @@ _lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
 )
 _pricing_manager = PricingManager(_lemonsqueezy_adapter, _EFFECTIVE_STAGE)
 _churn_tracker = ChurnTracker(DynamoAdapter(_CHURN_TABLE_NAME), _subscription_manager)
+_subreddit_autocomplete_handler = SubredditAutocompleteHandler(
+    _indexing_table_adapter,
+    _indexing_sqs_adapter,
+    has_indexing_account=has_service_tokens_for(
+        _social_accounts_table_adapter, "indexing"
+    ),
+    has_sfw_indexing_account=has_service_tokens_for(
+        _social_accounts_table_adapter, "indexing_sfw"
+    ),
+    allow_new_indexing=True,
+    get_indexing_period=(
+        lambda: get_subreddit_autocomplete_indexing_period(get_app_config())
+    ),
+)
+_redditor_handler = RedditorHandler(
+    _indexing_table_adapter, _indexing_sqs_adapter, allow_new_indexing=True
+)
 
 
 def get_enc_key():
@@ -382,12 +407,23 @@ def _build_admin_controller():
     )
 
 
+def _build_reddit_indexing_controller():
+    return RedditIndexingController(
+        subreddit_metadata_handler=_subreddit_rules_handler,
+        subreddit_posts_handler=_subreddit_posts_handler,
+        subreddit_autocomplete_handler=_subreddit_autocomplete_handler,
+        redditor_handler=_redditor_handler,
+        settings_accessor=_settings_accessor,
+    )
+
+
 controller = _build_controller()
 admin_controller = _build_admin_controller()
 files_controller = _build_files_controller()
 payments_controller = _build_payments_controller()
 user_operations_controller = _build_user_operations_controller()
 team_operations_controller = _build_team_operations_controller()
+reddit_indexing_controller = _build_reddit_indexing_controller()
 router = PrincipalRouter(
     make_principal_builder(_user_manager, _team_manager), development=IN_DEV_STAGE
 )

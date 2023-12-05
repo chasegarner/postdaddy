@@ -457,7 +457,6 @@ export class ApplicationStage extends Stage {
       authorizerServiceStack,
       userPoolId,
       userPoolArn,
-      mainApi: baseApiStack.api,
       redditIndexingQueue: sharedResourceStack.redditIndexingFifoQueue,
       redditIndexingDlq: sharedResourceStack.redditIndexingFifoDlq,
       redditIndexTable: sharedResourceStack.redditIndexTable,

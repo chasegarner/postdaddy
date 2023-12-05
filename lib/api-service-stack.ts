@@ -256,6 +256,30 @@ export class ApiServiceStack extends Stack {
       authorizer: new HttpNoneAuthorizer(),
     });
 
+    props.api.addRoutes({
+      path: "/reddit/data/{proxy+}",
+      integration: lambdaIntegration,
+      methods: [HttpMethod.GET],
+    });
+
+    props.api.addRoutes({
+      path: "/public/reddit/data/{proxy+}",
+      integration: lambdaIntegration,
+      methods: [HttpMethod.GET, HttpMethod.PUT],
+      authorizer: props.authorizerServiceStack.makeOriginAuthorizer(
+        "IndexingApiPublicAuthorizer",
+      ),
+    });
+
+    props.api.addRoutes({
+      path: "/admin/reddit/data/{proxy+}",
+      integration: lambdaIntegration,
+      methods: [HttpMethod.PUT],
+      authorizer: props.authorizerServiceStack.makeHmacAuthorizer(
+        "IndexingApiAdminAuthorizer",
+      ),
+    });
+
     // "grant" is preferred over "grantReadWrite" to exclude the "Scan" permission.
     props.postTable.grant(
       lambda,
@@ -301,6 +325,7 @@ export class ApiServiceStack extends Stack {
       lambda,
       "dynamodb:GetItem",
       "dynamodb:BatchGetItem",
+      "dynamodb:Query",
     );
 
     props.contentFilesystemTable.grant(

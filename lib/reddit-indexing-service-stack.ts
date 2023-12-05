@@ -1,5 +1,3 @@
-import { HttpApi, HttpMethod } from "aws-cdk-lib/aws-apigatewayv2";
-import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
@@ -12,7 +10,6 @@ import {
   Architecture,
   DockerImageCode,
   DockerImageFunction,
-  Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
@@ -34,7 +31,6 @@ interface Props extends StackProps {
   authorizerServiceStack: AuthorizerServiceStack;
   userPoolId: string;
   userPoolArn: string;
-  mainApi: HttpApi;
   redditIndexTable: Table;
   redditIndexingQueue: Queue;
   redditIndexingDlq: Queue;
@@ -50,124 +46,6 @@ export class RedditIndexingServiceStack extends Stack {
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
-    // TODO (PD-17): Rate-limiting (WAF)
-
-    const apiLambda = new DockerImageFunction(
-      this,
-      "IndexingServiceApiLambda",
-      {
-        memorySize: 1024,
-        code: DockerImageCode.fromImageAsset(
-          path.join(__dirname, "..", "services"),
-          {
-            cmd: ["indexing.api.handler"],
-          },
-        ),
-        architecture: Architecture.ARM_64,
-        environment: {
-          STAGE: props.stage,
-          INDEX_TABLE_NAME: props.redditIndexTable.tableName,
-          EVENT_QUEUE_URL: props.redditIndexingQueue.queueUrl,
-          USER_POOL_ID: props.userPoolId,
-          SETTINGS_TABLE_NAME: props.settingsTable.tableName,
-          SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
-          REDDIT_SECRET_NAME: props.redditSecret.secretName,
-          USERS_TABLE_NAME: props.usersTable.tableName,
-          APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
-          AWS_EMF_NAMESPACE: "PostDaddy",
-          AWS_EMF_SERVICE_NAME: "IndexingApi",
-        },
-        timeout: Duration.seconds(20),
-        tracing: Tracing.ACTIVE,
-        logFormat: "JSON",
-      },
-    );
-    new LogGroup(this, "IndexingServiceApiLambdaLogGroup", {
-      logGroupName: `/aws/lambda/${apiLambda.functionName}`,
-      retention: RetentionDays.THREE_MONTHS,
-      removalPolicy:
-        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
-    });
-
-    const latest = apiLambda.addAlias("Live");
-
-    if (props.stage === "prod") {
-      const autoScaling = latest.addAutoScaling({
-        maxCapacity: 5,
-      });
-
-      autoScaling.scaleOnUtilization({
-        utilizationTarget: 0.7,
-      });
-    }
-
-    apiLambda.role?.attachInlinePolicy(
-      new Policy(this, "IndexingApiServiceInlinePolicy", {
-        statements: [
-          new PolicyStatement({
-            actions: ["cognito-idp:AdminGetUser"],
-            resources: [props.userPoolArn],
-            effect: Effect.ALLOW,
-          }),
-          new PolicyStatement({
-            actions: ["dynamodb:GetItem", "dynamodb:UpdateItem"],
-            resources: [props.socialAccountsTable.tableArn],
-            effect: Effect.ALLOW,
-            conditions: {
-              "ForAllValues:StringEquals": {
-                "dynamodb:LeadingKeys": ["PostDaddy"],
-              },
-            },
-          }),
-        ],
-      }),
-    );
-
-    const lambdaIntegration = new HttpLambdaIntegration(
-      "IndexingServiceApiLambdaIntegration",
-      props.stage === "prod" ? latest : apiLambda,
-    );
-
-    props.mainApi.addRoutes({
-      path: "/reddit/data/{proxy+}",
-      integration: lambdaIntegration,
-      methods: [HttpMethod.GET],
-    });
-
-    props.mainApi.addRoutes({
-      path: "/public/reddit/data/{proxy+}",
-      integration: lambdaIntegration,
-      methods: [HttpMethod.GET, HttpMethod.PUT],
-      authorizer: props.authorizerServiceStack.makeOriginAuthorizer(
-        "IndexingApiPublicAuthorizer",
-      ),
-    });
-
-    props.mainApi.addRoutes({
-      path: "/admin/reddit/data/{proxy+}",
-      integration: lambdaIntegration,
-      methods: [HttpMethod.PUT],
-      authorizer: props.authorizerServiceStack.makeHmacAuthorizer(
-        "IndexingApiAdminAuthorizer",
-      ),
-    });
-
-    props.redditIndexTable.grant(
-      apiLambda,
-      "dynamodb:Query",
-      "dynamodb:GetItem",
-      "dynamodb:BatchGetItem",
-    );
-
-    props.usersTable.grant(apiLambda, "dynamodb:Query", "dynamodb:GetItem");
-
-    props.redditIndexingQueue.grantSendMessages(apiLambda);
-    props.redditSecret.grantRead(apiLambda);
-
-    props.settingsTable.grant(apiLambda, "dynamodb:GetItem");
-
-    props.appConfigBucket.grantRead(apiLambda);
-
     const indexProfilingGroup = new ProfilingGroup(
       this,
       "IndexingLambdaProfilingGroup",
@@ -176,32 +54,6 @@ export class RedditIndexingServiceStack extends Stack {
         computePlatform: ComputePlatform.AWS_LAMBDA,
       },
     );
-
-    const alarmAction = new SnsAction(props.alarmTopic);
-
-    new Alarm(this, "IndexingApiErrorsAlarm", {
-      metric: apiLambda.metricErrors({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription: "The indexing API is erroring out.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
-
-    if (props.stage === "prod") {
-      new Alarm(this, "IndexingApiThrottlingAlarm", {
-        metric: apiLambda.metricThrottles({
-          period: Duration.minutes(5),
-          statistic: "sum",
-        }),
-        threshold: 1,
-        evaluationPeriods: 1,
-        alarmDescription: "The indexing API is getting throttled.",
-        treatMissingData: TreatMissingData.NOT_BREACHING,
-      }).addAlarmAction(alarmAction);
-    }
 
     const indexingLambda = new DockerImageFunction(this, "IndexingLambda", {
       memorySize: 1024,
@@ -271,6 +123,8 @@ export class RedditIndexingServiceStack extends Stack {
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
     );
+
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     new Alarm(this, "IndexingServiceErrorAlarm", {
       metric: indexingLambda.metricErrors({
