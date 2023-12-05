@@ -11,6 +11,9 @@ dependencies:
   aws-cdk-lib:
     specifier: ^2.113.0
     version: 2.113.0(constructs@10.3.0)
+  cloudstructs:
+    specifier: ^0.6.43
+    version: 0.6.43(@aws-cdk/aws-apigatewayv2-alpha@2.1.0-alpha.0)(@aws-cdk/aws-apigatewayv2-integrations-alpha@2.1.0-alpha.0)(aws-cdk-lib@2.113.0)(constructs@10.3.0)
   constructs:
     specifier: ^10.3.0
     version: 10.3.0
@@ -64,6 +67,32 @@ packages:
 
   /@aws-cdk/asset-node-proxy-agent-v6@2.0.1:
     resolution: {integrity: sha512-DDt4SLdLOwWCjGtltH4VCST7hpOI5DzieuhGZsBpZ+AgJdSI2GCjklCXm0GCTwJG/SolkL5dtQXyUKgg9luBDg==}
+    dev: false
+
+  /@aws-cdk/aws-apigatewayv2-alpha@2.1.0-alpha.0(aws-cdk-lib@2.113.0)(constructs@10.3.0):
+    resolution: {integrity: sha512-s+q6/KktH/fHOov4wb+GGqvr8ArxEDCcijLIRTefYOxNtEhTIdYSNoQ/xbQVtqb0vwDEh2BQme1Kb2GjtBhvMQ==}
+    engines: {node: '>= 14.15.0'}
+    deprecated: This package has been stabilized and moved to aws-cdk-lib
+    peerDependencies:
+      aws-cdk-lib: ^2.1.0
+      constructs: ^10.0.0
+    dependencies:
+      aws-cdk-lib: 2.113.0(constructs@10.3.0)
+      constructs: 10.3.0
+    dev: false
+
+  /@aws-cdk/aws-apigatewayv2-integrations-alpha@2.1.0-alpha.0(@aws-cdk/aws-apigatewayv2-alpha@2.1.0-alpha.0)(aws-cdk-lib@2.113.0)(constructs@10.3.0):
+    resolution: {integrity: sha512-7lOyWs2ALZ3yil8J+hJ8ZF7X/YqEJSmLWOdJfJrMMkzaZhntoRyEHeCpXMJStumnkHzDLvs3KwoD3itxbtWL6w==}
+    engines: {node: '>= 14.15.0'}
+    deprecated: This package has been stabilized and moved to aws-cdk-lib
+    peerDependencies:
+      '@aws-cdk/aws-apigatewayv2-alpha': 2.1.0-alpha.0
+      aws-cdk-lib: ^2.1.0
+      constructs: ^10.0.0
+    dependencies:
+      '@aws-cdk/aws-apigatewayv2-alpha': 2.1.0-alpha.0(aws-cdk-lib@2.113.0)(constructs@10.3.0)
+      aws-cdk-lib: 2.113.0(constructs@10.3.0)
+      constructs: 10.3.0
     dev: false
 
   /@aws-cdk/aws-cognito-identitypool-alpha@2.113.0-alpha.0(aws-cdk-lib@2.113.0)(constructs@10.3.0):
@@ -1063,6 +1092,23 @@ packages:
       strip-ansi: 6.0.1
       wrap-ansi: 7.0.0
     dev: true
+
+  /cloudstructs@0.6.43(@aws-cdk/aws-apigatewayv2-alpha@2.1.0-alpha.0)(@aws-cdk/aws-apigatewayv2-integrations-alpha@2.1.0-alpha.0)(aws-cdk-lib@2.113.0)(constructs@10.3.0):
+    resolution: {integrity: sha512-zFVdNsAgx1K3YKkRe8NIPlHDSDlM/X8spG9IFDHXN+yE9u7KDyxY/VsM0wD6WknaaM9L0rIS3KnGB9oIEs5/9A==}
+    peerDependencies:
+      '@aws-cdk/aws-apigatewayv2-alpha': ^2.1.0-alpha.0
+      '@aws-cdk/aws-apigatewayv2-integrations-alpha': ^2.1.0-alpha.0
+      aws-cdk-lib: ^2.1.0
+      constructs: ^10.0.5
+    dependencies:
+      '@aws-cdk/aws-apigatewayv2-alpha': 2.1.0-alpha.0(aws-cdk-lib@2.113.0)(constructs@10.3.0)
+      '@aws-cdk/aws-apigatewayv2-integrations-alpha': 2.1.0-alpha.0(@aws-cdk/aws-apigatewayv2-alpha@2.1.0-alpha.0)(aws-cdk-lib@2.113.0)(constructs@10.3.0)
+      aws-cdk-lib: 2.113.0(constructs@10.3.0)
+      constructs: 10.3.0
+    dev: false
+    bundledDependencies:
+      - '@slack/web-api'
+      - got
 
   /co@4.6.0:
     resolution: {integrity: sha512-QVb0dM5HvG+uaxitm8wONl7jltx8dqhfU33DcqtOZcLSVIKSDDLDi7+0LbAKiyI8hD9u42m2YxXSkMGWThaecQ==}
