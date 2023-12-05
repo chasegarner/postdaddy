@@ -96,6 +96,7 @@ export class AuthenticationServiceStack extends Stack {
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
       memorySize: 512,
+      logFormat: "JSON",
     });
     this.logGroup = new LogGroup(this, "AuthenticationLambdaLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,

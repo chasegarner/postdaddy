@@ -220,6 +220,7 @@ export class UserPoolStack extends Stack {
         },
         timeout: Duration.seconds(20),
         memorySize: 1024,
+        logFormat: "JSON",
       },
     );
     new LogGroup(this, "UserPoolPreSignUpTriggerLambdaLogGroup", {
@@ -289,6 +290,7 @@ export class UserPoolStack extends Stack {
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,
+        logFormat: "JSON",
       },
     );
     this.socialLinkageLambdaLogGroup = new LogGroup(

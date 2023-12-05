@@ -69,6 +69,7 @@ export class UsageTrackerServiceStack extends Stack {
           AWS_EMF_SERVICE_NAME: "UsageTracker",
         },
         timeout: Duration.seconds(20),
+        logFormat: "JSON",
       },
     );
     this.logGroup = new LogGroup(this, "UsageTrackerLambdaLogGroup", {

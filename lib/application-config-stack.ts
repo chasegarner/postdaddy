@@ -59,6 +59,7 @@ export class ApplicationConfigStack extends Stack {
           AWS_EMF_SERVICE_NAME: "AppConfigValidator",
         },
         timeout: Duration.seconds(30),
+        logFormat: "JSON",
       },
     );
     new LogGroup(this, "AppConfigValidationLambdaLogGroup", {

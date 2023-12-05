@@ -61,6 +61,7 @@ export class PostLoaderServiceStack extends Stack {
         AWS_EMF_SERVICE_NAME: "PostLoader",
       },
       timeout: Duration.seconds(20),
+      logFormat: "JSON",
     });
     this.logGroup = new LogGroup(this, "PostLoaderLambdaLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,

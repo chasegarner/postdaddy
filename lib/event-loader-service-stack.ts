@@ -51,6 +51,7 @@ export class EventLoaderServiceStack extends Stack {
         AWS_EMF_SERVICE_NAME: "EventLoader",
       },
       timeout: Duration.minutes(5),
+      logFormat: "JSON",
     });
     new LogGroup(this, "EventLoaderServiceLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,

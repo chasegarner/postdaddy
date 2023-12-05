@@ -72,6 +72,7 @@ export class PaymentWebhookStack extends Stack {
         },
         timeout: Duration.seconds(20),
         tracing: Tracing.ACTIVE,
+        logFormat: "JSON",
       },
     );
     this.listenerServiceLogGroup = new LogGroup(

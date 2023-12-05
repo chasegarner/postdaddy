@@ -54,6 +54,7 @@ export class AlertListenerStack extends Stack {
         },
         timeout: Duration.seconds(5),
         tracing: Tracing.ACTIVE,
+        logFormat: "JSON",
       },
     );
     new LogGroup(this, "AlertListenerServiceLambdaLogGroup", {

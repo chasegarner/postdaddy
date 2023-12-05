@@ -60,6 +60,7 @@ export class TableWatcherServiceStack extends Stack {
           AWS_EMF_SERVICE_NAME: "TableWatcher",
         },
         timeout: Duration.seconds(20),
+        logFormat: "JSON",
       },
     );
     new LogGroup(this, "TableWatcherLambdaLogGroup", {

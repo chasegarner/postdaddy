@@ -63,6 +63,7 @@ export class CleanupServiceStack extends Stack {
       },
       timeout: Duration.minutes(10),
       tracing: Tracing.ACTIVE,
+      logFormat: "JSON",
     });
     new LogGroup(this, "CleanupServiceLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,

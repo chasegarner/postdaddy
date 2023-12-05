@@ -139,6 +139,7 @@ export class ApiServiceStack extends Stack {
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
+      logFormat: "JSON",
     });
     this.logGroup = new LogGroup(this, "ApiServiceLambdaLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,

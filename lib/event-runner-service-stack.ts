@@ -115,6 +115,7 @@ export class EventRunnerServiceStack extends Stack {
       },
       timeout: Duration.seconds(30),
       tracing: Tracing.ACTIVE,
+      logFormat: "JSON",
     });
     this.logGroup = new LogGroup(this, "EventRunnerServiceLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,

@@ -35,6 +35,7 @@ export class EmailSenderServiceStack extends Stack {
         STAGE: props.stage,
       },
       timeout: Duration.seconds(30),
+      logFormat: "JSON",
       tracing: Tracing.ACTIVE,
       runtime: Runtime.NODEJS_LATEST,
       bundling: {

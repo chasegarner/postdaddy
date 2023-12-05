@@ -59,6 +59,7 @@ export class ActiveCampaignHookProcessorStack extends Stack {
         // TODO (PD-14): Optimize this based on P95 runtime
         timeout: Duration.seconds(20),
         tracing: Tracing.ACTIVE,
+        logFormat: "JSON",
       },
     );
     new LogGroup(this, "ActiveCampaignHookProcessorLambdaLogGroup", {

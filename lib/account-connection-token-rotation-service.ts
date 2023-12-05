@@ -52,6 +52,7 @@ export class AccountConnectionTokenRotationServiceStack extends Stack {
           AWS_EMF_SERVICE_NAME: "AccountConnectionTokenRotationEnqueuerService",
         },
         timeout: Duration.minutes(5),
+        logFormat: "JSON",
       },
     );
     new LogGroup(

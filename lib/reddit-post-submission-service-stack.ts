@@ -97,6 +97,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "RedditPostSubmissionService",
       },
+      logFormat: "JSON",
       // This timeout tries to account for the worst case scenario (ie: 3 200MB videos to
       // download/upload in one go). When I have usage data to go off of, I can create
       // smarter alarms and timeouts.

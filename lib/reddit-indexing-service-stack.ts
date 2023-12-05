@@ -79,6 +79,7 @@ export class RedditIndexingServiceStack extends Stack {
         },
         timeout: Duration.seconds(20),
         tracing: Tracing.ACTIVE,
+        logFormat: "JSON",
       },
     );
     new LogGroup(this, "IndexingServiceApiLambdaLogGroup", {
@@ -219,6 +220,7 @@ export class RedditIndexingServiceStack extends Stack {
       },
       timeout: Duration.seconds(90),
       reservedConcurrentExecutions: 10,
+      logFormat: "JSON",
     });
     new LogGroup(this, "IndexingLambdaLogGroup", {
       logGroupName: `/aws/lambda/${indexingLambda.functionName}`,

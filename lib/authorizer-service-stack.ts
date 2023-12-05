@@ -58,6 +58,7 @@ export class AuthorizerServiceStack extends Stack {
         AWS_EMF_SERVICE_NAME: "Authorizer",
       },
       timeout: Duration.seconds(20),
+      logFormat: "JSON",
     });
     new LogGroup(this, "AuthorizerLambdaLogGroup", {
       logGroupName: `/aws/lambda/${this.lambda.functionName}`,
@@ -114,6 +115,7 @@ export class AuthorizerServiceStack extends Stack {
           AWS_EMF_SERVICE_NAME: "HmacAuthorizer",
         },
         timeout: Duration.seconds(5),
+        logFormat: "JSON",
       },
     );
     new LogGroup(this, "HmacAuthorizerLambdaLogGroup", {
@@ -168,6 +170,7 @@ export class AuthorizerServiceStack extends Stack {
           AWS_EMF_SERVICE_NAME: "OriginAuthorizer",
         },
         timeout: Duration.seconds(5),
+        logFormat: "JSON",
       },
     );
     new LogGroup(this, "OriginAuthorizerLambdaLogGroup", {

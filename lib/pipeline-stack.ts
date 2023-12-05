@@ -180,6 +180,7 @@ export class PipelineStack extends Stack {
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "PipelineWatcher",
         },
+        logFormat: "JSON",
       },
     );
     new LogGroup(this, "PipelineWatcherLambdaLogGroup", {
