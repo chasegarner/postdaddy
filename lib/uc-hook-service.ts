@@ -75,22 +75,6 @@ export class UcHookServiceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
-    lambda.role?.attachInlinePolicy(
-      new Policy(this, "ReadUserPoolPolicy", {
-        statements: [
-          new PolicyStatement({
-            actions: [
-              "appconfig:GetConfiguration",
-              "appconfig:StartConfigurationSession",
-              "appconfig:GetLatestConfiguration",
-            ],
-            resources: ["*"],
-            effect: Effect.ALLOW,
-          }),
-        ],
-      }),
-    );
-
     const ucHookDlq = new Queue(this, "UcHookDlq");
     const ucHookQueue = new Queue(this, "UcHookQueue", {
       // The visibility timeout doesn't need to be six times the lambda timeout since the add file operation is idempotent.

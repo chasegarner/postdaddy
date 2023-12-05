@@ -110,22 +110,6 @@ export class RedditPostSubmissionServiceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
-    lambda.role?.attachInlinePolicy(
-      new Policy(this, "RunnerServicePolicy", {
-        statements: [
-          new PolicyStatement({
-            actions: [
-              "appconfig:GetConfiguration",
-              "appconfig:StartConfigurationSession",
-              "appconfig:GetLatestConfiguration",
-            ],
-            resources: ["*"],
-            effect: Effect.ALLOW,
-          }),
-        ],
-      }),
-    );
-
     profilingGroup.grantPublish(lambda);
 
     // Granting individually so that "scan" isn't granted.

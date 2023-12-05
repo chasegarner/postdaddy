@@ -109,15 +109,6 @@ export class RedditIndexingServiceStack extends Stack {
             effect: Effect.ALLOW,
           }),
           new PolicyStatement({
-            actions: [
-              "appconfig:GetConfiguration",
-              "appconfig:StartConfigurationSession",
-              "appconfig:GetLatestConfiguration",
-            ],
-            resources: ["*"],
-            effect: Effect.ALLOW,
-          }),
-          new PolicyStatement({
             actions: ["dynamodb:GetItem", "dynamodb:UpdateItem"],
             resources: [props.socialAccountsTable.tableArn],
             effect: Effect.ALLOW,

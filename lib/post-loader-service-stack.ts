@@ -69,22 +69,6 @@ export class PostLoaderServiceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
-    lambda.role?.attachInlinePolicy(
-      new Policy(this, "ReadUserPoolPolicy", {
-        statements: [
-          new PolicyStatement({
-            actions: [
-              "appconfig:GetConfiguration",
-              "appconfig:StartConfigurationSession",
-              "appconfig:GetLatestConfiguration",
-            ],
-            resources: ["*"],
-            effect: Effect.ALLOW,
-          }),
-        ],
-      }),
-    );
-
     props.appConfigBucket.grantRead(lambda);
 
     props.postTable.grant(lambda, "dynamodb:Query", "dynamodb:UpdateItem");

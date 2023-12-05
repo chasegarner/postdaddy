@@ -70,22 +70,6 @@ export class ActiveCampaignHookProcessorStack extends Stack {
 
     props.appConfigBucket.grantRead(lambda);
 
-    lambda.role?.attachInlinePolicy(
-      new Policy(this, "ActiveCampaignHookProcessorPolicy", {
-        statements: [
-          new PolicyStatement({
-            actions: [
-              "appconfig:GetConfiguration",
-              "appconfig:StartConfigurationSession",
-              "appconfig:GetLatestConfiguration",
-            ],
-            resources: ["*"],
-            effect: Effect.ALLOW,
-          }),
-        ],
-      }),
-    );
-
     const activeCampaignHookDlq = new Queue(this, "ActiveCampaignHookDlq");
     const activeCampaignHookQueue = new Queue(this, "ActiveCampaignHookQueue", {
       // The visibility timeout doesn't need to be six times the lambda timeout since all operations are idempotent.

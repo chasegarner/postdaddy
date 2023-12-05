@@ -178,15 +178,6 @@ export class ApiServiceStack extends Stack {
             resources: [props.userPoolArn],
             effect: Effect.ALLOW,
           }),
-          new PolicyStatement({
-            actions: [
-              "appconfig:GetConfiguration",
-              "appconfig:StartConfigurationSession",
-              "appconfig:GetLatestConfiguration",
-            ],
-            resources: ["*"],
-            effect: Effect.ALLOW,
-          }),
         ],
       }),
     );

@@ -85,22 +85,6 @@ export class PaymentWebhookStack extends Stack {
       },
     );
 
-    lambda.role?.attachInlinePolicy(
-      new Policy(this, "PaymentWebhookProcessorLambdaInlinePolicy", {
-        statements: [
-          new PolicyStatement({
-            actions: [
-              "appconfig:GetConfiguration",
-              "appconfig:StartConfigurationSession",
-              "appconfig:GetLatestConfiguration",
-            ],
-            resources: ["*"],
-            effect: Effect.ALLOW,
-          }),
-        ],
-      }),
-    );
-
     props.lemonsqueezySecret.grantRead(lambda);
 
     props.eventsQueue.grantSendMessages(lambda);

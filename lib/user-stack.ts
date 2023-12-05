@@ -236,15 +236,6 @@ export class UserPoolStack extends Stack {
         statements: [
           new PolicyStatement({
             actions: [
-              "appconfig:GetConfiguration",
-              "appconfig:StartConfigurationSession",
-              "appconfig:GetLatestConfiguration",
-            ],
-            resources: ["*"],
-            effect: Effect.ALLOW,
-          }),
-          new PolicyStatement({
-            actions: [
               "cognito-idp:AdminLinkProviderForUser",
               "cognito-idp:GetUser",
               "cognito-idp:ListUsers",
