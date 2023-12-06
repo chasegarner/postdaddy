@@ -97,6 +97,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
             "period": {"value": subscription.period},
             "billing_date": subscription.billing_date,
             "end_date": subscription.expiry_date,
+            "status": subscription.status,
             "capped": subscription.plan == "premium",
         }
         if subscription.pricing_tier:

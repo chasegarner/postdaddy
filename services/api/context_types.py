@@ -2,7 +2,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from shared.reddit.authorization import RedditAccountInfo
 from shared.settings import UserSettings
-from shared.subscription import SubscriptionTerms
+from shared.subscription import ExternalSubscriptionStatus, SubscriptionTerms
 from shared.thirdparty.redgifs.authorizer import UserFacingRedgifAccountInfo
 
 
@@ -68,6 +68,7 @@ class _CurrentSubscriptionTerms(SubscriptionTerms):
     billing_date: str
     end_date: str
     capped: bool
+    status: ExternalSubscriptionStatus
     comp: NotRequired[Literal[True]]
 
 

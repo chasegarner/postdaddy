@@ -77,6 +77,14 @@ interface CurrentSubscriptionTerms extends SubscriptionTerms {
   billing_date: string;
   end_date: string;
   capped: boolean;
+  status:
+    | "on_trial"
+    | "active"
+    | "paused"
+    | "past_due"
+    | "unpaid"
+    | "cancelled"
+    | "expired";
   comp?: true;
 }
 

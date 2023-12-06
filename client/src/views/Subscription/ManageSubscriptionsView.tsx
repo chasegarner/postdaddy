@@ -3,9 +3,11 @@ import React from "react";
 import { EditSubscriptionCard } from "./components/EditSubscriptionCard";
 import { PaymentMethodCard } from "./components/PaymentMethodCard";
 import { useIsDesktop } from "../../hooks/desktop";
+import { useApplicationContext } from "../../context/UserInfoContext";
 
 export function ManageSubscriptionsView() {
   const isDesktop = useIsDesktop();
+  const { subscription } = useApplicationContext();
 
   return (
     <Stack spacing={6}>
