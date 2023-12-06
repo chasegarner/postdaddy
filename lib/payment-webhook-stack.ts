@@ -66,6 +66,7 @@ export class PaymentWebhookStack extends Stack {
           SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
           EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
           EVENT_TABLE_NAME: props.eventTable.tableName,
+          PAYMENT_WEBHOOK_DLQ_URL: paymentWebhooksDlq.queueUrl,
           APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "PaymentWebhookProcessor",
@@ -88,6 +89,7 @@ export class PaymentWebhookStack extends Stack {
 
     props.lemonsqueezySecret.grantRead(lambda);
 
+    paymentWebhooksDlq.grantSendMessages(lambda);
     props.eventsQueue.grantSendMessages(lambda);
 
     props.subscriptionsTable.grant(

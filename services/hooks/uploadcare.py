@@ -120,7 +120,7 @@ class ExpectedMetadata(TypedDict):
 
 
 def _validate_hook(message: Message):
-    signature_header = message.get_attribute("Signature")
+    signature_header = message.get_string_attribute("Signature")
 
     if signature_header is None:
         logger.info("Request missing signature")

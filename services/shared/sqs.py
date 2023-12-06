@@ -4,8 +4,12 @@ from typing import Any, NotRequired, TypedDict, TypeVar
 
 import boto3
 from mypy_boto3_sqs import SQSClient
-from mypy_boto3_sqs.type_defs import SendMessageBatchRequestEntryTypeDef
+from mypy_boto3_sqs.type_defs import (
+    MessageAttributeValueTypeDef,
+    SendMessageBatchRequestEntryTypeDef,
+)
 
+from shared.types import SqsMessage, SqsMessageAttribute
 from shared.util import default_type_error_handler
 
 
@@ -58,6 +62,49 @@ class SqsAdapter:
                 QueueUrl=self._queue_url,
                 Entries=list(_make_batch_queue_entries(chunk, delay_in_seconds)),
             )
+
+    def forward_message(
+        self,
+        message: SqsMessage,
+        *,
+        additional_attributes: dict[str, MessageAttributeValueTypeDef] | None = None,
+    ):
+        # TODO: This doesn't support FIFO queue parameters
+        original_attributes = _convert_message_attributes_to_input_format(message)
+        all_attributes = (
+            original_attributes
+            if additional_attributes is None
+            else {**original_attributes, **additional_attributes}
+        )
+        self._sqs.send_message(
+            QueueUrl=self._queue_url,
+            MessageBody=message["body"],
+            MessageAttributes=all_attributes,
+        )
+
+
+def _convert_message_attributes_to_input_format(
+    message: SqsMessage,
+) -> dict[str, MessageAttributeValueTypeDef]:
+    return {
+        attribute_name: _convert_attribute(attribute_data)
+        for attribute_name, attribute_data in message["messageAttributes"].items()
+    }
+
+
+def _convert_attribute(attribute: SqsMessageAttribute) -> MessageAttributeValueTypeDef:
+    new_attribute: MessageAttributeValueTypeDef = {"DataType": attribute["dataType"]}
+    if (string_value := attribute.get("stringValue")) is not None:
+        new_attribute["StringValue"] = string_value
+    if (binary_value := attribute.get("binaryValue")) is not None:
+        new_attribute["BinaryValue"] = binary_value
+    # SMH...
+    # https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_MessageAttributeValue.html#SQS-Type-MessageAttributeValue-StringListValues
+    # if (string_list_values := attribute.get("stringListValues")) is not None:
+    #     new_attribute["StringListValues"] = string_list_values
+    # if (binary_list_values := attribute.get("binaryListValues")) is not None:
+    #     new_attribute["BinaryListValues"] = binary_list_values
+    return new_attribute
 
 
 def _make_batch_queue_entries(chunk: list[BatchQueueMessage], delay_in_seconds: int):

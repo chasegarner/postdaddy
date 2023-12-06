@@ -87,7 +87,7 @@ def _validate_hook(_message: Message):
 
 
 def _resolve_route(message: Message):
-    target = message.get_attribute("Path")
+    target = message.get_string_attribute("Path")
     if target is None:
         logger.info("Could not find webhook event type in message payload")
         return None

@@ -20,11 +20,11 @@ class Message:
     string_body: str
     _attributes: SqsMessageAttributes
 
-    def get_attribute(self, attribute_name: str):
+    def get_string_attribute(self, attribute_name: str):
         attribute_value = self._attributes.get(attribute_name)
         if attribute_value is None:
             return None
-        return attribute_value["stringValue"]
+        return attribute_value.get("stringValue")
 
     def get_body_as(self, type_: type[T]) -> T | None:
         return trycast(type_, self.json_body)

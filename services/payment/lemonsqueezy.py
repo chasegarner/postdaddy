@@ -27,6 +27,7 @@ _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 _LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
+_PAYMENT_WEBHOOK_DLQ_URL = require("PAYMENT_WEBHOOK_DLQ_URL")
 _lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
 _subscriptions_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
 _lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
@@ -45,6 +46,7 @@ _event_manager = EventManager(
     SqsAdapter(_EVENT_QUEUE_URL),
     DynamoAdapter(_EVENT_TABLE_NAME),
 )
+_dlq_adapter = SqsAdapter(_PAYMENT_WEBHOOK_DLQ_URL)
 
 
 @tracer.capture_lambda_handler  # type: ignore
@@ -55,15 +57,19 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
     for message in messages:
         if not _validate_message(message):
+            logger.warning(
+                "Received an invalid or malicious webhook; payload: %s", message["body"]
+            )
+            _send_to_dlq_immediately(message, "validation_failed")
             continue
         webhook_event_name = _get_sqs_string_message_attribute(message, "EventName")
         if webhook_event_name is None:
-            logger.exception(
-                "The webhook event name attribute was not found; body %s; attributes %s",
+            logger.error(
+                "The webhook event name was not mapped to a message attribute; body %s; attributes %s",
                 message["body"],
                 message["messageAttributes"],
             )
-            failures.append(message["messageId"])
+            _send_to_dlq_immediately(message, "event_name_not_mapped")
             continue
         try:
             webhook_body: dict[str, Any] = json.loads(message["body"])
@@ -72,7 +78,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
                 "Unable to parse a validated webhook message as JSON; body %s",
                 message["body"],
             )
-            failures.append(message["messageId"])
+            _send_to_dlq_immediately(message, "bad_json")
             continue
         try:
             _handle_lemonsqueezy_webhook(webhook_event_name, webhook_body)
@@ -90,6 +96,18 @@ def _generate_batch_item_failures(failed_ids: list[str]):
     return [{"itemIdentifier": id_} for id_ in failed_ids]
 
 
+def _send_to_dlq_immediately(message: SqsMessage, reason: str):
+    _dlq_adapter.forward_message(
+        message,
+        additional_attributes={
+            "_ErrorContext": {
+                "DataType": "String",
+                "StringValue": reason,
+            }
+        },
+    )
+
+
 def _validate_message(raw_message: SqsMessage):
     message_signature = _get_sqs_string_message_attribute(raw_message, "Signature")
 
@@ -104,9 +122,9 @@ def _get_sqs_string_message_attribute(raw_message: SqsMessage, attribute_name: s
     if attribute_data is None:
         return None
 
-    string_data = attribute_data["stringValue"].strip()
+    string_data = attribute_data.get("stringValue")
 
-    if string_data == "":
+    if string_data is None or string_data.strip() == "":
         return None
 
     return string_data

@@ -42,12 +42,6 @@ def handle(
         PostDaddySubscriptionMetadata, raw_subscription_metadata
     )
 
-    logger.info(
-        "Subscription provisioned for user %s with id %s",
-        subscription_metadata["entity_id"],
-        subscription["id"],
-    )
-
     lemonsqueezy_adapter.create_customer(
         subscription_metadata["entity_id"],
         str(subscription["attributes"]["customer_id"]),
@@ -58,6 +52,12 @@ def handle(
         subscription_manager,
         event_manager,
         app_config,
+    )
+
+    logger.info(
+        "Subscription provisioned for user %s with id %s",
+        subscription_metadata["entity_id"],
+        subscription["id"],
     )
 
 

@@ -71,15 +71,15 @@ class _SqsAttributes(TypedDict):
     ApproximateFirstReceiveTimestamp: str
 
 
-class _SqsMessageAttributeString(TypedDict):
-    stringValue: str
-    stringListValues: list[Any]
-    binaryListValues: list[Any]
-    dataType: Literal["String"]
+class SqsMessageAttribute(TypedDict):
+    stringValue: NotRequired[str]
+    binaryValue: NotRequired[bytes]
+    stringListValues: NotRequired[list[str]]
+    binaryListValues: NotRequired[list[bytes]]
+    dataType: str
 
 
-_SqsMessageAttribute = _SqsMessageAttributeString
-SqsMessageAttributes = dict[str, _SqsMessageAttribute]
+SqsMessageAttributes = dict[str, SqsMessageAttribute]
 
 
 class SqsMessage(TypedDict):
