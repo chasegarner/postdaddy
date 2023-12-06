@@ -65,7 +65,7 @@ class PaymentsController:
         return price_data, all_plan_features
 
     def get_subscription_update_pricing_for_user(self, principal: Principal):
-        subscription = self._subscription_manager.get_subscription(principal.user.id)
+        subscription = self._subscription_manager.get_subscription(principal.entity_id)
         if subscription is None:
             raise NoSubscriptionError
         app_config = self._get_app_config()
@@ -93,7 +93,7 @@ class PaymentsController:
             raise InvalidInputError(error_message)
 
         existing_subscription = self._subscription_manager.get_subscription(
-            principal.user.id
+            principal.entity_id
         )
         if existing_subscription is not None:
             raise SubscriptionExistsError
@@ -106,9 +106,10 @@ class PaymentsController:
         )
 
         checkout_url = self._lemonsqueezy_adapter.create_checkout_for_subscription_variant(
+            entity_id=principal.entity_id,
             variant_id=current_variant_id,
             subscription_metadata={
-                "entity_id": principal.user.id,
+                "entity_id": principal.entity_id,
                 "category": "personal",
             },
             email=principal.user.email,
@@ -121,21 +122,21 @@ class PaymentsController:
         }
 
         self._event_manager.run_event(
-            principal.user.id, event, retry_config={"max_retries": 3}
+            principal.entity_id, event, retry_config={"max_retries": 3}
         )
 
         return checkout_url
 
     def get_complimentary_subscription_offer_details(self, principal: Principal):
         existing_subscription = self._subscription_manager.get_subscription(
-            principal.user.id
+            principal.entity_id
         )
         if existing_subscription is not None:
             raise SubscriptionExistsError
 
         if not (
             comp := self._subscription_manager.get_complimentary_subscription_offer(
-                principal.user.id
+                principal.entity_id
             )
         ):
             error_message = "Unavailable"
@@ -162,14 +163,14 @@ class PaymentsController:
 
     def get_complimentary_subscription_checkout_url(self, principal: Principal):
         existing_subscription = self._subscription_manager.get_subscription(
-            principal.user.id
+            principal.entity_id
         )
         if existing_subscription is not None:
             raise SubscriptionExistsError
 
         if not (
             comp := self._subscription_manager.get_complimentary_subscription_offer(
-                principal.user.id
+                principal.entity_id
             )
         ):
             error_message = "Unavailable"
@@ -186,9 +187,10 @@ class PaymentsController:
         )
 
         return self._lemonsqueezy_adapter.create_checkout_for_subscription_variant(
+            entity_id=principal.entity_id,
             variant_id=comp_price["id"],
             subscription_metadata={
-                "entity_id": principal.user.id,
+                "entity_id": principal.entity_id,
                 "category": "personal",
             },
             email=principal.user.email,
@@ -197,14 +199,16 @@ class PaymentsController:
 
     def is_subscription_active(self, principal: Principal):
         return (
-            self._subscription_manager.get_subscription(principal.user.id) is not None
+            self._subscription_manager.get_subscription(principal.entity_id) is not None
         )
 
     def get_payment_method(self, principal: Principal):
-        return self._subscription_manager.get_subscription_card_info(principal.user.id)
+        return self._subscription_manager.get_subscription_card_info(
+            principal.entity_id
+        )
 
     def get_next_update_price(self, principal: Principal):
-        subscription = self._subscription_manager.get_subscription(principal.user.id)
+        subscription = self._subscription_manager.get_subscription(principal.entity_id)
         if not subscription:
             raise NoSubscriptionError
         if (next_update := subscription.next) is None:
@@ -227,7 +231,7 @@ class PaymentsController:
     def cancel_subscription(
         self, principal: Principal, churn_code: ChurnCode, feedback: str
     ):
-        subscription = self._subscription_manager.get_subscription(principal.user.id)
+        subscription = self._subscription_manager.get_subscription(principal.entity_id)
 
         if not subscription:
             raise NoSubscriptionError
@@ -247,7 +251,7 @@ class PaymentsController:
         )
 
     def resume_subscription(self, principal: Principal):
-        subscription = self._subscription_manager.get_subscription(principal.user.id)
+        subscription = self._subscription_manager.get_subscription(principal.entity_id)
 
         if not subscription:
             raise NoSubscriptionError
@@ -280,7 +284,7 @@ class PaymentsController:
             raise InvalidInputError(error_message)
 
         existing_subscription = self._subscription_manager.get_subscription(
-            principal.user.id
+            principal.entity_id
         )
 
         if not existing_subscription:
@@ -365,7 +369,7 @@ class PaymentsController:
                     }
                     downgrade_event_lookup_key = (
                         self._event_manager.schedule_single_event(
-                            principal.user.id,
+                            principal.entity_id,
                             subscription_downgrade_event,
                             event_run_time,
                             retry_config={
@@ -452,7 +456,7 @@ class PaymentsController:
             raise SubscriptionBillingDateReachedError
 
     def get_update_payment_method_url(self, principal: Principal):
-        subscription = self._subscription_manager.get_subscription(principal.user.id)
+        subscription = self._subscription_manager.get_subscription(principal.entity_id)
         if not subscription:
             raise NoSubscriptionError
         try:
@@ -471,13 +475,13 @@ class PaymentsController:
 
     def deny_complimentary_subscription_offer(self, principal: Principal):
         existing_subscription = self._subscription_manager.get_subscription(
-            principal.user.id
+            principal.entity_id
         )
         if existing_subscription is not None:
             raise SubscriptionExistsError
 
         if not self._subscription_manager.get_complimentary_subscription_offer(
-            principal.user.id
+            principal.entity_id
         ):
             error_message = "Unavailable"
             raise PermissionsError(error_message)

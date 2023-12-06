@@ -8,7 +8,10 @@ from shared.event_manager import EventManager
 from shared.events.account import SubscriptionDeletedEvent as EmSubscriptionDeletedEvent
 from shared.events.computed_usage import UpdateEntityStartDateEvent
 from shared.events.model import EventType
-from shared.lemonsqueezy.ls import PostDaddySubscriptionMetadata
+from shared.lemonsqueezy.ls import (
+    HighLevelLemonsqueezyAdapter,
+    PostDaddySubscriptionMetadata,
+)
 from shared.lemonsqueezy.webhooks.subscription_updated import (
     LemonsqueezySubscriptionUpdatedWebhook,
 )
@@ -20,6 +23,7 @@ logger = logging.getLogger(__name__)
 def handle(
     raw_webhook_data: dict[str, Any],
     subscription_manager: SubscriptionManager,
+    lemonsqueezy_adapter: HighLevelLemonsqueezyAdapter,
     event_manager: EventManager,
     app_config: AppConfig,
 ):
@@ -118,6 +122,7 @@ def handle(
         external_status=new_status,
         period_end_date=subscription["attributes"]["renews_at"],
     )
+    lemonsqueezy_adapter.clear_cached_update_payment_method_url(subscription["id"])
 
 
 def _handle_expired_subscription(

@@ -62,6 +62,13 @@ class _SimplePrice(TypedDict):
     currency: Literal["usd"]
 
 
+class _CachedLemonsqueezySubscriptionLinkRow(TypedDict):
+    id: str
+    sk: str
+    url: str
+    ttl: int
+
+
 class HighLevelLemonsqueezyAdapter:
     def __init__(
         self,
@@ -104,14 +111,20 @@ class HighLevelLemonsqueezyAdapter:
     def create_checkout_for_subscription_variant(
         self,
         *,
+        entity_id: str,
         variant_id: str,
         subscription_metadata: PostDaddySubscriptionMetadata,
         email: str,
         success_redirect_url: str,
     ):
+        if cached_url := self._get_cached_subscription_url(
+            entity_id, email, variant_id
+        ):
+            return cached_url
+
         variant_id_int = int(variant_id)
         try:
-            return self._lemonsqueezy.create_subscription_checkout(
+            checkout_url = self._lemonsqueezy.create_subscription_checkout(
                 variant_id_int,
                 enabled_variants=[variant_id_int],
                 custom_metadata=cast(dict[str, str], subscription_metadata),
@@ -122,6 +135,30 @@ class HighLevelLemonsqueezyAdapter:
             raise PaymentOperationInternalError from e
         except LemonsqueezyApiError as e:
             raise PaymentServiceUnavailableError from e
+        self._write_cached_subscription_url(entity_id, email, variant_id, checkout_url)
+        return checkout_url
+
+    def _get_cached_subscription_url(self, entity_id: str, email: str, variant_id: str):
+        cached_link = self._data_table_adapter.read_typed(
+            keys={
+                _PARTITION_KEY_NAME: entity_id,
+                _SORT_KEY_NAME: f"{variant_id}_{email}",
+            },
+            type_=_CachedLemonsqueezySubscriptionLinkRow,
+        )
+        return cached_link["url"] if cached_link else None
+
+    def _write_cached_subscription_url(
+        self, entity_id: str, email: str, variant_id: str, url: str
+    ):
+        record: _CachedLemonsqueezySubscriptionLinkRow = {
+            _PARTITION_KEY_NAME: entity_id,
+            _SORT_KEY_NAME: f"{variant_id}_{email}",
+            # Lemonsqueezy invalidates the URL after 24 hours, so 12 gives plenty of time for the TTL to expire the row
+            "ttl": get_epoch_with_offset(timedelta(hours=12)),
+            "url": url,
+        }
+        self._data_table_adapter.write(record)
 
     def upgrade_subscription(self, subscription_id: str, new_variant_id: str):
         try:
@@ -202,16 +239,8 @@ class HighLevelLemonsqueezyAdapter:
             raise PaymentServiceUnavailableError from e
 
     def get_update_payment_method_url(self, subscription_id: str) -> str:
-        cached_update_payment_method_row = self._data_table_adapter.read_typed(
-            {
-                _PARTITION_KEY_NAME: subscription_id,
-                _SORT_KEY_NAME: _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE,
-            },
-            _LemonsqueezyCachedUpdatePaymentMethodRow,
-        )
-
-        if cached_update_payment_method_row:
-            return cached_update_payment_method_row["url"]
+        if cached_url := self._get_cached_update_payment_method_url(subscription_id):
+            return cached_url
 
         try:
             latest_subscription_data = self._lemonsqueezy.get_subscription(
@@ -226,19 +255,45 @@ class HighLevelLemonsqueezyAdapter:
             "urls"
         ]["update_payment_method"]
 
-        # TODO: If a subscription is updated, delete the cached payment method update row immediately?
+        self._write_cached_update_payment_method_url(
+            subscription_id, latest_update_payment_method_url
+        )
+        return latest_update_payment_method_url
 
+    def _get_cached_update_payment_method_url(self, subscription_id: str):
+        cached_update_payment_method_row = self._data_table_adapter.read_typed(
+            {
+                _PARTITION_KEY_NAME: subscription_id,
+                _SORT_KEY_NAME: _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE,
+            },
+            _LemonsqueezyCachedUpdatePaymentMethodRow,
+        )
+
+        return (
+            cached_update_payment_method_row["url"]
+            if cached_update_payment_method_row
+            else None
+        )
+
+    def _write_cached_update_payment_method_url(self, subscription_id: str, url: str):
         new_cached_update_payment_method_row: _LemonsqueezyCachedUpdatePaymentMethodRow = {
             _PARTITION_KEY_NAME: subscription_id,
             _SORT_KEY_NAME: _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE,
-            "url": latest_update_payment_method_url,
+            "url": url,
             # Lemonsqueezy invalidates the URL after 24 hours, so 12 gives plenty of time for the TTL to expire the row
             "ttl": get_epoch_with_offset(timedelta(hours=12)),
         }
 
         self._data_table_adapter.write(new_cached_update_payment_method_row)
 
-        return latest_update_payment_method_url
+    def clear_cached_update_payment_method_url(self, subscription_id: str):
+        self._data_table_adapter.delete(
+            {"name": _PARTITION_KEY_NAME, "value": subscription_id},
+            {
+                "name": _SORT_KEY_NAME,
+                "value": _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE,
+            },
+        )
 
     def get_price_by_variant_id(self, variant_id: str) -> _SimplePrice:
         if locally_cached_price := self._simple_price_by_variant_id.get(variant_id):

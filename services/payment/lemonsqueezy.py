@@ -145,6 +145,7 @@ def _handle_lemonsqueezy_webhook(webhook_event_name: str, raw_webhook: dict[str,
             subscription_updated.handle(
                 raw_webhook,
                 _subscription_manager,
+                _lemonsqueezy_adapter,
                 _event_manager,
                 _get_app_config(),
             )
