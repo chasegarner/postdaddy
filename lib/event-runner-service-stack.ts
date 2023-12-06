@@ -22,6 +22,7 @@ import { Construct } from "constructs";
 import * as path from "path";
 import { StageName } from "./types";
 import { IBucket } from "aws-cdk-lib/aws-s3";
+import { addLemonsqueezyAlarms } from "./alarms/lemonsqueezy";
 
 interface EventRunnerServiceStackProps extends StackProps {
   eventsQueue: Queue;
@@ -63,6 +64,8 @@ export class EventRunnerServiceStack extends Stack {
     props: EventRunnerServiceStackProps,
   ) {
     super(scope, id, props);
+
+    const serviceName = "EventRunner";
 
     const profilingGroup = new ProfilingGroup(
       this,
@@ -111,7 +114,7 @@ export class EventRunnerServiceStack extends Stack {
         SEND_EMAIL_QUEUE_URL: props.sendEmailQueue.queueName,
         APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
         AWS_EMF_NAMESPACE: "PostDaddy",
-        AWS_EMF_SERVICE_NAME: "EventRunner",
+        AWS_EMF_SERVICE_NAME: serviceName,
       },
       timeout: Duration.seconds(30),
       tracing: Tracing.ACTIVE,
@@ -280,5 +283,9 @@ export class EventRunnerServiceStack extends Stack {
       alarmDescription: "Event failed. Posted in DLQ for examination.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
+
+    if (props.stage === "prod") {
+      addLemonsqueezyAlarms(this, alarmAction, serviceName, this.logGroup);
+    }
   }
 }

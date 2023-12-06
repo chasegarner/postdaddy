@@ -95,7 +95,11 @@ class LemonsqueezyAdapter:
             headers=self._api_headers,
         )
 
-        response = self._make_api_call(request)
+        response = self._make_api_call(
+            request,
+            friendly_name="UpdateCustomer",
+            endpoint=f"/v1/customers/<customer_id>",
+        )
 
         try:
             customer_data: LemonsqueezyCustomerWithRelationships = response.json()
@@ -159,7 +163,11 @@ class LemonsqueezyAdapter:
             headers=self._api_headers,
         )
 
-        response = self._make_api_call(request)
+        response = self._make_api_call(
+            request,
+            friendly_name="CreateSubscriptionCheckout",
+            endpoint="/v1/checkouts",
+        )
 
         try:
             new_checkout_data: LemonsqueezyCreateCheckoutResponse = response.json()
@@ -231,7 +239,11 @@ class LemonsqueezyAdapter:
             headers=self._api_headers,
         )
 
-        response = self._make_api_call(request)
+        response = self._make_api_call(
+            request,
+            friendly_name="UpdateSubscription",
+            endpoint="/v1/subscriptions/<subscription_id>",
+        )
 
         try:
             subscription_data: LemonsqueezyGetSubscriptionResponse = response.json()
@@ -247,7 +259,11 @@ class LemonsqueezyAdapter:
             headers=self._api_headers,
         )
 
-        response = self._make_api_call(request)
+        response = self._make_api_call(
+            request,
+            friendly_name="GetSubscription",
+            endpoint="/v1/subscriptions/<subscription_id>",
+        )
 
         try:
             subscription_data: LemonsqueezyGetSubscriptionResponse = response.json()
@@ -263,7 +279,11 @@ class LemonsqueezyAdapter:
             headers=self._api_headers,
         )
 
-        response = self._make_api_call(request)
+        response = self._make_api_call(
+            request,
+            friendly_name="GetPriceDataForVariant",
+            endpoint="/v1/variants/<variant_id>?include=price-model",
+        )
 
         try:
             variant_data: LemonsqueezyVariantWithPriceModel = response.json()
@@ -275,12 +295,15 @@ class LemonsqueezyAdapter:
         except (IndexError, KeyError):
             raise LemonsqueezyAssertionError
 
-    def _make_api_call(self, request: httpx.Request) -> httpx.Response:
+    def _make_api_call(
+        self, request: httpx.Request, *, friendly_name: str, endpoint: str
+    ) -> httpx.Response:
         with self._metrics_generator() as metrics:
             metrics.put_dimensions(
                 {
+                    MetricConstants.METHOD_NAME: friendly_name,
                     MetricConstants.EXTERNAL_DEPENDENCY: MetricConstants.DEPENDENCY_LEMONSQUEEZY,
-                    MetricConstants.ENDPOINT: str(request.url),
+                    MetricConstants.ENDPOINT: endpoint,
                     MetricConstants.HTTP_METHOD: request.method,
                 }
             )
@@ -315,7 +338,7 @@ class LemonsqueezyAdapter:
                 )
                 raise LemonsqueezyAssertionError
             except Exception:
-                metrics.put_metric("OtherError", 1)
+                metrics.put_metric("OtherRequestError", 1)
                 metrics.put_metric(MetricConstants.FAILURE, 1)
                 logger.exception(
                     "Unhandled exception when making a request to Lemonsqueezy: %s %s",
@@ -324,7 +347,6 @@ class LemonsqueezyAdapter:
                 )
                 raise LemonsqueezyAssertionError
             else:
-                metrics.put_metric(MetricConstants.SUCCESS, 1)
                 metrics.put_metric(MetricConstants.STATUS_CODE, response.status_code)
                 metrics.put_metric(MetricConstants.RESPONSE_SIZE, len(response.content))
                 metrics.put_metric(
@@ -336,18 +358,22 @@ class LemonsqueezyAdapter:
                     response.status_code >= HTTPStatus.OK
                     and response.status_code < HTTPStatus.MULTIPLE_CHOICES
                 ):
+                    metrics.put_metric(MetricConstants.SUCCESS, 1)
                     metrics.put_metric(MetricConstants.TWO_XX_RESPONSE, 1)
                 elif (
                     response.status_code >= HTTPStatus.MULTIPLE_CHOICES
                     and response.status_code < HTTPStatus.BAD_REQUEST
                 ):
+                    metrics.put_metric(MetricConstants.FAILURE, 1)
                     metrics.put_metric(MetricConstants.THREE_XX_RESPONSE, 1)
                 elif (
                     response.status_code >= HTTPStatus.BAD_REQUEST
                     and response.status_code < HTTPStatus.INTERNAL_SERVER_ERROR
                 ):
+                    metrics.put_metric(MetricConstants.FAILURE, 1)
                     metrics.put_metric(MetricConstants.FOUR_XX_ERROR, 1)
                 elif response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
+                    metrics.put_metric(MetricConstants.TRANSIENT_FAILURE, 1)
                     metrics.put_metric(MetricConstants.FIVE_XX_ERROR, 1)
             finally:
                 metrics.put_metric(MetricConstants.REQUEST_COUNT, 1)

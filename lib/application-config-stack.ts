@@ -21,6 +21,7 @@ import {
   Role,
   ServicePrincipal,
 } from "aws-cdk-lib/aws-iam";
+import { addLemonsqueezyAlarms } from "./alarms/lemonsqueezy";
 interface ApplicationConfigStackProps extends StackProps {
   pipelineName: string;
   lemonsqueezySecret: ISecret;
@@ -37,6 +38,8 @@ export class ApplicationConfigStack extends Stack {
     props: ApplicationConfigStackProps,
   ) {
     super(scope, id, props);
+
+    const serviceName = "AppConfigValidator";
 
     this.validationLambda = new DockerImageFunction(
       this,
@@ -56,13 +59,13 @@ export class ApplicationConfigStack extends Stack {
           LEMONSQUEEZY_SECRET_NAME: props.lemonsqueezySecret.secretName,
           SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
           AWS_EMF_NAMESPACE: "PostDaddy",
-          AWS_EMF_SERVICE_NAME: "AppConfigValidator",
+          AWS_EMF_SERVICE_NAME: serviceName,
         },
         timeout: Duration.seconds(30),
         logFormat: "JSON",
       },
     );
-    new LogGroup(this, "AppConfigValidationLambdaLogGroup", {
+    const logGroup = new LogGroup(this, "AppConfigValidationLambdaLogGroup", {
       logGroupName: `/aws/lambda/${this.validationLambda.functionName}`,
       retention: RetentionDays.THREE_MONTHS,
       removalPolicy:
@@ -117,5 +120,8 @@ export class ApplicationConfigStack extends Stack {
         ],
       }),
     );
+    if (props.stage === "prod") {
+      addLemonsqueezyAlarms(this, alarmAction, serviceName, logGroup);
+    }
   }
 }

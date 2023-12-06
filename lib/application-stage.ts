@@ -541,7 +541,7 @@ export class ApplicationStage extends Stage {
       manualAlertLogGroups: [
         apiServiceStack.logGroup,
         authenticationServiceStack.logGroup,
-        paymentWebhookStack.listenerServiceLogGroup,
+        paymentWebhookStack.logGroup,
         redditPostSubmissionServiceStack.logGroup,
         usageTrackerServiceStack.logGroup,
         userPoolStack.socialLinkageLambdaLogGroup,

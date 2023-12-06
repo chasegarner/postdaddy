@@ -21,6 +21,7 @@ import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { ITopic } from "aws-cdk-lib/aws-sns";
 import { IBucket } from "aws-cdk-lib/aws-s3";
+import { addLemonsqueezyAlarms } from "./alarms/lemonsqueezy";
 
 interface PaymentServiceStackProps extends StackProps {
   stage: StageName;
@@ -34,9 +35,11 @@ interface PaymentServiceStackProps extends StackProps {
 }
 
 export class PaymentWebhookStack extends Stack {
-  listenerServiceLogGroup: ILogGroup;
+  logGroup: ILogGroup;
   constructor(scope: Construct, id: string, props: PaymentServiceStackProps) {
     super(scope, id, props);
+
+    const serviceName = "PaymentWebhookProcessor";
 
     const paymentWebhooksDlq = new Queue(this, "PaymentWebhooksDlq", {});
     const paymentWebhooksQueue = new Queue(this, "PaymentWebhooksQueue", {
@@ -69,14 +72,14 @@ export class PaymentWebhookStack extends Stack {
           PAYMENT_WEBHOOK_DLQ_URL: paymentWebhooksDlq.queueUrl,
           APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
           AWS_EMF_NAMESPACE: "PostDaddy",
-          AWS_EMF_SERVICE_NAME: "PaymentWebhookProcessor",
+          AWS_EMF_SERVICE_NAME: serviceName,
         },
         timeout: Duration.seconds(20),
         tracing: Tracing.ACTIVE,
         logFormat: "JSON",
       },
     );
-    this.listenerServiceLogGroup = new LogGroup(
+    this.logGroup = new LogGroup(
       this,
       "PaymentWebhookProcessorLambdaLogGroup",
       {
@@ -170,5 +173,9 @@ export class PaymentWebhookStack extends Stack {
       ),
       methods: [HttpMethod.POST],
     });
+
+    if (props.stage === "prod") {
+      addLemonsqueezyAlarms(this, alarmAction, serviceName, this.logGroup);
+    }
   }
 }

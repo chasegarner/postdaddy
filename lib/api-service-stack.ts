@@ -28,6 +28,7 @@ import * as path from "path";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 import { StageName, getEffectiveStageName } from "./types";
 import { IBucket } from "aws-cdk-lib/aws-s3";
+import { addLemonsqueezyAlarms } from "./alarms/lemonsqueezy";
 
 interface Props extends StackProps {
   api: HttpApi;
@@ -77,6 +78,8 @@ export class ApiServiceStack extends Stack {
   logGroup: ILogGroup;
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
+
+    const serviceName = "MainApi";
 
     const profilingGroup = new ProfilingGroup(this, "MainApiProfilingGroup", {
       profilingGroupName: "MainApi",
@@ -135,7 +138,7 @@ export class ApiServiceStack extends Stack {
         APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
         EFFECTIVE_STAGE: getEffectiveStageName(props.stage),
         AWS_EMF_NAMESPACE: "PostDaddy",
-        AWS_EMF_SERVICE_NAME: "MainApi",
+        AWS_EMF_SERVICE_NAME: serviceName,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
@@ -475,5 +478,9 @@ export class ApiServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:UpdateItem",
     );
+
+    if (props.stage === "prod") {
+      addLemonsqueezyAlarms(this, alarmAction, serviceName, this.logGroup);
+    }
   }
 }
