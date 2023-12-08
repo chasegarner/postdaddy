@@ -2,6 +2,7 @@ import itertools
 import json
 import logging
 import os
+from pathlib import Path
 import shutil
 from typing import Any, Literal, TypedDict, cast
 import zoneinfo
@@ -121,7 +122,7 @@ def handler(event: CodePipelineEvent, _context: Any):
 
     s3_location = built_artifact["location"]["s3Location"]
 
-    os.chdir("/tmp")
+    os.chdir("/tmp")  # noqa: S108
 
     s3: S3Client = boto3.client("s3")  # type: ignore
     try:
@@ -146,7 +147,7 @@ def handler(event: CodePipelineEvent, _context: Any):
     logger.error(os.listdir())
 
     try:
-        with open("/tmp/full-config.json") as config_file:
+        with Path("/tmp/full-config.json").open() as config_file:  # noqa: S108
             config = json.load(config_file)
     except Exception:
         logger.exception("Failed to load the config file")

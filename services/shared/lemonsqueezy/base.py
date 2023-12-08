@@ -98,7 +98,7 @@ class LemonsqueezyAdapter:
         response = self._make_api_call(
             request,
             friendly_name="UpdateCustomer",
-            endpoint=f"/v1/customers/<customer_id>",
+            endpoint="/v1/customers/<customer_id>",
         )
 
         try:

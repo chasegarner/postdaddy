@@ -56,7 +56,7 @@ def handle(
         )
         return
     elif new_status == "unpaid":
-        # TODO: Cancel
+        lemonsqueezy_adapter.cancel_subscription(subscription["id"])
         return
 
     existing_subscription = subscription_manager.get_subscription(
