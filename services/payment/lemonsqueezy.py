@@ -150,6 +150,6 @@ def _handle_lemonsqueezy_webhook(webhook_event_name: str, raw_webhook: dict[str,
                 _get_app_config(),
             )
         case _:
-            logger.error(
+            logger.critical(
                 "No handler configured for webhook type %s", webhook_event_name
             )

@@ -98,7 +98,9 @@ class EventManager:
         iso_date = get_iso_time_string(cleaned_fire_date)
         internal_uuid = make_short_uuid()
         lookup_key_prefix = make_short_uuid()
-        sort_key = f"{event['event_type']}_{iso_date}_{internal_uuid}"
+        sort_key = _make_scheduled_event_sort_key_value(
+            event["event_type"], iso_date, internal_uuid
+        )
         raw_scheduled_event: RawScheduledEvent = {
             "principal_id": principal_id,
             "sort_key": sort_key,
@@ -136,7 +138,9 @@ class EventManager:
         iso_date = get_iso_time_string(cleaned_fire_date)
         internal_uuid = make_short_uuid()
         lookup_key_prefix = make_short_uuid()
-        sort_key = f"{event['event_type']}_{iso_date}_{internal_uuid}"
+        sort_key = _make_scheduled_event_sort_key_value(
+            event["event_type"], iso_date, internal_uuid
+        )
         raw_scheduled_event: RawRecurringScheduledEvent = {
             "principal_id": principal_id,
             "sort_key": sort_key,
@@ -270,7 +274,9 @@ class EventManager:
         if event["principal_id"] == _SYSTEM_PRINCIPAL_ID:
             sort_key = event["sort_key"]
         else:
-            sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
+            sort_key = _make_scheduled_event_sort_key_value(
+                event["event_type"], iso_date, short_uuid
+            )
         if (retry_data := event["retry_data"]) is not None:
             new_retry_data: ScheduledRetryInfo | None = {
                 "current_retries": 0,
@@ -341,7 +347,9 @@ class EventManager:
         if event["principal_id"] == _SYSTEM_PRINCIPAL_ID:
             sort_key = event["sort_key"]
         else:
-            sort_key = f"{event['event_type']}_{iso_date}_{internal_uuid}"
+            sort_key = _make_scheduled_event_sort_key_value(
+                event["event_type"], iso_date, internal_uuid
+            )
         if not (retry_data := event["retry_data"]):
             error_message = (
                 "Attempting to reschedule an event that doesn't support retries"
@@ -430,6 +438,12 @@ def _make_keys(pkey_value: str, skey_value: str) -> dict[str, DynamoKey]:
         "partition_key": {"name": "principal_id", "value": pkey_value},
         "sort_key": {"name": "sort_key", "value": skey_value},
     }
+
+
+def _make_scheduled_event_sort_key_value(
+    event_type: EventType, fire_date: str, event_uuid: str
+):
+    return f"event_{event_type}_{fire_date}_{event_uuid}"
 
 
 def _make_raw_event(

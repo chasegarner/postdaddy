@@ -54,12 +54,14 @@ class EventEnqueuer:
 
     def _enqueue_page(self, iso_timestamp: str, last_key: dict[str, Any] | None = None):
         query_args_builder = QueryArgsBuilder(
-            partition_key={"name": "next_fire_date", "value": iso_timestamp},
+            partition_key={"name": "fire_date", "value": iso_timestamp},
             index_name=self._date_index_name,
             last_key=last_key,
         )
 
-        results = self._dynamo_adapter.query(query_args_builder.all())
+        results = self._dynamo_adapter.query(
+            query_args_builder.begins_with("sort_key", "event_")
+        )
         items = results.get("Items", [])
 
         for item in items:

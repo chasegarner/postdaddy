@@ -31,7 +31,7 @@ def handle(
     raw_subscription_metadata = webhook_data["meta"].get("custom_data")
 
     if raw_subscription_metadata is None:
-        error_message = "Subscription metadata is missing in the subscription_created Lemonsqueezy webhook"
+        error_message = "Subscription metadata is missing in the subscription_updated Lemonsqueezy webhook"
         raise PreconditionError(error_message)
 
     subscription = webhook_data["data"]
