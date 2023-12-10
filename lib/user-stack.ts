@@ -36,6 +36,7 @@ import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import path = require("path");
 import { StageName } from "./types";
+import { IBucket } from "aws-cdk-lib/aws-s3";
 
 interface UserPoolStackProps extends StackProps {
   stage: StageName;
@@ -46,6 +47,7 @@ interface UserPoolStackProps extends StackProps {
   miscAuthTable: Table;
   alarmTopic: ITopic;
   usersTable: Table;
+  appConfigBucket: IBucket;
 }
 
 export class UserPoolStack extends Stack {
@@ -215,6 +217,7 @@ export class UserPoolStack extends Stack {
           DOMAIN_NAME: props.webDomainName,
           LINKAGE_QUEUE_URL: sqsLinkUserQueue.queueUrl,
           USERS_TABLE_NAME: props.usersTable.tableName,
+          APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "PreSignUpTrigger",
         },

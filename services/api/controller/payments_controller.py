@@ -394,6 +394,7 @@ class PaymentsController:
                 send_notification(
                     f"User {principal.user.email} ({principal.entity_id}) has downgraded their subscription"
                 )
+                # TODO: Differentiate between scheduled and immediate
                 return {
                     "updated": True,
                     "preview": False,

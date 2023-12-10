@@ -241,13 +241,6 @@ export class SharedResourceStack extends Stack {
       deletionProtection: true,
     });
 
-    // TODO: Delete this one when the change is in prod
-    this.scheduledEventsTable.addGlobalSecondaryIndex({
-      indexName: this.fireDateIndexName,
-      partitionKey: { name: "next_fire_date", type: AttributeType.STRING },
-      sortKey: { name: "sort_key", type: AttributeType.STRING },
-    });
-
     this.scheduledEventsTable.addGlobalSecondaryIndex({
       indexName: "ByFireDate",
       partitionKey: { name: "fire_date", type: AttributeType.STRING },

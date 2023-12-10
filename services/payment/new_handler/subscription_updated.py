@@ -101,6 +101,10 @@ def handle(
         if _did_billing_boundary_change(
             existing_subscription.billing_date, subscription["attributes"]["renews_at"]
         ):
+            logger.info(
+                "Billing boundary changed for %s; reaggregating usage",
+                subscription_metadata["entity_id"],
+            )
             update_usage_period_event: UpdateEntityStartDateEvent = {
                 "event_type": EventType.UPDATE_ENTITY_START_DATE,
                 "payload": {

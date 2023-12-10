@@ -209,6 +209,7 @@ export class ApplicationStage extends Stage {
       crossRegionReferences: true,
       alarmTopic: sharedResourceStack.alarmTopic,
       usersTable: sharedResourceStack.usersTable,
+      appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
     });
 
     // Even though I could programatically get the user pool ID and ARN via UserPoolStack, it creates dependencies
