@@ -233,6 +233,8 @@ export class UserPoolStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
+    props.appConfigBucket.grantRead(preSignUpTriggerLambda);
+
     sqsLinkUserQueue.grantSendMessages(preSignUpTriggerLambda);
 
     preSignUpTriggerLambda.role?.attachInlinePolicy(
