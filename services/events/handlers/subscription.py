@@ -3,6 +3,7 @@ import logging
 import time
 
 from shared.alerts import send_alarm, send_alert
+from shared.date import get_iso_time_string
 from shared.events.context import RunnerContext
 from shared.events.model import EventInfo, EventType
 from shared.events.subscription import SubscriptionDowngradedEventPayload
@@ -28,11 +29,12 @@ def run_subscription_downgraded_event(
     user_info = context.user_manager.get_user(entity_id)
 
     logger.info(
-        "Attempting to downgrade subscription for %s (%s); scheduled attempt %s/%s",
+        "Attempting to downgrade subscription for %s (%s); scheduled attempt %s/%s (%s)",
         user_info.email,
         user_info.id,
         event_info.current_attempt,
         event_info.max_attempts,
+        get_iso_time_string(),
     )
 
     downgrade_succeeded = _attempt_with_retries(

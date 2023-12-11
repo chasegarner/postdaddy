@@ -68,25 +68,25 @@ def handler(event: CognitoPreSignUpEvent, _context: Any):
             event["request"]["userAttributes"].get("email"),
         )
         metrics.set_property("CognitoSub", event["userName"])
-    try:
-        result = _handler(event)
-    except _SignUpByProxyRequest as e:
-        metrics.put_metric(MetricConstants.SUCCESS, 1)
-        metrics.put_metric("NewSignupViaSocial", 1)
-        raise Exception(e.reason)  # noqa: TRY002
-    except _PreSignupError as e:
-        metrics.put_metric(MetricConstants.FAILURE, 1)
-        logger.exception("Error in pre-signup handler")
-        raise Exception(e.reason)  # noqa: TRY002
-    except Exception:
-        metrics.put_metric(MetricConstants.FAILURE, 1)
-        logger.exception("Error in pre-signup handler")
-        raise
-    else:
-        metrics.put_metric(MetricConstants.SUCCESS, 1)
-        metrics.put_metric("LinkExistingAccountToSocial", 1)
-    finally:
-        metrics.put_metric(MetricConstants.COUNT, 1)
+        try:
+            result = _handler(event)
+        except _SignUpByProxyRequest as e:
+            metrics.put_metric(MetricConstants.SUCCESS, 1)
+            metrics.put_metric("NewSignupViaSocial", 1)
+            raise Exception(e.reason)  # noqa: TRY002
+        except _PreSignupError as e:
+            metrics.put_metric(MetricConstants.FAILURE, 1)
+            logger.exception("Error in pre-signup handler")
+            raise Exception(e.reason)  # noqa: TRY002
+        except Exception:
+            metrics.put_metric(MetricConstants.FAILURE, 1)
+            logger.exception("Error in pre-signup handler")
+            raise
+        else:
+            metrics.put_metric(MetricConstants.SUCCESS, 1)
+            metrics.put_metric("LinkExistingAccountToSocial", 1)
+        finally:
+            metrics.put_metric(MetricConstants.COUNT, 1)
 
     return result
 

@@ -320,12 +320,9 @@ class EventManager:
             error_message = "Attempting to retry a non-retryable event"
             raise PreconditionError(error_message)
         if event["retry_data"]["strategy"]["type"] == "fixed":
-            new_date = (
-                now()
-                + timedelta(
-                    minutes=int(event["retry_data"]["strategy"]["offset_in_minutes"])
-                )
-            ).replace(second=0, microsecond=0)
+            new_date = now() + timedelta(
+                minutes=int(event["retry_data"]["strategy"]["offset_in_minutes"])
+            )
         else:
             new_date = now() + timedelta(
                 minutes=math.floor(
@@ -340,7 +337,7 @@ class EventManager:
                     )
                 )
             )
-        new_date = new_date + _MINIMUM_DELAY
+        new_date = (new_date + _MINIMUM_DELAY).replace(second=0, microsecond=0)
         iso_date = get_iso_time_string(new_date)
         internal_uuid = event["uuid"]
         lookup_key_prefix = event["lookup_key"].split("_")[0]
