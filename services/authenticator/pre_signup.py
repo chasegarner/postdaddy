@@ -7,6 +7,7 @@ from authenticator.model import LinkageRequest
 from shared.cognito import HighLevelCognitoClient
 from shared.config import ConfigGetter, get_access_checker
 from shared.environment import require
+from shared.metrics import MetricConstants, use_metrics
 from shared.sqs import SqsAdapter
 
 
@@ -40,7 +41,6 @@ class CognitoPreSignUpEvent(TypedDict):
 
 _STAGE = os.environ.get("STAGE", "prod")
 _LINKAGE_QUEUE_URL = require("LINKAGE_QUEUE_URL")
-_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 _APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 
 if _STAGE == "localstack":
@@ -61,13 +61,34 @@ _get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 
 
 def handler(event: CognitoPreSignUpEvent, _context: Any):
+    with use_metrics() as metrics:
+        metrics.put_dimensions({MetricConstants.METHOD_NAME: "handler"})
+        metrics.set_property(
+            MetricConstants.EMAIL_ADDRESS,
+            event["request"]["userAttributes"].get("email"),
+        )
+        metrics.set_property("CognitoSub", event["userName"])
     try:
-        return _handler(event)
-    except KnownError as e:
+        result = _handler(event)
+    except _SignUpByProxyRequest as e:
+        metrics.put_metric(MetricConstants.SUCCESS, 1)
+        metrics.put_metric("NewSignupViaSocial", 1)
         raise Exception(e.reason)  # noqa: TRY002
-    except:
+    except _PreSignupError as e:
+        metrics.put_metric(MetricConstants.FAILURE, 1)
+        logger.exception("Error in pre-signup handler")
+        raise Exception(e.reason)  # noqa: TRY002
+    except Exception:
+        metrics.put_metric(MetricConstants.FAILURE, 1)
         logger.exception("Error in pre-signup handler")
         raise
+    else:
+        metrics.put_metric(MetricConstants.SUCCESS, 1)
+        metrics.put_metric("LinkExistingAccountToSocial", 1)
+    finally:
+        metrics.put_metric(MetricConstants.COUNT, 1)
+
+    return result
 
 
 def _handler(event: CognitoPreSignUpEvent):
@@ -81,12 +102,12 @@ def _handler(event: CognitoPreSignUpEvent):
             event,
         )
         error_message = "Email attribute not provided for new user"
-        raise KnownError(error_message)
+        raise _MissingEmailError(error_message)
 
     checker = get_access_checker(_get_app_config(), _STAGE)
     if not checker.is_allowed(user_email):
         error_message = "User is not allowed to use PostDaddy. For more information, contact support."
-        raise KnownError(error_message)
+        raise _UserNotAllowedError(error_message)
 
     if event["triggerSource"] == _EXTERNAL_PROVIDER_TRIGGER_SOURCE:
         client = HighLevelCognitoClient(
@@ -114,10 +135,22 @@ def _start_proxy_sign_up(user_pool_id: str, email_address: str, username: str):
     payload = cast(dict[str, Any], linkage_request)
     _sqs_queue.enqueue(payload, deduplication_id=username)
     error_message = f"BT {token} ET"
-    raise KnownError(error_message)
+    raise _SignUpByProxyRequest(error_message)
 
 
-class KnownError(Exception):
+class _PreSignupError(Exception):
     def __init__(self, reason: str, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.reason = reason
+
+
+class _SignUpByProxyRequest(_PreSignupError):
+    pass
+
+
+class _MissingEmailError(_PreSignupError):
+    pass
+
+
+class _UserNotAllowedError(_PreSignupError):
+    pass

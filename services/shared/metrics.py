@@ -81,6 +81,7 @@ class MetricConstants:
 
     PRINCIPAL_ID: str = "PrincipalId"
     ENTITY_ID: str = "EntityId"
+    EMAIL_ADDRESS: str = "EmailAddress"
     POST_ID: str = "PostId"
     REDDIT_CONTENT_ID: str = "RedditContentId"
     SERVICE_ACCOUNT_NAME: str = "ServiceAccountName"

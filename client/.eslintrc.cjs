@@ -82,6 +82,7 @@ module.exports = {
     "no-extra-parens": "off",
     "no-inline-comments": "off",
     "no-mixed-operators": "off", // Doesn't work with Prettier
+    "no-nested-ternary": "error",
     "no-plusplus": ["error", { "allowForLoopAfterthoughts": true }],
     "no-shadow": "off", // False positive found
     "no-ternary": "off",

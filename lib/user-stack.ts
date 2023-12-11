@@ -6,7 +6,7 @@ import {
   StackProps,
 } from "aws-cdk-lib";
 import { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
-import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { Alarm, Metric, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import {
   AccountRecovery,
@@ -201,6 +201,8 @@ export class UserPoolStack extends Stack {
 
     const alarmAction = new SnsAction(props.alarmTopic);
 
+    const preSignUpTriggerServiceName = "PreSignUpTrigger";
+
     const preSignUpTriggerLambda = new DockerImageFunction(
       this,
       "UserPoolPreSignUpTriggerLambda",
@@ -216,22 +218,25 @@ export class UserPoolStack extends Stack {
           STAGE: props.stage,
           DOMAIN_NAME: props.webDomainName,
           LINKAGE_QUEUE_URL: sqsLinkUserQueue.queueUrl,
-          USERS_TABLE_NAME: props.usersTable.tableName,
           APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
           AWS_EMF_NAMESPACE: "PostDaddy",
-          AWS_EMF_SERVICE_NAME: "PreSignUpTrigger",
+          AWS_EMF_SERVICE_NAME: preSignUpTriggerServiceName,
         },
         timeout: Duration.seconds(20),
         memorySize: 1024,
         logFormat: "JSON",
       },
     );
-    new LogGroup(this, "UserPoolPreSignUpTriggerLambdaLogGroup", {
-      logGroupName: `/aws/lambda/${preSignUpTriggerLambda.functionName}`,
-      retention: RetentionDays.THREE_MONTHS,
-      removalPolicy:
-        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
-    });
+    const preSignUpLogGroup = new LogGroup(
+      this,
+      "UserPoolPreSignUpTriggerLambdaLogGroup",
+      {
+        logGroupName: `/aws/lambda/${preSignUpTriggerLambda.functionName}`,
+        retention: RetentionDays.THREE_MONTHS,
+        removalPolicy:
+          props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      },
+    );
 
     props.appConfigBucket.grantRead(preSignUpTriggerLambda);
 
@@ -253,9 +258,27 @@ export class UserPoolStack extends Stack {
       }),
     );
 
-    // There's no error alarm for this lambda because it uses errors as return values.
-
     if (props.stage === "prod") {
+      new Alarm(this, "PreSignUpTriggerLambdaFailureAlarm", {
+        metric: new Metric({
+          namespace: "PostDaddy",
+          metricName: "Failure",
+          dimensionsMap: {
+            MethodName: "handler",
+            ServiceName: preSignUpTriggerServiceName,
+            ServiceType: "AWS::Lambda::Function",
+            LogGroup: preSignUpLogGroup
+              .logGroupPhysicalName()
+              .replace(/^\/aws\/lambda\//, ""),
+          },
+          statistic: "Sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription: `The ${preSignUpTriggerServiceName} is returning errors.`,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      });
+
       new Alarm(this, "PreSignUpTriggerLambdaThrottleAlarm", {
         metric: preSignUpTriggerLambda.metricThrottles({
           period: Duration.minutes(5),
