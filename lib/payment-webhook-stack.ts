@@ -17,7 +17,7 @@ import { Construct } from "constructs";
 import * as path from "path";
 import { SqsSendMessageIntegration } from "./sqs-http-integration";
 import { StageName } from "./types";
-import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { Alarm, Metric, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { ITopic } from "aws-cdk-lib/aws-sns";
 import { IBucket } from "aws-cdk-lib/aws-s3";
@@ -110,18 +110,18 @@ export class PaymentWebhookStack extends Stack {
 
     // TODO (PD-8): Add a high latency alarm
 
-    new Alarm(this, "PaymentListenerServiceErrorAlarm", {
-      metric: lambda.metricErrors({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription: "The PaymentListenerService is experiencing errors.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
-
     if (props.stage === "prod") {
+      new Alarm(this, "PaymentListenerServiceErrorAlarm", {
+        metric: lambda.metricErrors({
+          period: Duration.minutes(5),
+          statistic: "sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription: "The PaymentListenerService is experiencing errors.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+
       new Alarm(this, "PaymentListenerServiceThrottleAlarm", {
         metric: lambda.metricThrottles({
           period: Duration.minutes(5),
@@ -134,6 +134,16 @@ export class PaymentWebhookStack extends Stack {
       }).addAlarmAction(alarmAction);
     }
 
+    ["subscription_created", "subscription_updated"].forEach((webhookName) =>
+      makeWebhookFailedAlarm(
+        this,
+        alarmAction,
+        serviceName,
+        this.logGroup,
+        webhookName,
+      ),
+    );
+
     new Alarm(this, "PaymentListenerServiceFailureDlqAlarm", {
       metric: paymentWebhooksDlq.metricApproximateNumberOfMessagesVisible({
         statistic: "sum",
@@ -142,7 +152,7 @@ export class PaymentWebhookStack extends Stack {
       threshold: 1,
       evaluationPeriods: 1,
       alarmDescription:
-        "PaymentListenerService event failed. Posted in DLQ for examination.",
+        "PaymentListenerService webhook failed because it is invalid or it failed too many times. See message(s) in DLQ.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
@@ -178,4 +188,45 @@ export class PaymentWebhookStack extends Stack {
       addLemonsqueezyAlarms(this, alarmAction, serviceName, this.logGroup);
     }
   }
+}
+
+function makeWebhookFailedAlarm(
+  construct: Construct,
+  alarmAction: SnsAction,
+  serviceName: string,
+  logGroup: ILogGroup,
+  webhookName: string,
+) {
+  const logGroupName = logGroup
+    .logGroupPhysicalName()
+    .replace(/^\/aws\/lambda\//, "");
+
+  const pascalCaseWebhookName = convertSnakeCaseToPascalCase(webhookName);
+  const alarmName = `${serviceName}RunWebhookEvent${pascalCaseWebhookName}FailedAlarm`;
+
+  new Alarm(construct, alarmName, {
+    alarmName,
+    alarmDescription: `Fires when a ${webhookName} webhook fails to process.`,
+    metric: new Metric({
+      namespace: "PostDaddy",
+      metricName: "Failure",
+      dimensionsMap: {
+        Operation: "RunWebhookEvent",
+        Event: webhookName,
+        ServiceName: serviceName,
+        ServiceType: "AWS::Lambda::Function",
+        LogGroup: logGroupName,
+      },
+      statistic: "Sum",
+    }),
+    threshold: 1,
+    evaluationPeriods: 1,
+    treatMissingData: TreatMissingData.IGNORE,
+  }).addAlarmAction(alarmAction);
+}
+
+function convertSnakeCaseToPascalCase(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/(^|[-_])[a-z]/g, (group) => group.toUpperCase().replace("_", ""));
 }

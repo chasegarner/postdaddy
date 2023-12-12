@@ -82,14 +82,6 @@ def handle(
     new_subscription_terms = app_config["variant_id_to_pricing_data"][new_variant_id]
 
     if new_variant_id != existing_variant_id:
-        logger.warning(
-            "The new variant ID is not equal to the old; old: %s, new %s",
-            existing_variant_id,
-            new_variant_id,
-        )
-        logger.warning("Old is type %s", type(existing_variant_id))
-        logger.warning("New is type %s", type(new_variant_id))
-
         # Update the recorded subscription to match the variant from Lemonsqueezy
         subscription_manager.update_subscription_immediately(
             subscription_metadata["entity_id"],

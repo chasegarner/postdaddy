@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Any
+from typing import Any, Literal, TypedDict
 
 from aws_lambda_powertools import Tracer
 
@@ -11,7 +11,7 @@ from shared.environment import require
 from shared.event_manager import EventManager
 from shared.lemonsqueezy.base import LemonsqueezyAdapter
 from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
-from shared.metrics import use_metrics
+from shared.metrics import MetricConstants, use_metrics
 from shared.secret import get_typed_secret
 from shared.simple_hmac import validate_hmac
 from shared.sqs import SqsAdapter
@@ -49,6 +49,24 @@ _event_manager = EventManager(
 _dlq_adapter = SqsAdapter(_PAYMENT_WEBHOOK_DLQ_URL)
 
 
+class _WebhookData(TypedDict):
+    name: str
+    body: dict[str, Any]
+
+
+class _ValidationSuccess(TypedDict):
+    type: Literal["success"]
+    webhook: _WebhookData
+
+
+class _ValidationFailure(TypedDict):
+    type: Literal["error"]
+    reason: str
+
+
+_ValidationResult = _ValidationSuccess | _ValidationFailure
+
+
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     messages = event["Records"]
@@ -56,40 +74,74 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     failures: list[str] = []
 
     for message in messages:
-        if not _validate_message(message):
-            logger.warning(
-                "Received an invalid or malicious webhook; payload: %s", message["body"]
-            )
-            _send_to_dlq_immediately(message, "validation_failed")
+        validation_result = _validate_message(message)
+
+        if validation_result["type"] == "error":
+            _send_to_dlq_immediately(message, validation_result["reason"])
             continue
-        webhook_event_name = _get_sqs_string_message_attribute(message, "EventName")
-        if webhook_event_name is None:
-            logger.error(
-                "The webhook event name was not mapped to a message attribute; body %s; attributes %s",
-                message["body"],
-                message["messageAttributes"],
+
+        webhook_data = validation_result["webhook"]
+
+        with use_metrics() as operation_metrics:
+            operation_metrics.put_dimensions(
+                {
+                    MetricConstants.OPERATION: "RunWebhookEvent",
+                    MetricConstants.EVENT: webhook_data["name"],
+                }
             )
-            _send_to_dlq_immediately(message, "event_name_not_mapped")
-            continue
-        try:
-            webhook_body: dict[str, Any] = json.loads(message["body"])
-        except ValueError:
-            logger.exception(
-                "Unable to parse a validated webhook message as JSON; body %s",
-                message["body"],
-            )
-            _send_to_dlq_immediately(message, "bad_json")
-            continue
-        try:
-            _handle_lemonsqueezy_webhook(webhook_event_name, webhook_body)
-        except Exception:
-            logger.exception(
-                "Unhandled exception when handling an SQS event, entire body: %s",
-                message,
-            )
-            failures.append(message["messageId"])
+            try:
+                _handle_lemonsqueezy_webhook(webhook_data["name"], webhook_data["body"])
+            except NoHandlerError:
+                logger.exception(
+                    "No handler configured for webhook type %s", webhook_data["name"]
+                )
+                operation_metrics.put_metric(MetricConstants.FAILURE, 1)
+                _send_to_dlq_immediately(message, "no_webhook_handler")
+            except Exception:
+                logger.exception(
+                    "Unhandled exception when handling an SQS event, entire body: %s",
+                    message,
+                )
+                operation_metrics.put_metric(MetricConstants.FAILURE, 1)
+                failures.append(message["messageId"])
+            else:
+                operation_metrics.put_metric(MetricConstants.SUCCESS, 1)
+            finally:
+                operation_metrics.put_metric(MetricConstants.COUNT, 1)
 
     return {"batchItemFailures": _generate_batch_item_failures(failures)}
+
+
+def _validate_message(message: SqsMessage) -> _ValidationResult:
+    if not _verify_message_authenticity(message):
+        logger.warning(
+            "Received an invalid or malicious webhook; payload: %s", message["body"]
+        )
+        return {"type": "error", "reason": "not_authentic"}
+    webhook_event_name = _get_sqs_string_message_attribute(message, "EventName")
+    if webhook_event_name is None:
+        logger.error(
+            "The webhook event name was not mapped to a message attribute; body %s; attributes %s",
+            message["body"],
+            message["messageAttributes"],
+        )
+        return {"type": "error", "reason": "event_name_not_mapped"}
+    try:
+        webhook_body: dict[str, Any] = json.loads(message["body"])
+    except ValueError:
+        logger.exception(
+            "Unable to parse a validated webhook message as JSON; body %s",
+            message["body"],
+        )
+        return {"type": "error", "reason": "bad_json"}
+
+    return {
+        "type": "success",
+        "webhook": {
+            "name": webhook_event_name,
+            "body": webhook_body,
+        },
+    }
 
 
 def _generate_batch_item_failures(failed_ids: list[str]):
@@ -108,7 +160,7 @@ def _send_to_dlq_immediately(message: SqsMessage, reason: str):
     )
 
 
-def _validate_message(raw_message: SqsMessage):
+def _verify_message_authenticity(raw_message: SqsMessage):
     message_signature = _get_sqs_string_message_attribute(raw_message, "Signature")
 
     return message_signature is not None and validate_hmac(
@@ -150,6 +202,8 @@ def _handle_lemonsqueezy_webhook(webhook_event_name: str, raw_webhook: dict[str,
                 _get_app_config(),
             )
         case _:
-            logger.critical(
-                "No handler configured for webhook type %s", webhook_event_name
-            )
+            raise NoHandlerError
+
+
+class NoHandlerError(Exception):
+    pass

@@ -23,12 +23,7 @@ _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE = "ls_update-payment-method"
 
 class PostDaddySubscriptionMetadata(TypedDict):
     entity_id: str
-    # initial_email: str
-    # plan: str  # TODO: Stronger type
-    # period: PaymentPeriod
-    # pricing_tier: str | None
     category: PricingCategories
-    # comp: Literal["true", "false"]
 
 
 class LemonsqueezyKeys(TypedDict):
