@@ -78,8 +78,6 @@ export function ConfirmSubscriptionChangeModal(
       ? "Upgrade Now"
       : subscriptionPreview.type === "restore"
       ? "Revert Subscription"
-      : subscriptionPreview.type === "payment-method-required"
-      ? "Add Payment Method"
       : "Downgrade Subscription";
 
   return (
@@ -117,22 +115,7 @@ export function ConfirmSubscriptionChangeModal(
             return;
           }
 
-          if (response.type === "payment-method-required") {
-            // TODO (Payment migration)
-            setLoading(false);
-            return;
-          }
-
-          if (
-            response.preview === false &&
-            response.updated === false &&
-            response.type === "upgrade"
-          ) {
-            // TODO (Payment migration)
-            setLoading(false);
-            return;
-          }
-          await sleep(5_000);
+          await sleep(8_000);
           await reloadUserInfo(contextDispatch);
           generateNotification(
             {
@@ -243,14 +226,6 @@ export function ConfirmSubscriptionChangeModal(
             </Text>
           </Stack>
         )}
-        {subscriptionPreview &&
-          subscriptionPreview.type === "payment-method-required" && (
-            <Stack>
-              <Text>
-                You must add a payment method to change your subscription.
-              </Text>
-            </Stack>
-          )}
       </Stack>
     </DialogBox>
   );

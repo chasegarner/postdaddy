@@ -147,21 +147,15 @@ interface RestorePreviewChangeSubscriptionResponse {
   type: "restore";
 }
 
-interface PaymentMethodRequiredChangeSubscriptionResponse {
-  type: "payment-method-required";
-}
-
 export type PreviewChangeSubscriptionResponse =
   | UpgradePreviewChangeSubscriptionResponse
   | DowngradePreviewChangeSubscriptionResponse
-  | RestorePreviewChangeSubscriptionResponse
-  | PaymentMethodRequiredChangeSubscriptionResponse;
+  | RestorePreviewChangeSubscriptionResponse;
 export type ChangeSubscriptionResponse =
   | UpgradeChangeSubscriptionResponse
   | UpgradePaymentRequiredChangeSubscriptionResponse
   | DowngradeChangeSubscriptionResponse
-  | RestoreChangeSubscriptionResponse
-  | PaymentMethodRequiredChangeSubscriptionResponse;
+  | RestoreChangeSubscriptionResponse;
 
 export function previewChangeSubscription(
   plan: string,
