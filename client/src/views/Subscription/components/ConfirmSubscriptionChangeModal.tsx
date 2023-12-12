@@ -77,10 +77,10 @@ export function ConfirmSubscriptionChangeModal(
       : subscriptionPreview.type === "upgrade"
       ? "Upgrade Now"
       : subscriptionPreview.type === "restore"
-      ? "Restore Subscription"
+      ? "Revert Subscription"
       : subscriptionPreview.type === "payment-method-required"
       ? "Add Payment Method"
-      : "Schedule Downgrade";
+      : "Downgrade Subscription";
 
   return (
     <DialogBox
@@ -206,19 +206,26 @@ export function ConfirmSubscriptionChangeModal(
                 : "monthly"}
               .
             </Text>
-            <Text>
-              The new subscription will begin at the end of your current billing
-              period for your current subscription (
-              {formatBillingDate(
-                subscriptionPreview.effective_date,
-                timezone,
-                use24HourTime,
-              )}
-              ).
-            </Text>
-            <Text>
-              You will not be charged until your new subscription begins.
-            </Text>
+            {subscriptionPreview.effective_date !== null && (
+              <>
+                <Text>
+                  The new subscription will begin at the end of your current
+                  billing period for your current subscription (
+                  {formatBillingDate(
+                    subscriptionPreview.effective_date,
+                    timezone,
+                    use24HourTime,
+                  )}
+                  ).
+                </Text>
+                <Text>
+                  You will not be charged until your new subscription begins.
+                </Text>
+              </>
+            )}
+            {subscriptionPreview.effective_date === null && (
+              <Text>Your new subscription will begin immediately.</Text>
+            )}
           </Stack>
         )}
         {subscriptionPreview && subscriptionPreview.type === "restore" && (
@@ -232,8 +239,7 @@ export function ConfirmSubscriptionChangeModal(
               .
             </Text>
             <Text>
-              Your plan will continue as-is at the end of the current billing
-              period.
+              No payments are due until the end of the current billing period.
             </Text>
           </Stack>
         )}

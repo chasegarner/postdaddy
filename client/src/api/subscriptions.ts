@@ -124,13 +124,14 @@ interface DowngradePreviewChangeSubscriptionResponse {
   preview: true;
   updated: false;
   type: "downgrade";
-  effective_date: string;
+  effective_date: string | null;
   total: Price;
 }
 
 interface DowngradeChangeSubscriptionResponse {
   preview: false;
   updated: true;
+  applies: "immediate" | "scheduled";
   type: "downgrade";
 }
 

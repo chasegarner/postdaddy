@@ -14,7 +14,11 @@ from shared.error import (
     PreconditionError,
     ServiceUnavaliableError,
 )
-from shared.event_manager import EventAlreadyEnqueuedError, EventManager
+from shared.event_manager import (
+    EventAlreadyEnqueuedError,
+    EventManager,
+    EventNotFoundError,
+)
 from shared.events.account import ConversionConsideredEvent
 from shared.events.model import EventType
 from shared.events.subscription import SubscriptionDowngradedEvent
@@ -316,13 +320,29 @@ class PaymentsController:
             is_downgrade = True
             is_plan_downgrade = True
 
-        is_same_as_now = (
+        price = self._pricing_manager.get_price_for_product_type_and_tier(
+            pricing_config=app_config["pricing"],
+            pricing_category="personal",
+            subscription_plan=plan_name,
+            period=billing_period,
+            tier=existing_subscription.pricing_tier,
+        )
+
+        if confirm:
+            self._check_if_too_close_to_billing_date(existing_subscription)
+
+        is_reversion = (
             existing_subscription.plan == plan_name
             and existing_subscription.period == billing_period
         )
 
-        if is_same_as_now:
+        if is_reversion:
             if confirm:
+                self._delete_downgrade_event_if_exists(existing_subscription)
+                self._subscription_manager.clear_staged_downgrade(principal.entity_id)
+                send_notification(
+                    f"User {principal.user.email} ({principal.entity_id}) has reverted their staged subscription downgrade"
+                )
                 return {
                     "updated": True,
                     "preview": False,
@@ -335,24 +355,14 @@ class PaymentsController:
                     "type": "restore",
                 }
 
-        price = self._pricing_manager.get_price_for_product_type_and_tier(
-            pricing_config=app_config["pricing"],
-            pricing_category="personal",
-            subscription_plan=plan_name,
-            period=billing_period,
-            tier=existing_subscription.pricing_tier,
-        )
-
-        if confirm:
-            self._check_if_too_close_to_billing_date(existing_subscription)
-
         if is_downgrade:
+            immediate_change = now() > get_datetime_from_iso_string(
+                existing_subscription.billing_date
+            ) - timedelta(minutes=30)
             if confirm:
                 self._delete_downgrade_event_if_exists(existing_subscription)
 
-                if now() > get_datetime_from_iso_string(
-                    existing_subscription.billing_date
-                ) - timedelta(minutes=30):
+                if immediate_change:
                     self._lemonsqueezy_adapter.downgrade_subscription(
                         existing_subscription.id, price["id"]
                     )
@@ -398,6 +408,7 @@ class PaymentsController:
                 return {
                     "updated": True,
                     "preview": False,
+                    "applies": "immediate" if immediate_change else "scheduled",
                     "type": "downgrade",
                 }
             else:
@@ -405,7 +416,9 @@ class PaymentsController:
                     "updated": False,
                     "preview": True,
                     "type": "downgrade",
-                    "effective_date": existing_subscription.billing_date,
+                    "effective_date": None
+                    if immediate_change
+                    else existing_subscription.billing_date,
                     "total": {
                         "amount": price["amount"],
                         "currency": price["currency"],
@@ -449,6 +462,11 @@ class PaymentsController:
             )
         except EventAlreadyEnqueuedError:
             raise SubscriptionUpdateInProgressError
+        except EventNotFoundError:
+            logger.warning(
+                "Scheduled downgrade event not found for subscription %s",
+                subscription.id,
+            )
 
     def _check_if_too_close_to_billing_date(self, existing_subscription: Subscription):
         if now() > get_datetime_from_iso_string(
