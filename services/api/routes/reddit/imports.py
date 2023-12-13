@@ -110,7 +110,6 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
         raise TypedErrorResponse(
             HTTPStatus.BAD_REQUEST,
             "bad-token",
-            {"reason": f"{parts[0]} != {principal.entity_id}"},
         )
 
     checksum = hashlib.md5(context.body.encode("utf-8")).hexdigest()  # noqa: S324

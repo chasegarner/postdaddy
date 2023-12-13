@@ -9,6 +9,8 @@ export { default as FormLabel } from "./form-label";
 export { default as Heading } from "./heading";
 export { default as Input } from "./input";
 export { default as Link } from "./link";
+export { default as Menu } from "./menu";
+export { default as Modal } from "./modal";
 export { default as Popover } from "./popover";
 export { default as Progress } from "./progress";
 export { default as RadioCard } from "./radio-card";

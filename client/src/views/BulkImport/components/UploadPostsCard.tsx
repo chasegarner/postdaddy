@@ -80,17 +80,19 @@ function makeFriendlyCsvError(error: ServerError | string, filename: string) {
     description = "";
   } else if (error.type === "csv") {
     title = "Incorrect columns in CSV file";
-    if (error.unknown.length > 0 && error.missing.length > 0) {
+    if (error.error.unknown.length > 0 && error.error.missing.length > 0) {
       description = `The uploaded CSV file "${filename}" is missing required columns (${makeGrammaticalList(
-        error.missing,
-      )}) and contains invalid ones (${makeGrammaticalList(error.unknown)}).`;
-    } else if (error.unknown.length > 0) {
+        error.error.missing,
+      )}) and contains invalid ones (${makeGrammaticalList(
+        error.error.unknown,
+      )}).`;
+    } else if (error.error.unknown.length > 0) {
       description = `The uploaded CSV file "${filename}" contains invalid columns (${makeGrammaticalList(
-        error.unknown,
+        error.error.unknown,
       )}).`;
     } else {
       description = `The uploaded CSV file "${filename}" is missing required columns (${makeGrammaticalList(
-        error.missing,
+        error.error.missing,
       )}).`;
     }
   } else if (error.type === "badcsv") {
@@ -102,7 +104,7 @@ function makeFriendlyCsvError(error: ServerError | string, filename: string) {
   } else if (error.type === "conflict") {
     title = "Conflicting column headers";
     description = `The uploaded CSV file "${filename}" contains conflicting columns ${makeGrammaticalList(
-      error.fields,
+      error.error.fields,
     )}. Only one may be specified.`;
   } else if (error.type === "duplicate-columns") {
     title = "Duplicate column headers";
@@ -122,7 +124,7 @@ function makeFriendlyCsvError(error: ServerError | string, filename: string) {
 }
 
 function makeDuplicatesString(error: DuplicateColumnsError) {
-  return error.duplicates
+  return error.error.duplicates
     .map(([name, count]) => `${name} appears ${count} time(s).`)
     .join(" ");
 }

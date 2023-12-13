@@ -24,8 +24,10 @@ interface BaseError {
 
 export interface CsvUploadError {
   type: "csv";
-  missing: string[];
-  unknown: string[];
+  error: {
+    missing: string[];
+    unknown: string[];
+  };
 }
 
 export interface NotACsvError {
@@ -38,12 +40,16 @@ export interface BadTokenError {
 
 export interface CsvFieldConflictError {
   type: "conflict";
-  fields: string[];
+  error: {
+    fields: string[];
+  };
 }
 
 export interface DuplicateColumnsError {
   type: "duplicate-columns";
-  duplicates: [name: string, count: number][];
+  error: {
+    duplicates: [name: string, count: number][];
+  };
 }
 
 export interface LimitExceededError {

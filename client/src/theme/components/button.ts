@@ -1,3 +1,4 @@
+import { defineStyle } from "@chakra-ui/react";
 import {
   darken,
   mode,
@@ -25,6 +26,30 @@ const sizes = {
   },
 };
 
+const highContrastActiveColorLight = "gray.200";
+const highContrastActiveColorDark = "gray.700";
+
+const highContrastOutline = defineStyle({
+  border: "1px",
+  borderColor: "gray.200",
+  backgroundColor: "transparent",
+  _checked: {
+    backgroundColor: highContrastActiveColorLight,
+  },
+  _hover: {
+    backgroundColor: highContrastActiveColorLight,
+  },
+  _dark: {
+    borderColor: "whiteAlpha.300",
+    _checked: {
+      backgroundColor: highContrastActiveColorDark,
+    },
+    _hover: {
+      backgroundColor: highContrastActiveColorDark,
+    },
+  },
+});
+
 const variants = {
   primary: (props: StyleFunctionProps) =>
     props.theme.components["Button"]["variants"]["solid"]({
@@ -51,6 +76,7 @@ const variants = {
     _hover: { bg: "whiteAlpha.200" },
     _active: { bg: "whiteAlpha.200" },
   },
+  highContrastOutline,
   outline: (props: StyleFunctionProps) => ({
     color: "emphasized",
     bg: mode("white", "gray.800")(props),
