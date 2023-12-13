@@ -12,7 +12,7 @@ import { useApplicationContext } from "../../../context/UserInfoContext";
 
 interface Props {
   prices: SubscriptionPrices | undefined;
-  selectAction: (plan: string, monthly: boolean) => void;
+  selectAction: (plan: string, monthly: boolean) => Promise<void>;
   makeButtonText: (plan: string, monthly: boolean) => string;
   selected?: Selected;
   current?: Selected;
@@ -99,7 +99,9 @@ export function SubscriptionSelectGrid(props: Props) {
                     ? "Free"
                     : prices?.sale?.prices[cadence][subscriptionType]
                 }
-                selectAction={() => selectAction(subscriptionType, monthly)}
+                selectAction={async () =>
+                  await selectAction(subscriptionType, monthly)
+                }
               />
             );
           })}

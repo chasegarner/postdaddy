@@ -210,8 +210,9 @@ def sign_up(context: RequestContext):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.PASSWORD_TOO_SIMPLE)
     except BadInputError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.OTHER_BAD_INPUT)
-    except ValidationLambdaError as e:
-        raise TextErrorResponse(HTTPStatus.BAD_REQUEST, e.message)
+    except ValidationLambdaError:
+        # TODO: Metric for this and other known authenticator errors
+        raise TextErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.SYSTEM_ERROR)
 
     email_client = EmailUpdater(
         _email_verification_table_adapter,

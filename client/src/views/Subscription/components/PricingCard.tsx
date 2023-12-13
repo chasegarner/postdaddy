@@ -91,7 +91,7 @@ interface PricingCardProps extends BoxProps {
   salePrice?: Price | string;
   monthly: boolean;
   plan: string;
-  selectAction?: () => void;
+  selectAction: (() => void) | (() => Promise<void>);
   disabled: boolean;
   buttonText?: string;
   cancelButtonText?: string;
@@ -117,6 +117,8 @@ export function PricingCard(props: PricingCardProps) {
     cancelButtonAction,
     ...rest
   } = props;
+
+  const [loading, setLoading] = React.useState(false);
 
   return (
     <PricingWrapper height="100%" highlight={popular} {...rest}>
@@ -155,7 +157,12 @@ export function PricingCard(props: PricingCardProps) {
                 isDisabled={disabled}
                 minH="3.5rem"
                 mt="4"
-                onClick={selectAction}
+                isLoading={loading}
+                onClick={async () => {
+                  setLoading(true);
+                  await selectAction();
+                  setLoading(false);
+                }}
                 rounded="lg"
                 w="100%"
               >
@@ -168,6 +175,7 @@ export function PricingCard(props: PricingCardProps) {
                 mt={2}
                 onClick={cancelButtonAction}
                 variant="ghost"
+                isDisabled={loading}
               >
                 {cancelButtonText}
               </Button>

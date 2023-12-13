@@ -70,10 +70,12 @@ class AuthSpecificHighLevelCognitoClient(HighLevelCognitoClient):
         except self._client.exceptions.InvalidPasswordException:
             raise SimplePasswordError
         except self._client.exceptions.UserLambdaValidationException as e:
+            # This exception leaks information to the client, should be logged only and replace with a generic message
             response_message: str = e.response["message"].replace(
                 "PreSignUp failed with error ", ""
             )[:-1]
-            raise ValidationLambdaError(response_message)
+            logger.exception("Pre-signup lambda failed: %s", response_message)
+            raise ValidationLambdaError
         except (
             exceptions.ParamValidationError,
             self._client.exceptions.InvalidParameterException,
@@ -345,6 +347,4 @@ class BadInputError(ExpectedError):
 
 
 class ValidationLambdaError(ExpectedError):
-    def __init__(self, message: str, *args: Any, **kwargs: Any):
-        super().__init__(*args, **kwargs)
-        self.message = message
+    pass
