@@ -168,7 +168,6 @@ export class ApplicationStage extends Stage {
       // Only deploy the WAF stack in production since it costs extra $$$
       const wafStack = new WafStack(this, "WafRules", {
         stage: props.stage,
-        alarmTopic: sharedResourceStack.alarmTopic,
         env: {
           region: "us-east-1",
         },

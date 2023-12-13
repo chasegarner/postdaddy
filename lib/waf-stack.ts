@@ -4,11 +4,10 @@ import { Construct } from "constructs";
 import { StageName } from "./types";
 import { Alarm, Metric, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
-import { ITopic } from "aws-cdk-lib/aws-sns";
+import { Topic } from "aws-cdk-lib/aws-sns";
 
 interface Props extends StackProps {
   stage: StageName;
-  alarmTopic: ITopic;
 }
 
 // NOTE: This stack should always be created in us-east-1 because it uses CloudFront as the scope
@@ -63,10 +62,13 @@ export class WafStack extends Stack {
         WebACL: wafRuleName,
       },
       statistic: "Sum",
-      region: "us-east-1",
     });
 
-    const alarmAction = new SnsAction(props.alarmTopic);
+    const alarmTopic = new Topic(this, "WafAlarmTopic", {
+      topicName: "WafAlarmTopic",
+    });
+
+    const alarmAction = new SnsAction(alarmTopic);
     const alarmName = `${wafRuleName}Alarm`;
 
     new Alarm(this, alarmName, {
