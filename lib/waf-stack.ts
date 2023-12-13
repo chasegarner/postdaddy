@@ -63,6 +63,7 @@ export class WafStack extends Stack {
         WebACL: wafRuleName,
       },
       statistic: "Sum",
+      region: "us-east-1",
     });
 
     const alarmAction = new SnsAction(props.alarmTopic);
