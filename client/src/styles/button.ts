@@ -1,4 +1,4 @@
-import { defineStyle, defineStyleConfig, extendTheme } from "@chakra-ui/react";
+import { defineStyle, defineStyleConfig } from "@chakra-ui/react";
 
 const activeColorLight = "gray.200";
 const activeColorDark = "gray.700";

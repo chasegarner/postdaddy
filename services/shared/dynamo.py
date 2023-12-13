@@ -330,11 +330,19 @@ class DynamoAdapter:
             for item in sublist
         ]
 
-    def _batch_read(self, keys: list[Mapping[str, Any]], *, consistent: bool):
+    def _batch_read(
+        self,
+        keys: list[Mapping[str, Any]],
+        consistent: bool,  # noqa: FBT001
+    ):
         for chunk in _chunk(keys, 100):
             yield self._batch_read_chunk(chunk, consistent=consistent)
 
-    def _batch_read_chunk(self, keys: list[Mapping[str, Any]], *, consistent: bool):
+    def _batch_read_chunk(
+        self,
+        keys: list[Mapping[str, Any]],
+        consistent: bool,  # noqa: FBT001
+    ):
         response = self._dynamodb.batch_get_item(
             RequestItems={
                 self._table_name: {"Keys": keys, "ConsistentRead": consistent}

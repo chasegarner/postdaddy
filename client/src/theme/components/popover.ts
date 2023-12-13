@@ -1,15 +1,19 @@
+import { defineStyleConfig } from "@chakra-ui/react";
 import { mode, StyleFunctionProps } from "@chakra-ui/theme-tools";
 
-const baseStyle = (props: StyleFunctionProps) => ({
-  content: {
-    borderWidth: "1px",
-    boxShadow: mode("lg", "lg-dark")(props),
-    borderRadius: "lg",
-    background: "bg-surface",
-    overflow: "hidden",
-  },
+const popoverTheme = defineStyleConfig({
+  baseStyle: (props: StyleFunctionProps) => ({
+    content: {
+      borderWidth: "1px",
+      boxShadow: mode("lg", "lg-dark")(props),
+      borderRadius: "lg",
+      background: "bg-surface",
+      overflow: "hidden",
+    },
+    popper: {
+      zIndex: "popover",
+    },
+  }),
 });
 
-export default {
-  baseStyle,
-};
+export default popoverTheme;
