@@ -110,18 +110,6 @@ export class ApplicationStage extends Stage {
 
     let webAclId = undefined;
 
-    if (props.stage === "prod") {
-      // Only deploy the WAF stack in production since it costs extra $$$
-      const wafStack = new WafStack(this, "WafRules", {
-        stage: props.stage,
-        env: {
-          region: "us-east-1",
-        },
-        crossRegionReferences: true,
-      });
-      webAclId = wafStack.webAclId;
-    }
-
     if (props.publishWebsites) {
       const homepageAppStack = new HomepageAppStack(this, "HomepageApp", {
         stage: props.stage,
@@ -175,6 +163,19 @@ export class ApplicationStage extends Stage {
       env: props.env,
       alarmTopicArn,
     });
+
+    if (props.stage === "prod") {
+      // Only deploy the WAF stack in production since it costs extra $$$
+      const wafStack = new WafStack(this, "WafRules", {
+        stage: props.stage,
+        alarmTopic: sharedResourceStack.alarmTopic,
+        env: {
+          region: "us-east-1",
+        },
+        crossRegionReferences: true,
+      });
+      webAclId = wafStack.webAclId;
+    }
 
     new EmailConfigStack(this, "EmailConfiguration", {
       stage: props.stage,

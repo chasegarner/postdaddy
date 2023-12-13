@@ -2,9 +2,13 @@ import { Stack, StackProps } from "aws-cdk-lib";
 import { CfnWebACL } from "aws-cdk-lib/aws-wafv2";
 import { Construct } from "constructs";
 import { StageName } from "./types";
+import { Alarm, Metric, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
+import { ITopic } from "aws-cdk-lib/aws-sns";
 
 interface Props extends StackProps {
   stage: StageName;
+  alarmTopic: ITopic;
 }
 
 // NOTE: This stack should always be created in us-east-1 because it uses CloudFront as the scope
@@ -13,14 +17,18 @@ export class WafStack extends Stack {
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
-    const apiWafAcl = new CfnWebACL(this, "ApiWafAcl", {
+    const wafRuleName = "MainApiRateLimit";
+    const aggregateMetricName = "MainApiRules";
+
+    const apiWafAcl = new CfnWebACL(this, `${wafRuleName}WafAcl`, {
+      name: wafRuleName,
       defaultAction: {
         allow: {},
       },
       scope: "CLOUDFRONT",
       visibilityConfig: {
         cloudWatchMetricsEnabled: true,
-        metricName: "WafRuleAggregate",
+        metricName: aggregateMetricName,
         sampledRequestsEnabled: true,
       },
       rules: [
@@ -33,7 +41,7 @@ export class WafStack extends Stack {
           visibilityConfig: {
             cloudWatchMetricsEnabled: true,
             sampledRequestsEnabled: true,
-            metricName: "ApiRateLimitWafRule",
+            metricName: "MainApiIpRateLimit",
           },
           statement: {
             rateBasedStatement: {
@@ -46,5 +54,28 @@ export class WafStack extends Stack {
     });
 
     this.webAclId = apiWafAcl.attrArn;
+
+    const blockedRequestsMetric = new Metric({
+      namespace: "AWS/WAFV2",
+      metricName: "BlockedRequests",
+      dimensionsMap: {
+        Rule: aggregateMetricName,
+        WebACL: wafRuleName,
+      },
+      statistic: "Sum",
+    });
+
+    const alarmAction = new SnsAction(props.alarmTopic);
+    const alarmName = `${wafRuleName}Alarm`;
+
+    new Alarm(this, alarmName, {
+      alarmName,
+      alarmDescription:
+        "Fires when a WAF rule starts blocking requests from the main APIs.",
+      metric: blockedRequestsMetric,
+      threshold: 1,
+      evaluationPeriods: 1,
+      treatMissingData: TreatMissingData.IGNORE,
+    }).addAlarmAction(alarmAction);
   }
 }
