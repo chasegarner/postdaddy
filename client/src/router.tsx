@@ -1,5 +1,5 @@
 import React from "react";
-import { theme } from "@chakra-ui/pro-theme";
+import { theme } from "./theme/index";
 import { createBrowserRouter, Navigate, useLocation } from "react-router-dom";
 import { CreatePostView } from "./views/CreateView/CreatePostView";
 import { ScheduledPostView } from "./views/ScheduledPosts/ScheduledPostView";
