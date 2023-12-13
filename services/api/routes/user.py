@@ -1,7 +1,7 @@
 from http import HTTPStatus
 from typing import Literal, TypedDict
 
-from api.router import router, user_operations_controller
+from api.router import admin_controller, router, user_operations_controller
 from shared.marketing.model import MarketingEmailType
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
@@ -110,3 +110,28 @@ def unsubscribe_user_from_markering_email(
     )
 
     return success()
+
+
+def _is_admin(principal: AuthenticatedPrincipal):
+    return principal.user.admin
+
+
+class _FindIdRequest(TypedDict):
+    id: str
+
+
+@router.authorized_route(
+    "/admin/entity/find", method=HttpMethod.GET, authorizer=_is_admin
+)
+def find_entity_id_or_email(context: RequestContext, _principal: Principal):
+    request = trycast(_FindIdRequest, context.query_params)
+
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing id")
+
+    matching_id = admin_controller.get_matching_email_or_entity_id(request["id"])
+
+    if matching_id is None:
+        raise ErrorResponse(HTTPStatus.NOT_FOUND, "Not found")
+
+    return success({"id": matching_id})

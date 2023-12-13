@@ -1,4 +1,13 @@
-import { Container, Stack } from "@chakra-ui/react";
+import {
+  Container,
+  Divider,
+  Stack,
+  Tab,
+  TabList,
+  TabPanel,
+  TabPanels,
+  Tabs,
+} from "@chakra-ui/react";
 import React from "react";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { NotFoundView } from "../../components/NotFoundView";
@@ -6,6 +15,7 @@ import { ServiceRedditAccountSettings } from "./ServiceRedditAccountSettings";
 import { GrantCompOfferView } from "./GrantCompOfferView";
 import { RevokeCompOfferView } from "./RevokeCompOfferView";
 import { setAdminPageTitle, setPageTitle } from "../../utilities/title";
+import { UuidLookup } from "./UuidLookup";
 
 export function AdminView() {
   const { user } = useApplicationContext();
@@ -24,11 +34,32 @@ export function _AdminView() {
 
   return (
     <Container maxW="7xl" my={8}>
-      <Stack spacing={10}>
-        <ServiceRedditAccountSettings />
-        <GrantCompOfferView />
-        <RevokeCompOfferView />
-      </Stack>
+      <Tabs isFitted={false} size="md" variant="solid-rounded">
+        <TabList>
+          <Tab>Users</Tab>
+          <Tab>Service Config</Tab>
+          <Tab>Comps</Tab>
+        </TabList>
+        <Divider mb={6} mt={5} />
+        <TabPanels>
+          <TabPanel>
+            <Stack spacing={10}>
+              <UuidLookup />
+            </Stack>
+          </TabPanel>
+          <TabPanel>
+            <Stack spacing={10}>
+              <ServiceRedditAccountSettings />
+            </Stack>
+          </TabPanel>
+          <TabPanel>
+            <Stack spacing={10}>
+              <GrantCompOfferView />
+              <RevokeCompOfferView />
+            </Stack>
+          </TabPanel>
+        </TabPanels>
+      </Tabs>
     </Container>
   );
 }

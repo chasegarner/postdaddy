@@ -6,7 +6,7 @@ from shared.emails import EmailSender
 from shared.error import ConflictError, InvalidInputError, ResourceNotFoundError
 from shared.internal_analytics.customers import CustomerAnalyticsManager
 from shared.subscription import SubscriptionManager, SubscriptionPeriod
-from shared.user import ReadOnlyUserManager
+from shared.user import ReadOnlyUserManager, UserDoesNotExistError
 
 
 class AdminController:
@@ -25,6 +25,20 @@ class AdminController:
         self._email_sender = email_sender
         self._get_app_config = config_getter
         self._domain_name = domain_name
+
+    def get_matching_email_or_entity_id(self, email_or_entity_id: str):
+        if "@" in email_or_entity_id:
+            try:
+                user = self._user_manager.get_user_by_email_address(email_or_entity_id)
+            except UserDoesNotExistError:
+                return None
+            return user.id
+
+        try:
+            user = self._user_manager.get_user(email_or_entity_id)
+        except UserDoesNotExistError:
+            return None
+        return user.email
 
     def get_customer_referrals(
         self,

@@ -48,3 +48,16 @@ export async function getRedditServiceAccountNames(): AsyncApiResponse<GetReddit
   const response = await runGetRequest(getApiEndpoint("admin/reddit/account"));
   return makeApiResponse(response);
 }
+
+type AdminGetEmailOrEntityIdResponse = GenericSuccessResponse & {
+  id: string;
+};
+
+export async function adminGetEmailOrEntityId(
+  knownId: string,
+): AsyncApiResponse<AdminGetEmailOrEntityIdResponse> {
+  const response = await runGetRequest(getApiEndpoint("admin/entity/find"), {
+    id: knownId,
+  });
+  return makeApiResponse(response);
+}
