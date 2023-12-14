@@ -14,7 +14,7 @@ import { NotFoundView } from "../../components/NotFoundView";
 import { ServiceRedditAccountSettings } from "./ServiceRedditAccountSettings";
 import { GrantCompOfferView } from "./GrantCompOfferView";
 import { RevokeCompOfferView } from "./RevokeCompOfferView";
-import { setAdminPageTitle, setPageTitle } from "../../utilities/title";
+import { setAdminPageTitle } from "../../utilities/title";
 import { UuidLookup } from "./UuidLookup";
 
 export function AdminView() {

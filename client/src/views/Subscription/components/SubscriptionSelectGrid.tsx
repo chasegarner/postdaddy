@@ -11,7 +11,7 @@ import {
 import { useApplicationContext } from "../../../context/UserInfoContext";
 
 interface Props {
-  prices: SubscriptionPrices | undefined;
+  prices: SubscriptionPrices;
   selectAction: (plan: string, monthly: boolean) => Promise<void>;
   makeButtonText: (plan: string, monthly: boolean) => string;
   selected?: Selected;
@@ -39,14 +39,6 @@ export function SubscriptionSelectGrid(props: Props) {
   const [monthly, setMonthly] = React.useState(initialMonthly ?? true);
 
   const cadence: keyof Prices = monthly ? "monthly" : "annual";
-
-  if (!prices) {
-    return (
-      <Stack height="50vh" align="center" justify="center">
-        <Spinner size="xl" />
-      </Stack>
-    );
-  }
 
   const knownSubscriptionTypes = Object.entries(prices.prices.annual).map(
     ([type, _price]) => type,

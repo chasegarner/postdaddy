@@ -5,48 +5,41 @@ import {
   Stack,
   Text,
   useColorModeValue,
-  useToast,
 } from "@chakra-ui/react";
 import React from "react";
 import { FaStar } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
 import {
   getSubscriptionPrices,
   SubscriptionPlan,
   getCheckoutLinkForSubscription,
 } from "../../api/subscriptions";
 import { PromotionBanner } from "../../components/PromotionBanner";
-import { showApiError } from "../../context/NotificationContext";
-import { SubscriptionPrices } from "../../model/subscriptions";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 import { CommonFeaturesView } from "./components/CommonFeaturesView";
 import { useIsDesktop } from "../../hooks/desktop";
+import { useQuery } from "@tanstack/react-query";
+import { Card } from "../../components/Card";
 
 export function PickSubscriptionView() {
   const isDesktop = useIsDesktop();
 
-  const navigate = useNavigate();
-  const toast = useToast();
+  const { status, data: prices } = useQuery({
+    queryKey: ["subscription", "prices", "public"],
+    staleTime: 1000 * 60 * 60, // 1 hour
+    queryFn: async (_info) => {
+      const [success, data] = await getSubscriptionPrices();
 
-  const [prices, setPrices] = React.useState<SubscriptionPrices | undefined>();
+      if (!success) {
+        throw new Error("Failed to load subscription prices");
+      }
 
-  async function loadSubscriptionPrices() {
-    const [success, data] = await getSubscriptionPrices();
-    if (success) {
-      setPrices(data.subscriptions);
-    } else {
-      setPrices(undefined);
-      showApiError(toast, "Failed to load subscription prices", data);
-    }
-  }
-
-  React.useEffect(() => {
-    loadSubscriptionPrices();
-  }, []);
+      return data.subscriptions;
+    },
+  });
 
   const textColor = useColorModeValue("gray.600", "gray.400");
 
-  if (prices === undefined) {
+  if (status === "loading") {
     return (
       <Stack align="center" justify="center">
         <Spinner size="xl" />
@@ -54,9 +47,19 @@ export function PickSubscriptionView() {
     );
   }
 
+  if (status === "error") {
+    return (
+      <Card>
+        <Text fontWeight={"medium"} color={"red"}>
+          Failed to load subscription price data. Please try again later.
+        </Text>
+      </Card>
+    );
+  }
+
   return (
     <Box>
-      {prices && prices.sale !== undefined && (
+      {prices.sale !== undefined && (
         <PromotionBanner icon={FaStar} mb="12" title={prices.sale.info.title}>
           {prices.sale.info.description}
         </PromotionBanner>
@@ -93,7 +96,7 @@ export function PickSubscriptionView() {
           }
         }}
       />
-      {prices && <CommonFeaturesView />}
+      <CommonFeaturesView />
     </Box>
   );
 }
