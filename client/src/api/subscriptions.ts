@@ -205,7 +205,7 @@ async function _changeSubscription(
 }
 
 interface GetPaymentMethodResponse extends GenericSuccessResponse {
-  card: PaymentCard | null;
+  card: PaymentCard;
 }
 
 export async function getPaymentMethod(): AsyncApiResponse<GetPaymentMethodResponse> {

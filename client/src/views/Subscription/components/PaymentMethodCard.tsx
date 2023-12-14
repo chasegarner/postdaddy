@@ -25,41 +25,29 @@ import {
   getChangePaymentMethodUrl,
 } from "../../../api/subscriptions";
 import { Card } from "../../../components/Card";
-import {
-  generateNotification,
-  NotificationType,
-  showApiError,
-} from "../../../context/NotificationContext";
+import { showApiError } from "../../../context/NotificationContext";
 import { PaymentCard } from "../../../model/subscriptions";
-import { useActionModal } from "../../../components/ActionDialog";
+import { useQuery } from "@tanstack/react-query";
 
 interface Props extends BoxProps {}
 
 export function PaymentMethodCard(props: Props) {
-  const [paymentMethodLoading, setPaymentMethodLoading] = React.useState(false);
   const [paymentChangeLoading, setPaymentChangeLoading] = React.useState(false);
-  // TODO: Payment Method can't be null anymore.
-  const [paymentMethod, setPaymentMethod] = React.useState<
-    PaymentCard | null | "error" | undefined
-  >();
-
   const toast = useToast();
-  const { showAlert } = useActionModal();
 
-  async function loadCardInfo() {
-    setPaymentMethodLoading(true);
-    const [success, response] = await getPaymentMethod();
-    if (success) {
-      setPaymentMethod(response.card);
-    } else {
-      setPaymentMethod("error");
-    }
-    setPaymentMethodLoading(false);
-  }
+  const { status, data: paymentMethod } = useQuery({
+    queryKey: ["user", "subscription", "payment_method"],
+    staleTime: 1000 * 60 * 60, // 1 hour
+    queryFn: async (_info) => {
+      const [success, response] = await getPaymentMethod();
 
-  React.useEffect(() => {
-    loadCardInfo();
-  }, []);
+      if (!success) {
+        throw new Error("Failed to load payment method");
+      }
+
+      return response.card;
+    },
+  });
 
   return (
     <Card {...props}>
@@ -68,18 +56,18 @@ export function PaymentMethodCard(props: Props) {
           <Text fontSize="lg" fontWeight="semibold">
             Payment Method
           </Text>
-          {paymentMethod === undefined && <Skeleton height="8" />}
-          {paymentMethod === "error" && (
+          {status === "loading" && <Skeleton height="8" />}
+          {status === "error" && (
             <Text>
               Failed to load card information. Please try again later.
             </Text>
           )}
-          {paymentMethod !== undefined && paymentMethod !== "error" && (
+          {status === "success" && (
             <PaymentMethod paymentMethod={paymentMethod} />
           )}
         </Stack>
         <Button
-          isDisabled={paymentMethodLoading}
+          isDisabled={status === "loading"}
           isLoading={paymentChangeLoading}
           loadingText="Loading..."
           onClick={async () => {
@@ -100,14 +88,7 @@ export function PaymentMethodCard(props: Props) {
   );
 }
 
-function PaymentMethod({
-  paymentMethod,
-}: {
-  paymentMethod: PaymentCard | null;
-}) {
-  if (paymentMethod === null) {
-    return <Text>No payment method on file.</Text>;
-  }
+function PaymentMethod({ paymentMethod }: { paymentMethod: PaymentCard }) {
   return (
     <HStack mt={1} spacing={3}>
       <Icon as={creditCardIconMap[paymentMethod.brand]} boxSize={12} />
