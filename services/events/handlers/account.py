@@ -50,6 +50,7 @@ def run_user_name_updated_event(
                 user.marketing["contact_id"],
                 event["name"],
             )
+            return False
     return True
 
 
@@ -59,11 +60,14 @@ def run_user_email_address_updated_event(
     event: UserEmailAddressUpdatedEventPayload,
     _event_info: EventInfo,
 ) -> bool:
+    # TODO: This could be a problem because all of these are re-run if one fails
+    result = True
     try:
         context.lemonsqueezy_adapter.update_customer_email_address_if_exists(
             user_id, event["email_address"]
         )
     except Exception:
+        result = False
         logger.exception(
             "Failed to update a user's email address in Lemonsqueezy; user %s (%s)",
             user_id,
@@ -76,6 +80,7 @@ def run_user_email_address_updated_event(
                 user_id, event["email_address"]
             )
         except Exception:
+            # Don't fail here because it's an internal system's issue
             logger.exception(
                 "Failed to update the customer's active email address in the referral row; user %s (%s)",
                 user_id,
@@ -86,13 +91,14 @@ def run_user_email_address_updated_event(
                 int(user.marketing["contact_id"]), event["email_address"]
             )
         except Exception:
+            result = False
             logger.exception(
                 "Failed to update a user's email address in ActiveCampaign; user %s (%s), contact_id %s, contact_id",
                 user_id,
                 event["email_address"],
                 user.marketing["contact_id"],
             )
-    return True
+    return result
 
 
 def run_email_address_confirmed_event(
@@ -111,6 +117,7 @@ def run_email_address_confirmed_event(
                 user_id,
                 event["email_address"],
             )
+            return False
         else:
             context.native_user_manager.unsafe_update_marketing_contact_id(
                 user, contact_id
@@ -124,6 +131,7 @@ def run_confirm_subscription_event(
     event: SubscriptionCreatedPayload,
     _event_info: EventInfo,
 ) -> bool:
+    result = True
     user = context.native_user_manager.get_user(user_id)
     if user.email_verified:
         try:
@@ -136,6 +144,7 @@ def run_confirm_subscription_event(
                 user_id,
                 user.marketing["contact_id"],
             )
+            result = False
         else:
             context.native_user_manager.unsafe_update_marketing_tier(
                 user, event["new_tier"]
@@ -158,7 +167,7 @@ def run_confirm_subscription_event(
             user_id,
         )
 
-    return True
+    return result
 
 
 def run_subscription_deleted_event(
@@ -178,6 +187,7 @@ def run_subscription_deleted_event(
             "Failed to change a user's marketing tier in ActiveCampaign on subscription deletion; user %s",
             user_id,
         )
+        return False
     else:
         context.native_user_manager.unsafe_update_marketing_tier(user, new_tier)
     return True
@@ -200,6 +210,7 @@ def run_subscribe_user_to_list_event(
             event["contact_id"],
             event["email_type"],
         )
+        return False
     return True
 
 
@@ -220,6 +231,7 @@ def run_unsubscribe_user_from_list_event(
             event["contact_id"],
             event["email_type"],
         )
+        return False
     return True
 
 

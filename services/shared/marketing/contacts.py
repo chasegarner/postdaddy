@@ -1,10 +1,14 @@
 from collections.abc import Callable
+import logging
 
+from shared.alerts import send_alert
 from shared.config import MarketingConfig
 from shared.marketing import exceptions as marketing_exceptions
 from shared.marketing.active_campaign import ActiveCampaignAdapter
 from shared.marketing.model import MarketingEmailType, MarketingTier
 from shared.user import User
+
+logger = logging.getLogger(__name__)
 
 
 class ContactManager:
@@ -72,13 +76,12 @@ class ContactManager:
 
     def update_contact_name(self, contact_id: int, new_name: str):
         if self._active_campaign_adapter is None:
-            return -1
+            return
 
         self._active_campaign_adapter.update_contact(
             contact_id,
             first_name=new_name,
         )
-        return None
 
     def update_contact_email_address(self, contact_id: int, new_email: str):
         if not self._active_campaign_adapter:
@@ -87,17 +90,10 @@ class ContactManager:
             self._active_campaign_adapter.update_contact(
                 contact_id=contact_id, email_address=new_email
             )
-        except marketing_exceptions.RequestTimeoutError:
-            pass
-        except marketing_exceptions.RequestError:
-            pass
-        except marketing_exceptions.PreconditionError:
-            pass
-        except marketing_exceptions.ContactNotFoundError:
-            pass
         except marketing_exceptions.DuplicateContactError:
-            # TODO (PD-263): Handle this case later
-            pass
+            error_message = f"Could not update a user's contact to {new_email} (contact_id: {contact_id}) because this email address is already a contact in ActiveCampaign; this shouldn't happen often"
+            logger.error(error_message)
+            send_alert(error_message)
 
     def subscribe_contact_to_list(
         self,
