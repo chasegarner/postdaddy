@@ -171,7 +171,6 @@ class RedditValidationPipeline:
         | None = None,
         file_cache: dict[str, AllValidationMediaFileInfo | None] | None = None,
     ) -> ValidationResult:
-
         # Q: Why have the use_caches switch?
         # A: If creating a posts interactively, it's good to always fetch the latest rules data directly from
         # Reddit. This eliminates inconsistencies between stored/cached versions and the latest rules.
@@ -409,7 +408,6 @@ class RedditValidationPipeline:
         sessions: dict[str, reddit_authorization.AuthorizedRedditSession | None] = {}
 
         for row in entries:
-
             # This is here for partially completed import cases
             if row["marked_as_scheduled"]:
                 yield {"data": row, "display": None}

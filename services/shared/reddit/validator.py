@@ -205,7 +205,6 @@ class ContentValidator:
         post: CreatePostRequest,
         subreddit_flair: list[UserVisibleLinkFlair] | None,
     ) -> _MatchedFlair | None:
-
         flair_to_find = post["content"]["flair"]
 
         if flair_to_find is None:

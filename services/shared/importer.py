@@ -303,7 +303,6 @@ def _add_table_keys_to_post_stubs(
     import_session_id: str,
     posts: Iterable[CsvCreatePostRequest],
 ) -> list[CsvCreatePostRequestWithKeys]:
-
     for post in posts:
         post_with_keys = cast(CsvCreatePostRequestWithKeys, post)
         post_with_keys[_PARTITION_KEY_NAME] = _build_principal_id_string(principal)

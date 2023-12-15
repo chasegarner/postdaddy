@@ -14,7 +14,6 @@ class UploadInformation(Generic[DeletionInfo]):
 
 
 class Uploader(Generic[AuthorizationInfo, DeletionInfo], metaclass=abc.ABCMeta):
-
     # @abc.abstractmethod
     # def upload_image(self, path: Path) -> UploadInformation[DeletionInfo] | None:
     #     raise NotImplementedError

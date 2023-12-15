@@ -167,7 +167,6 @@ async def _run_event(
         entity_id=entity_id,
         account_name=account_name,
     ) as client:
-
         initalize_client_result = await initialize_client(
             client, entity_id, account_name
         )

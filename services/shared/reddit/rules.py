@@ -47,7 +47,6 @@ def provide_rules_using_subreddit(
     subreddit_name: str,
     username: str | None = None,
 ) -> SubredditMetadata:
-
     data = _get_about_subreddit_or_error(client, access_token, subreddit_name, username)
     if isinstance(data, str):
         return {

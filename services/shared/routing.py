@@ -533,7 +533,6 @@ def respond_with_cookies(
     in_dev_stage: bool = False,
     headers: dict[str, str] | None = None,
 ):
-
     cookies_body = (
         {cookie_name: cookie_data.value for cookie_name, cookie_data in cookies.items()}
         if not expire_cookies

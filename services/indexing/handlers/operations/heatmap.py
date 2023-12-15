@@ -6,7 +6,6 @@ SourceDataType = TypeVar("SourceDataType")
 
 
 class WeekIntervalHeatmap(Generic[SourceDataType]):
-
     _MINUTES_IN_A_DAY = 1440
 
     def __init__(

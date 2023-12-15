@@ -51,7 +51,6 @@ class BasicSubredditRequest(TypedDict):
 
 @router.authorized_route("/reddit/subreddits/info", method=HttpMethod.GET)
 def get_subreddit_info_for_user(context: RequestContext, principal: Principal):
-
     request = trycast(BasicSubredditRequest, context.query_params)
 
     if not request:
@@ -64,7 +63,6 @@ def get_subreddit_info_for_user(context: RequestContext, principal: Principal):
 
 @router.authorized_route("/reddit/subreddits/favorite", method=HttpMethod.PUT)
 def set_subreddit_as_favorite(context: RequestContext, principal: Principal):
-
     request = trycast(BasicSubredditRequest, context.body)
 
     if not request:
@@ -82,7 +80,6 @@ def set_subreddit_as_favorite(context: RequestContext, principal: Principal):
 
 @router.authorized_route("/reddit/subreddits/unfavorite", method=HttpMethod.PUT)
 def set_subreddit_as_unfavorited(context: RequestContext, principal: Principal):
-
     request = trycast(BasicSubredditRequest, context.body)
 
     if not request:

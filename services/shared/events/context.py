@@ -183,6 +183,6 @@ class NextEventTimeHandler(Protocol):
         event: RawRecurringScheduledEvent,
         *,
         event_ran: bool,
-        event_result: bool | None
+        event_result: bool | None,
     ) -> timedelta:
         ...

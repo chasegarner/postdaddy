@@ -1,6 +1,6 @@
 {
   "include": ["services"],
-  "exclude": ["services/.tox"],
+  "exclude": ["services/.tox", "services/.venv"],
   "ignore": ["scripts/index_backfill/scrape_redditlist.py"],
   "reportMissingTypeStubs": false,
   "reportUnnecessaryTypeIgnoreComment": true,

@@ -85,6 +85,7 @@ SubredditMetadata = (
 
 # TODO: This doesn't seem to include things like "Allow multiple images per post"
 
+
 # TODO: Periodically poll this response and look for new attributes
 # vars(instanceof praw.Subreddit)
 class AboutSubreddit(TypedDict):

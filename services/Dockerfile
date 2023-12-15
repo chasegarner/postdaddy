@@ -1,4 +1,6 @@
-FROM public.ecr.aws/lambda/python:3.11.2023.11.18.02
+FROM public.ecr.aws/lambda/python:3.12
+
+RUN dnf install gcc -y
 
 WORKDIR /tmp/install
 
@@ -23,9 +25,11 @@ COPY watcher ./watcher
 
 COPY setup.py .
 
-# Install the function's dependencies using file requirements.txt
-# from your project folder.
-COPY requirements.txt  .
+RUN pip install pdm
+COPY pyproject.toml .
+COPY pdm.lock .
+RUN pdm export --format requirements > requirements.txt
+# COPY requirements.txt  .
 RUN pip3 install -r requirements.txt --target "${LAMBDA_TASK_ROOT}"
 
 # Install wheel for the newer package format

@@ -535,7 +535,6 @@ async def _prepare_post_for_praw(
         )
 
         if use_imgvault or use_redgifs:
-
             if use_redgifs:
                 service_name = "redgifs"
                 account_to_use = reddit_account_settings["redgifs_account"]

@@ -275,7 +275,6 @@ def run_conversion_considered_event(
     event: ConversionConsideredEventPayload,
     _event_info: EventInfo,
 ) -> bool:
-
     try:
         context.customer_analytics_manager.mark_visit_to_purchase_page(
             user_id, event["timestamp"]

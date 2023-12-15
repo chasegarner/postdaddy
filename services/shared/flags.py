@@ -44,7 +44,7 @@ class FlagAccessor:
         entity_id: str,
         *,
         set_flags: UserFlag | None = None,
-        unset_flags: UserFlag | None = None
+        unset_flags: UserFlag | None = None,
     ):
         current_flags = self.get_flags(entity_id)
         new_flags = current_flags
@@ -72,7 +72,7 @@ class FlagAccessor:
             **_make_keys(entity_id),
             merge_maps=False,
             values_to_update={"data": int(flags)},
-            strict_update=False
+            strict_update=False,
         )
 
 

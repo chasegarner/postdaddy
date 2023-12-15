@@ -1,8 +1,8 @@
 import logging
 
+import aiohttp
 import asyncpraw
 from asyncprawcore import exceptions as pc_exceptions
-import requests
 
 from post_submitter.context import SubmissionContext
 from post_submitter.events.common import load_submission
@@ -44,8 +44,8 @@ async def update_post_stats(
             score=submission.score, comment_count=submission.num_comments
         )
     except pc_exceptions.ResponseException as e:
-        response: requests.Response = e.response
-        status_code = response.status_code
+        response: aiohttp.ClientResponse = e.response
+        status_code = response.status
         if status_code not in _KNOWN_ERROR_CODES:
             logger.exception("Unknown error from Reddit when updating analytics")
         update_post_stats_no_op(body, context)

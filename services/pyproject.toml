@@ -111,7 +111,7 @@ exclude = [
     "venv",
 ]
 
-target-version = "py311"
+target-version = "py312"
 
 line-length = 120
 
@@ -121,3 +121,55 @@ line-length = 120
 [tool.ruff.flake8-pytest-style]
 fixture-parentheses = false
 mark-parentheses = false
+
+[tool.pdm]
+package-type = "application"
+
+[tool.pdm.dev-dependencies]
+lint = ["ruff"]
+test = ["hypothesis", "pytest", "pytest-asyncio", "tox"]
+dev = [
+    "tox-pdm>=0.7.0",
+]
+
+[project]
+name = "services"
+version = "0.1.0"
+description = "Default template for PDM package"
+authors = [
+    {name = "Chase Garner", email = "chase@postdaddy.com"},
+]
+dependencies = [
+    "asyncpraw",
+    "aws-embedded-metrics",
+    "aws-lambda-powertools[tracer]",
+    "boto3",
+    "cachetools",
+    "codeguru-profiler-agent",
+    "cryptography",
+    "httpx",
+    "jsonschema",
+    "marshmallow",
+    "mypy-boto3-codepipeline",
+    "mypy-boto3-cognito-idp",
+    "mypy-boto3-dynamodb",
+    "mypy-boto3-s3",
+    "mypy-boto3-secretsmanager",
+    "mypy-boto3-sns",
+    "mypy-boto3-sqs",
+    "pycryptodome",
+    "pyjwt",
+    "python-dateutil",
+    "pyuploadcare",
+    "regex",
+    "requests",
+    "rsa",
+    "shortuuid",
+    "trycast",
+    "types-cachetools",
+    "types-boto3>=1.0.2",
+]
+requires-python = "==3.12.*"
+readme = "README.md"
+license = {text = "Proprietary"}
+
