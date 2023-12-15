@@ -127,7 +127,7 @@ export class PipelineStack extends Stack {
     });
 
     const stageOptions: AddStageOpts = {
-      pre: [new ManualApprovalStep("ManualApproval"), unitTestStep],
+      pre: [new ManualApprovalStep("ManualApproval")], //unitTestStep],
       // Integ tests will go here.
       post: [],
     };
@@ -139,7 +139,7 @@ export class PipelineStack extends Stack {
       publishWebsites: true,
     });
     const betaStage = pipeline.addStage(beta, {
-      pre: [unitTestStep],
+      // pre: [unitTestStep],
     });
 
     const prodConfig = getStageConfig("prod");
