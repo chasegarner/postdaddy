@@ -141,8 +141,9 @@ class RunnerContext:
     def contact_manager(self):
         if self.active_campaign_secret:
             active_campaign_adapter = ActiveCampaignAdapter(
-                self.active_campaign_secret["account_name"],
-                self.active_campaign_secret["key"],
+                account_name=self.active_campaign_secret["account_name"],
+                api_key=self.active_campaign_secret["key"],
+                metrics_generator=use_metrics,
             )
         else:
             active_campaign_adapter = None

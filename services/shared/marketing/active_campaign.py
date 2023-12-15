@@ -25,6 +25,7 @@ from shared.marketing.exceptions import (
     RequestError,
     RequestTimeoutError,
 )
+from shared.metrics import MetricConstants, MetricsGenerator, Timer
 
 logger = logging.getLogger(__name__)
 logger.addHandler(logging.StreamHandler(sys.stderr))
@@ -419,9 +420,17 @@ class _UnprocessableEntityError(TypedDict):
 
 
 class ActiveCampaignAdapter:
-    def __init__(self, account_name: str, api_key: str):
+    def __init__(
+        self, *, account_name: str, api_key: str, metrics_generator: MetricsGenerator
+    ):
         self._account_name = account_name
-        self._api_key = api_key
+        self._api_headers = {
+            "accept": "application/json",
+            "content-type": "application/json",
+            "api-token": api_key,
+        }
+        self._http_client = httpx.Client(headers=self._api_headers, timeout=5)
+        self._metrics_generator = metrics_generator
 
     def create_contact(
         self,
@@ -445,32 +454,27 @@ class ActiveCampaignAdapter:
                 for field_id, field_value in fields.items()
             ]
 
-        request: _CreateContactRequest = {"contact": contact_data}
+        payload: _CreateContactRequest = {"contact": contact_data}
 
-        try:
-            response = httpx.post(
-                f"https://{self._account_name}.api-us1.com/api/3/contacts",
-                headers={
-                    "accept": "application/json",
-                    "content-type": "application/json",
-                    "api-token": self._api_key,
-                },
-                json=request,
-                timeout=5,
-            )
-        except httpx.TimeoutException:
-            raise RequestTimeoutError
-        except httpx.RequestError:
-            raise RequestError
+        request = httpx.Request(
+            "POST",
+            f"https://{self._account_name}.api-us1.com/api/3/contacts",
+            headers=self._api_headers,
+            json=payload,
+        )
+
+        response = self._send_api_request(
+            request, friendly_name="CreateContact", endpoint="/api/3/contacts"
+        )
 
         try:
             data = response.json()
-        except Exception:
+        except Exception as e:
             logger.error(
                 "Failed to convert ActiveCampaign response to JSON, body: %s",
                 response.text,
             )
-            raise PreconditionError
+            raise PreconditionError from e
 
         if response.status_code != HTTPStatus.CREATED:
             if response.status_code == HTTPStatus.NOT_FOUND:
@@ -534,32 +538,29 @@ class ActiveCampaignAdapter:
                 for field_id, field_value in fields.items()
             ]
 
-        request: _UpdateContactRequest = {"contact": contact_data}
+        payload: _UpdateContactRequest = {"contact": contact_data}
 
-        try:
-            response = httpx.put(
-                f"https://{self._account_name}.api-us1.com/api/3/contacts/{contact_id}",
-                headers={
-                    "accept": "application/json",
-                    "content-type": "application/json",
-                    "api-token": self._api_key,
-                },
-                json=request,
-                timeout=5,
-            )
-        except httpx.TimeoutException:
-            raise RequestTimeoutError
-        except httpx.RequestError:
-            raise RequestError
+        request = httpx.Request(
+            "PUT",
+            f"https://{self._account_name}.api-us1.com/api/3/contacts/{contact_id}",
+            headers=self._api_headers,
+            json=payload,
+        )
+
+        response = self._send_api_request(
+            request,
+            friendly_name="UpdateContact",
+            endpoint="/api/3/contacts/<contact_id>",
+        )
 
         try:
             data = response.json()
-        except Exception:
+        except Exception as e:
             logger.error(
                 "Failed to convert ActiveCampaign response to JSON, body: %s",
                 response.text,
             )
-            raise PreconditionError
+            raise PreconditionError from e
 
         if response.status_code != HTTPStatus.OK:
             if response.status_code == HTTPStatus.NOT_FOUND:
@@ -595,28 +596,26 @@ class ActiveCampaignAdapter:
         return int(success_response["contact"]["id"])
 
     def get_contact_with_email_address(self, email_address: str):
-        try:
-            response = httpx.get(
-                f"https://{self._account_name}.api-us1.com/api/3/contacts?email={email_address}",
-                headers={
-                    "accept": "application/json",
-                    "api-token": self._api_key,
-                },
-                timeout=5,
-            )
-        except httpx.TimeoutException:
-            raise RequestTimeoutError
-        except httpx.RequestError:
-            raise RequestError
+        request = httpx.Request(
+            "GET",
+            f"https://{self._account_name}.api-us1.com/api/3/contacts?email={email_address}",
+            headers=self._api_headers,
+        )
+
+        response = self._send_api_request(
+            request,
+            friendly_name="GetContactByEmailAddress",
+            endpoint="/api/3/contacts?email=<email_address>",
+        )
 
         try:
             data = response.json()
-        except Exception:
+        except Exception as e:
             logger.error(
                 "Failed to convert ActiveCampaign response to JSON, body: %s",
                 response.text,
             )
-            raise PreconditionError
+            raise PreconditionError from e
 
         if response.status_code != HTTPStatus.OK:
             if response.status_code == HTTPStatus.BAD_REQUEST:
@@ -644,29 +643,26 @@ class ActiveCampaignAdapter:
         return success_response["contacts"][0]
 
     def delete_contact(self, contact_id: int):
-        try:
-            response = httpx.delete(
-                f"https://{self._account_name}.api-us1.com/api/3/contacts/{contact_id}",
-                headers={
-                    "accept": "application/json",
-                    "content-type": "application/json",
-                    "api-token": self._api_key,
-                },
-                timeout=5,
-            )
-        except httpx.TimeoutException:
-            raise RequestTimeoutError
-        except httpx.RequestError:
-            raise RequestError
+        request = httpx.Request(
+            "DELETE",
+            f"https://{self._account_name}.api-us1.com/api/3/contacts/{contact_id}",
+            headers=self._api_headers,
+        )
+
+        response = self._send_api_request(
+            request,
+            friendly_name="DeleteContact",
+            endpoint="/api/3/contacts/<contact_id>",
+        )
 
         try:
             data = response.json()
-        except Exception:
+        except Exception as e:
             logger.error(
                 "Failed to convert ActiveCampaign response to JSON, body: %s",
                 response.text,
             )
-            raise PreconditionError
+            raise PreconditionError from e
 
         if response.status_code != HTTPStatus.OK:
             if response.status_code == HTTPStatus.NOT_FOUND:
@@ -709,7 +705,7 @@ class ActiveCampaignAdapter:
         list_id: int,
         subscription_status: _SubscriptionStatus,
     ):
-        request: _UpdateContactListStatusRequest = {
+        payload: _UpdateContactListStatusRequest = {
             "contactList": {
                 "contact": str(contact_id),
                 "list": str(list_id),
@@ -720,30 +716,27 @@ class ActiveCampaignAdapter:
             }
         }
 
-        try:
-            response = httpx.post(
-                f"https://{self._account_name}.api-us1.com/api/3/contactLists",
-                headers={
-                    "accept": "application/json",
-                    "content-type": "application/json",
-                    "api-token": self._api_key,
-                },
-                json=request,
-                timeout=5,
-            )
-        except httpx.TimeoutException:
-            raise RequestTimeoutError
-        except httpx.RequestError:
-            raise RequestError
+        request = httpx.Request(
+            "POST",
+            f"https://{self._account_name}.api-us1.com/api/3/contactLists",
+            headers=self._api_headers,
+            json=payload,
+        )
+
+        response = self._send_api_request(
+            request,
+            friendly_name="UpdateListStatusForContact",
+            endpoint="/api/3/contactLists",
+        )
 
         try:
             data = response.json()
-        except Exception:
+        except Exception as e:
             logger.error(
                 "Failed to convert ActiveCampaign response to JSON, body: %s",
                 response.text,
             )
-            raise PreconditionError
+            raise PreconditionError from e
 
         if response.status_code not in {HTTPStatus.OK, HTTPStatus.CREATED}:
             if response.status_code == HTTPStatus.BAD_REQUEST:
@@ -765,28 +758,24 @@ class ActiveCampaignAdapter:
         return success_response
 
     def get_lists(self):
-        try:
-            response = httpx.get(
-                f"https://{self._account_name}.api-us1.com/api/3/lists",
-                headers={
-                    "accept": "application/json",
-                    "api-token": self._api_key,
-                },
-                timeout=5,
-            )
-        except httpx.TimeoutException:
-            raise RequestTimeoutError
-        except httpx.RequestError:
-            raise RequestError
+        request = httpx.Request(
+            "GET",
+            f"https://{self._account_name}.api-us1.com/api/3/lists",
+            headers=self._api_headers,
+        )
+
+        response = self._send_api_request(
+            request, friendly_name="GetLists", endpoint="/api/3/lists"
+        )
 
         try:
             data = response.json()
-        except Exception:
+        except Exception as e:
             logger.error(
                 "Failed to convert ActiveCampaign response to JSON, body: %s",
                 response.text,
             )
-            raise PreconditionError
+            raise PreconditionError from e
 
         if response.status_code != HTTPStatus.OK:
             if response.status_code == HTTPStatus.FORBIDDEN:
@@ -839,32 +828,27 @@ class ActiveCampaignAdapter:
         if associated_service:
             custom_field_data["service"] = associated_service
 
-        request: _CreateCustomFieldRequest = {"field": custom_field_data}
+        payload: _CreateCustomFieldRequest = {"field": custom_field_data}
 
-        try:
-            response = httpx.post(
-                f"https://{self._account_name}.api-us1.com/api/3/fields",
-                headers={
-                    "accept": "application/json",
-                    "content-type": "application/json",
-                    "api-token": self._api_key,
-                },
-                json=request,
-                timeout=5,
-            )
-        except httpx.TimeoutException:
-            raise RequestTimeoutError
-        except httpx.RequestError:
-            raise RequestError
+        request = httpx.Request(
+            "POST",
+            f"https://{self._account_name}.api-us1.com/api/3/fields",
+            headers=self._api_headers,
+            json=payload,
+        )
+
+        response = self._send_api_request(
+            request, friendly_name="CreateCustomField", endpoint="/api/3/fields"
+        )
 
         try:
             data = response.json()
-        except Exception:
+        except Exception as e:
             logger.error(
                 "Failed to convert ActiveCampaign response to JSON, body: %s",
                 response.text,
             )
-            raise PreconditionError
+            raise PreconditionError from e
 
         if response.status_code != HTTPStatus.CREATED:
             if response.status_code == HTTPStatus.FORBIDDEN:
@@ -894,28 +878,26 @@ class ActiveCampaignAdapter:
         return success_response
 
     def delete_custom_field(self, custom_field_id: int):
-        try:
-            response = httpx.delete(
-                f"https://{self._account_name}.api-us1.com/api/3/fields/{custom_field_id}",
-                headers={
-                    "accept": "application/json",
-                    "api-token": self._api_key,
-                },
-                timeout=5,
-            )
-        except httpx.TimeoutException:
-            raise RequestTimeoutError
-        except httpx.RequestError:
-            raise RequestError
+        request = httpx.Request(
+            "DELETE",
+            f"https://{self._account_name}.api-us1.com/api/3/fields/{custom_field_id}",
+            headers=self._api_headers,
+        )
+
+        response = self._send_api_request(
+            request,
+            friendly_name="DeleteCustomField",
+            endpoint="/api/3/fields/<custom_field_id>",
+        )
 
         try:
             data = response.json()
-        except Exception:
+        except Exception as e:
             logger.error(
                 "Failed to convert ActiveCampaign response to JSON, body: %s",
                 response.text,
             )
-            raise PreconditionError
+            raise PreconditionError from e
 
         if response.status_code != HTTPStatus.OK:
             if response.status_code == HTTPStatus.NOT_FOUND:
@@ -934,34 +916,29 @@ class ActiveCampaignAdapter:
                 raise PreconditionError
 
     def add_field_to_list(self, *, custom_field_id: int, list_id: int):
-        request: _AddFieldToListRequest = {
+        payload: _AddFieldToListRequest = {
             "fieldRel": {"field": custom_field_id, "relid": list_id}
         }
 
-        try:
-            response = httpx.post(
-                f"https://{self._account_name}.api-us1.com/api/3/fieldRels",
-                headers={
-                    "accept": "application/json",
-                    "content-type": "application/json",
-                    "api-token": self._api_key,
-                },
-                json=request,
-                timeout=5,
-            )
-        except httpx.TimeoutException:
-            raise RequestTimeoutError
-        except httpx.RequestError:
-            raise RequestError
+        request = httpx.Request(
+            "POST",
+            f"https://{self._account_name}.api-us1.com/api/3/fieldRels",
+            headers=self._api_headers,
+            json=payload,
+        )
+
+        response = self._send_api_request(
+            request, friendly_name="AddFieldToList", endpoint="/api/3/fieldRels"
+        )
 
         try:
             data = response.json()
-        except Exception:
+        except Exception as e:
             logger.error(
                 "Failed to convert ActiveCampaign response to JSON, body: %s",
                 response.text,
             )
-            raise PreconditionError
+            raise PreconditionError from e
 
         if response.status_code != HTTPStatus.CREATED:
             if response.status_code == HTTPStatus.FORBIDDEN:
@@ -987,28 +964,26 @@ class ActiveCampaignAdapter:
         return self.add_field_to_list(custom_field_id=custom_field_id, list_id=0)
 
     def delete_field_from_list(self, relationship_id: int):
-        try:
-            response = httpx.delete(
-                f"https://{self._account_name}.api-us1.com/api/3/fieldRels/{relationship_id}",
-                headers={
-                    "accept": "application/json",
-                    "api-token": self._api_key,
-                },
-                timeout=5,
-            )
-        except httpx.TimeoutException:
-            raise RequestTimeoutError
-        except httpx.RequestError:
-            raise RequestError
+        request = httpx.Request(
+            "DELETE",
+            f"https://{self._account_name}.api-us1.com/api/3/fieldRels/{relationship_id}",
+            headers=self._api_headers,
+        )
+
+        response = self._send_api_request(
+            request,
+            friendly_name="DeleteFieldFromList",
+            endpoint="/api/3/fieldRels/<relationship_id>",
+        )
 
         try:
             data = response.json()
-        except Exception:
+        except Exception as e:
             logger.error(
                 "Failed to convert ActiveCampaign response to JSON, body: %s",
                 response.text,
             )
-            raise PreconditionError
+            raise PreconditionError from e
 
         if response.status_code != HTTPStatus.OK:
             if response.status_code == HTTPStatus.NOT_FOUND:
@@ -1032,6 +1007,91 @@ class ActiveCampaignAdapter:
                     data,
                 )
                 raise PreconditionError
+
+    def _send_api_request(
+        self, request: httpx.Request, *, friendly_name: str, endpoint: str
+    ) -> httpx.Response:
+        with self._metrics_generator() as metrics:
+            metrics.put_dimensions(
+                {
+                    MetricConstants.METHOD_NAME: friendly_name,
+                    MetricConstants.EXTERNAL_DEPENDENCY: MetricConstants.DEPENDENCY_ACTIVECAMPAIGN,
+                    MetricConstants.ENDPOINT: endpoint,
+                    MetricConstants.HTTP_METHOD: request.method,
+                }
+            )
+            try:
+                with Timer() as timer:
+                    response = self._http_client.send(request)
+            except httpx.TimeoutException as e:
+                metrics.put_metric(MetricConstants.TIMEOUT, 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
+                logger.exception(
+                    "Request timeout to ActiveCampaign: %s %s",
+                    request.method,
+                    request.url,
+                )
+                raise RequestTimeoutError from e
+            except httpx.HTTPError as e:
+                metrics.put_metric("HttpError", 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
+                logger.exception(
+                    "HTTP-related error encountered during a call to ActiveCampaign: %s %s",
+                    request.method,
+                    request.url,
+                )
+                raise RequestError from e
+            except httpx.InvalidURL as e:
+                metrics.put_metric("InvalidUrl", 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
+                logger.exception(
+                    "Invalid URL for a call to ActiveCampaign: %s %s",
+                    request.method,
+                    request.url,
+                )
+                raise PreconditionError from e
+            except Exception as e:
+                metrics.put_metric("OtherRequestError", 1)
+                metrics.put_metric(MetricConstants.FAILURE, 1)
+                logger.exception(
+                    "Unhandled exception when making a request to ActiveCampaign: %s %s",
+                    request.method,
+                    request.url,
+                )
+                raise PreconditionError from e
+            else:
+                metrics.put_metric(MetricConstants.STATUS_CODE, response.status_code)
+                metrics.put_metric(MetricConstants.RESPONSE_SIZE, len(response.content))
+                metrics.put_metric(
+                    MetricConstants.DURATION,
+                    timer.elapsed_time_in_milliseconds,
+                    MetricConstants.MILLISECONDS,
+                )
+                if (
+                    response.status_code >= HTTPStatus.OK
+                    and response.status_code < HTTPStatus.MULTIPLE_CHOICES
+                ):
+                    metrics.put_metric(MetricConstants.SUCCESS, 1)
+                    metrics.put_metric(MetricConstants.TWO_XX_RESPONSE, 1)
+                elif (
+                    response.status_code >= HTTPStatus.MULTIPLE_CHOICES
+                    and response.status_code < HTTPStatus.BAD_REQUEST
+                ):
+                    metrics.put_metric(MetricConstants.FAILURE, 1)
+                    metrics.put_metric(MetricConstants.THREE_XX_RESPONSE, 1)
+                elif (
+                    response.status_code >= HTTPStatus.BAD_REQUEST
+                    and response.status_code < HTTPStatus.INTERNAL_SERVER_ERROR
+                ):
+                    metrics.put_metric(MetricConstants.FAILURE, 1)
+                    metrics.put_metric(MetricConstants.FOUR_XX_ERROR, 1)
+                elif response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
+                    metrics.put_metric(MetricConstants.TRANSIENT_FAILURE, 1)
+                    metrics.put_metric(MetricConstants.FIVE_XX_ERROR, 1)
+            finally:
+                metrics.put_metric(MetricConstants.REQUEST_COUNT, 1)
+
+            return response
 
 
 def _process_create_user_error(email_address: str, error: _UnprocessableEntityError):

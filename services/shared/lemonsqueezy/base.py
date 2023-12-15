@@ -103,8 +103,8 @@ class LemonsqueezyAdapter:
 
         try:
             customer_data: LemonsqueezyCustomerWithRelationships = response.json()
-        except ValueError:
-            raise LemonsqueezyAssertionError
+        except ValueError as e:
+            raise LemonsqueezyAssertionError from e
 
         return customer_data
 
@@ -171,13 +171,13 @@ class LemonsqueezyAdapter:
 
         try:
             new_checkout_data: LemonsqueezyCreateCheckoutResponse = response.json()
-        except ValueError:
-            raise LemonsqueezyAssertionError
+        except ValueError as e:
+            raise LemonsqueezyAssertionError from e
 
         try:
             return new_checkout_data["data"]["attributes"]["url"]
-        except (AttributeError, KeyError, ValueError):
-            raise LemonsqueezyAssertionError
+        except (AttributeError, KeyError, ValueError) as e:
+            raise LemonsqueezyAssertionError from e
 
     def update_subscription(
         self,
@@ -247,8 +247,8 @@ class LemonsqueezyAdapter:
 
         try:
             subscription_data: LemonsqueezyGetSubscriptionResponse = response.json()
-        except ValueError:
-            raise LemonsqueezyAssertionError
+        except ValueError as e:
+            raise LemonsqueezyAssertionError from e
 
         return subscription_data["data"]
 
@@ -267,8 +267,8 @@ class LemonsqueezyAdapter:
 
         try:
             subscription_data: LemonsqueezyGetSubscriptionResponse = response.json()
-        except ValueError:
-            raise LemonsqueezyAssertionError
+        except ValueError as e:
+            raise LemonsqueezyAssertionError from e
 
         return subscription_data["data"]
 
@@ -287,13 +287,13 @@ class LemonsqueezyAdapter:
 
         try:
             variant_data: LemonsqueezyVariantWithPriceModel = response.json()
-        except ValueError:
-            raise LemonsqueezyAssertionError
+        except ValueError as e:
+            raise LemonsqueezyAssertionError from e
 
         try:
             return variant_data["included"][0]
-        except (IndexError, KeyError):
-            raise LemonsqueezyAssertionError
+        except (IndexError, KeyError) as e:
+            raise LemonsqueezyAssertionError from e
 
     def _make_api_call(
         self, request: httpx.Request, *, friendly_name: str, endpoint: str
@@ -310,7 +310,7 @@ class LemonsqueezyAdapter:
             try:
                 with Timer() as timer:
                     response = self._http_client.send(request)
-            except httpx.TimeoutException:
+            except httpx.TimeoutException as e:
                 metrics.put_metric(MetricConstants.TIMEOUT, 1)
                 metrics.put_metric(MetricConstants.FAILURE, 1)
                 logger.exception(
@@ -318,8 +318,8 @@ class LemonsqueezyAdapter:
                     request.method,
                     request.url,
                 )
-                raise LemonsqueezyTimeoutError
-            except httpx.HTTPError:
+                raise LemonsqueezyTimeoutError from e
+            except httpx.HTTPError as e:
                 metrics.put_metric("HttpError", 1)
                 metrics.put_metric(MetricConstants.FAILURE, 1)
                 logger.exception(
@@ -327,8 +327,8 @@ class LemonsqueezyAdapter:
                     request.method,
                     request.url,
                 )
-                raise LemonsqueezyRequestError
-            except httpx.InvalidURL:
+                raise LemonsqueezyRequestError from e
+            except httpx.InvalidURL as e:
                 metrics.put_metric("InvalidUrl", 1)
                 metrics.put_metric(MetricConstants.FAILURE, 1)
                 logger.exception(
@@ -336,8 +336,8 @@ class LemonsqueezyAdapter:
                     request.method,
                     request.url,
                 )
-                raise LemonsqueezyAssertionError
-            except Exception:
+                raise LemonsqueezyAssertionError from e
+            except Exception as e:
                 metrics.put_metric("OtherRequestError", 1)
                 metrics.put_metric(MetricConstants.FAILURE, 1)
                 logger.exception(
@@ -345,7 +345,7 @@ class LemonsqueezyAdapter:
                     request.method,
                     request.url,
                 )
-                raise LemonsqueezyAssertionError
+                raise LemonsqueezyAssertionError from e
             else:
                 metrics.put_metric(MetricConstants.STATUS_CODE, response.status_code)
                 metrics.put_metric(MetricConstants.RESPONSE_SIZE, len(response.content))

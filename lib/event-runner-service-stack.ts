@@ -23,6 +23,7 @@ import * as path from "path";
 import { StageName } from "./types";
 import { IBucket } from "aws-cdk-lib/aws-s3";
 import { addLemonsqueezyAlarms } from "./alarms/lemonsqueezy";
+import { addActiveCampaignAlarms } from "./alarms/activecampaign";
 
 interface EventRunnerServiceStackProps extends StackProps {
   eventsQueue: Queue;
@@ -285,6 +286,7 @@ export class EventRunnerServiceStack extends Stack {
     }).addAlarmAction(alarmAction);
 
     if (props.stage === "prod") {
+      addActiveCampaignAlarms(this, alarmAction, serviceName, this.logGroup);
       addLemonsqueezyAlarms(this, alarmAction, serviceName, this.logGroup);
     }
   }

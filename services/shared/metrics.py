@@ -69,6 +69,8 @@ class MetricConstants:
     EXTERNAL_DEPENDENCY: str = "ExternalDependency"
     DEPENDENCY_REDDIT: str = "Reddit"
     DEPENDENCY_LEMONSQUEEZY: str = "LemonSqueezy"
+    DEPENDENCY_ACTIVECAMPAIGN: str = "ActiveCampaign"
+
     ENDPOINT: str = "Endpoint"
     HTTP_METHOD: str = "HttpMethod"
     STATUS_CODE: str = "StatusCode"

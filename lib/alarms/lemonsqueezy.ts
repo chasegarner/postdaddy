@@ -1,7 +1,6 @@
 import { Duration } from "aws-cdk-lib";
 import {
   Alarm,
-  DimensionsMap,
   MathExpression,
   Metric,
   TreatMissingData,
@@ -10,13 +9,13 @@ import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { ILogGroup } from "aws-cdk-lib/aws-logs";
 import { Construct } from "constructs";
 
-type LemonsqueezyEndpoint = {
+type ExternalMetricEndpoint = {
   friendlyName: string;
   endpoint: string;
   method: string;
 };
 
-const knownLemonsqueezyEndpoints: LemonsqueezyEndpoint[] = [
+const knownLemonsqueezyEndpoints: ExternalMetricEndpoint[] = [
   {
     friendlyName: "UpdateCustomer",
     endpoint: "/v1/customers/<customer_id>",
