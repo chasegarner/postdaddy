@@ -24,6 +24,7 @@ from indexing.handlers.subreddits.aggregate.model import (
     make_subreddit_partition_key,
 )
 from indexing.handlers.subreddits.metadata.model import (
+    LATEST_SUBREDDIT_METADATA_ROW_VERSION,
     SUBREDDIT_METADATA_QUEUE_EVENT_TYPE,
     SUBREDDIT_METADATA_SORT_KEY,
     SubredditMetadataRow,
@@ -159,7 +160,12 @@ class SubredditMetadataHandler:
         results = cast(list[SubredditMetadataRow | None], results)
 
         ret = {
-            item["id"].split("_", 1)[-1]: item for item in results if item is not None
+            item["id"].split("_", 1)[-1]: item
+            for item in results
+            if (
+                item is not None
+                and item["index_version"] <= LATEST_SUBREDDIT_METADATA_ROW_VERSION
+            )
         }
 
         self._request_batch_indexing(
@@ -216,7 +222,13 @@ class SubredditMetadataHandler:
             {"name": "id", "value": make_subreddit_metadata_partition_key(query)},
             {"name": "sort_key", "value": SUBREDDIT_METADATA_SORT_KEY},
         )
-        return cast(SubredditMetadataRow | None, result)
+        result = cast(SubredditMetadataRow | None, result)
+        if (
+            result is not None
+            and result["index_version"] > LATEST_SUBREDDIT_METADATA_ROW_VERSION
+        ):
+            return None
+        return result
 
     def _request_indexing(self, query: str, *, first_index: bool = False):
         self._queue_adapter.enqueue(

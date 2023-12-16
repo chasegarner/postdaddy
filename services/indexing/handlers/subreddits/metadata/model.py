@@ -32,6 +32,7 @@ class PendingSubredditMetadataRow(TypedDict):
 
 
 SubredditMetadataRow = IndexedSubredditMetadataRow | PendingSubredditMetadataRow
+LATEST_SUBREDDIT_METADATA_ROW_VERSION = 1
 
 
 @dataclass
