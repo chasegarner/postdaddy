@@ -627,9 +627,6 @@ class DynamoAdapter:
                     if code == "ValidationException":
                         error_message = "Key validation failed"
                         raise LogicError(error_message, exception)
-            # if error := exception.response.get("Error"):
-            #     if error.get("Code") == "ValidationException":
-            #         raise LogicError("Key validation failed", exception)
             raise
 
     def delete_with_partition_key_only(
@@ -741,7 +738,7 @@ class DynamoAdapter:
                 and (code := error.get("Code"))
                 and code == "ConditionalCheckFailedException"
             ):
-                return None
+                raise ConditionError from e
             raise
 
     def update_if(
@@ -777,7 +774,7 @@ class DynamoAdapter:
         else:
             condition_components = build_expression(condition)
         try:
-            self._table.update_item(
+            return self._table.update_item(
                 Key=_build_keys(partition_key, sort_key),
                 UpdateExpression=update_components.expression,
                 ConditionExpression=condition_components["expression_string"],
@@ -797,10 +794,8 @@ class DynamoAdapter:
                 and (code := error.get("Code"))
                 and code == "ConditionalCheckFailedException"
             ):
-                return False
+                raise ConditionError from e
             raise
-
-        return True
 
     def update_int_by_delta(
         self,

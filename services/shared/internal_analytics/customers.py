@@ -6,7 +6,7 @@ from shared import dynamo_expression
 from shared.alerts import send_alert
 from shared.config import PaymentPeriod, PricingCategories, SubscriptionTypeLiteral
 from shared.date import DateRange
-from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.dynamo import ConditionError, DynamoAdapter, QueryArgsBuilder
 from shared.internal_analytics.ip_resolver import (
     AttentionRequiredError,
     IpInfoResolver,
@@ -342,14 +342,15 @@ class CustomerAnalyticsManager:
         return [_make_user_visible_sign_up_info(row) for row in items]
 
     def update_email_address_for_user_id(self, user_id: str, new_email_address: str):
-        result = self._table_adapter.update(
-            {"name": _PARTITION_KEY_NAME, "value": user_id},
-            {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
-            {"email_address": new_email_address.lower()},
-            strict_update=True,
-        )
-        if result is None:
-            logger.error(
+        try:
+            self._table_adapter.update(
+                {"name": _PARTITION_KEY_NAME, "value": user_id},
+                {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
+                {"email_address": new_email_address.lower()},
+                strict_update=True,
+            )
+        except ConditionError:
+            logger.exception(
                 "Failed to update a user's email address on a sign up record because the sign up record does not exist; user %s (%s)",
                 user_id,
                 new_email_address,
@@ -357,18 +358,27 @@ class CustomerAnalyticsManager:
 
     def mark_visit_to_purchase_page(self, user_id: str, timestamp: str):
         # TODO: I should be able to do both of these in a single operation
-        result = self._table_adapter.update_if(
-            {"name": _PARTITION_KEY_NAME, "value": user_id},
-            sort_key={
-                "name": _PRIMARY_SORT_KEY_NAME,
-                "value": _SIGN_UP_ROW_SORT_KEY_VALUE,
-            },
-            values_to_update={"conversion_considered": {"latest_timestamp": timestamp}},
-            condition=dynamo_expression.EqExpression("conversion", None),
-            strict_update=True,
-            merge_maps=True,
-        )
-        if result:
+        try:
+            self._table_adapter.update_if(
+                {"name": _PARTITION_KEY_NAME, "value": user_id},
+                sort_key={
+                    "name": _PRIMARY_SORT_KEY_NAME,
+                    "value": _SIGN_UP_ROW_SORT_KEY_VALUE,
+                },
+                values_to_update={
+                    "conversion_considered": {"latest_timestamp": timestamp}
+                },
+                condition=dynamo_expression.EqExpression("conversion", None),
+                strict_update=True,
+                merge_maps=True,
+            )
+        except ConditionError:
+            logger.exception(
+                "Failed mark a visit to the conversion page for user %s at %s",
+                user_id,
+                timestamp,
+            )
+        else:
             self._table_adapter.increment(
                 {"name": _PARTITION_KEY_NAME, "value": user_id},
                 {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
@@ -391,17 +401,18 @@ class CustomerAnalyticsManager:
             "period": subscription_period,
         }
 
-        result = self._table_adapter.update_if(
-            {"name": _PARTITION_KEY_NAME, "value": user_id},
-            sort_key={
-                "name": _PRIMARY_SORT_KEY_NAME,
-                "value": _SIGN_UP_ROW_SORT_KEY_VALUE,
-            },
-            values_to_update={"conversion": conversion_info},
-            condition=dynamo_expression.EqExpression("conversion", None),
-            strict_update=True,
-        )
-        if result is False:
+        try:
+            self._table_adapter.update_if(
+                {"name": _PARTITION_KEY_NAME, "value": user_id},
+                sort_key={
+                    "name": _PRIMARY_SORT_KEY_NAME,
+                    "value": _SIGN_UP_ROW_SORT_KEY_VALUE,
+                },
+                values_to_update={"conversion": conversion_info},
+                condition=dynamo_expression.EqExpression("conversion", None),
+                strict_update=True,
+            )
+        except ConditionError:
             logger.error(
                 "Failed to mark a sign-up as converted because the sign up record does not exist; user %s",
                 user_id,
@@ -410,14 +421,15 @@ class CustomerAnalyticsManager:
     def mark_user_as_deleted(self, user_id: str, timestamp: str):
         # TODO (PD-297): Hook this up to account deletion
         deletion_info: _AccountDeletedInfo = {"timestamp": timestamp}
-        result = self._table_adapter.update(
-            {"name": _PARTITION_KEY_NAME, "value": user_id},
-            {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
-            {"account_deletion": deletion_info},
-            strict_update=True,
-        )
-        if result is None:
-            logger.error(
+        try:
+            self._table_adapter.update(
+                {"name": _PARTITION_KEY_NAME, "value": user_id},
+                {"name": _PRIMARY_SORT_KEY_NAME, "value": _SIGN_UP_ROW_SORT_KEY_VALUE},
+                {"account_deletion": deletion_info},
+                strict_update=True,
+            )
+        except ConditionError:
+            logger.exception(
                 "Failed to add account deletion info to a user's sign up record because the sign up record does not exist; user %s",
                 user_id,
             )

@@ -4,7 +4,7 @@ import logging
 from typing import Any, Literal, NotRequired, TypedDict, cast
 
 from shared.cognito import HighLevelCognitoClient
-from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.event_manager import EventManager
 from shared.events.account import (
     EmailVerifiedEvent,
@@ -149,31 +149,54 @@ class NativeUserManager:
 
     def unsafe_update_name(self, user: User, name: str):
         cleaned_name = name.strip()
-        self._adapter.update(
-            _make_user_record_partition_key(user.id),
-            _make_user_record_sort_key(),
-            {"name": cleaned_name},
-            strict_update=True,
-        )
+        try:
+            self._adapter.update(
+                _make_user_record_partition_key(user.id),
+                _make_user_record_sort_key(),
+                {"name": cleaned_name},
+                strict_update=True,
+            )
+        except ConditionError:
+            logger.exception(
+                "Failed to update a user's name (id: %s, email: %s, new name: %s), user record was not found",
+                user.id,
+                user.email,
+                name,
+            )
 
     def unsafe_update_email_address(
         self, user: User, email_address: str, *, verified: bool
     ):
         cleaned_email = email_address.lower().strip()
-        self._adapter.update(
-            _make_user_record_partition_key(user.id),
-            _make_user_record_sort_key(),
-            {"email": cleaned_email, "verified": verified},
-            strict_update=True,
-        )
+        try:
+            self._adapter.update(
+                _make_user_record_partition_key(user.id),
+                _make_user_record_sort_key(),
+                {"email": cleaned_email, "verified": verified},
+                strict_update=True,
+            )
+        except ConditionError:
+            logger.exception(
+                "Failed to update a user's email address (id: %s, old email: %s, new email: %s), user record was not found",
+                user.id,
+                user.email,
+                cleaned_email,
+            )
 
     def unsafe_mark_email_address_as_verified(self, user: User):
-        self._adapter.update(
-            _make_user_record_partition_key(user.id),
-            _make_user_record_sort_key(),
-            {"verified": True},
-            strict_update=True,
-        )
+        try:
+            self._adapter.update(
+                _make_user_record_partition_key(user.id),
+                _make_user_record_sort_key(),
+                {"verified": True},
+                strict_update=True,
+            )
+        except ConditionError:
+            logger.exception(
+                "Failed to mark a user's email address as verified (id: %s, email: %s), user record was not found",
+                user.id,
+                user.email,
+            )
 
     def unsafe_update_marketing_contact_id(self, user: User, contact_id: int):
         self._adapter.update(

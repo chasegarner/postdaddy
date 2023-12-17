@@ -11,7 +11,7 @@ from typing import Any, Concatenate, Literal, ParamSpec, TypeVar, cast
 from typing_extensions import TypedDict
 
 from shared.date import get_iso_time_string
-from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.dynamo import ConditionError, DynamoAdapter, QueryArgsBuilder
 from shared.error import (
     InvalidInputError,
     PermissionsError,
@@ -704,16 +704,20 @@ class TeamManager:
         return True
 
     def accept_invite(self, user_id: str, team_id: str):
-        # TODO (PD-10): Ensure that strict_update works cause otherwise you can break into any team
-        self._adapter.update(
-            {
-                "name": _PARTITION_KEY_NAME,
-                "value": _make_membership_row_partition_key(team_id),
-            },
-            {"name": _SORT_KEY_NAME, "value": user_id},
-            {"pending": False, "date_joined": get_iso_time_string()},
-            strict_update=True,
-        )
+        # TODO: Ensure that strict_update works cause otherwise you can break into any team
+        try:
+            self._adapter.update(
+                {
+                    "name": _PARTITION_KEY_NAME,
+                    "value": _make_membership_row_partition_key(team_id),
+                },
+                {"name": _SORT_KEY_NAME, "value": user_id},
+                {"pending": False, "date_joined": get_iso_time_string()},
+                strict_update=True,
+            )
+        except ConditionError:
+            error_message = "Invite not found"
+            raise PermissionsError(error_message)
 
     def is_user_in_team(self, user_id: str, team_id: str):
         result = self._get_user_team_record(user_id=user_id, team_id=team_id)

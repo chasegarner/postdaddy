@@ -4,9 +4,9 @@ import logging
 from typing import Any, Literal, TypedDict, TypeVar, cast
 
 from shared.date import get_iso_time_string
-from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import EqExpression
-from shared.error import PreconditionError
+from shared.error import ConflictError, PreconditionError
 from shared.post_model import CreatePostRequest, CsvCreatePostRequest
 from shared.principal import Principal, SimplePrincipal
 
@@ -220,40 +220,49 @@ class RedditPostImporter:
     def mark_post_as_deleted(
         self, principal: Principal, import_session_id: str, index: int
     ):
-        post_was_deleted = self._handle.update_if(
-            _build_principal_id_key(principal),
-            sort_key=_build_pending_post_key(import_session_id, index),
-            values_to_update={"marked_as_deleted": True},
-            condition=EqExpression("marked_as_scheduled", test=False),
+        self._update_post_deleted_status(
+            principal, import_session_id, index, deleted=True
         )
-        if post_was_deleted:
-            self._touch_session(principal, import_session_id)
+        self._touch_session(principal, import_session_id)
 
     def mark_post_as_restored(
         self, principal: Principal, import_session_id: str, index: int
     ):
-        post_was_restored = self._handle.update_if(
-            _build_principal_id_key(principal),
-            sort_key=_build_pending_post_key(import_session_id, index),
-            values_to_update={"marked_as_deleted": False},
-            condition=EqExpression("marked_as_scheduled", test=False),
+        self._update_post_deleted_status(
+            principal, import_session_id, index, deleted=False
         )
-        if post_was_restored:
-            self._touch_session(principal, import_session_id)
+        self._touch_session(principal, import_session_id)
 
-    # Deprecated, having to individually update each post is a bottleneck.
+    def _update_post_deleted_status(
+        self, principal: Principal, import_session_id: str, index: int, *, deleted: bool
+    ):
+        try:
+            self._handle.update_if(
+                _build_principal_id_key(principal),
+                sort_key=_build_pending_post_key(import_session_id, index),
+                values_to_update={"marked_as_deleted": deleted},
+                condition=EqExpression("marked_as_scheduled", test=False),
+            )
+        except ConditionError:
+            error_message = "Selected post was already scheduled"
+            raise ConflictError(error_message)
+
+    # TODO: Deprecated, having to individually update each post is a bottleneck.
     # Remove this if update_and_schedule_posts works as intended.
     def mark_post_as_scheduled(
         self, principal: Principal, import_session_id: str, index: int
     ):
-        post_was_scheduled = self._handle.update(
-            _build_principal_id_key(principal),
-            _build_pending_post_key(import_session_id, index),
-            {"marked_as_scheduled": True},
-            strict_update=True,
-        )
-        if post_was_scheduled:
-            self._touch_session(principal, import_session_id)
+        try:
+            self._handle.update(
+                _build_principal_id_key(principal),
+                _build_pending_post_key(import_session_id, index),
+                {"marked_as_scheduled": True},
+                strict_update=True,
+            )
+        except ConditionError:
+            error_message = "Requested post does not exist"
+            raise ConflictError(error_message)
+        self._touch_session(principal, import_session_id)
 
     def update_and_schedule_posts(
         self,
@@ -277,25 +286,38 @@ class RedditPostImporter:
         index: int,
         new_post: CreatePostRequest,
     ):
-        post_was_updated = self._handle.update_if(
-            _build_principal_id_key(principal),
-            sort_key=_build_pending_post_key(import_session_id, index),
-            values_to_update={**new_post, "errors": None, "edited_after_upload": True},
-            condition=EqExpression("marked_as_scheduled", test=False),
-        )
-        if post_was_updated:
-            self._touch_session(principal, import_session_id)
+        try:
+            self._handle.update_if(
+                _build_principal_id_key(principal),
+                sort_key=_build_pending_post_key(import_session_id, index),
+                values_to_update={
+                    **new_post,
+                    "errors": None,
+                    "edited_after_upload": True,
+                },
+                condition=EqExpression("marked_as_scheduled", test=False),
+            )
+        except ConditionError:
+            error_message = "Cannot update a post that has already been scheduled"
+            raise ConflictError(error_message)
+        self._touch_session(principal, import_session_id)
 
     def _touch_session(self, principal: Principal, import_session_id: str):
-        self._handle.update(
-            _build_principal_id_key(principal),
-            _build_import_session_key(import_session_id),
-            {
-                "last_modified": get_iso_time_string(),
-                "last_edited_by": principal.user.id,
-            },
-            strict_update=True,
-        )
+        try:
+            self._handle.update(
+                _build_principal_id_key(principal),
+                _build_import_session_key(import_session_id),
+                {
+                    "last_modified": get_iso_time_string(),
+                    "last_edited_by": principal.user.id,
+                },
+                strict_update=True,
+            )
+        except ConditionError:
+            logger.exception(
+                "Failed to update the last modify time/user for the import session (%s)",
+                import_session_id,
+            )
 
 
 def _add_table_keys_to_post_stubs(

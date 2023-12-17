@@ -8,6 +8,7 @@ from typing import Any, Literal, NotRequired, TypedDict, cast
 from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
 from shared.date import get_iso_time_string
 from shared.dynamo import (
+    ConditionError,
     DynamoAdapter,
     DynamoKey,
     QueryArgsBuilder,
@@ -459,12 +460,15 @@ class ContentFilesystem:
 
         update_payload["last_modified"] = get_iso_time_string()
 
-        self._table_adapter.update(
-            _make_pkey(principal_id),
-            _make_skey(file_id),
-            update_payload,
-            strict_update=True,
-        )
+        try:
+            self._table_adapter.update(
+                _make_pkey(principal_id),
+                _make_skey(file_id),
+                update_payload,
+                strict_update=True,
+            )
+        except ConditionError:
+            raise FileDoesNotExistError(file_id)
 
         return self.get_file_info(principal_id, file_id)
 

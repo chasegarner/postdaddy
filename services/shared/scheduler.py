@@ -21,7 +21,12 @@ from shared.dynamo import (
     QueryOpArgs,
 )
 from shared.dynamo_expression import NeExpression
-from shared.error import DisallowedOperationError, InvalidInputError, PreconditionError
+from shared.error import (
+    ConflictError,
+    DisallowedOperationError,
+    InvalidInputError,
+    PreconditionError,
+)
 from shared.post_model import (
     AutoPostDeletionInfo,
     CompletedDynamoStandalonePost,
@@ -136,12 +141,16 @@ class PostScheduler:
     def _update_post_internal(
         self, post: DynamoStandalonePost, values_to_update: dict[str, Any]
     ):
-        self._engine.update(
-            {"name": _PARTITION_KEY_NAME, "value": post[_PARTITION_KEY_NAME]},
-            {"name": _SORT_KEY_NAME, "value": post[_SORT_KEY_NAME]},
-            values_to_update,
-            strict_update=True,
-        )
+        try:
+            self._engine.update(
+                {"name": _PARTITION_KEY_NAME, "value": post[_PARTITION_KEY_NAME]},
+                {"name": _SORT_KEY_NAME, "value": post[_SORT_KEY_NAME]},
+                values_to_update,
+                strict_update=True,
+            )
+        except ConditionError as e:
+            error_message = "Can't apply changes; post not found"
+            raise ConflictError(error_message) from e
 
         updated_content = cast(DynamoStandalonePost, values_to_update)
         return cast(DynamoStandalonePost, {**post, **updated_content})
