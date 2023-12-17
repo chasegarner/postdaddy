@@ -9,7 +9,8 @@
     "watch": "tsc -w",
     "test": "jest",
     "cdk": "cdk",
-    "format": "prettier --write '**/*.ts' '**/*.js' '*.json'"
+    "format": "prettier --write '**/*.ts' '**/*.js' '*.json'",
+    "format-docs": "prettier --write --prose-wrap always 'docs/*.md'"
   },
   "devDependencies": {
     "@types/jest": "^29.5.11",
