@@ -4,6 +4,7 @@ import { FiExternalLink } from "react-icons/fi";
 import { MostConsistentCreatorData } from "../../../api/subreddits";
 import RpTable, { Column } from "../../../components/BaseTable";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { useApplicationContext } from "../../../context/UserInfoContext";
 
 interface ConsistentContentCreatorsProps {
   rows: MostConsistentCreatorData[];
@@ -11,13 +12,20 @@ interface ConsistentContentCreatorsProps {
 
 export function MostConsistentCreators(props: ConsistentContentCreatorsProps) {
   const isDesktop = useIsDesktop();
+  const appContext = useApplicationContext();
+
+  const useOldReddit = appContext.user.settings.link_to_old_reddit;
 
   const externalLinkTransformer = (row: MostConsistentCreatorData) => (
     <>
       <IconButton
         aria-label={`go to u/${row.author} on Reddit`}
         as={Link}
-        href={`https://reddit.com/u/${row.author}`}
+        href={
+          useOldReddit
+            ? `https://old.reddit.com/u/${row.author}`
+            : `https://reddit.com/u/${row.author}`
+        }
         icon={<FiExternalLink />}
         isExternal
         variant="ghost"
@@ -58,7 +66,11 @@ export function MostConsistentCreators(props: ConsistentContentCreatorsProps) {
                 <IconButton
                   aria-label={`go to u/${row.author} on Reddit`}
                   as={Link}
-                  href={`https://reddit.com/u/${row.author}`}
+                  href={
+                    useOldReddit
+                      ? `https://old.reddit.com/u/${row.author}`
+                      : `https://reddit.com/u/${row.author}`
+                  }
                   icon={<FiExternalLink />}
                   isExternal
                   size="sm"

@@ -4,6 +4,7 @@ import { FiExternalLink } from "react-icons/fi";
 import { HighestScoringCreatorData } from "../../../api/subreddits";
 import RpTable, { Column } from "../../../components/BaseTable";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { useApplicationContext } from "../../../context/UserInfoContext";
 
 interface Props {
   rows: HighestScoringCreatorData[];
@@ -11,13 +12,20 @@ interface Props {
 
 export function TopScoringCreators(props: Props) {
   const isDesktop = useIsDesktop();
+  const appContext = useApplicationContext();
+
+  const useOldReddit = appContext.user.settings.link_to_old_reddit;
 
   const externalLinkTransformer = (row: HighestScoringCreatorData) => (
     <>
       <IconButton
         aria-label={`go to u/${row.author} on Reddit`}
         as={Link}
-        href={`https://reddit.com/u/${row.author}`}
+        href={
+          useOldReddit
+            ? `https://old.reddit.com/u/${row.author}`
+            : `https://reddit.com/u/${row.author}`
+        }
         icon={<FiExternalLink />}
         isExternal
         variant="ghost"
@@ -57,7 +65,11 @@ export function TopScoringCreators(props: Props) {
                 <IconButton
                   aria-label={`go to u/${row.author} on Reddit`}
                   as={Link}
-                  href={`https://reddit.com/u/${row.author}`}
+                  href={
+                    useOldReddit
+                      ? `https://old.reddit.com/u/${row.author}`
+                      : `https://reddit.com/u/${row.author}`
+                  }
                   icon={<FiExternalLink />}
                   isExternal
                   size="sm"

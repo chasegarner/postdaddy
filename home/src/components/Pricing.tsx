@@ -366,7 +366,7 @@ export function generateFeaturesList(
     features.support === "none"
       ? "No support"
       : features.support === "basic"
-      ? "Basic support (within 48 hours)"
-      : "Priority support (within 24 hours)",
+        ? "Basic support (within 48 hours)"
+        : "Priority support (within 24 hours)",
   ];
 }

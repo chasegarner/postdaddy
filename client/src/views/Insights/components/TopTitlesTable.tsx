@@ -14,6 +14,7 @@ import RpTable, { Column } from "../../../components/BaseTable";
 import { TopTitleDataWithAuthor } from "../../../model/insights";
 import { FaRegCopy } from "react-icons/fa";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { useApplicationContext } from "../../../context/UserInfoContext";
 
 type Variant = "subreddit" | "creator";
 
@@ -27,13 +28,20 @@ export function TopTitlesTable(props: Props) {
   const { variant, data, ...tableProps } = props;
 
   const isDesktop = useIsDesktop();
+  const appContext = useApplicationContext();
+
+  const useOldReddit = appContext.user.settings.link_to_old_reddit;
 
   const externalLinkTransformer = (row: TopTitleDataWithAuthor) => (
     <>
       <IconButton
         aria-label="go to post on Reddit"
         as={Link}
-        href={`https://reddit.com${row.permalink}`}
+        href={
+          useOldReddit
+            ? `https://old.reddit.com${row.permalink}`
+            : `https://reddit.com${row.permalink}`
+        }
         icon={<FiExternalLink />}
         isExternal
         variant="ghost"
@@ -88,7 +96,11 @@ export function TopTitlesTable(props: Props) {
                 <IconButton
                   aria-label="go to post on Reddit"
                   as={Link}
-                  href={`https://reddit.com${row.permalink}`}
+                  href={
+                    useOldReddit
+                      ? `https://old.reddit.com${row.permalink}`
+                      : `https://reddit.com${row.permalink}`
+                  }
                   icon={<FiExternalLink />}
                   isExternal
                   size="sm"
