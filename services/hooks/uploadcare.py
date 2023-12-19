@@ -74,7 +74,9 @@ _ALLOWED_MIME_TYPES = frozenset(
     ]
 )
 _FIFTEEN_MINUTES_IN_MILLISECONDS = 900000
+_ONE_HUNDRED_MEGABYTES_IN_BYTES = int(1e8)
 _TWENTY_MEGABYTES_IN_BYTES = int(2e7)
+_ONE_GIGABYTE_IN_BYTES = int(1e9)
 
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
 _uc_authorizer = UcAuthorizer(_uc_keys, _STAGE)
@@ -267,15 +269,39 @@ def handle_file_uploaded(message: Message):
         return True
 
     if (
+        file_attributes["type"] == "animation"
+        and file_attributes["size"] > _ONE_HUNDRED_MEGABYTES_IN_BYTES
+    ):
+        logger.info(
+            "Deleting animated GIF file since it's larger than 100MB: %s", hook_data
+        )
+        _delete_file(principal_id, file_uuid)
+        _content_manager.record_file_upload_status(
+            file_id, filename, "max_gif_size_exceeded"
+        )
+        tracer.put_metadata("upload_status", "max_gif_size_exceeded")
+        return True
+    elif (
         file_attributes["type"] == "image"
         and file_attributes["size"] > _TWENTY_MEGABYTES_IN_BYTES
     ):
         logger.info("Deleting image file since it's larger than 20MB: %s", hook_data)
         _delete_file(principal_id, file_uuid)
         _content_manager.record_file_upload_status(
-            file_id, filename, "max_size_exceeded"
+            file_id, filename, "max_image_size_exceeded"
         )
-        tracer.put_metadata("upload_status", "max_size_exceeded")
+        tracer.put_metadata("upload_status", "max_image_size_exceeded")
+        return True
+    elif (
+        file_attributes["type"] == "video"
+        and file_attributes["size"] > _ONE_GIGABYTE_IN_BYTES
+    ):
+        logger.info("Deleting video file since it's larger than 1GB: %s", hook_data)
+        _delete_file(principal_id, file_uuid)
+        _content_manager.record_file_upload_status(
+            file_id, filename, "max_video_size_exceeded"
+        )
+        tracer.put_metadata("upload_status", "max_video_size_exceeded")
         return True
 
     # TODO (PD-25): Also validate this on the client side so we don't have to upload the entire video just to reject it

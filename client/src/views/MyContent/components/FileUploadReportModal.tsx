@@ -125,7 +125,10 @@ const userReadableErrors: Record<UploadError["code"], string> = {
     "Filenames must be unique. Renamed the file, then try uploading it again.",
   infected: "File is reported as infected with malware.",
   max_duration_exceeded: "Video files can't be more than 15 minutes long.",
-  max_size_exceeded: "You cannot upload files larger than 1GB.",
+  max_image_size_exceeded: "You cannot upload image files larger than 20MB.",
+  max_gif_size_exceeded:
+    "You cannot upload an animated GIF file larger than 100MB.",
+  max_video_size_exceeded: "You cannot upload video files larger than 1GB.",
   quota_exceeded:
     "Uploading this file would exceed your acccount's storage quota.",
 };

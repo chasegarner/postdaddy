@@ -236,7 +236,9 @@ UploadStatusCode = Literal[
     "invalid_filename",
     "filename_taken",
     "max_duration_exceeded",
-    "max_size_exceeded",
+    "max_image_size_exceeded",
+    "max_gif_size_exceeded",
+    "max_video_size_exceeded",
 ]
 
 
