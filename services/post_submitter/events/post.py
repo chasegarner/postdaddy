@@ -560,9 +560,13 @@ async def _prepare_post_for_praw(
                 or not previous_upload_url
                 or await uploader.was_previous_upload_deleted(previous_upload_url)
             ):
+                (
+                    cdn_url,
+                    _new_file_type,
+                ) = context.filesystem.get_publishing_url_and_type_for_file(file_record)
                 file_path = await _get_file_path_or_download(
                     inner_content["info"]["file_id"],
-                    context.filesystem.get_publishing_url_for_file(file_record),
+                    cdn_url,
                     inner_content["info"]["mime_type"],
                 )
                 media_url = await uploader.upload_media(
@@ -586,18 +590,19 @@ async def _prepare_post_for_praw(
                 if account_to_use is not None:
                     third_party_post_info["username"] = account_to_use
         else:
+            (
+                cdn_url,
+                new_file_type,
+            ) = context.filesystem.get_publishing_url_and_type_for_file(file_record)
             file_path = await _get_file_path_or_download(
                 inner_content["info"]["file_id"],
-                context.filesystem.get_publishing_url_for_file(file_record),
+                cdn_url,
                 file_record["mime"],
             )
-            if file_record["type"] == "animation":
-                post_content = {
-                    **base_post_content,
-                    "video_path": str(file_path),
-                    "videogif": True,
-                }
-            elif file_record["type"] == "image":
+            if (
+                new_file_type == "image"  # noqa: PLR1714
+                or new_file_type == "animation"
+            ):
                 post_content = {**base_post_content, "image_path": str(file_path)}
             else:
                 post_content = {
@@ -632,11 +637,30 @@ async def _does_flair_exist(
 
 
 async def _get_file_path_or_download(file_id: str, file_url: str, file_mime_type: str):
-    local_filename = f"{file_id}{_get_extension_for_mime_type(file_mime_type)}"
-    local_file_match = pathlib.Path(f"/tmp/{local_filename}")  # noqa: S108
-    if not local_file_match.exists():
-        await _download_file(file_url, local_file_match)
-    return local_file_match
+    file_info_path = pathlib.Path(f"/tmp/{file_id}.path")  # noqa: S108
+    try:
+        with file_info_path.open(mode="r") as file_path_info:
+            matching_path_name = pathlib.Path(file_path_info.read().strip())
+    except FileNotFoundError:
+        pass
+    else:
+        return matching_path_name
+
+    temporary_download_path = pathlib.Path(f"/tmp/{file_id}")  # noqa: S108
+    resolved_mime_type = await _download_file(file_url, temporary_download_path)
+
+    matching_path_name = temporary_download_path.rename(
+        temporary_download_path.with_suffix(
+            _get_extension_for_mime_type(
+                resolved_mime_type if resolved_mime_type is not None else file_mime_type
+            )
+        )
+    )
+
+    with file_info_path.open(mode="w") as file_path_info:
+        file_path_info.write(str(matching_path_name))
+
+    return matching_path_name
 
 
 def _get_extension_for_mime_type(mime_type: str):
@@ -647,10 +671,11 @@ def _get_extension_for_mime_type(mime_type: str):
 async def _download_file(url: str, save_to_path: pathlib.Path):
     async with httpx.AsyncClient() as client, client.stream("GET", url) as r:
         r.raise_for_status()
+        mime_type: str | None = r.headers.get("Content-Type", None)
         with save_to_path.open("wb") as f:
             async for chunk in r.aiter_bytes(chunk_size=8192):
                 f.write(chunk)
-    return save_to_path
+    return mime_type
 
 
 class _MediaNotFoundError(Exception):

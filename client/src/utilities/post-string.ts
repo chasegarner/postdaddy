@@ -131,7 +131,7 @@ const errorStringsEnUs: Record<ErrorCode, string> = {
   REDDIT_SUBREDDIT_NO_ACCESS: "User %s does not have access to subreddit r/%s",
   REDDIT_SUBREDDIT_NOEXIST: "Subreddit r/%s does not exist",
   REDDIT_SUBREDDIT_NOTALLOWED:
-    "User %s is not allowed to post to subreddit r/%s",
+    "User %s is not allowed to post to subreddit r/%s; it may be restricted or private",
   REDDIT_SUBREDDIT_OUTBOUND_MENTIONS_DISALLOWED:
     "Not allowed to link to other subreddits in r/%s",
   REDDIT_SUBREDDIT_REQUIRED: "Subreddit not specified in post",

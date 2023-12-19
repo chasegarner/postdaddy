@@ -805,8 +805,8 @@ class ContentFilesystem:
             for metadata in metadata_items
         ]
 
-    def get_publishing_url_for_file(self, record: FileRecord):
-        return _get_publishing_url(record)
+    def get_publishing_url_and_type_for_file(self, record: FileRecord):
+        return _get_publishing_url_and_type(record)
 
     def query_file_metadata(
         self, principal_id: str, file_id: str, metadata_key_prefix: str
@@ -1191,33 +1191,33 @@ class UploadcareUrlGetter:
         return self.get_transformed_url(file_id, transforms)
 
 
-def _get_publishing_url(
+def _get_publishing_url_and_type(
     file_record: FileRecord,
-):
+) -> tuple[str, Literal["animation", "audio", "video", "image", "other"]]:
     base_url = file_record["url"]
     match file_record["type"]:
         case "video":
-            return base_url
+            return base_url, "video"
         case "animation":
             if (
                 file_record["mime"] == "image/gif"
                 and file_record["size"] <= _ONE_HUNDRED_MEGABYTES_IN_BYTES
             ):
-                return base_url
+                return base_url, "animation"
             else:
-                return base_url + "gif2video/-/format/mp4/-/quality/best/"
+                return base_url + "gif2video/-/format/mp4/-/quality/best/", "video"
         case "image":
             match file_record["mime"]:
                 case "image/heic" | "image/heif" | "image/avif":
-                    return base_url + "-/quality/smart_retina/-/format/jpeg/"
+                    return base_url + "-/quality/smart_retina/-/format/jpeg/", "image"
                 case "image/bmp" | "image/tiff":
-                    return base_url + "-/format/png/"
+                    return base_url + "-/format/png/", "image"
                 case "image/webp":
-                    return base_url + "-/format/auto/"
+                    return base_url + "-/format/preserve/", "image"
                 case _:
-                    return base_url
+                    return base_url, "image"
         case _:
-            return base_url
+            return base_url, file_record["type"]
 
 
 def _compute_filename_sort_key(filename: str, upload_date: str):
