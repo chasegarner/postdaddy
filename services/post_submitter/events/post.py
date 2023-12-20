@@ -608,7 +608,6 @@ async def _prepare_post_for_praw(
                 post_content = {
                     **base_post_content,
                     "video_path": str(file_path),
-                    # TODO: Currently, this uploads videos with their audio, maybe rethink this
                     "videogif": False,
                 }
     elif inner_content["type"] == "text":

@@ -18,7 +18,9 @@ class RedgifsUploader(Uploader[str, str]):
         self, authorization: str, path: Path, *, disable_audio: bool
     ):
         async with Redgifs() as rg:
-            result = await rg.upload_video(authorization, path)
+            result = await rg.upload_video(
+                authorization, path, keep_audio=not disable_audio
+            )
 
         if result is None:
             return None
