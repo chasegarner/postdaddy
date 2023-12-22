@@ -15,6 +15,7 @@ interface SwitchSetting<Model> extends BaseSetting<Model> {
     internalName: string,
   ) => boolean | undefined;
   beta?: boolean;
+  onChange?: () => void;
 }
 
 interface SelectSetting<Model> extends BaseSetting<Model> {
@@ -26,6 +27,7 @@ interface SelectSetting<Model> extends BaseSetting<Model> {
     internalName: string,
   ) => string | undefined;
   beta?: boolean;
+  onChange?: () => void;
 }
 
 export type Setting<Model> = SwitchSetting<Model> | SelectSetting<Model>;

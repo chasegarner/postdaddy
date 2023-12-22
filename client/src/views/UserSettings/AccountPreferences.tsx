@@ -29,6 +29,8 @@ import {
 import { HeadingGroup } from "./HeadingGroup";
 import { getLoadStateReducer, Setting, State } from "./model";
 import { useIsDesktop } from "../../hooks/desktop";
+import { useQueryClient } from "@tanstack/react-query";
+import { Query } from "../../query";
 
 function generateTimezones() {
   const svo: any = Intl.supportedValuesOf;
@@ -83,53 +85,67 @@ const timeSettings: Setting<TimeSettings>[] = [
   },
 ];
 
-const contentSettings: Setting<ContentSettings>[] = [
-  {
-    displayName: "Use safe browsing",
-    description:
-      "Prevents all content marked as NSFW from displaying automatically. An additional click is required to display the content.",
-    type: "switch",
-    defaultValue: true,
-    internalName: "censor_nsfw",
-  },
-  {
-    displayName: "Show NSFW subreddits in autocomplete",
-    description:
-      "Allows NSFW subreddits to appear in autocompletions throughout PostDaddy.",
-    type: "switch",
-    defaultValue: true,
-    internalName: "show_nsfw_in_autocomplete",
-  },
-  {
-    displayName: "Link to old Reddit",
-    description:
-      "If selected, all links to Reddit within PostDaddy will point to old.reddit.com instead of the modern interface.",
-    type: "switch",
-    defaultValue: false,
-    internalName: "link_to_old_reddit",
-  },
-];
-
 interface SettingCard<T> {
   title: string;
   description: string;
   settings: Setting<T>[];
 }
 
-const settingCards: SettingCard<AllSettings>[] = [
-  {
-    title: "Date Preferences",
-    description: "Manage how dates and times are displayed in PostDaddy.",
-    settings: timeSettings,
-  },
-  {
-    title: "Content Preferences",
-    description: "Control how content is displayed in PostDaddy.",
-    settings: contentSettings,
-  },
-];
-
 export function AccountPreferences(props: StackProps) {
+  const queryClient = useQueryClient();
+
+  const contentSettings: Setting<ContentSettings>[] = React.useMemo(
+    () => [
+      {
+        displayName: "Use safe browsing",
+        description:
+          "Prevents all content marked as NSFW from displaying automatically. An additional click is required to display the content.",
+        type: "switch",
+        defaultValue: true,
+        internalName: "censor_nsfw",
+      },
+      {
+        displayName: "Show NSFW subreddits in autocomplete",
+        description:
+          "Allows NSFW subreddits to appear in autocompletions throughout PostDaddy.",
+        type: "switch",
+        defaultValue: true,
+        internalName: "show_nsfw_in_autocomplete",
+        onChange: () => {
+          console.log("Queries are invalidated");
+          queryClient.invalidateQueries({
+            queryKey: [Query.SubredditAutocomplete],
+          });
+        },
+      },
+      {
+        displayName: "Link to old Reddit",
+        description:
+          "If selected, all links to Reddit within PostDaddy will point to old.reddit.com instead of the modern interface.",
+        type: "switch",
+        defaultValue: false,
+        internalName: "link_to_old_reddit",
+      },
+    ],
+    [queryClient],
+  );
+
+  const settingCards: SettingCard<AllSettings>[] = React.useMemo(
+    () => [
+      {
+        title: "Date Preferences",
+        description: "Manage how dates and times are displayed in PostDaddy.",
+        settings: timeSettings,
+      },
+      {
+        title: "Content Preferences",
+        description: "Control how content is displayed in PostDaddy.",
+        settings: contentSettings,
+      },
+    ],
+    [contentSettings],
+  );
+
   return settingCards.map((card) => (
     <Stack as="section" key={card.title} spacing="6" {...props}>
       <HeadingGroup
@@ -238,6 +254,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                       contextDispatch,
                     );
                     generateUpdateNotification(setting, result, toast);
+                    setting.onChange?.();
                     dispatch({
                       type: "completed",
                       setting: setting.internalName,
@@ -272,6 +289,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                       contextDispatch,
                     );
                     generateUpdateNotification(setting, result, toast);
+                    setting.onChange?.();
                     dispatch({
                       type: "completed",
                       setting: setting.internalName,

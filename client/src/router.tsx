@@ -176,12 +176,12 @@ const theTheme = extendTheme(
   theme,
 );
 
+const queryClient = new QueryClient();
+
 function TopLevelLayout() {
   Crisp.configure("ffddcbc9-9a9a-4154-b289-62f1dd9f7f42", {
     autoload: false,
   });
-
-  const queryClient = new QueryClient();
 
   return (
     <QueryClientProvider client={queryClient}>
