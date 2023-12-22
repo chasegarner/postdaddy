@@ -21,6 +21,7 @@ interface Props {
   inputDisplayPrefix?: string;
   onChange: (currentValue: string) => void;
   onSubmit: (currentValue: string) => void;
+  onKeyDown?: (keyName: string) => void;
   showNsfw: boolean;
   size?: ResponsiveValue<"md" | "lg">;
 }
@@ -42,6 +43,9 @@ export function SubredditSelectionInput(props: Props) {
         }}
         onSubmit={(selectedValue) => {
           props.onSubmit(selectedValue);
+        }}
+        onKeyDown={(keyName) => {
+          props.onKeyDown?.(keyName);
         }}
         showNsfw={props.showNsfw}
         size={props.size}

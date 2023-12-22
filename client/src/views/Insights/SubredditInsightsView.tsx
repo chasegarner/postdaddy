@@ -460,6 +460,11 @@ function LocalStateSubredditSelectionInput(
       onSubmit={(newValue) => {
         props.setSubredditName(newValue);
       }}
+      onKeyDown={(keyName) => {
+        if (keyName === "Enter") {
+          props.setSubredditName(intermediateSubredditValue);
+        }
+      }}
       showNsfw={settings.show_nsfw_in_autocomplete}
       size={{ base: "md", "2xl": "lg" }}
       value={intermediateSubredditValue}

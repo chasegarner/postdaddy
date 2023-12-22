@@ -17,6 +17,7 @@ interface Props {
   isDisabled?: boolean;
   onSubmit: (currentValue: string) => void;
   onChange: (currentValue: string) => void;
+  onKeyDown?: (keyName: string) => void;
   submitOnBlur: boolean;
   size?: InputProps["size"];
   showNsfw: boolean;
@@ -78,6 +79,9 @@ export function SubredditAutoCompleteInput(props: Props) {
       }}
       onSelect={(item) => {
         props.onSubmit(item.name);
+      }}
+      onKeyDown={(e) => {
+        props.onKeyDown?.(e.key);
       }}
       size={props.size}
       stringBuilder={(item) => item?.name ?? ""}

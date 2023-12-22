@@ -279,6 +279,11 @@ function LocalStateSubredditSelectionInput(
       isLoading={props.viewLoading}
       onChange={(value) => setIntermediateSubredditValue(value)}
       onSubmit={props.setSubreddit}
+      onKeyDown={(keyName) => {
+        if (keyName === "Enter") {
+          props.setSubreddit(intermediateSubredditValue);
+        }
+      }}
       showNsfw={false}
       size={{ base: "md", "2xl": "lg" }}
       value={intermediateSubredditValue}
