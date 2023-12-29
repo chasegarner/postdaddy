@@ -205,8 +205,10 @@ class AnalyticsManager:
         principal: Principal,
         timezone: tzinfo,
         date_range: DateRange,
+        *,
         accounts: list[str] | None,
         subreddits: list[str] | None,
+        include_deleted: bool,
     ) -> AllAnalytics:
         if accounts is None:
             accounts = []
@@ -214,7 +216,11 @@ class AnalyticsManager:
             subreddits = []
 
         posts = self._get_post_stats_for_date_range(
-            principal, date_range, accounts, subreddits
+            principal,
+            date_range=date_range,
+            accounts=accounts,
+            subreddits=subreddits,
+            include_deleted=include_deleted,
         )
 
         summary_analytics: BaseAnalytics = {"posts": 0, "score": 0, "comments": 0}
@@ -286,23 +292,35 @@ class AnalyticsManager:
     def _get_post_stats_for_all_time(
         self,
         principal: Principal,
+        *,
         accounts: list[str],
         subreddits: list[str],
+        include_deleted: bool,
     ):
-        args = _make_query_args_builder(principal, accounts, subreddits).begins_with(
-            _SORT_KEY_NAME, f"analytics_{principal.context_id}_"
-        )
+        args = _make_query_args_builder(
+            principal,
+            accounts=accounts,
+            subreddits=subreddits,
+            include_deleted=include_deleted,
+        ).begins_with(_SORT_KEY_NAME, f"analytics_{principal.context_id}_")
         results = self._adapter.query_all(args)
         return cast(list[RedditPostAnalyticsRow], results)
 
     def _get_post_stats_for_date_range(
         self,
         principal: Principal,
+        *,
         date_range: DateRange,
         accounts: list[str],
         subreddits: list[str],
+        include_deleted: bool,
     ) -> list[RedditPostAnalyticsRow]:
-        args = _make_query_args_builder(principal, accounts, subreddits).between_many(
+        args = _make_query_args_builder(
+            principal,
+            accounts=accounts,
+            subreddits=subreddits,
+            include_deleted=include_deleted,
+        ).between_many(
             _SORT_KEY_NAME,
             _make_string_ranges_for_date_range(date_range),
             f"analytics_{principal.context_id}_",
@@ -312,42 +330,37 @@ class AnalyticsManager:
 
 
 def _make_query_args_builder(
-    principal: Principal, accounts: list[str], subreddits: list[str]
+    principal: Principal,
+    *,
+    accounts: list[str],
+    subreddits: list[str],
+    include_deleted: bool,
 ):
-    analytics_filter: dynamo_expression.Expression | None
-    if accounts and subreddits:
-        analytics_filter = dynamo_expression.AndExpression(
-            [
-                dynamo_expression.OrExpression(
-                    [
-                        dynamo_expression.EqExpression("account", account)
-                        for account in accounts
-                    ]
-                ),
-                dynamo_expression.OrExpression(
-                    [
-                        dynamo_expression.EqExpression("subreddit", subreddit)
-                        for subreddit in subreddits
-                    ]
-                ),
-            ]
+    analytics_filters: list[dynamo_expression.Expression] = []
+    if accounts:
+        analytics_filters.append(
+            dynamo_expression.OrExpression(
+                [
+                    dynamo_expression.EqExpression("account", account)
+                    for account in accounts
+                ]
+            )
         )
-    elif accounts and not subreddits:
-        analytics_filter = dynamo_expression.OrExpression(
-            [dynamo_expression.EqExpression("account", account) for account in accounts]
+    if subreddits:
+        analytics_filters.append(
+            dynamo_expression.OrExpression(
+                [
+                    dynamo_expression.EqExpression("subreddit", subreddit)
+                    for subreddit in subreddits
+                ]
+            )
         )
-    elif subreddits and not accounts:
-        analytics_filter = dynamo_expression.OrExpression(
-            [
-                dynamo_expression.EqExpression("subreddit", subreddit)
-                for subreddit in subreddits
-            ]
-        )
-    else:
-        analytics_filter = None
+    if not include_deleted:
+        analytics_filters.append(dynamo_expression.EqExpression("deleted", test=False))
+
     return QueryArgsBuilder(
         {"name": _PARTITION_KEY_NAME, "value": principal.entity_id},
-        filter=analytics_filter,
+        filter=dynamo_expression.AndExpression(analytics_filters) if analytics_filters else None,
     )
 
 

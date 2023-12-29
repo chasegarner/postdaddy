@@ -15,11 +15,12 @@ def get_post_analytics(context: RequestContext, principal: Principal):
 
     results = controller.get_post_analytics(
         principal,
-        timezone,
-        request["start_date"],
-        request["end_date"],
-        request.get("accounts"),
-        request.get("subreddits"),
+        target_timezone=timezone,
+        start_date=request["start_date"],
+        end_date=request["end_date"],
+        accounts=request.get("accounts"),
+        subreddits=request.get("subreddits"),
+        include_deleted=request.get("include_deleted", True),
     )
     user_filters = controller.get_account_filters(principal, None)
 

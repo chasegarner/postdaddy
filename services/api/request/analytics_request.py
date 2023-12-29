@@ -14,6 +14,7 @@ class _GetAllAnalyticsRequest(TypedDict):
     localzone: NotRequired[str]
     accounts: NotRequired[list[str]]
     subreddits: NotRequired[list[str]]
+    include_deleted: NotRequired[bool]
 
 
 class _GetAllAnalyticsSchema(Schema):
@@ -22,6 +23,7 @@ class _GetAllAnalyticsSchema(Schema):
     end_date = fields.DateTime(required=True)
     accounts = DelimitedListField(fields.String(required=True), required=False)
     subreddits = DelimitedListField(fields.String(required=True), required=False)
+    include_deleted = fields.Boolean(required=False)
 
 
 def validate_get_all_analytics_request(context: RequestContext):

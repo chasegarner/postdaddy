@@ -218,19 +218,22 @@ class Controller:
     def get_post_analytics(
         self,
         principal: Principal,
+        *,
         target_timezone: str,
         start_date: datetime,
         end_date: datetime,
         accounts: list[str] | None,
         subreddits: list[str] | None,
+        include_deleted: bool,
     ):
         date_range = AnalyticsDateRange(start_date, end_date)
         return self._analytics_manager.get_all_analytics_aggregated_by_day(
             principal,
             ZoneInfo(target_timezone),
             date_range,
-            accounts,
-            subreddits,
+            accounts=accounts,
+            subreddits=subreddits,
+            include_deleted=False,
         )
 
     def can_link_new_social_account(
