@@ -165,15 +165,16 @@ class AnalyticsManager:
         post_date: str,
         current_times_refreshed: int | Decimal,
     ):
-        # TODO: A no-op increment should not be allowed to be the final run of the event
-        # If get_next_fire_date returns None, it should use a fixed value of nearest 10 minutes instead
-        # It should only retry up to 3 times though
+        if (next_date := _get_next_fire_date(post_date)) is not None:
+            date_arg = {"fire_date": next_date}
+        else:
+            date_arg = {}
         self._adapter.update(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": sort_key},
             {
                 "times_refreshed": current_times_refreshed + 1,
-                "fire_date": _get_next_fire_date(post_date),
+                **date_arg,
             },
         )
         self._post_scheduler.update_post_analytics(

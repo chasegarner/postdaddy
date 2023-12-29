@@ -205,7 +205,7 @@ export class PipelineStack extends Stack {
       threshold: 1,
       evaluationPeriods: 1,
       datapointsToAlarm: 1,
-      treatMissingData: TreatMissingData.IGNORE,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
   }
 }
