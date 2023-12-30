@@ -135,7 +135,6 @@ class Imgvault:
 
         attempts = 0
 
-        # TODO: This is not enough time if imgvault has been stagnant for a while
         while attempts < 5:
             upload_status_response = await _get_file_info(
                 self._async_client, token_response["request"]["id"], user_key
@@ -155,7 +154,7 @@ class Imgvault:
                 )
             else:
                 attempts += 1
-                await asyncio.sleep(1)
+                await asyncio.sleep(2)
 
         return None
 
