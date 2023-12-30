@@ -292,7 +292,12 @@ export function _BaseView(props: InnerProps) {
   ]);
 
   React.useEffect(() => {
-    setLastView(location.pathname);
+    // Never return to the "Published Posts" view after creating or editing a new post.
+    if (location.pathname === Paths.CompletedPosts) {
+      clearLastView();
+    } else {
+      setLastView(location.pathname);
+    }
     if (location.pathname === Paths.FailedPosts) {
       setFilterToolbarOpen(false);
     }
@@ -482,4 +487,8 @@ FailedPostsTab.displayName = "FailedPostsTab";
 
 function setLastView(value: string) {
   localStorage.setItem("schedule-last-view", value);
+}
+
+function clearLastView() {
+  localStorage.removeItem("schedule-last-view");
 }

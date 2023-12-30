@@ -123,6 +123,7 @@ function InnerView(props: InnerProps) {
     props;
 
   const isDesktop = useIsDesktop();
+  const navigate = useNavigate();
 
   React.useEffect(() => {
     if (pendingPostsManager.posts.pending.count === 0) {
@@ -210,7 +211,8 @@ function InnerView(props: InnerProps) {
           normalizedTimezone,
         );
         if (success) {
-          returnHome();
+          // TODO: On partial failure, maybe return to BulkImportHome?
+          navigate(Paths.ScheduledPosts);
         } else {
           showApiError(toast, "Failed to schedule posts.", response);
         }
