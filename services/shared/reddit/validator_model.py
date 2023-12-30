@@ -41,6 +41,8 @@ class SubredditSpecificRules(TypedDict):
     link_blacklist: list[str]
     link_whitelist: list[str]
     images_enabled: bool
+    gifs_enabled: bool
+    videos_enabled: bool
     original_content_enabled: bool
     original_content_required: bool
     flair_enabled: bool
