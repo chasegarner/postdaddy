@@ -312,11 +312,11 @@ export const createStandalonePostSchema = (
       then: (schema) =>
         schema
           .isAllowed(
-            rules?.images_enabled ?? true,
+            rules?.links_enabled ?? true,
             "Media posts are not allowed on this subreddit.",
           )
           .requiredConditionally(
-            rules?.images_enabled ?? true,
+            rules?.links_enabled ?? true,
             "Content must be selected for a media post.",
           ),
     }),

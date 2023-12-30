@@ -384,7 +384,7 @@ def _validate_link(link: str, subreddit_name: str, rules: SubredditSpecificRules
 
 
 def _validate_media(subreddit_name: str, rules: SubredditSpecificRules):
-    if not rules["images_enabled"]:
+    if not rules["links_enabled"]:
         yield f"Subreddit r/{subreddit_name} does not allow media submissions"
 
 

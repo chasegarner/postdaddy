@@ -15,6 +15,8 @@ export interface RedditPostValidationRules {
   link_blacklist: string[]; // Done
   link_whitelist: string[]; // Done
   images_enabled: boolean; // Done
+  gifs_enabled: boolean;
+  videos_enabled: boolean;
   original_content_enabled: boolean; // Done
   original_content_required: boolean; // Done
   flair_enabled: boolean;

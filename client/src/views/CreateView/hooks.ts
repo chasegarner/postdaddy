@@ -233,18 +233,6 @@ function updateFormWithNewRules(
   if (!newRules.spoilers_enabled) {
     formik.setFieldValue("spoilers", false);
   }
-  if (!newRules.images_enabled && formik.values.type === "media") {
-    generateNotification(
-      {
-        title: "Post Type Changed",
-        description: `The post type was changed because "r/${subredditDisplayName}" does not support media posts.`,
-        type: NotificationType.Informational,
-        hasClose: true,
-      },
-      toast,
-    );
-    formik.setFieldValue("type", newRules.links_enabled ? "link" : "text");
-  }
   if (!newRules.links_enabled && formik.values.type !== "text") {
     generateNotification(
       {
@@ -256,8 +244,7 @@ function updateFormWithNewRules(
       toast,
     );
     formik.setFieldValue("type", "text");
-  }
-  if (!newRules.text_enabled && formik.values.type === "text") {
+  } else if (!newRules.text_enabled && formik.values.type === "text") {
     generateNotification(
       {
         title: "Post Type Changed",

@@ -29,7 +29,7 @@ export function FormPostTypeRadio(props: Props) {
           (updatedValue === "text" &&
             (props.validationRules?.text_enabled ?? true)) ||
           (updatedValue === "media" &&
-            (props.validationRules?.images_enabled ?? true)) ||
+            (props.validationRules?.links_enabled ?? true)) ||
           (updatedValue === "link" &&
             (props.validationRules?.links_enabled ?? true))
         ) {
@@ -57,7 +57,7 @@ export function FormPostTypeRadio(props: Props) {
       </RadioButton>
       <RadioButton
         isDisabled={
-          props.reactive && props.validationRules?.images_enabled === false
+          props.reactive && props.validationRules?.links_enabled === false
         }
         leftIcon={<FiImage />}
         value="media"

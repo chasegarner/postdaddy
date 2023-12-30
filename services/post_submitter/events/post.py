@@ -1,3 +1,4 @@
+from enum import StrEnum
 import logging
 import mimetypes
 import pathlib
@@ -23,6 +24,7 @@ from post_submitter.events.common import (
 from post_submitter.model import FallbackSubmission, FallbackSubreddit, NewPostPayload
 from shared.alerts import send_alarm, send_alert
 from shared.analytics import PostDetails
+from shared.content.filesystem import FileRecord
 from shared.date import get_iso_time_string_from_epoch
 from shared.metrics import MetricConstants, use_async_metrics
 from shared.post_model import (
@@ -482,6 +484,41 @@ async def _write_post_deletion_row_if_necessary(
     return True
 
 
+class UploadService(StrEnum):
+    DIRECT = "Direct"
+    IMGVAULT = "imgvau.lt"
+    REDGIFS = "RedGIFs"
+
+
+def _determine_upload_service(
+    file_record: FileRecord, subreddit: praw_models.Subreddit
+) -> UploadService:
+    if file_record["type"] == "image":
+        if subreddit.allow_images:
+            return UploadService.DIRECT
+        return (
+            UploadService.REDGIFS
+            if file_record["classification"] == "adult"
+            else UploadService.IMGVAULT
+        )
+    elif file_record["type"] == "video":
+        if subreddit.over18 or not subreddit.allow_videos:
+            return (
+                UploadService.REDGIFS
+                if file_record["classification"] == "adult"
+                else UploadService.IMGVAULT
+            )
+        return UploadService.DIRECT
+    else:
+        if subreddit.allow_videogifs:
+            return UploadService.DIRECT
+        return (
+            UploadService.REDGIFS
+            if file_record["classification"] == "adult"
+            else UploadService.IMGVAULT
+        )
+
+
 async def _prepare_post_for_praw(
     dynamo_formatted_post: DynamoStandalonePost,
     subreddit: praw_models.Subreddit,
@@ -527,15 +564,13 @@ async def _prepare_post_for_praw(
 
         # TODO: over18 applies to stuff like r/cigars but also r/ass...need another way to disambiguate the image host
         # Or just force the user to select a tag with a combo box with no default...
-        use_imgvault = (
-            file_record["classification"] == "nsfw" or subreddit.over18
-        ) and file_record["type"] == "video"
-        use_redgifs = (
-            file_record["classification"] == "adult" and file_record["type"] == "video"
-        )
+        destination = _determine_upload_service(file_record, subreddit)
 
-        if use_imgvault or use_redgifs:
-            if use_redgifs:
+        if (
+            destination == UploadService.IMGVAULT
+            or destination == UploadService.REDGIFS
+        ):
+            if destination == UploadService.REDGIFS:
                 service_name = "redgifs"
                 account_to_use = reddit_account_settings["redgifs_account"]
                 if account_to_use is None:
