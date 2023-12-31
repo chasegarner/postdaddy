@@ -1,6 +1,6 @@
 import logging
 
-from shared.content.uc import UcDeleter
+from shared.content.uc import UploadcareAdapter
 from shared.content.uc_types import UcKeys
 from shared.events.content import DelayedDeleteFileEventPayload, DeleteFileEventPayload
 from shared.events.context import RunnerContext
@@ -49,5 +49,5 @@ def run_delayed_delete_file_event(
 
 
 def _delete_file_from_uploadcare(uploadcare_secret: UcKeys, raw_id: str):
-    uc_deleter = UcDeleter(uploadcare_secret)
+    uc_deleter = UploadcareAdapter(uploadcare_secret)
     uc_deleter.delete_file(raw_id)

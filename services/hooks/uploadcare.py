@@ -13,7 +13,7 @@ from shared.content.filesystem import (
     NewFileAttributesBase,
 )
 from shared.content.tags import TagManager
-from shared.content.uc import UcAuthorizer, UcDeleter
+from shared.content.uc import UcAuthorizer, UploadcareAdapter
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
 from shared.environment import get_application_stage_name, require
@@ -83,7 +83,7 @@ _uc_authorizer = UcAuthorizer(_uc_keys, _STAGE)
 _content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
 _tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None)
-_uc_deleter = UcDeleter(_uc_keys)
+_uc_deleter = UploadcareAdapter(_uc_keys)
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 _get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 _subscription_manager = SubscriptionManager(
@@ -181,6 +181,15 @@ def handle_file_uploaded(message: Message):
     logger.info("Received file uploaded hook from Uploadcare")
     _log_request(message)
     hook_data = _get_hook_payload(message)
+
+    # If the initiator is not the api, this file was auto-generated (eg: video thumbnail, etc). Don't process it.
+    try:
+        initiator = hook_data["initiator"]["type"]
+    except KeyError:
+        pass
+    else:
+        if initiator != "api":
+            return True
 
     file_uuid = hook_data["data"]["uuid"]
     file_id = f"uc_{file_uuid}"

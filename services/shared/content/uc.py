@@ -75,7 +75,7 @@ def _make_expiry_time(interval: int = _THIRTY_MINUTES_IN_SECONDS):
     return int(time.time()) + interval
 
 
-class UcDeleter:
+class UploadcareAdapter:
     def __init__(self, uc_keys: uc_types.UcKeys):
         self._uc_adapter = Uploadcare(uc_keys["public_key"], uc_keys["secret_key"])
 
