@@ -1,6 +1,8 @@
 FROM public.ecr.aws/lambda/python:3.12
 
 RUN dnf install gcc -y
+RUN dnf install tar -y
+RUN dnf install xz -y
 
 WORKDIR /tmp/install
 
@@ -36,6 +38,11 @@ RUN pip3 install -r requirements.txt --target "${LAMBDA_TASK_ROOT}"
 RUN pip3 install wheel
 
 RUN pip3 install . --target "${LAMBDA_TASK_ROOT}"
+
+WORKDIR /tmp/ffmpeg
+COPY ffmpeg-release-arm64-static.tar.xz .
+RUN tar xvf ffmpeg-release-arm64-static.tar.xz
+RUN mv ffmpeg-6.1-arm64-static/ffmpeg /usr/bin
 
 WORKDIR ${LAMBDA_TASK_ROOT}
 

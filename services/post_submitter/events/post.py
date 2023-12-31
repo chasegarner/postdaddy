@@ -2,9 +2,11 @@ from enum import StrEnum
 import logging
 import mimetypes
 import pathlib
+import subprocess
 import time
 import traceback
 from typing import Any
+import uuid
 
 import asyncpraw
 from asyncpraw import models as praw_models
@@ -522,6 +524,29 @@ def _determine_upload_service(
         )
 
 
+def _generate_video_thumbnail(video_file_path: pathlib.Path):
+    output_filename = pathlib.Path(f"/tmp/{uuid.uuid4()}.jpg")
+    ffmpeg_command = [
+        "ffmpeg",
+        "-i",
+        str(video_file_path),
+        "-ss",
+        "00:00:00.000",
+        "-frames:v",
+        "1",
+        "-update",
+        "true",
+        str(output_filename),
+    ]
+    logger.info("Generating video thumbnail with command: %s", " ".join(ffmpeg_command))
+    try:
+        subprocess.run(ffmpeg_command, check=True)
+    except subprocess.CalledProcessError:
+        logger.exception("Failed to run ffmpeg command")
+        return None
+    return output_filename
+
+
 async def _prepare_post_for_praw(
     dynamo_formatted_post: DynamoStandalonePost,
     subreddit: praw_models.Subreddit,
@@ -643,10 +668,13 @@ async def _prepare_post_for_praw(
             ):
                 post_content = {**base_post_content, "image_path": str(file_path)}
             else:
+                thumbnail_path = _generate_video_thumbnail(file_path)
                 post_content = {
                     **base_post_content,
                     "video_path": str(file_path),
-                    "thumbnail_path": str(_DEFAULT_VIDEO_THUMBNAIL_PATH),
+                    "thumbnail_path": str(_DEFAULT_VIDEO_THUMBNAIL_PATH)
+                    if thumbnail_path is None
+                    else str(thumbnail_path),
                     "videogif": False,
                 }
     elif inner_content["type"] == "text":
