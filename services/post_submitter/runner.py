@@ -211,6 +211,7 @@ def _handle_praw_authentication_failure(
         event_body["account"],
     )
     if event_body["event_type"] == "post":
+        # TODO (PD-337): Mark the Reddit account as requiring reconnection
         # If we get here, it's likely that the user revoked their PostDaddy token, so just cancel it
         cancel_post(context, event_body)
     elif event_body["event_type"] == "deletion":

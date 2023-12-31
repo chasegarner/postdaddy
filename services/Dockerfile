@@ -38,3 +38,6 @@ RUN pip3 install wheel
 RUN pip3 install . --target "${LAMBDA_TASK_ROOT}"
 
 WORKDIR ${LAMBDA_TASK_ROOT}
+
+# Copy resource files to the temporary directory for use in Lambda invocations
+COPY resources ./resources

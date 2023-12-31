@@ -87,6 +87,9 @@ _NONRETRYABLE_REDDIT_ERRORS = {
     "USERNAME_OUTBOUND_MENTIONS_DISALLOWED",
     "VERIFIED_USER_REQUIRED",
 }
+_DEFAULT_VIDEO_THUMBNAIL_PATH = pathlib.Path(
+    "/var/task/resources/video-placeholder.png"
+)
 
 logger = logging.getLogger(__name__)
 
@@ -643,6 +646,7 @@ async def _prepare_post_for_praw(
                 post_content = {
                     **base_post_content,
                     "video_path": str(file_path),
+                    "thumbnail_path": str(_DEFAULT_VIDEO_THUMBNAIL_PATH),
                     "videogif": False,
                 }
     elif inner_content["type"] == "text":

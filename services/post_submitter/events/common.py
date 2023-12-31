@@ -41,6 +41,7 @@ class PrawSubmitImageArguments(PrawSubmitArgumentsBase):
 class PrawSubmitVideoArguments(PrawSubmitArgumentsBase):
     video_path: str
     videogif: bool
+    thumbnail_path: str
 
 
 PrawSubmitArguments = (
