@@ -50,8 +50,6 @@ export class SharedResourceStack extends Stack {
   eventsDlq: Queue;
   redditIndexingQueue: Queue;
   redditIndexingDlq: Queue;
-  redditIndexingFifoQueue: Queue;
-  redditIndexingFifoDlq: Queue;
   cleanupQueue: Queue;
   cleanupDlq: Queue;
   sendEmailQueue: Queue;
@@ -473,18 +471,6 @@ export class SharedResourceStack extends Stack {
         queue: this.redditIndexingDlq,
         maxReceiveCount: 3,
       },
-    });
-
-    this.redditIndexingFifoDlq = new Queue(this, "RedditIndexingFifoDLQ", {
-      fifo: true,
-    });
-    this.redditIndexingFifoQueue = new Queue(this, "RedditIndexingFifoQueue", {
-      visibilityTimeout: Duration.seconds(180),
-      deadLetterQueue: {
-        queue: this.redditIndexingFifoDlq,
-        maxReceiveCount: 3,
-      },
-      fifo: true,
     });
 
     this.redditIndexTable = new Table(this, "RedditIndexTable", {
