@@ -292,9 +292,9 @@ def _exact_match_flair(
 ) -> _MatchedFlair | None:
     for flair in known_flair:
         if flair["t"] == "t":
-            if flair["v"] == search or flair["id"] == search:
+            if search in {flair["v"], flair["id"]}:
                 return {"id": flair["id"], "flair": flair}
-        elif flair["f"] == search or flair["id"] == search:
+        elif search in {flair["f"], flair["id"]}:
             return {"id": flair["id"], "flair": flair}
     return None
 

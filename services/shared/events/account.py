@@ -1,6 +1,4 @@
-from typing import Literal
-
-from typing_extensions import TypedDict
+from typing import Literal, TypedDict
 
 from shared.config import PaymentPeriod, PricingCategories, SubscriptionTypeLiteral
 from shared.events.model import EventCore, EventType

@@ -1,8 +1,6 @@
 from decimal import Decimal
 from pathlib import Path
-from typing import Generic, Literal, cast
-
-from typing_extensions import TypedDict  # Until Python 3.11
+from typing import Generic, Literal, TypedDict, cast
 
 from shared.content.filesystem import FileRecord
 from shared.dynamo import DynamoAdapter, DynamoKey

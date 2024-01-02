@@ -126,7 +126,7 @@ mark-parentheses = false
 package-type = "application"
 
 [tool.pdm.dev-dependencies]
-lint = ["ruff"]
+lint = ["black", "ruff"]
 test = ["hypothesis", "pytest", "pytest-asyncio", "tox"]
 dev = [
     "tox-pdm>=0.7.0",

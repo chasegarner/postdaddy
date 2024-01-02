@@ -240,7 +240,7 @@ class UserSignUpManager(UserManager):
         *,
         marketing_opt_in: bool,
     ):
-        user_id = user_id = id_builder.get_unique_id()
+        user_id = id_builder.get_unique_id()
         self._cognito_client.sign_up(credentials, user_id)
         self._native_user_manager.unsafe_add_user(
             user_id,

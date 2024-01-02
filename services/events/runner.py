@@ -174,7 +174,7 @@ def _handle_event(event: SqsMessage):
             body["event_type"],
         )
         send_alarm(
-            f"Could not find handlers for event type \"{body['event_type']}\"; this is probably an oversight"
+            f'Could not find handlers for event type "{body["event_type"]}"; this is probably an oversight'
         )
         return
 
@@ -201,7 +201,7 @@ def _handle_event(event: SqsMessage):
                 scheduled_event["event_type"],
             )
             send_alarm(
-                f"Could not find a next runtime handler for event type \"{scheduled_event['event_type']}\"; this is probably an oversight"
+                f'Could not find a next runtime handler for event type "{scheduled_event["event_type"]}"; this is probably an oversight'
             )
         else:
             run_recurring_scheduled_event(

@@ -525,7 +525,7 @@ def _determine_upload_service(
 
 
 def _generate_video_thumbnail(video_file_path: pathlib.Path):
-    output_filename = pathlib.Path(f"/tmp/{uuid.uuid4()}.jpg")
+    output_filename = pathlib.Path(f"/tmp/{uuid.uuid4()}.jpg")  # noqa: S108
     ffmpeg_command = [
         "ffmpeg",
         "-i",
@@ -540,7 +540,7 @@ def _generate_video_thumbnail(video_file_path: pathlib.Path):
     ]
     logger.info("Generating video thumbnail with command: %s", " ".join(ffmpeg_command))
     try:
-        subprocess.run(ffmpeg_command, check=True)
+        subprocess.run(ffmpeg_command, check=True)  # noqa: S603
     except subprocess.CalledProcessError:
         logger.exception("Failed to run ffmpeg command")
         return None
@@ -594,10 +594,7 @@ async def _prepare_post_for_praw(
         # Or just force the user to select a tag with a combo box with no default...
         destination = _determine_upload_service(file_record, subreddit)
 
-        if (
-            destination == UploadService.IMGVAULT
-            or destination == UploadService.REDGIFS
-        ):
+        if destination in {UploadService.IMGVAULT, UploadService.REDGIFS}:
             if destination == UploadService.REDGIFS:
                 service_name = "redgifs"
                 account_to_use = reddit_account_settings["redgifs_account"]

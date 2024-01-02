@@ -1,6 +1,4 @@
-from typing import Literal
-
-from typing_extensions import TypedDict
+from typing import Literal, TypedDict
 
 from shared.events.model import EventCore, EventType
 from shared.post_model import LifecycleStatus

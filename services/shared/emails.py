@@ -1,8 +1,6 @@
 import logging
 from time import time
-from typing import cast
-
-from typing_extensions import TypedDict
+from typing import TypedDict, cast
 
 from shared.date import get_iso_time_string, was_at_least_x_minutes_ago_iso
 from shared.dynamo import DynamoAdapter

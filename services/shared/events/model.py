@@ -2,9 +2,7 @@ from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any, Generic, Literal, TypeVar
-
-from typing_extensions import TypedDict
+from typing import Any, Generic, Literal, TypedDict, TypeVar
 
 
 class ScheduledEventStatus(StrEnum):
