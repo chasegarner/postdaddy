@@ -48,6 +48,8 @@ export class SharedResourceStack extends Stack {
 
   eventsQueue: Queue;
   eventsDlq: Queue;
+  redditIndexingQueue: Queue;
+  redditIndexingDlq: Queue;
   redditIndexingFifoQueue: Queue;
   redditIndexingFifoDlq: Queue;
   cleanupQueue: Queue;
@@ -460,6 +462,15 @@ export class SharedResourceStack extends Stack {
       visibilityTimeout: Duration.minutes(1),
       deadLetterQueue: {
         queue: this.sendEmailDlq,
+        maxReceiveCount: 3,
+      },
+    });
+
+    this.redditIndexingDlq = new Queue(this, "RedditIndexingDLQ");
+    this.redditIndexingQueue = new Queue(this, "RedditIndexingQueue", {
+      visibilityTimeout: Duration.seconds(180),
+      deadLetterQueue: {
+        queue: this.redditIndexingDlq,
         maxReceiveCount: 3,
       },
     });

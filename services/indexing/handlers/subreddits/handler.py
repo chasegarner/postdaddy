@@ -237,7 +237,6 @@ class SubredditMetadataHandler:
                 "name": query,
                 "first_index": first_index,
             },
-            deduplication_id=f"{SUBREDDIT_METADATA_QUEUE_EVENT_TYPE}_{query}",
         )
 
     def _request_batch_indexing(
@@ -256,7 +255,6 @@ class SubredditMetadataHandler:
                         "name": subreddit_name,
                         "first_index": first_index,
                     },
-                    "deduplication_id": f"{SUBREDDIT_METADATA_QUEUE_EVENT_TYPE}_{subreddit_name}",
                 }
                 for subreddit_name in requests
             ]
@@ -716,7 +714,6 @@ class SubredditPostsHandler:
                 # TODO: Include the requestor in indexing requests for greater auditability, ability to rate-limit users
                 "requestor": "",
             },
-            deduplication_id=f"{SUBREDDIT_QUEUE_EVENT_TYPE}_{subreddit_name}_{period}",
         )
 
 

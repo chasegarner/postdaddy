@@ -215,7 +215,6 @@ class RedditorHandler:
                 "name": username,
                 "first_index": first_index,
             },
-            deduplication_id=f"{COMMENTS_QUEUE_EVENT_TYPE}_{username}",
         )
         self._queue_adapter.enqueue(
             {
@@ -223,7 +222,6 @@ class RedditorHandler:
                 "name": username,
                 "first_index": first_index,
             },
-            deduplication_id=f"{POSTS_QUEUE_EVENT_TYPE}_{username}",
         )
 
 
