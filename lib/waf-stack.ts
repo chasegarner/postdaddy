@@ -44,7 +44,7 @@ export class WafStack extends Stack {
           },
           statement: {
             rateBasedStatement: {
-              limit: 500,
+              limit: 1000,
               aggregateKeyType: "IP",
             },
           },
