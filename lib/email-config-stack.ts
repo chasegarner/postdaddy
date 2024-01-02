@@ -48,7 +48,7 @@ export class EmailConfigStack extends Stack {
         threshold: 0.05,
         evaluationPeriods: 1,
         alarmDescription: "The SES email bounce rate is higher than 5%.",
-        treatMissingData: TreatMissingData.IGNORE,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
       }).addAlarmAction(alarmAction);
 
       new Alarm(this, "ComplaintRateAlarm", {
@@ -60,7 +60,7 @@ export class EmailConfigStack extends Stack {
         threshold: 0.001,
         evaluationPeriods: 1,
         alarmDescription: "The SES complaint rate is higher than 1%.",
-        treatMissingData: TreatMissingData.IGNORE,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
       }).addAlarmAction(alarmAction);
     }
 

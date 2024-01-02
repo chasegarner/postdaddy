@@ -108,7 +108,7 @@ export function addLemonsqueezyAlarms(
     metric: failureExpression,
     threshold: 1,
     evaluationPeriods: 1,
-    treatMissingData: TreatMissingData.IGNORE,
+    treatMissingData: TreatMissingData.NOT_BREACHING,
   }).addAlarmAction(alarmAction);
 
   const transientFailureAlarmName = `LemonSqueezy${serviceName}TransientFailureAlarm`;
@@ -118,6 +118,6 @@ export function addLemonsqueezyAlarms(
     metric: transientFailureExpression,
     threshold: 3,
     evaluationPeriods: 3,
-    treatMissingData: TreatMissingData.IGNORE,
+    treatMissingData: TreatMissingData.NOT_BREACHING,
   }).addAlarmAction(alarmAction);
 }

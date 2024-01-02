@@ -227,7 +227,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       }),
       threshold: 3,
       evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
     // LoadSubredditInfo - When a subreddit's data is loaded in preparation for submission
@@ -253,7 +253,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       }),
       threshold: 1,
       evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
     new Alarm(this, "RedditLoadSubredditInfoSubredditNotFoundAlarm", {
@@ -268,7 +268,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       }),
       threshold: 1,
       evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
     // GetPostFlair - When a subreddit flair is loaded to attempt to match a flair ID
@@ -305,7 +305,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       }),
       threshold: 3,
       evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
     // SubmitVideo - A video is submitted to Reddit
@@ -331,7 +331,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       }),
       threshold: 3,
       evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
     // SubmitTextOrLink - Text content or a link is submitted to Reddit
@@ -357,7 +357,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       }),
       threshold: 3,
       evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.IGNORE,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
     // SetOriginalContent - Original content is set on a post immeidately after posting, if applicable
@@ -383,7 +383,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       }),
       threshold: 1,
       evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
     // LoadSubmission - Performed when loading submission info for inital stats,
@@ -455,7 +455,7 @@ function makeFailureAlarm(
     }),
     threshold: 1,
     evaluationPeriods: 1,
-    treatMissingData: TreatMissingData.IGNORE,
+    treatMissingData: TreatMissingData.NOT_BREACHING,
   }).addAlarmAction(alarmAction);
 }
 
@@ -476,6 +476,6 @@ function makeTransientFailureAlarm(
     }),
     threshold: 3,
     evaluationPeriods: 3,
-    treatMissingData: TreatMissingData.IGNORE,
+    treatMissingData: TreatMissingData.NOT_BREACHING,
   }).addAlarmAction(alarmAction);
 }

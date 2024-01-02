@@ -135,7 +135,7 @@ export function addActiveCampaignAlarms(
     metric: failureExpression,
     threshold: 1,
     evaluationPeriods: 1,
-    treatMissingData: TreatMissingData.IGNORE,
+    treatMissingData: TreatMissingData.NOT_BREACHING,
   }).addAlarmAction(alarmAction);
 
   const transientFailureAlarmName = `ActiveCampaign${serviceName}TransientFailureAlarm`;
@@ -145,6 +145,6 @@ export function addActiveCampaignAlarms(
     metric: transientFailureExpression,
     threshold: 3,
     evaluationPeriods: 3,
-    treatMissingData: TreatMissingData.IGNORE,
+    treatMissingData: TreatMissingData.NOT_BREACHING,
   }).addAlarmAction(alarmAction);
 }

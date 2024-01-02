@@ -221,7 +221,7 @@ function makeWebhookFailedAlarm(
     }),
     threshold: 1,
     evaluationPeriods: 1,
-    treatMissingData: TreatMissingData.IGNORE,
+    treatMissingData: TreatMissingData.NOT_BREACHING,
   }).addAlarmAction(alarmAction);
 }
 

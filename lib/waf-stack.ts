@@ -78,7 +78,7 @@ export class WafStack extends Stack {
       metric: blockedRequestsMetric,
       threshold: 1,
       evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.IGNORE,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
   }
 }
