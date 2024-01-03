@@ -369,7 +369,7 @@ class RedditConnectionsAccessor:
                 current_record["refresh_token"]
             )
         except RedditPermissionsError:
-            self._mark_as_unlinked(entity_id, account_name)
+            self.mark_account_as_deauthorized(entity_id, account_name)
             return None
 
         new_expiry_time = self._update_connection(entity_id, account_name, payload)
@@ -398,6 +398,9 @@ class RedditConnectionsAccessor:
         current_record = self._get_account_token_record(entity_id, account_name)
 
         if not current_record:
+            return None
+
+        if not current_record["linked"]:
             return None
 
         return _RefreshToken(
@@ -515,7 +518,7 @@ class RedditConnectionsAccessor:
         )
         return new_expiry_time
 
-    def _mark_as_unlinked(
+    def mark_account_as_deauthorized(
         self,
         entity_id: str,
         account_name: str,

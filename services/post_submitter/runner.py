@@ -12,7 +12,7 @@ from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
 from shared.environment import get_application_stage_name, require
 from shared.events.model import generate_batch_item_failures
-from shared.reddit.accessor import get_async_praw_with_accessor
+from shared.reddit.accessor import TokenDeauthorizedError, get_async_praw_with_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor
 from shared.reddit.client import RedditClient, RedditSecret
 from shared.scheduler import PostScheduler
@@ -161,45 +161,52 @@ async def _run_event(
     tracer.put_annotation("reddit_account", account_name)
     tracer.put_annotation("operation", event_body["event_type"])
 
-    with get_async_praw_with_accessor(
-        reddit_secret=_reddit_secret,
-        accessor=_accessor,
-        entity_id=entity_id,
-        account_name=account_name,
-    ) as client:
-        initalize_client_result = await initialize_client(
-            client, entity_id, account_name
-        )
+    try:
+        with get_async_praw_with_accessor(
+            reddit_secret=_reddit_secret,
+            accessor=_accessor,
+            entity_id=entity_id,
+            account_name=account_name,
+        ) as client:
+            initalize_client_result = await initialize_client(
+                client, entity_id, account_name
+            )
 
-        if initalize_client_result["type"] == "error":
-            if initalize_client_result["code"] == "revoked_token":
-                _handle_praw_authentication_failure(context, event_body)
-                return
-            elif initalize_client_result["code"] == "transient_failure":
-                _handle_transient_praw_failure(context, event_body)
-                return
+            if initalize_client_result["type"] == "error":
+                if initalize_client_result["code"] == "revoked_token":
+                    _accessor.mark_account_as_deauthorized(entity_id, account_name)
+                    # TODO (PD-343): Send user an account deauthorized email? Or maybe in the authorization module?
+                    _handle_praw_authentication_failure(context, event_body)
+                    return
+                elif initalize_client_result["code"] == "transient_failure":
+                    _handle_transient_praw_failure(context, event_body)
+                    return
+                else:
+                    _handle_other_praw_failure(context, event_body)
+                    return
+
+            if event_body["event_type"] == "post":
+                is_user_paid = (
+                    context.subscription_manager.get_subscription(
+                        event_body["entity_id"]
+                    )
+                    is not None
+                )
+                await post_to_reddit(
+                    client,
+                    event_body,
+                    context,
+                    _accessor.get_account_settings(entity_id, account_name),
+                    is_user_paid=is_user_paid,
+                )
+            elif event_body["event_type"] == "deletion":
+                await delete_if_necessary(client, event_body, context)
+            elif event_body["event_type"] == "update-stats":
+                await update_post_stats(client, event_body, context)
             else:
-                _handle_other_praw_failure(context, event_body)
-                return
-
-        if event_body["event_type"] == "post":
-            is_user_paid = (
-                context.subscription_manager.get_subscription(event_body["entity_id"])
-                is not None
-            )
-            await post_to_reddit(
-                client,
-                event_body,
-                context,
-                _accessor.get_account_settings(entity_id, account_name),
-                is_user_paid=is_user_paid,
-            )
-        elif event_body["event_type"] == "deletion":
-            await delete_if_necessary(client, event_body, context)
-        elif event_body["event_type"] == "update-stats":
-            await update_post_stats(client, event_body, context)
-        else:
-            logger.error('Event type "%s" unrecognized')
+                logger.error('Event type "%s" unrecognized')
+    except TokenDeauthorizedError:
+        _handle_praw_authentication_failure(context, event_body)
 
 
 def _handle_praw_authentication_failure(
@@ -211,8 +218,6 @@ def _handle_praw_authentication_failure(
         event_body["account"],
     )
     if event_body["event_type"] == "post":
-        # TODO (PD-337): Mark the Reddit account as requiring reconnection
-        # If we get here, it's likely that the user revoked their PostDaddy token, so just cancel it
         cancel_post(context, event_body)
     elif event_body["event_type"] == "deletion":
         mark_deletion_as_failed(

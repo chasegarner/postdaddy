@@ -6,7 +6,7 @@ from indexing.handlers.subreddits.handler import SubredditPostsHandler
 from shared.config import BusinessLimits, PersonalLimits
 from shared.content.filesystem import ContentFilesystem, FileRecord, UploadcareUrlGetter
 from shared.date import is_in_future_with_minute_offset_iso_as_local
-from shared.error import ResourceNotFoundError, ValidationError
+from shared.error import ValidationError
 from shared.post_model import (
     AllComputedRequestInfo,
     AllCsvValidatedPostStub,
@@ -445,15 +445,6 @@ class RedditValidationPipeline:
             else:
                 row["errors"] = validation_result["errors"]
                 yield {"data": row, "display": validation_result["computed_post_info"]}
-
-    def _get_reddit_refresh_token(self, principal: Principal, reddit_account_name: str):
-        token_data = self._reddit_accessor.get_refresh_token(
-            principal.entity_id, reddit_account_name
-        )
-        if not token_data:
-            error_message = f'Reddit account "{reddit_account_name}" not linked'
-            raise ResourceNotFoundError(error_message)
-        return token_data
 
 
 def _append_error(
