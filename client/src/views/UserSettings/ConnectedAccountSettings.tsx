@@ -36,7 +36,12 @@ import { isTeamSelected } from "../../team";
 import { connectRedditAccount } from "../../api/reddit";
 import { RedditAccount, RedgifsAccount } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
-import { FaEllipsisH, FaExclamationTriangle, FaHammer } from "react-icons/fa";
+import {
+  FaEllipsisH,
+  FaExclamationTriangle,
+  FaHammer,
+  FaLink,
+} from "react-icons/fa";
 import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
 import { connectRedgifsAccount } from "../../api/redgifs";
 import { DeleteRedgifsAccountModal } from "./DeleteRedgifsAccountModal";
@@ -94,6 +99,11 @@ export function RedditAccountsTable(props: Props) {
 
   const [connectAccountLoading, setConnectAccountLoading] =
     React.useState(false);
+
+  const showRelinkModal = React.useCallback(
+    useRelinkAccountModal(setConnectAccountLoading),
+    [setConnectAccountLoading],
+  );
 
   const appContext = useApplicationContext();
   const timezone = appContext.user.settings.timezone ?? undefined;
@@ -204,9 +214,7 @@ export function RedditAccountsTable(props: Props) {
                       </MenuItem>
                       {account.linked === false && (
                         <MenuItem
-                          onClick={() =>
-                            addRedditAccount(setConnectAccountLoading, toast)
-                          }
+                          onClick={() => showRelinkModal(account.username)}
                         >
                           Relink account...
                         </MenuItem>
@@ -239,7 +247,9 @@ export function RedditAccountsTable(props: Props) {
               }
               variant="ghost"
             />
-            {account.linked === false && <RelinkButton />}
+            {account.linked === false && (
+              <RelinkButton accountName={account.username} />
+            )}
             <IconButton
               aria-label="Delete account"
               icon={<FiTrash2 fontSize="1.25rem" />}
@@ -515,25 +525,60 @@ async function addRedgifsAccount(
 }
 
 function AuthorizationError() {
+  const isDesktop = useIsDesktop();
   return (
     <HStack>
       <Icon as={FaExclamationTriangle} color="red.500" />
       <Text color="red.500" fontWeight="medium">
-        Account must be relinked to PostDaddy.
+        {isDesktop
+          ? "Account must be relinked to PostDaddy"
+          : "Relink required"}
       </Text>
     </HStack>
   );
 }
 
-function RelinkButton() {
+function useRelinkAccountModal(setLoading: (value: boolean) => void) {
   const toast = useToast();
+  const { showModal } = useActionModal();
+
+  return (accountName: string) =>
+    showModal({
+      title: "Relink Account",
+      children: (
+        <Stack>
+          <Text>
+            This will relink your deauthorized Reddit account to PostDaddy.
+          </Text>
+          <Text>
+            Ensure that you're logged into{" "}
+            <Text fontWeight={"semibold"} as="span">
+              u/{accountName}
+            </Text>{" "}
+            on Reddit.com in this browser, then click "Continue".
+          </Text>
+        </Stack>
+      ),
+      actionButtonText: "Continue",
+      action: (close, _setLoading) => {
+        close();
+        addRedditAccount(setLoading, toast);
+      },
+    });
+}
+
+function RelinkButton(props: { accountName: string }) {
   const [loading, setLoading] = React.useState(false);
+  const showRelinkModal = React.useCallback(useRelinkAccountModal(setLoading), [
+    setLoading,
+  ]);
   return (
     <IconButton
       aria-label="Relink"
-      icon={<FaHammer />}
+      icon={<FaLink />}
+      color="red.500"
       isLoading={loading}
-      onClick={() => addRedditAccount(setLoading, toast)}
+      onClick={() => showRelinkModal(props.accountName)}
       variant="ghost"
     />
   );

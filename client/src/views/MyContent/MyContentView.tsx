@@ -342,9 +342,11 @@ async function getFileUploadStatus(
           description: `${successfulSentence}, and ${failureSentence}.`,
           type: NotificationType.Warning,
           hasClose: true,
-          actionButtonTitle: "See Details",
-          onClickActionButton: () =>
-            pushModal(FileUploadReportModal, { items: response.items }),
+          primaryButton: {
+            title: "See Details",
+            onClick: () =>
+              pushModal(FileUploadReportModal, { items: response.items }),
+          },
         },
         toast,
         false,
@@ -356,9 +358,11 @@ async function getFileUploadStatus(
           description: `${failureSentence}.`,
           type: NotificationType.Error,
           hasClose: true,
-          actionButtonTitle: "See Details",
-          onClickActionButton: () =>
-            pushModal(FileUploadReportModal, { items: response.items }),
+          primaryButton: {
+            title: "See Details",
+            onClick: () =>
+              pushModal(FileUploadReportModal, { items: response.items }),
+          },
         },
         toast,
         false,

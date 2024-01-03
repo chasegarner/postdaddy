@@ -15,7 +15,12 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { IconType } from "react-icons/lib";
-import { useIsDesktop } from "../hooks/desktop";
+
+type ActionButton = {
+  title: string;
+  onClick: () => void;
+  shouldClose?: boolean;
+};
 
 interface Props {
   title: string;
@@ -26,26 +31,39 @@ interface Props {
     color: IconProps["color"];
   };
   hasClose?: boolean;
-  onClose?: () => void;
+  onClose: () => void;
   id?: ToastId;
-  actionButtonTitle?: string;
-  onClickActionButton?: () => void;
+  primaryButton?: ActionButton;
+  secondaryButton?: ActionButton;
 }
 
 export function Notification(props: Props) {
-  const isDesktop = useIsDesktop();
-
   const buttons = (
     <ButtonGroup size="sm" spacing="3">
-      {props.actionButtonTitle && props.onClickActionButton && (
+      {props.primaryButton && (
         <Button
           flex={1}
           onClick={() => {
-            props.onClickActionButton?.();
-            props.onClose?.();
+            props.primaryButton?.onClick();
+            if (props.primaryButton?.shouldClose !== false) {
+              props.onClose();
+            }
           }}
         >
-          {props.actionButtonTitle}
+          {props.primaryButton.title}
+        </Button>
+      )}
+      {props.secondaryButton && (
+        <Button
+          flex={1}
+          onClick={() => {
+            props.secondaryButton?.onClick();
+            if (props.secondaryButton?.shouldClose !== false) {
+              props.onClose();
+            }
+          }}
+        >
+          {props.secondaryButton.title}
         </Button>
       )}
     </ButtonGroup>
@@ -79,7 +97,7 @@ export function Notification(props: Props) {
                   {props.content}
                 </Text>
               </Stack>
-              {isDesktop && buttons}
+              {buttons}
             </Stack>
             {props.hasClose && (
               <CloseButton
@@ -88,11 +106,6 @@ export function Notification(props: Props) {
               />
             )}
           </Stack>
-          {!isDesktop && (
-            <Stack pb="4" px={4}>
-              {buttons}
-            </Stack>
-          )}
         </Flex>
       </Flex>
     </Box>

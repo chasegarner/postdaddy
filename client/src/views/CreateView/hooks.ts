@@ -24,6 +24,8 @@ import {
   generateNotification,
 } from "../../context/NotificationContext";
 import { useToast } from "@chakra-ui/react";
+import { useNavigate } from "react-router-dom";
+import { HelpPaths, Paths } from "../../routes";
 
 interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
@@ -50,6 +52,8 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   startTouched?: boolean,
 ) {
   const toast = useToast();
+  const navigate = useNavigate();
+
   const [validationRules, setValidationRules] = React.useState<
     RedditPostValidationRules | undefined
   >(undefined);
@@ -67,14 +71,14 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
 
   const { timezone, use24HourTime } = useDatePreferences();
 
-  const accounts = useApplicationContext().context.reddit.accounts.map(
+  const knownAccountNames = useApplicationContext().context.reddit.accounts.map(
     (account) => account.username,
   );
 
   const schema = React.useMemo(
     () =>
       createStandalonePostSchema(
-        accounts,
+        knownAccountNames,
         timezone,
         validationRules,
         linkFlair === "error" ? undefined : linkFlair,
@@ -112,13 +116,13 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
       return;
     }
 
-    if (accounts.length < 1) {
+    if (knownAccountNames.length < 1) {
       return;
     }
 
     // If the account is set to a recently disconnected account, set the account string to empty to use
     // another account's credentials to verify post parameters.
-    const isAccountConnected = accounts.find(
+    const isAccountConnected = knownAccountNames.find(
       (knownAccount) => knownAccount.toLowerCase() === account.toLowerCase(),
     );
     if (!isAccountConnected) {
@@ -135,8 +139,8 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
       subredditFlairCall,
     ]);
 
-    const [rulesSuccess, rulesResponse] = rulesData;
-    const [flairSuccess, flairResponse] = flairData;
+    const [rulesSuccess, rulesResponse, rulesCode] = rulesData;
+    const [flairSuccess, flairResponse, flairCode] = flairData;
 
     // TODO: Have an option to manually switch off guard rails.
 
@@ -172,7 +176,9 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
       }
     } else {
       setValidationRules(undefined);
-      setGuardrailsOff(true);
+      if (rulesCode !== 403 && flairCode !== 403) {
+        setGuardrailsOff(true);
+      }
       setSubredditError(undefined);
     }
 
@@ -183,16 +189,39 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
         (rulesResponse.code === "reddit_error" ||
           rulesResponse.code === "other"))
     ) {
-      generateNotification(
-        {
-          title: "Validation Temporarily Unavailable",
-          description: `PostDaddy cannot validate your post against the rules for r/${subreddit}. This may occur if Reddit is down. Before scheduling your post, manually verify that its contents meet the requirements for r/${subreddit}, or try again later.`,
-          hasClose: true,
-          type: NotificationType.Warning,
-        },
-        toast,
-        false,
-      );
+      if (rulesCode === 403 || flairCode === 403) {
+        generateNotification(
+          {
+            title: "Account Deauthorized",
+            description: `Your Reddit account ${account} is no longer authorized with PostDaddy. Please relink your account in Account Settings to continue posting with ${account}.`,
+            hasClose: true,
+            type: NotificationType.Error,
+            primaryButton: {
+              title: "Settings",
+              onClick: () => navigate(Paths.ConnectedAccounts),
+            },
+            secondaryButton: {
+              title: "Help",
+              onClick: () =>
+                window.open(HelpPaths.DisconnectedAccount, "_blank"),
+              shouldClose: false,
+            },
+          },
+          toast,
+          false,
+        );
+      } else {
+        generateNotification(
+          {
+            title: "Validation Temporarily Unavailable",
+            description: `PostDaddy cannot validate your post against the rules for r/${subreddit}. This may occur if Reddit is down. Before scheduling your post, manually verify that its contents meet the requirements for r/${subreddit}, or try again later.`,
+            hasClose: true,
+            type: NotificationType.Warning,
+          },
+          toast,
+          false,
+        );
+      }
     }
   }
 
@@ -212,7 +241,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     use24HourTime,
     linkFlair,
     guardrailsOff,
-    hasAccounts: accounts.length > 0,
+    hasAccounts: knownAccountNames.length > 0,
   };
 
   return state;

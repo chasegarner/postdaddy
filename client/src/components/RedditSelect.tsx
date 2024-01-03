@@ -46,7 +46,7 @@ export function RedditAccountSelect(props: Props) {
       renderer={(account) => (
         <option key={account.username} value={account.username}>
           {account.username}
-          {account.linked ? "" : " (Not Connected)"}
+          {account.linked ? "" : " (Not Authorized)"}
         </option>
       )}
       values={

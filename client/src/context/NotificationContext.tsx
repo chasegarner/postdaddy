@@ -22,6 +22,12 @@ export enum NotificationType {
   Warning,
 }
 
+type ActionButton = {
+  title: string;
+  onClick: () => void;
+  shouldClose?: boolean;
+};
+
 export interface Notification {
   title: string;
   description: string | React.ReactNode;
@@ -29,8 +35,8 @@ export interface Notification {
   hasClose: boolean;
   id?: string;
   visible?: boolean;
-  actionButtonTitle?: string;
-  onClickActionButton?: () => void;
+  primaryButton?: ActionButton;
+  secondaryButton?: ActionButton;
 }
 
 export function generateNotification(
@@ -49,8 +55,8 @@ export function generateNotification(
         id={props.id}
         onClose={props.onClose}
         title={notification.title}
-        actionButtonTitle={notification.actionButtonTitle}
-        onClickActionButton={notification.onClickActionButton}
+        primaryButton={notification.primaryButton}
+        secondaryButton={notification.secondaryButton}
       />
     ),
   });

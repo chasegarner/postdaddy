@@ -25,3 +25,7 @@ export enum Paths {
   AdminPanel = "/admin",
   ReferralDashboard = "/internal-analytics/referrals",
 }
+
+export enum HelpPaths {
+  DisconnectedAccount = "https://help.postdaddy.com/troubleshooting/deauthorized-reddit-account/",
+}
