@@ -1,7 +1,7 @@
 import { ButtonProps, ModalProps, useDisclosure } from "@chakra-ui/react";
 import React from "react";
 import { actionStackStore } from "../utilities/ActionStack/action-stack.store";
-import { DialogBox } from "./DialogBox";
+import { DialogBox, DialogBoxButton } from "./DialogBox";
 import { ApplicationContext } from "../api/context";
 import { TypedApiErrorType, getTypedApiErrorMessage } from "../api/error";
 
@@ -13,6 +13,7 @@ interface ModalOptions {
   actionButtonProps?: Partial<ButtonProps>;
   cancelButtonText?: string;
   cancelButtonProps?: Partial<ButtonProps>;
+  tertiaryButton?: DialogBoxButton;
   isCentered?: boolean;
   modalProps?: Partial<ModalProps>;
   shouldRemoveCancel?: boolean;
@@ -133,6 +134,7 @@ export function ManagedDialog(props: Props) {
       onClose={disclosure.onClose}
       onCloseComplete={() => actionStackStore.removeItem(props.id)}
       shouldRemoveCancel={props.shouldRemoveCancel}
+      tertiaryButton={props.tertiaryButton}
       shouldRemoveClose
       title={props.title}
     >

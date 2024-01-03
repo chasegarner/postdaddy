@@ -48,6 +48,7 @@ import { DeleteRedgifsAccountModal } from "./DeleteRedgifsAccountModal";
 import { UpdateRedditAccountSettingsModal } from "./UpdateRedditAccountSettingsModal";
 import { useIsDesktop } from "../../hooks/desktop";
 import { ConnectedAccountsUpgradeBanner } from "../../components/marketing/ConnectedAccountsUpgradeBanner";
+import { HelpPaths } from "../../routes";
 
 export function ConnectedAccountSettings(props: StackProps) {
   const appContext = useApplicationContext();
@@ -563,6 +564,10 @@ function useRelinkAccountModal(setLoading: (value: boolean) => void) {
       action: (close, _setLoading) => {
         close();
         addRedditAccount(setLoading, toast);
+      },
+      tertiaryButton: {
+        title: "Help",
+        action: () => window.open(HelpPaths.DisconnectedAccount, "_blank"),
       },
     });
 }

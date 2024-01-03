@@ -8,6 +8,7 @@ import {
 import {
   createStandalonePostSchema,
   CreateStandalonePostSchema,
+  CreateStandalonePostState,
 } from "../../model/standalone";
 import * as Yup from "yup";
 import {
@@ -71,9 +72,8 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
 
   const { timezone, use24HourTime } = useDatePreferences();
 
-  const knownAccountNames = useApplicationContext().context.reddit.accounts.map(
-    (account) => account.username,
-  );
+  const knownAccounts = useApplicationContext().context.reddit.accounts;
+  const knownAccountNames = knownAccounts.map((account) => account.username);
 
   const schema = React.useMemo(
     () =>
@@ -94,9 +94,27 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     revalidateForm();
   }, [validationRules]);
 
+  function performAdditonalValidation(values: CreateStandalonePostState) {
+    if (values.account.trim() !== "") {
+      const matchingAccount = knownAccounts.find(
+        (searchAccount) =>
+          searchAccount.username.toLowerCase() === values.account.toLowerCase(),
+      );
+      if (matchingAccount !== undefined) {
+        if (matchingAccount.linked === false) {
+          return {
+            account: "Account must be reauthorized to schedule a post.",
+          };
+        }
+      }
+    }
+    return;
+  }
+
   const formik = useFormik({
     initialValues,
     validationSchema: schema,
+    validate: performAdditonalValidation,
     onSubmit: async (values) => {},
     validateOnMount: true,
     initialTouched:

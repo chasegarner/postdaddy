@@ -3,6 +3,7 @@ import {
   ButtonGroup,
   ButtonProps,
   CloseButtonProps,
+  HStack,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -14,6 +15,12 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { useIsDesktop } from "../hooks/desktop";
+
+export type DialogBoxButton = {
+  title: string;
+  action: () => void;
+  props?: Partial<ButtonProps>;
+};
 
 interface Props {
   title: string;
@@ -27,6 +34,7 @@ interface Props {
   cancelButtonTitle?: string;
   cancelButtonAction?: () => void;
   cancelButtonProps?: Partial<ButtonProps>;
+  tertiaryButton?: DialogBoxButton;
   children?: React.ReactNode;
   modalProps?: Partial<ModalProps>;
   shouldRemoveClose?: boolean;
@@ -61,29 +69,44 @@ export function DialogBox(props: Props) {
         )}
         <ModalBody>{props.children}</ModalBody>
         <ModalFooter>
-          <ButtonGroup spacing={3}>
-            {!props.shouldRemoveCancel && (
+          <HStack
+            flex={props.tertiaryButton ? 1 : undefined}
+            justify="space-between"
+            align={"center"}
+          >
+            {props.tertiaryButton && (
               <Button
-                isDisabled={props.awaiting}
-                onClick={props.cancelButtonAction ?? props.onClose}
+                onClick={props.tertiaryButton.action}
                 size={isDesktop ? "md" : "sm"}
-                variant="outline"
-                {...props.cancelButtonProps}
+                {...props.tertiaryButton.props}
               >
-                {props.cancelButtonTitle ?? "Cancel"}
+                {props.tertiaryButton.title}
               </Button>
             )}
-            <Button
-              colorScheme="blue"
-              isLoading={props.awaiting}
-              loadingText={okButtonText}
-              onClick={props.okButtonAction ?? props.onClose}
-              size={isDesktop ? "md" : "sm"}
-              {...props.okButtonProps}
-            >
-              {okButtonText}
-            </Button>
-          </ButtonGroup>
+            <ButtonGroup spacing={3}>
+              {!props.shouldRemoveCancel && (
+                <Button
+                  isDisabled={props.awaiting}
+                  onClick={props.cancelButtonAction ?? props.onClose}
+                  size={isDesktop ? "md" : "sm"}
+                  variant="outline"
+                  {...props.cancelButtonProps}
+                >
+                  {props.cancelButtonTitle ?? "Cancel"}
+                </Button>
+              )}
+              <Button
+                colorScheme="blue"
+                isLoading={props.awaiting}
+                loadingText={okButtonText}
+                onClick={props.okButtonAction ?? props.onClose}
+                size={isDesktop ? "md" : "sm"}
+                {...props.okButtonProps}
+              >
+                {okButtonText}
+              </Button>
+            </ButtonGroup>
+          </HStack>
         </ModalFooter>
       </ModalContent>
     </Modal>
