@@ -43,6 +43,13 @@ class SubscriptionDowngradeFallbackFailedEmailModel(TypedDict):
     type: Literal["subscription-downgrade-fallback-failed"]
 
 
+class RedditAccountNonInteractivelyDeauthorizedEmailModel(TypedDict):
+    type: Literal["reddit-account-deauthorized-on-post-attempt"]
+    reddit_account_name: str
+    post_title: str
+    subreddit_name: str
+
+
 EmailTemplate = (
     ConfirmEmailAddressEmailModel
     | ConfirmEmailAddressChangeEmailModel
@@ -51,6 +58,7 @@ EmailTemplate = (
     | ComplimentarySubscriptionOfferEmailModel
     | SubscriptionDowngradeFailedEmailModel
     | SubscriptionDowngradeFallbackFailedEmailModel
+    | RedditAccountNonInteractivelyDeauthorizedEmailModel
 )
 
 

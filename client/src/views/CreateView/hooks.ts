@@ -208,6 +208,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
           rulesResponse.code === "other"))
     ) {
       if (rulesCode === 403 || flairCode === 403) {
+        // TODO: Replace this with a modal window to make room for more explanation
         generateNotification(
           {
             title: "Account Deauthorized",

@@ -6,6 +6,7 @@ import { ResetPassword } from "../emails/reset-password";
 import ComplimentarySubscriptionOffer from "../emails/complimentary-subscription-offer";
 import SubscriptionDowngradeFailed from "../emails/subscription-downgrade-failed";
 import { SubscriptionDowngradeFallbackFailed } from "../emails/subscription-downgrade-fallback-failed";
+import { RedditAccountDeauthorized } from "../emails/reddit-account-deauthorized";
 
 type EmailContents = {
   subject: string;
@@ -118,7 +119,7 @@ function buildSubscriptionDowngradeFailedEmail(
     SubscriptionDowngradeFailed({ recipient, domainName, model }),
   );
   return {
-    subject: "NEEDS ATTENTION - Subscription Canceled",
+    subject: "[ACTION REQUIRED] Subscription Canceled",
     contents: htmlContents,
   };
 }
@@ -136,7 +137,28 @@ function buildSubscriptionDowngradeFallbackFailedEmail(
     SubscriptionDowngradeFallbackFailed({ recipient, domainName, model }),
   );
   return {
-    subject: "NEEDS ATTENTION - Subscription Downgrade Failed",
+    subject: "[ACTION REQUIRED] Subscription Downgrade Failed",
+    contents: htmlContents,
+  };
+}
+
+export type RedditAccountNonInteractivelyDeauthorizedEmail = {
+  type: "reddit-account-deauthorized-on-post-attempt";
+  reddit_account_name: string;
+  post_title: string;
+  subreddit_name: string;
+};
+
+function buildRedditAccountDeauthorizedEmail(
+  domainName: string,
+  recipient: Recipient,
+  model: RedditAccountNonInteractivelyDeauthorizedEmail,
+): EmailContents {
+  const htmlContents = render(
+    RedditAccountDeauthorized({ recipient, domainName, model }),
+  );
+  return {
+    subject: `[ACTION REQUIRED] Reddit account u/${model.reddit_account_name} is deauthorized`,
     contents: htmlContents,
   };
 }
@@ -148,7 +170,8 @@ export type EmailMessageBody =
   | ResetPasswordEmail
   | ComplimentarySubscriptionEmail
   | SubscriptionDowngradeFailedEmail
-  | SubscriptionDowngradeFallbackFailedEmail;
+  | SubscriptionDowngradeFallbackFailedEmail
+  | RedditAccountNonInteractivelyDeauthorizedEmail;
 
 export type Recipient = {
   email: string;
@@ -173,4 +196,6 @@ export const emailBuilders: Record<
   "subscription-downgrade-failed": buildSubscriptionDowngradeFailedEmail,
   "subscription-downgrade-fallback-failed":
     buildSubscriptionDowngradeFallbackFailedEmail,
+  "reddit-account-deauthorized-on-post-attempt":
+    buildRedditAccountDeauthorizedEmail,
 };
