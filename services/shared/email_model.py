@@ -43,8 +43,26 @@ class SubscriptionDowngradeFallbackFailedEmailModel(TypedDict):
     type: Literal["subscription-downgrade-fallback-failed"]
 
 
-class RedditAccountNonInteractivelyDeauthorizedEmailModel(TypedDict):
+class RedditAccountNonInteractivelyDeauthorizedOnPostAttemptEmailModel(TypedDict):
     type: Literal["reddit-account-deauthorized-on-post-attempt"]
+    reddit_account_name: str
+    post_title: str
+    subreddit_name: str
+
+
+class RedditAccountNonInteractivelyDeauthorizedOnPostDeletionAttemptEmailModel(
+    TypedDict
+):
+    type: Literal["reddit-account-deauthorized-on-deletion-attempt"]
+    reddit_account_name: str
+    post_title: str
+    subreddit_name: str
+
+
+class RedditAccountNonInteractivelyDeauthorizedOnAnalyticsUpdateAttemptEmailModel(
+    TypedDict
+):
+    type: Literal["reddit-account-deauthorized-on-analytics-update-attempt"]
     reddit_account_name: str
     post_title: str
     subreddit_name: str
@@ -58,7 +76,9 @@ EmailTemplate = (
     | ComplimentarySubscriptionOfferEmailModel
     | SubscriptionDowngradeFailedEmailModel
     | SubscriptionDowngradeFallbackFailedEmailModel
-    | RedditAccountNonInteractivelyDeauthorizedEmailModel
+    | RedditAccountNonInteractivelyDeauthorizedOnPostAttemptEmailModel
+    | RedditAccountNonInteractivelyDeauthorizedOnPostDeletionAttemptEmailModel
+    | RedditAccountNonInteractivelyDeauthorizedOnAnalyticsUpdateAttemptEmailModel
 )
 
 

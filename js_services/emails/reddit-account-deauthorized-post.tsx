@@ -11,16 +11,16 @@ import * as React from "react";
 import BaseTemplate from "./base-template";
 import {
   Recipient,
-  RedditAccountNonInteractivelyDeauthorizedEmail,
+  RedditAccountNonInteractivelyDeauthorizedFromPostEmail,
 } from "../email/model";
 
 interface Props {
   recipient: Recipient;
   domainName: string;
-  model: RedditAccountNonInteractivelyDeauthorizedEmail;
+  model: RedditAccountNonInteractivelyDeauthorizedFromPostEmail;
 }
 
-export function RedditAccountDeauthorized({
+export function RedditAccountDeauthorizedFromPost({
   recipient = {
     email: "chase@postdaddy.com",
     name: "Chase Garner",
@@ -115,4 +115,4 @@ export function RedditAccountDeauthorized({
   );
 }
 
-export default RedditAccountDeauthorized;
+export default RedditAccountDeauthorizedFromPost;

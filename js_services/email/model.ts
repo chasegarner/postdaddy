@@ -6,7 +6,9 @@ import { ResetPassword } from "../emails/reset-password";
 import ComplimentarySubscriptionOffer from "../emails/complimentary-subscription-offer";
 import SubscriptionDowngradeFailed from "../emails/subscription-downgrade-failed";
 import { SubscriptionDowngradeFallbackFailed } from "../emails/subscription-downgrade-fallback-failed";
-import { RedditAccountDeauthorized } from "../emails/reddit-account-deauthorized";
+import { RedditAccountDeauthorizedFromPost } from "../emails/reddit-account-deauthorized-post";
+import RedditAccountDeauthorizedFromDeletion from "../emails/reddit-account-deauthorized-deletion";
+import RedditAccountDeauthorizedFromAnalyticsUpdate from "../emails/reddit-account-deauthorized-analytics";
 
 type EmailContents = {
   subject: string;
@@ -142,20 +144,67 @@ function buildSubscriptionDowngradeFallbackFailedEmail(
   };
 }
 
-export type RedditAccountNonInteractivelyDeauthorizedEmail = {
+export type RedditAccountNonInteractivelyDeauthorizedFromPostEmail = {
   type: "reddit-account-deauthorized-on-post-attempt";
   reddit_account_name: string;
   post_title: string;
   subreddit_name: string;
 };
 
-function buildRedditAccountDeauthorizedEmail(
+function buildRedditAccountDeauthorizedFromPostEmail(
   domainName: string,
   recipient: Recipient,
-  model: RedditAccountNonInteractivelyDeauthorizedEmail,
+  model: RedditAccountNonInteractivelyDeauthorizedFromPostEmail,
 ): EmailContents {
   const htmlContents = render(
-    RedditAccountDeauthorized({ recipient, domainName, model }),
+    RedditAccountDeauthorizedFromPost({ recipient, domainName, model }),
+  );
+  return {
+    subject: `[ACTION REQUIRED] Reddit account u/${model.reddit_account_name} is deauthorized`,
+    contents: htmlContents,
+  };
+}
+
+export type RedditAccountNonInteractivelyDeauthorizedFromDeletionEmail = {
+  type: "reddit-account-deauthorized-on-deletion-attempt";
+  reddit_account_name: string;
+  post_title: string;
+  subreddit_name: string;
+};
+
+function buildRedditAccountDeauthorizedFromDeletionEmail(
+  domainName: string,
+  recipient: Recipient,
+  model: RedditAccountNonInteractivelyDeauthorizedFromDeletionEmail,
+): EmailContents {
+  const htmlContents = render(
+    RedditAccountDeauthorizedFromDeletion({ recipient, domainName, model }),
+  );
+  return {
+    subject: `[ACTION REQUIRED] Reddit account u/${model.reddit_account_name} is deauthorized`,
+    contents: htmlContents,
+  };
+}
+
+export type RedditAccountNonInteractivelyDeauthorizedFromAnalyticsUpdateEmail =
+  {
+    type: "reddit-account-deauthorized-on-analytics-update-attempt";
+    reddit_account_name: string;
+    post_title: string;
+    subreddit_name: string;
+  };
+
+function buildRedditAccountDeauthorizedFromAnalyticsUpdateEmail(
+  domainName: string,
+  recipient: Recipient,
+  model: RedditAccountNonInteractivelyDeauthorizedFromAnalyticsUpdateEmail,
+): EmailContents {
+  const htmlContents = render(
+    RedditAccountDeauthorizedFromAnalyticsUpdate({
+      recipient,
+      domainName,
+      model,
+    }),
   );
   return {
     subject: `[ACTION REQUIRED] Reddit account u/${model.reddit_account_name} is deauthorized`,
@@ -171,7 +220,9 @@ export type EmailMessageBody =
   | ComplimentarySubscriptionEmail
   | SubscriptionDowngradeFailedEmail
   | SubscriptionDowngradeFallbackFailedEmail
-  | RedditAccountNonInteractivelyDeauthorizedEmail;
+  | RedditAccountNonInteractivelyDeauthorizedFromPostEmail
+  | RedditAccountNonInteractivelyDeauthorizedFromDeletionEmail
+  | RedditAccountNonInteractivelyDeauthorizedFromAnalyticsUpdateEmail;
 
 export type Recipient = {
   email: string;
@@ -197,5 +248,9 @@ export const emailBuilders: Record<
   "subscription-downgrade-fallback-failed":
     buildSubscriptionDowngradeFallbackFailedEmail,
   "reddit-account-deauthorized-on-post-attempt":
-    buildRedditAccountDeauthorizedEmail,
+    buildRedditAccountDeauthorizedFromPostEmail,
+  "reddit-account-deauthorized-on-deletion-attempt":
+    buildRedditAccountDeauthorizedFromDeletionEmail,
+  "reddit-account-deauthorized-on-analytics-update-attempt":
+    buildRedditAccountDeauthorizedFromAnalyticsUpdateEmail,
 };
