@@ -10,13 +10,18 @@ from shared.config import ConfigGetter
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
+from shared.emails import EmailSender, EmailTemplate
 from shared.environment import get_application_stage_name, require
 from shared.events.model import generate_batch_item_failures
 from shared.reddit.accessor import TokenDeauthorizedError, get_async_praw_with_accessor
-from shared.reddit.authorization import RedditConnectionsAccessor
+from shared.reddit.authorization import (
+    AlreadyDeauthorizedError,
+    RedditConnectionsAccessor,
+)
 from shared.reddit.client import RedditClient, RedditSecret
 from shared.scheduler import PostScheduler
 from shared.secret import get_typed_secret
+from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
 from shared.thirdparty.imgur import ImgurClient
 from shared.thirdparty.imgvault.api import ImgvaultKey
@@ -31,6 +36,7 @@ from shared.thirdparty.redgifs.authorizer import (
 )
 from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 from shared.uploads import UploadHandler
+from shared.user import NativeUserManager
 
 from .context import SubmissionContext
 from .events.common import initialize_client
@@ -59,6 +65,8 @@ THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require("THIRD_PARTY_UPLOAD_TRACKER_TABL
 REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
 IMGVAULT_SECRET_NAME = require("IMGVAULT_SECRET_NAME")
 _APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
+_SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
+_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 
 
 logger = logging.getLogger(__name__)
@@ -106,6 +114,9 @@ _imgvault_account_accessor = ImgvaultConnectionsAccessor(
     broker_key=ImgvaultKey(_imgvault_secret["id"], _imgvault_secret["secret"]),
     social_accounts_table_adapter=_social_accounts_adapter,
 )
+_email_queue_adapter = SqsAdapter(_SEND_EMAIL_QUEUE_URL)
+_email_sender = EmailSender(_email_queue_adapter)
+_user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 
 # TODO: There is no AWS Lambda timeout handling here to keep events in a clean state. If the event hits the timeout,
 # any events still running will be in an inconsistent state, and all messages processed will hit the DLQ. (I can
@@ -174,8 +185,12 @@ async def _run_event(
 
             if initalize_client_result["type"] == "error":
                 if initalize_client_result["code"] == "revoked_token":
-                    _accessor.mark_account_as_deauthorized(entity_id, account_name)
-                    # TODO (PD-343): Send user an account deauthorized email? Or maybe in the authorization module?
+                    try:
+                        _accessor.mark_account_as_deauthorized(entity_id, account_name)
+                    except AlreadyDeauthorizedError:
+                        pass
+                    else:
+                        _send_account_deauthorized_email(context, event_body)
                     _handle_praw_authentication_failure(context, event_body)
                     return
                 elif initalize_client_result["code"] == "transient_failure":
@@ -257,3 +272,55 @@ def _handle_other_praw_failure(
         mark_deletion_as_failed(context, event_body, "PRAW failed to load")
     elif event_body["event_type"] == "update-stats":
         update_post_stats_no_op(event_body, context)
+
+
+def _send_account_deauthorized_email(
+    context: SubmissionContext, event_body: SubmissionServiceMessageTypes
+):
+    if event_body["event_type"] == "post":
+        post = context.scheduler.get_raw_post_with_entity_id(
+            event_body["entity_id"], event_body["sort_key"]
+        )
+        if not post:
+            return
+        template: EmailTemplate = {
+            "type": "reddit-account-deauthorized-on-post-attempt",
+            "reddit_account_name": event_body["account"],
+            "post_title": post["content"]["title"],
+            "subreddit_name": post["content"]["subreddit"],
+        }
+    elif event_body["event_type"] == "deletion":
+        post = context.scheduler.get_raw_post_with_entity_id(
+            event_body["entity_id"], event_body["post_sort_key"]
+        )
+        if not post:
+            return
+        template: EmailTemplate = {
+            "type": "reddit-account-deauthorized-on-deletion-attempt",
+            "reddit_account_name": event_body["account"],
+            "post_title": post["content"]["title"],
+            "subreddit_name": post["content"]["subreddit"],
+        }
+    elif event_body["event_type"] == "update-stats":
+        post = context.scheduler.get_raw_post_with_entity_id(
+            event_body["entity_id"], event_body["post_sort_key"]
+        )
+        if not post:
+            return
+        template: EmailTemplate = {
+            "type": "reddit-account-deauthorized-on-analytics-update-attempt",
+            "reddit_account_name": event_body["account"],
+            "post_title": post["content"]["title"],
+            "subreddit_name": post["content"]["subreddit"],
+        }
+    else:
+        return
+
+    user = _user_manager.get_user(event_body["entity_id"])
+
+    _email_sender.enqueue_email(
+        template=template,
+        recipient_email=user.email,
+        recipient_name=user.name,
+        config_set_name="Notification",
+    )

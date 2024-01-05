@@ -1,10 +1,12 @@
+import contextlib
 from dataclasses import dataclass
 import logging
 from time import time
 from typing import Any, Literal, TypedDict, cast
 
 from shared.date import get_iso_time_string, get_iso_time_string_from_epoch
-from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.dynamo_expression import EqExpression
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import POSTDADDY_USER, Principal, ProxyPrincipal
 from shared.reddit.client import (
@@ -369,7 +371,8 @@ class RedditConnectionsAccessor:
                 current_record["refresh_token"]
             )
         except RedditPermissionsError:
-            self.mark_account_as_deauthorized(entity_id, account_name)
+            with contextlib.suppress(AlreadyDeauthorizedError):
+                self.mark_account_as_deauthorized(entity_id, account_name)
             return None
 
         new_expiry_time = self._update_connection(entity_id, account_name, payload)
@@ -523,18 +526,33 @@ class RedditConnectionsAccessor:
         entity_id: str,
         account_name: str,
     ):
-        self._adapter.update(
-            values_to_update={"linked": False},
-            merge_maps=False,
-            **_make_token_keys(entity_id, account_name.lower()),
-            strict_update=False,
-        )
-        self._adapter.update(
-            values_to_update={"linked": False},
-            merge_maps=False,
-            **_make_info_keys(entity_id, account_name.lower()),
-            strict_update=False,
-        )
+        # TODO: Use a strict conditional update as a deduplication mechanism to prevent race conditions
+        # for dependent tasks (eg: sending an account deauthorized email).
+        condition_error_hit = False
+        try:
+            self._adapter.update_if(
+                values_to_update={"linked": False},
+                merge_maps=False,
+                **_make_token_keys(entity_id, account_name.lower()),
+                strict_update=False,
+                condition=EqExpression("linked", test=True),
+            )
+        except ConditionError:
+            condition_error_hit = True
+
+        try:
+            self._adapter.update_if(
+                values_to_update={"linked": False},
+                merge_maps=False,
+                **_make_info_keys(entity_id, account_name.lower()),
+                strict_update=False,
+                condition=EqExpression("linked", test=True),
+            )
+        except ConditionError:
+            condition_error_hit = True
+
+        if condition_error_hit:
+            raise AlreadyDeauthorizedError
 
     def set_linked_redgifs_account(
         self, entity_id: str, reddit_username: str, redgifs_username: str
@@ -672,3 +690,7 @@ class TokenGetter:
         self._stored_tokens[account_identifier] = last_access_token
 
         return last_access_token["token"]
+
+
+class AlreadyDeauthorizedError(Exception):
+    pass

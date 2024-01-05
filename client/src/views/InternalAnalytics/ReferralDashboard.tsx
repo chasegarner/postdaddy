@@ -112,6 +112,7 @@ export function _ReferralDashboard() {
       <Stack spacing={8}>
         <HStack justify="space-between">
           <DateRangePickerButton
+            size={isDesktop ? "md" : "sm"}
             fromDate={getSimpleDateFromString(dateRange.start)}
             toDate={getSimpleDateFromString(dateRange.end)}
             onRangeChanged={(range) =>

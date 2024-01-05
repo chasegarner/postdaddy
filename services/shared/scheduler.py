@@ -171,6 +171,13 @@ class PostScheduler:
         )
         return cast(DynamoStandalonePost | None, post)
 
+    def get_raw_post_with_entity_id(self, entity_id: str, sort_key: str):
+        post = self._engine.read(
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": sort_key},
+        )
+        return cast(DynamoStandalonePost | None, post)
+
     def _get_and_update_post_status(
         self,
         principal: SimplePrincipal,

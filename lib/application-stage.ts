@@ -412,6 +412,8 @@ export class ApplicationStage extends Stage {
           thirdPartyUploadTrackerTable:
             sharedResourceStack.thirdPartyUploadTrackerTable,
           appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
+          sendEmailQueue: sharedResourceStack.sendEmailQueue,
+          usersTable: sharedResourceStack.usersTable,
         },
       );
 

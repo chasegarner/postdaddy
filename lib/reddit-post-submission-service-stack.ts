@@ -11,7 +11,7 @@ import {
   ComputePlatform,
   ProfilingGroup,
 } from "aws-cdk-lib/aws-codeguruprofiler";
-import { Table } from "aws-cdk-lib/aws-dynamodb";
+import { ITable, Table } from "aws-cdk-lib/aws-dynamodb";
 import {
   Architecture,
   DockerImageCode,
@@ -22,7 +22,7 @@ import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
-import { Queue } from "aws-cdk-lib/aws-sqs";
+import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 import { StageName } from "./types";
@@ -44,6 +44,8 @@ interface Props extends StackProps {
   subscriptionsTable: Table;
   thirdPartyUploadTrackerTable: Table;
   appConfigBucket: IBucket;
+  sendEmailQueue: IQueue;
+  usersTable: ITable;
 }
 
 export class RedditPostSubmissionServiceStack extends Stack {
@@ -94,6 +96,8 @@ export class RedditPostSubmissionServiceStack extends Stack {
         THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME:
           props.thirdPartyUploadTrackerTable.tableName,
         APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
+        SEND_EMAIL_QUEUE_URL: props.sendEmailQueue.queueName,
+        USERS_TABLE_NAME: props.usersTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "RedditPostSubmissionService",
       },
@@ -140,6 +144,8 @@ export class RedditPostSubmissionServiceStack extends Stack {
       "dynamodb:PutItem",
     );
 
+    props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
+
     props.appConfigBucket.grantRead(lambda);
 
     const sqsEventSource = new SqsEventSource(this.queue, {
@@ -149,6 +155,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
     lambda.addEventSource(sqsEventSource);
 
     this.queue.grantConsumeMessages(lambda);
+    props.sendEmailQueue.grantSendMessages(lambda);
 
     props.redditApplicationSecret.grantRead(lambda);
     props.redgifsSecret.grantRead(lambda);

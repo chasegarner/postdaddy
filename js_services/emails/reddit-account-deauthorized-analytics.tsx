@@ -79,7 +79,7 @@ export function RedditAccountDeauthorizedFromAnalyticsUpdate({
           className="rounded-lg bg-[#3182ce] px-5 py-4 text-center text-[14px] font-semibold text-white no-underline"
           href={accountSettingsLink}
         >
-          Reauthorize Account
+          Reauthorize Reddit Account
         </Button>
       </Section>
       <Text className="text-[14px] leading-[24px] text-black">
