@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 from urllib.parse import quote_plus
 
 from api.router import DOMAIN_NAME, controller, get_app_config, router
@@ -80,3 +80,25 @@ def get_redgifs_account_settings(context: RequestContext, principal: Principal):
             )
         }
     )
+
+
+class _LinkRedgifsAccountToSocialAccountsRequest(TypedDict):
+    redgifs: str
+    reddit: NotRequired[list[str]]
+
+
+@router.authorized_route("/redgifs/account/link", method=HttpMethod.PUT)
+def link_redgifs_account_to_social_accounts(
+    context: RequestContext, principal: Principal
+):
+    request = trycast(_LinkRedgifsAccountToSocialAccountsRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
+
+    if reddit_accounts := request.get("reddit"):
+        for reddit_account in reddit_accounts:
+            controller.link_reddit_and_redgifs_account(
+                principal, reddit_account, request["redgifs"]
+            )
+
+    return success()
