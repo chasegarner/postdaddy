@@ -357,6 +357,10 @@ export function RedgifsAccountsTable(props: RedgifsProps) {
 
   const toast = useToast();
 
+  const connectRedgifsAccountFn = useConnectRedgifsAccountModal(
+    setConnectAccountLoading,
+  );
+
   const {
     numberOfConnectedRedgifsAccounts,
     redgifsAccountConnectionLimit,
@@ -491,9 +495,7 @@ export function RedgifsAccountsTable(props: RedgifsProps) {
                       isLoading={connectAccountLoading}
                       leftIcon={<BsPlusLg />}
                       loadingText="Connecting to RedGIFs..."
-                      onClick={() =>
-                        addRedgifsAccount(setConnectAccountLoading, toast)
-                      }
+                      onClick={() => connectRedgifsAccountFn()}
                       size="sm"
                       variant="solid"
                     >
@@ -568,6 +570,36 @@ function useRelinkAccountModal(setLoading: (value: boolean) => void) {
       tertiaryButton: {
         title: "Help",
         action: () => window.open(HelpPaths.DisconnectedAccount, "_blank"),
+      },
+    });
+}
+
+function useConnectRedgifsAccountModal(setLoading: (value: boolean) => void) {
+  const { showModal } = useActionModal();
+  const toast = useToast();
+
+  return () =>
+    showModal({
+      title: "Connect RedGIFs Account",
+      children: (
+        <Stack spacing={3}>
+          <Text>
+            You'll be prompted to connect a RedGIFs account to PostDaddy.
+          </Text>
+          <Text>
+            RedGIFs is a third-party website for hosting short form adult
+            content. To post adult videos to Reddit with PostDaddy, you must
+            connect a RedGIFs account.
+          </Text>
+          <Text>
+            Learn more about where PostDaddy uploads content for your posts.
+          </Text>
+        </Stack>
+      ),
+      actionButtonText: "Continue to RedGIFs.com",
+      action: (close, _setLoading) => {
+        close();
+        addRedgifsAccount(setLoading, toast);
       },
     });
 }

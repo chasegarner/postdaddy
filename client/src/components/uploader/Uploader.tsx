@@ -368,7 +368,6 @@ export function Uploader(props: Props) {
                 Adult NSFW
               </option>
             </Select>
-            B
           </Stack>
         </Stack>
       )}
