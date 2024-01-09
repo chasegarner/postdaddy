@@ -6,6 +6,7 @@ import {
   HStack,
   Icon,
   IconButton,
+  Link,
   Menu,
   MenuButton,
   MenuDivider,
@@ -36,7 +37,12 @@ import { isTeamSelected } from "../../team";
 import { connectRedditAccount } from "../../api/reddit";
 import { RedditAccount, RedgifsAccount } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
-import { FaEllipsisH, FaExclamationTriangle, FaLink } from "react-icons/fa";
+import {
+  FaEllipsisH,
+  FaExclamationTriangle,
+  FaExternalLinkAlt,
+  FaLink,
+} from "react-icons/fa";
 import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
 import { connectRedgifsAccount } from "../../api/redgifs";
 import { DeleteRedgifsAccountModal } from "./DeleteRedgifsAccountModal";
@@ -598,9 +604,19 @@ function useConnectRedgifsAccountModal(setLoading: (value: boolean) => void) {
             content. To post adult videos to Reddit with PostDaddy, you must
             connect a RedGIFs account.
           </Text>
-          <Text>
-            Learn more about where PostDaddy uploads content for your posts.
-          </Text>
+          <Link
+            fontWeight={"medium"}
+            color={"blue.500"}
+            href="https://help.postdaddy.com/reference/media-uploads/"
+            isExternal
+          >
+            <HStack>
+              <Text>
+                Learn more about where PostDaddy uploads content for your posts.
+              </Text>
+              <Icon as={FaExternalLinkAlt}></Icon>
+            </HStack>
+          </Link>
         </Stack>
       ),
       actionButtonText: "Continue to RedGIFs.com",
