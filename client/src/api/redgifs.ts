@@ -1,4 +1,9 @@
-import { runDeleteRequest, runGetRequest, runPostRequest } from "../client";
+import {
+  runDeleteRequest,
+  runGetRequest,
+  runPostRequest,
+  runPutRequest,
+} from "../client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -47,5 +52,16 @@ export async function getRedgifsAccountSettings(
       redgifs: username,
     },
   );
+  return makeApiResponse(response);
+}
+
+export async function linkRedgifsAccountToSocialAccounts(
+  username: string,
+  redditAccounts: string[],
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPutRequest(getApiEndpoint("redgifs/account/link"), {
+    redgifs: username,
+    reddit: redditAccounts,
+  });
   return makeApiResponse(response);
 }

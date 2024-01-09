@@ -8,14 +8,21 @@ import {
 
 interface Props extends BoxProps {
   title: string;
+  selectTitle: string;
   options: MultiSelectOption[];
   selectedOptions: string[];
   onOptionsChange: (selectedOptions: string[]) => void;
 }
 
 export function MultiSelectDropdown(props: Props) {
-  const { title, options, selectedOptions, onOptionsChange, ...boxProps } =
-    props;
+  const {
+    title,
+    selectTitle,
+    options,
+    selectedOptions,
+    onOptionsChange,
+    ...boxProps
+  } = props;
   return (
     <MultiSelectPopover
       onOptionsChange={onOptionsChange}
@@ -23,7 +30,7 @@ export function MultiSelectDropdown(props: Props) {
       selectedOptions={selectedOptions}
       title={title}
     >
-      <PopoverButton title={title} {...boxProps} />
+      <PopoverButton title={selectTitle} {...boxProps} />
     </MultiSelectPopover>
   );
 }
@@ -37,15 +44,17 @@ const PopoverButton = React.forwardRef(
     const { title, ...boxProps } = props;
 
     return (
-      <button style={{ flex: "1", maxWidth: "380px" }} type="button">
-        <Box borderRightWidth="1px" ref={ref} whiteSpace="nowrap" {...boxProps}>
+      <button style={{ flex: "1" }} type="button">
+        <Box
+          borderRadius="lg"
+          borderColor="chakra-border-color"
+          borderWidth="1px"
+          ref={ref}
+          whiteSpace="nowrap"
+          {...boxProps}
+        >
           <HStack justify="space-between" px={4} py={2} spacing={10}>
-            <Stack align="start" spacing={1}>
-              <Text fontSize="sm" fontWeight="semibold">
-                {title}
-              </Text>
-              <Text fontSize="xs">Subtext</Text>
-            </Stack>
+            <Text fontWeight="medium">{title}</Text>
             <Icon as={FaChevronDown} />
           </HStack>
         </Box>

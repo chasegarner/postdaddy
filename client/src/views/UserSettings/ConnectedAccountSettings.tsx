@@ -36,12 +36,7 @@ import { isTeamSelected } from "../../team";
 import { connectRedditAccount } from "../../api/reddit";
 import { RedditAccount, RedgifsAccount } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
-import {
-  FaEllipsisH,
-  FaExclamationTriangle,
-  FaHammer,
-  FaLink,
-} from "react-icons/fa";
+import { FaEllipsisH, FaExclamationTriangle, FaLink } from "react-icons/fa";
 import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
 import { connectRedgifsAccount } from "../../api/redgifs";
 import { DeleteRedgifsAccountModal } from "./DeleteRedgifsAccountModal";
@@ -49,6 +44,8 @@ import { UpdateRedditAccountSettingsModal } from "./UpdateRedditAccountSettingsM
 import { useIsDesktop } from "../../hooks/desktop";
 import { ConnectedAccountsUpgradeBanner } from "../../components/marketing/ConnectedAccountsUpgradeBanner";
 import { HelpPaths } from "../../routes";
+import { useSearchParams } from "react-router-dom";
+import { LinkRedgifsAccountModal } from "./LinkRedgifsAccountModal";
 
 export function ConnectedAccountSettings(props: StackProps) {
   const appContext = useApplicationContext();
@@ -347,6 +344,7 @@ interface RedgifsProps {
 
 export function RedgifsAccountsTable(props: RedgifsProps) {
   const isDesktop = useIsDesktop();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [connectAccountLoading, setConnectAccountLoading] =
     React.useState(false);
@@ -360,6 +358,15 @@ export function RedgifsAccountsTable(props: RedgifsProps) {
   const connectRedgifsAccountFn = useConnectRedgifsAccountModal(
     setConnectAccountLoading,
   );
+
+  React.useEffect(() => {
+    const connectedRedgifsAccount = searchParams.get("redgifs_account");
+    if (connectedRedgifsAccount !== null) {
+      pushModal(LinkRedgifsAccountModal, {
+        redgifsAccountName: connectedRedgifsAccount,
+      });
+    }
+  }, []);
 
   const {
     numberOfConnectedRedgifsAccounts,

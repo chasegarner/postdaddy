@@ -95,6 +95,7 @@ def link_redgifs_account_to_social_accounts(
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
 
+    # TODO (PD-349): This is not optimized for many accounts
     if reddit_accounts := request.get("reddit"):
         for reddit_account in reddit_accounts:
             controller.link_reddit_and_redgifs_account(
