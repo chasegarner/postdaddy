@@ -287,6 +287,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             <FormImageInput
               formik={managed.formik}
               validationRules={managed.validationRules}
+              selectedFile={managed.selectedFile}
+              setSelectedFile={managed.setSelectedFile}
             />
           </Flex>
           <Stack
@@ -312,6 +314,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
               formik={managed.formik}
               reactive
               validationRules={managed.validationRules}
+              nsfwLocked={managed.nsfwLocked}
             />
             <FormPostFlair
               formik={managed.formik}

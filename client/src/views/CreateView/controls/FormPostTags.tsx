@@ -15,6 +15,7 @@ interface Props {
   formik: FormikType;
   validationRules: RedditPostValidationRules | undefined;
   reactive: boolean;
+  nsfwLocked: boolean;
 }
 
 export function FormPostTags(props: Props) {
@@ -32,9 +33,13 @@ export function FormPostTags(props: Props) {
           spacing="5"
         >
           <Stack direction={{ base: "column", md: "row" }} spacing="5">
-            <Tooltip isDisabled>
+            <Tooltip
+              isDisabled={!props.nsfwLocked}
+              label="The content you're uploading is NSFW."
+            >
               <span>
                 <Checkbox
+                  isDisabled={props.nsfwLocked}
                   isChecked={props.formik.values.nsfw}
                   onChange={(event) =>
                     props.formik.setFieldValue("nsfw", event.target.checked)

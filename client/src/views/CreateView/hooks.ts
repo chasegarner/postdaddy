@@ -27,6 +27,7 @@ import {
 import { useToast } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
 import { HelpPaths, Paths } from "../../routes";
+import { ContentFile, getContentFile } from "../../api/content";
 
 interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
@@ -45,6 +46,11 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   linkFlair: LinkFlair[] | "error" | undefined;
   guardrailsOff: boolean;
   hasAccounts: boolean;
+  selectedFile: ContentFile | "loading" | "unknown" | undefined;
+  setSelectedFile: (
+    file: ContentFile | "loading" | "unknown" | undefined,
+  ) => void;
+  nsfwLocked: boolean;
 }
 
 export function useBasePostEditor<T extends CreateStandalonePostSchema>(
@@ -58,9 +64,13 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   const [validationRules, setValidationRules] = React.useState<
     RedditPostValidationRules | undefined
   >(undefined);
+  const [selectedFile, setSelectedFile] = React.useState<
+    ContentFile | "loading" | "unknown" | undefined
+  >();
   const [linkFlair, setLinkFlair] = React.useState<
     LinkFlair[] | "error" | undefined
   >();
+  const [nsfwLocked, setNsfwLocked] = React.useState(false);
   const [subredditError, setSubredditError] = React.useState<
     SubredditAccessError | undefined
   >(undefined);
@@ -93,6 +103,23 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   React.useEffect(() => {
     revalidateForm();
   }, [validationRules]);
+
+  const loadFile = async (fileId: string) => {
+    const [success, response] = await getContentFile(fileId);
+
+    if (success) {
+      setSelectedFile(response.file);
+    } else {
+      setSelectedFile("unknown");
+    }
+  };
+
+  React.useEffect(() => {
+    const selectedFileId = formik.values.fileId;
+    if (selectedFileId !== undefined && selectedFileId.trim() !== "") {
+      loadFile(selectedFileId);
+    }
+  }, []);
 
   function performAdditonalValidation(values: CreateStandalonePostState) {
     if (values.account.trim() !== "") {
@@ -248,6 +275,26 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     onContextChange(initialValues.account, initialValues.subreddit, formik);
   }, []);
 
+  // Locks the NSFW option if media is classified as NSFW
+  React.useEffect(() => {
+    if (
+      formik.values.type === "media" &&
+      selectedFile !== "loading" &&
+      selectedFile !== "unknown" &&
+      selectedFile !== undefined
+    ) {
+      if (selectedFile.classification !== "sfw") {
+        setNsfwLocked(true);
+        formik.setFieldValue("nsfw", true);
+      } else {
+        setNsfwLocked(false);
+        formik.setFieldValue("nsfw", false);
+      }
+    } else {
+      setNsfwLocked(false);
+    }
+  }, [formik.values.type, selectedFile]);
+
   const state: ManagedEditorState<T> = {
     formik,
     onContextChange,
@@ -261,6 +308,9 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     linkFlair,
     guardrailsOff,
     hasAccounts: knownAccountNames.length > 0,
+    selectedFile,
+    setSelectedFile,
+    nsfwLocked,
   };
 
   return state;

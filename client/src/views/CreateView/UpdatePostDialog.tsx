@@ -163,6 +163,8 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           <FormImageInput
             formik={managed.formik}
             validationRules={managed.validationRules}
+            selectedFile={managed.selectedFile}
+            setSelectedFile={managed.setSelectedFile}
           />
         )}
         <FormPostFlair
@@ -181,6 +183,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           formik={managed.formik}
           reactive={false}
           validationRules={managed.validationRules}
+          nsfwLocked={managed.nsfwLocked}
         />
         <FormMoreOptions formik={managed.formik} />
         {managed.formik.values.addComment && (

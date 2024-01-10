@@ -27,53 +27,38 @@ import { RedditPostValidationRules } from "../../../model/validation";
 interface Props {
   formik: FormikType;
   validationRules: RedditPostValidationRules | undefined;
+  selectedFile: ContentFile | "loading" | "unknown" | undefined;
+  setSelectedFile: (
+    file: ContentFile | "loading" | "unknown" | undefined,
+  ) => void;
 }
 
 export function FormImageInput(props: Props) {
+  const { formik, validationRules, selectedFile, setSelectedFile } = props;
   const toast = useToast();
   const { pushModal } = useActionModal();
-  const [selectedFile, setSelectedFile] = React.useState<
-    ContentFile | "loading" | "unknown" | undefined
-  >();
-
-  const loadFile = async (fileId: string) => {
-    const [success, response] = await getContentFile(fileId);
-
-    if (success) {
-      setSelectedFile(response.file);
-    } else {
-      setSelectedFile("unknown");
-    }
-  };
-
-  React.useEffect(() => {
-    const selectedFileId = props.formik.values.fileId;
-    if (selectedFileId !== undefined && selectedFileId.trim() !== "") {
-      loadFile(selectedFileId);
-    }
-  }, []);
 
   const fileIsUnknown =
-    props.formik.values.fileId !== "" && selectedFile === "unknown";
+    formik.values.fileId !== "" && selectedFile === "unknown";
 
   const fileIsProcessing =
-    props.formik.values.fileId === "" && selectedFile === "loading";
+    formik.values.fileId === "" && selectedFile === "loading";
 
   return (
     <FormControl
       isInvalid={
-        (props.formik.touched.fileId === true &&
-          props.formik.errors.fileId !== undefined) ||
+        (formik.touched.fileId === true &&
+          formik.errors.fileId !== undefined) ||
         fileIsUnknown
       }
     >
       <FormLabel htmlFor="link" userSelect="none">
         Media Upload
       </FormLabel>
-      {props.formik.values.fileId !== "" && selectedFile === undefined && (
+      {formik.values.fileId !== "" && selectedFile === undefined && (
         <Spinner size="sm" />
       )}
-      {props.formik.values.fileId !== "" &&
+      {formik.values.fileId !== "" &&
         selectedFile !== undefined &&
         selectedFile !== "unknown" &&
         selectedFile !== "loading" && (
@@ -86,21 +71,21 @@ export function FormImageInput(props: Props) {
               />
               <Button
                 onClick={() => {
-                  props.formik.setFieldValue("fileId", "");
+                  formik.setFieldValue("fileId", "");
                   setSelectedFile(undefined);
                 }}
               >
                 Clear Selection
               </Button>
             </HStack>
-            {props.validationRules !== undefined && (
+            {validationRules !== undefined && (
               <Text fontSize={"sm"}>
                 File will be uploaded to{" "}
                 {
                   uploadDestinationToDisplayName[
                     determineMediaUploadDestination(
                       selectedFile,
-                      props.validationRules,
+                      validationRules,
                     )
                   ]
                 }
@@ -123,7 +108,7 @@ export function FormImageInput(props: Props) {
           </Flex>
           <Button
             onClick={() => {
-              props.formik.setFieldValue("fileId", "");
+              formik.setFieldValue("fileId", "");
               setSelectedFile(undefined);
             }}
           >
@@ -131,7 +116,7 @@ export function FormImageInput(props: Props) {
           </Button>
         </HStack>
       )}
-      {!fileIsProcessing && props.formik.values.fileId === "" && (
+      {!fileIsProcessing && formik.values.fileId === "" && (
         <Button
           onClick={() =>
             pushModal(ChooseFileModal, {
@@ -139,7 +124,7 @@ export function FormImageInput(props: Props) {
                 setSelectedFile("loading");
               },
               onSelect: (file, uuid) => {
-                props.formik.setFieldValue("fileId", uuid);
+                formik.setFieldValue("fileId", uuid);
                 setSelectedFile(file);
               },
               onUploadFailure: (error) => {
@@ -154,7 +139,7 @@ export function FormImageInput(props: Props) {
       <FormErrorMessage>
         {fileIsUnknown
           ? "File does not exist."
-          : (props.formik.errors.fileId as string)}
+          : (formik.errors.fileId as string)}
       </FormErrorMessage>
     </FormControl>
   );
