@@ -341,6 +341,14 @@ class RedditValidationPipeline:
                 errors = _append_error(
                     errors, "file_id", "Selected file does not exist"
                 )
+            if (
+                media_info
+                and media_info["display"]["classification"] != "sfw"
+                and post_request["content"]["nsfw"] is False
+            ):
+                errors = _append_error(
+                    errors, "nsfw", "Posts must be tagged as NSFW if content is NSFW"
+                )
         return media_info, errors
 
     def validate_csv_posts(
