@@ -1,17 +1,6 @@
-import {
-  Button,
-  Center,
-  Heading,
-  Icon,
-  Spinner,
-  Stack,
-  Text,
-  useToast,
-} from "@chakra-ui/react";
-import { DateTime } from "luxon";
+import { useToast } from "@chakra-ui/react";
 import React from "react";
-import { FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { getPost } from "../../api/post";
 import {
   useContextDispatch,
@@ -20,13 +9,11 @@ import {
   useApplicationContext,
 } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
-import { Paths } from "../../routes";
-import { editPost } from "./shared";
+import { editPost, splitDate } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
   NotificationType,
   generateNotification,
-  showApiError,
   showTypedApiError,
 } from "../../context/NotificationContext";
 import { setPageTitle } from "../../utilities/title";
@@ -34,6 +21,8 @@ import { sleep } from "../../utilities/async";
 import { NonUniquePostLinkModal } from "./components/NonUniquePostLinkModal";
 import { useActionModal } from "../../components/ActionDialog";
 import { PostWarningsModal } from "./components/PostWarningsModal";
+import { PostLoadError } from "./components/PostLoadError";
+import { PostLoadingSpinner } from "./components/PostLoadingSpinner";
 
 export function EditPostView() {
   const params = useParams<{ postId: string }>();
@@ -69,69 +58,23 @@ export function EditPostView() {
 
   if (error !== undefined && (error === 400 || error === 404)) {
     return (
-      <Center height={{ base: "50vh", lg: "90vh" }}>
-        <Stack
-          alignItems="center"
-          border="1px"
-          borderColor="gray.300"
-          borderRadius="md"
-          padding={10}
-        >
-          <Icon as={FiAlertTriangle} boxSize="16" color="gray.600" />
-          <Heading size="md">404&apos;d.</Heading>
-          <Text pb={2} textAlign="center">
-            The post you&apos;ve requested does not exist.
-          </Text>
-          <Button
-            as={Link}
-            colorScheme="gray"
-            iconSpacing="1"
-            leftIcon={<FiArrowLeft fontSize="1.25em" />}
-            size="xs"
-            to={Paths.ScheduledPosts}
-            variant="outline"
-          >
-            Return to Posts
-          </Button>
-        </Stack>
-      </Center>
+      <PostLoadError
+        title="404'd."
+        message="The post you've requested does not exist."
+      />
     );
   }
 
   if (!existingPost) {
-    return (
-      <Center height={{ base: "50vh", lg: "90vh" }}>
-        <Spinner size="xl" />
-      </Center>
-    );
+    return <PostLoadingSpinner />;
   }
 
   if (existingPost.lifecycle === "completed") {
     return (
-      <Center height={{ base: "50vh", lg: "90vh" }}>
-        <Stack
-          alignItems="center"
-          border="1px"
-          borderColor="gray.300"
-          borderRadius="md"
-          padding={10}
-        >
-          <Icon as={FiAlertTriangle} boxSize="16" color="gray.600" />
-          <Heading size="md">Oops.</Heading>
-          <Text pb={2}>This post has already been submitted to Reddit.</Text>
-          <Button
-            as={Link}
-            colorScheme="gray"
-            iconSpacing="1"
-            leftIcon={<FiArrowLeft fontSize="1.25em" />}
-            size="xs"
-            to={Paths.ScheduledPosts}
-            variant="outline"
-          >
-            Return to Posts
-          </Button>
-        </Stack>
-      </Center>
+      <PostLoadError
+        title="Oops."
+        message="This post has already been submitted to Reddit."
+      />
     );
   }
 
@@ -260,22 +203,4 @@ export function EditPostView() {
       title="Edit Post"
     />
   );
-}
-
-function splitDate(isoDate: string, timezone: string | undefined) {
-  let date = DateTime.fromISO(isoDate).setZone(timezone);
-  const hours = date.hour;
-  const minutes = date.minute;
-  date = date.set({
-    hour: 0,
-    minute: 0,
-    second: 0,
-    millisecond: 0,
-  });
-  date = date.setZone(undefined, { keepLocalTime: true });
-  return {
-    day: date.toJSDate(),
-    hours,
-    minutes,
-  };
 }

@@ -1,7 +1,7 @@
 import React from "react";
 import { BaseView } from "./NewBaseView";
 import { Button, HStack, IconButton, Stack } from "@chakra-ui/react";
-import { FiEdit, FiTrash2 } from "react-icons/fi";
+import { FiCopy, FiEdit, FiTrash2 } from "react-icons/fi";
 import { PostGrid } from "./components/PostGrid";
 import { NoPostsView } from "./components/NoPostsView";
 import { setPageTitle } from "../../utilities/title";
@@ -31,6 +31,7 @@ export function ScheduledPostView() {
         paginationInfo,
         filtersEnabled,
         clearAllFilters,
+        copyPost,
       ) => {
         React.useEffect(() => {
           if (rows?.length === 0 && paginationInfo.hasMorePages) {
@@ -49,6 +50,16 @@ export function ScheduledPostView() {
                     icon={<FiEdit />}
                     onClick={() => {
                       editPost(post);
+                    }}
+                    size="sm"
+                    variant="ghost"
+                  />
+                  <IconButton
+                    aria-label="Copy post"
+                    fontSize="1.25rem"
+                    icon={<FiCopy />}
+                    onClick={() => {
+                      copyPost(post);
                     }}
                     size="sm"
                     variant="ghost"

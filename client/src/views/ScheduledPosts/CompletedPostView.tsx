@@ -1,7 +1,7 @@
 import React from "react";
 import { BaseView } from "./NewBaseView";
 import { Button, HStack, IconButton, Stack } from "@chakra-ui/react";
-import { FiExternalLink } from "react-icons/fi";
+import { FiCopy, FiExternalLink } from "react-icons/fi";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { CompletedPostMenu } from "./components/CompletedPostMenu";
 import { PostGrid } from "./components/PostGrid";
@@ -37,6 +37,7 @@ export function CompletedPostView() {
         paginationInfo,
         filtersEnabled,
         clearAllFilters,
+        copyPost,
       ) => {
         React.useEffect(() => {
           if (rows?.length === 0 && paginationInfo.hasMorePages) {
@@ -53,6 +54,14 @@ export function CompletedPostView() {
                 }
                 return (
                   <HStack spacing={1}>
+                    <IconButton
+                      aria-label="Copy post"
+                      fontSize="1.25rem"
+                      icon={<FiCopy />}
+                      onClick={() => copyPost(post)}
+                      size="sm"
+                      variant="ghost"
+                    />
                     <IconButton
                       // isDisabled={row.status.startsWith("deleted")}
                       aria-label="view on Reddit"

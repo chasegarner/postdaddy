@@ -165,3 +165,21 @@ export function getPathFromSearch(pathId: string) {
 export type FormikType = ReturnType<
   typeof useFormik<Yup.InferType<CreateStandalonePostSchema>>
 >;
+
+export function splitDate(isoDate: string, timezone: string | undefined) {
+  let date = DateTime.fromISO(isoDate).setZone(timezone);
+  const hours = date.hour;
+  const minutes = date.minute;
+  date = date.set({
+    hour: 0,
+    minute: 0,
+    second: 0,
+    millisecond: 0,
+  });
+  date = date.setZone(undefined, { keepLocalTime: true });
+  return {
+    day: date.toJSDate(),
+    hours,
+    minutes,
+  };
+}

@@ -16,68 +16,74 @@ import {
 } from "../../context/NotificationContext";
 import { setPageTitle } from "../../utilities/title";
 import { sleep } from "../../utilities/async";
-import { getTypedErrorResponse } from "../../api/error";
 import { useActionModal } from "../../components/ActionDialog";
 import { OutOfPostsModal } from "./components/OutOfPostsModal";
-import { TypedApiErrorOrWarningType } from "../../api/post";
+import { TypedApiErrorOrWarningType, getPost } from "../../api/post";
 import { NonUniquePostLinkModal } from "./components/NonUniquePostLinkModal";
 import { PostWarningsModal } from "./components/PostWarningsModal";
+import { CreateStandalonePostState } from "../../model/standalone";
+import { PostRow } from "../../model/posts";
+import { PostLoadError } from "./components/PostLoadError";
+import { PostLoadingSpinner } from "./components/PostLoadingSpinner";
 
 export function CreatePostView() {
   const appContext = useApplicationContext();
   const timezone = appContext.user.settings.timezone ?? undefined;
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const contextDispatch = useContextDispatch();
 
+  const [initialState, setInitialState] = React.useState<
+    CreateStandalonePostState | undefined
+  >();
+  const [postNotFound, setPostNotFound] = React.useState(false);
+
   const { pushModal } = useActionModal();
-
-  const initialHour = getInitialHour(searchParams.get("hour"));
-  const initialMinutes = getInitialMinutes(searchParams.get("minutes"));
-
-  const initialDate =
-    getNextDayOfWeek(
-      searchParams.get("dayOfWeek"),
-      timezone,
-      initialHour,
-      initialMinutes,
-    ) ?? getInitialDate(searchParams.get("initialDate"), timezone);
-
-  const initialSubreddit = searchParams.get("subreddit") ?? "";
-
-  const contentParam = searchParams.get("content");
-  const fileId = contentParam ?? "";
 
   const toast = useToast();
 
   React.useEffect(() => {
     setPageTitle("Create Post");
+    const existingPostId = searchParams.get("copy");
+    if (existingPostId !== null) {
+      loadInitialValuesFromExistingPost(existingPostId);
+    } else {
+      setInitialState(
+        buildInitialStateFromSearchParams(searchParams, timezone),
+      );
+    }
   }, []);
+
+  async function loadInitialValuesFromExistingPost(postId: string) {
+    const [success, response] = await getPost(postId);
+    if (success) {
+      const post = response.post;
+      setInitialState(buildInitialStateFromExistingPost(post, timezone));
+      searchParams.delete("copy");
+      setSearchParams(searchParams, {
+        replace: true,
+      });
+    } else {
+      setPostNotFound(true);
+    }
+  }
+
+  if (postNotFound) {
+    return (
+      <PostLoadError
+        title="404'd."
+        message="The post you've attempted to copy does not exist."
+      />
+    );
+  }
+
+  if (initialState === undefined) {
+    return <PostLoadingSpinner />;
+  }
 
   return (
     <StandalonePostForm
       actionType="create"
-      initialValues={{
-        type: fileId === "" ? "link" : "media",
-        title: "",
-        link: "",
-        fileId,
-        subreddit: initialSubreddit,
-        nsfw: false,
-        spoilers: false,
-        originalContent: false,
-        repliesToInbox: false,
-        account: "",
-        day: initialDate,
-        hour: initialHour,
-        minute: initialMinutes,
-        text: "",
-        postDeletionEnabled: false,
-        postDeletionKarmaThresholdEnabled: false,
-        autodeletionIntervalInHours: 24,
-        autodeletionKarmaThreshold: 10,
-        addComment: false,
-        comment: "",
-      }}
+      initialValues={initialState}
       onSubmit={async (state, validationRules, bypassWarnings, retry) => {
         const [success, response] = await createPost(
           state,
@@ -146,6 +152,50 @@ export function getTypedPostResponse(error: TypedApiErrorOrWarningType) {
     return undefined;
   }
   return error;
+}
+
+function buildInitialStateFromSearchParams(
+  searchParams: URLSearchParams,
+  timezone: string | undefined,
+) {
+  const initialHour = getInitialHour(searchParams.get("hour"));
+  const initialMinutes = getInitialMinutes(searchParams.get("minutes"));
+
+  const initialDate =
+    getNextDayOfWeek(
+      searchParams.get("dayOfWeek"),
+      timezone,
+      initialHour,
+      initialMinutes,
+    ) ?? getInitialDate(searchParams.get("initialDate"), timezone);
+
+  const initialSubreddit = searchParams.get("subreddit") ?? "";
+
+  const contentParam = searchParams.get("content");
+  const fileId = contentParam ?? "";
+
+  return {
+    type: fileId === "" ? "link" : "media",
+    title: "",
+    link: "",
+    fileId,
+    subreddit: initialSubreddit,
+    nsfw: false,
+    spoilers: false,
+    originalContent: false,
+    repliesToInbox: false,
+    account: "",
+    day: initialDate,
+    hour: initialHour,
+    minute: initialMinutes,
+    text: "",
+    postDeletionEnabled: false,
+    postDeletionKarmaThresholdEnabled: false,
+    autodeletionIntervalInHours: 24,
+    autodeletionKarmaThreshold: 10,
+    addComment: false,
+    comment: "",
+  };
 }
 
 function getNextDayOfWeek(
@@ -240,4 +290,51 @@ function getInitialMinutes(minutesParam: string | null) {
   }
 
   return undefined;
+}
+
+function buildInitialStateFromExistingPost(
+  post: PostRow,
+  timezone: string | undefined,
+) {
+  const initialDate = getInitialDate(null, timezone);
+
+  const selectedDeletionOptions = post.deletion_options;
+  const postDeletionEnabled = selectedDeletionOptions !== null;
+  const postDeletionKarmaThresholdEnabled =
+    postDeletionEnabled && selectedDeletionOptions.karma_threshold !== null;
+  const autodeletionIntervalInHours =
+    selectedDeletionOptions?.interval_in_hours ?? 24;
+  const autodeletionKarmaThreshold =
+    postDeletionKarmaThresholdEnabled &&
+    selectedDeletionOptions.karma_threshold !== null
+      ? selectedDeletionOptions.karma_threshold
+      : 10;
+
+  const hasComment = post.content.comments.length > 0;
+  const commentBody = post.content.comments[0]?.body ?? "";
+
+  return {
+    type: post.content.body.type,
+    title: post.content.title,
+    link: post.content.body.type === "link" ? post.content.body.link : "",
+    fileId:
+      post.content.body.type === "media" ? post.content.body.info.file_id : "",
+    subreddit: "",
+    nsfw: post.content.nsfw,
+    spoilers: post.content.spoilers,
+    originalContent: post.content.original_content,
+    repliesToInbox: post.content.send_replies_to_inbox,
+    account: post.account,
+    day: initialDate,
+    hour: undefined,
+    minute: undefined,
+    text: post.content.body.type === "text" ? post.content.body.text : "",
+    postDeletionEnabled,
+    postDeletionKarmaThresholdEnabled,
+    autodeletionIntervalInHours,
+    autodeletionKarmaThreshold,
+    addComment: hasComment,
+    comment: commentBody,
+    flairId: post.content.flair ?? undefined,
+  };
 }

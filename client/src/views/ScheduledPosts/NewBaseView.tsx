@@ -79,6 +79,7 @@ interface Props {
     paginationInfo: PaginationInfo,
     filtersEnabled: boolean,
     clearAllFilters: () => void,
+    copyPost: (row: PostRow) => void,
   ) => React.ReactNode;
 }
 
@@ -311,6 +312,10 @@ export function _BaseView(props: InnerProps) {
     navigate(`/posts/edit/${row["id"]}`, { replace: false });
   }
 
+  function copyPost(row: PostRow) {
+    navigate(`/posts/create/?copy=${row["id"]}`, { replace: false });
+  }
+
   function promptDeleteRow(row: PostRow) {
     showModal({
       title: "Delete this post?",
@@ -370,6 +375,7 @@ export function _BaseView(props: InnerProps) {
       },
       filtersEnabled,
       clearAllFilters,
+      copyPost,
     );
 
   return (
