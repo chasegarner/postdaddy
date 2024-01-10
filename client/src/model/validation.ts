@@ -22,6 +22,7 @@ export interface RedditPostValidationRules {
   flair_enabled: boolean;
   flair_required: boolean;
   spoilers_enabled: boolean; // Done
+  nsfw: boolean;
 }
 
 export type SubredditAccessError =

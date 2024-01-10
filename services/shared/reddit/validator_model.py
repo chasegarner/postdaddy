@@ -48,6 +48,7 @@ class SubredditSpecificRules(TypedDict):
     flair_enabled: bool
     flair_required: bool
     spoilers_enabled: bool
+    nsfw: bool
 
 
 class SubredditAttributes(TypedDict):

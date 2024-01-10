@@ -37,6 +37,8 @@ _USER_SUBREDDIT_SPECIFIC_RULES: SubredditSpecificRules = {
     "flair_enabled": False,
     "flair_required": False,
     "spoilers_enabled": True,
+    # This is not always true, but it works for now
+    "nsfw": False,
 }
 
 
@@ -103,6 +105,7 @@ def provide_rules_using_subreddit(
             "flair_enabled": data["can_assign_link_flair"],
             "flair_required": requirements["is_flair_required"],
             "spoilers_enabled": data["spoilers_enabled"],
+            "nsfw": data["over18"],
         },
         "attributes": _build_attributes(data),
     }
