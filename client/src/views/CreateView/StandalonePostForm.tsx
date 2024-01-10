@@ -284,7 +284,10 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             direction="column"
             display={showIf(managed.formik.values.type, "media")}
           >
-            <FormImageInput formik={managed.formik} />
+            <FormImageInput
+              formik={managed.formik}
+              validationRules={managed.validationRules}
+            />
           </Flex>
           <Stack
             direction={isDesktop ? "row" : "column"}

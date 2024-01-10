@@ -160,7 +160,10 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           <FormLinkInput formik={managed.formik} />
         )}
         {managed.formik.values.type === "media" && (
-          <FormImageInput formik={managed.formik} />
+          <FormImageInput
+            formik={managed.formik}
+            validationRules={managed.validationRules}
+          />
         )}
         <FormPostFlair
           formik={managed.formik}

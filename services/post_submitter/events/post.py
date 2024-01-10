@@ -495,6 +495,8 @@ class UploadService(StrEnum):
     REDGIFS = "RedGIFs"
 
 
+# If you make changes to this function, changes must also be made in "FormImageInput.tsx"
+# You must also update the documentation page
 def _determine_upload_service(
     file_record: FileRecord, subreddit: praw_models.Subreddit
 ) -> UploadService:
@@ -507,7 +509,11 @@ def _determine_upload_service(
             else UploadService.IMGVAULT
         )
     elif file_record["type"] == "video":
-        if subreddit.over18 or not subreddit.allow_videos:
+        if (
+            subreddit.over18
+            or not subreddit.allow_videos
+            or file_record["classification"] != "sfw"
+        ):
             return (
                 UploadService.REDGIFS
                 if file_record["classification"] == "adult"

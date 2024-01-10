@@ -7,6 +7,8 @@ import {
   HStack,
   Icon,
   Spinner,
+  Stack,
+  Text,
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
@@ -20,9 +22,11 @@ import { showApiError } from "../../../context/NotificationContext";
 import { ChooseFileModal } from "../components/ChooseFileModal";
 import { FormikType } from "../shared";
 import { FaQuestion } from "react-icons/fa";
+import { RedditPostValidationRules } from "../../../model/validation";
 
 interface Props {
   formik: FormikType;
+  validationRules: RedditPostValidationRules | undefined;
 }
 
 export function FormImageInput(props: Props) {
@@ -73,21 +77,36 @@ export function FormImageInput(props: Props) {
         selectedFile !== undefined &&
         selectedFile !== "unknown" &&
         selectedFile !== "loading" && (
-          <HStack>
-            <ContentPreview
-              content={selectedFile.url}
-              initialContentType={typeToContentType[selectedFile.type]}
-              nsfw={selectedFile.classification !== "sfw"}
-            />
-            <Button
-              onClick={() => {
-                props.formik.setFieldValue("fileId", "");
-                setSelectedFile(undefined);
-              }}
-            >
-              Clear Selection
-            </Button>
-          </HStack>
+          <Stack spacing={2}>
+            <HStack>
+              <ContentPreview
+                content={selectedFile.url}
+                initialContentType={typeToContentType[selectedFile.type]}
+                nsfw={selectedFile.classification !== "sfw"}
+              />
+              <Button
+                onClick={() => {
+                  props.formik.setFieldValue("fileId", "");
+                  setSelectedFile(undefined);
+                }}
+              >
+                Clear Selection
+              </Button>
+            </HStack>
+            {props.validationRules !== undefined && (
+              <Text fontSize={"sm"}>
+                File will be uploaded to{" "}
+                {
+                  uploadDestinationToDisplayName[
+                    determineMediaUploadDestination(
+                      selectedFile,
+                      props.validationRules,
+                    )
+                  ]
+                }
+              </Text>
+            )}
+          </Stack>
         )}
       {fileIsProcessing && <Spinner size="sm" />}
       {fileIsUnknown && (
@@ -139,4 +158,40 @@ export function FormImageInput(props: Props) {
       </FormErrorMessage>
     </FormControl>
   );
+}
+
+type UploadDestination = "reddit" | "redgifs" | "imgvault";
+
+const uploadDestinationToDisplayName: Record<UploadDestination, string> = {
+  reddit: "Reddit.com",
+  redgifs: "RedGIFs.com",
+  imgvault: "imgvau.lt",
+};
+
+function determineMediaUploadDestination(
+  file: ContentFile,
+  validationRules: RedditPostValidationRules,
+): UploadDestination {
+  // If you make changes to this function, changes must also be made in "post.py" in the PostSubmissionService
+  // You must also update the documentation page
+  if (file.type === "image") {
+    if (validationRules.images_enabled) {
+      return "reddit";
+    }
+    return file.classification === "adult" ? "redgifs" : "imgvault";
+  } else if (file.type === "video") {
+    if (
+      validationRules.videos_enabled === false ||
+      validationRules.nsfw ||
+      file.classification !== "sfw"
+    ) {
+      return file.classification === "adult" ? "redgifs" : "imgvault";
+    }
+    return "reddit";
+  } else {
+    if (validationRules.gifs_enabled) {
+      return "reddit";
+    }
+    return file.classification === "adult" ? "redgifs" : "imgvault";
+  }
 }
