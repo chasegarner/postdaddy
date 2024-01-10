@@ -10,6 +10,7 @@ import { getSubredditAutoCompletions } from "../api/subreddits";
 import { AutoCompleteInput } from "./AutoCompleteInput";
 import { useQuery } from "@tanstack/react-query";
 import { Query } from "../query";
+import { useDebounce } from "../hooks/debounce";
 
 interface Props {
   value: string;
@@ -26,6 +27,7 @@ interface Props {
 
 export function SubredditAutoCompleteInput(props: Props) {
   const query = props.value.trim().toLowerCase();
+  const debouncedQuery = useDebounce(query, 500);
 
   const {
     data: suggestions,
@@ -33,9 +35,9 @@ export function SubredditAutoCompleteInput(props: Props) {
     error,
     refetch,
   } = useQuery(
-    [Query.SubredditAutocomplete, query],
+    [Query.SubredditAutocomplete, debouncedQuery],
     async () => {
-      if (query === "") {
+      if (debouncedQuery === "") {
         return [];
       }
 
