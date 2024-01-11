@@ -9,6 +9,7 @@ import {
   Stack,
   Text,
   Tooltip,
+  useToast,
 } from "@chakra-ui/react";
 import React from "react";
 import {
@@ -22,7 +23,7 @@ import {
   CreateStandalonePostState,
 } from "../../model/standalone";
 import * as Yup from "yup";
-import { Paths } from "../../routes";
+import { HelpPaths, Paths } from "../../routes";
 import { RedditPostValidationRules } from "../../model/validation";
 import { FormRedditAccountSelect } from "./controls/FormRedditAccountSelect";
 import { FormSubredditSelect } from "./controls/FormSubredditSelect";
@@ -51,6 +52,10 @@ import { FiCopy, FiPlus } from "react-icons/fi";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { buildCleanFormState, getInitialDate } from "./shared";
 import { Crisp } from "crisp-sdk-web";
+import {
+  NotificationType,
+  generateNotification,
+} from "../../context/NotificationContext";
 
 type ActionType = "create" | "edit";
 
@@ -82,6 +87,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 ) {
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
+  const toast = useToast();
   const [submitting, setSubmitting] = React.useState(false);
   const { timezone } = useDatePreferences();
 
@@ -93,11 +99,37 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     return () => Crisp.chat.show();
   }, []);
 
-  const managed = useBasePostEditor(
-    props.initialValues,
-    true,
-    props.startTouched,
+  const showAccountDisconnectedError = React.useCallback(
+    (account: string) => {
+      generateNotification(
+        {
+          title: "Account Deauthorized",
+          description: `Your Reddit account ${account} is no longer authorized with PostDaddy. Please relink your account in Account Settings to continue posting with ${account}.`,
+          hasClose: true,
+          type: NotificationType.Error,
+          primaryButton: {
+            title: "Settings",
+            onClick: () => navigate(Paths.ConnectedAccounts),
+          },
+          secondaryButton: {
+            title: "Help",
+            onClick: () => window.open(HelpPaths.DisconnectedAccount, "_blank"),
+            shouldClose: false,
+          },
+        },
+        toast,
+        false,
+      );
+    },
+    [toast],
   );
+
+  const managed = useBasePostEditor({
+    initialValues: props.initialValues,
+    formAutoRespondsToValidationRules: true,
+    startTouched: props.startTouched,
+    onAccountDisconnectionError: showAccountDisconnectedError,
+  });
 
   const actionLabel = actionTypeToLabel[props.actionType];
 

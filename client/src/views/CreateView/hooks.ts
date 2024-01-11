@@ -26,7 +26,6 @@ import {
 } from "../../context/NotificationContext";
 import { useToast } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
-import { HelpPaths, Paths } from "../../routes";
 import { ContentFile, getContentFile } from "../../api/content";
 
 interface ManagedEditorState<T extends CreateStandalonePostSchema> {
@@ -55,11 +54,23 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
 
 export type FormTouchType = "none" | "all" | "non-default";
 
+type BaseEditorOptions<T extends CreateStandalonePostSchema> = {
+  initialValues: Yup.InferType<T>;
+  formAutoRespondsToValidationRules: boolean;
+  startTouched?: FormTouchType;
+  onAccountDisconnectionError?: (username: string) => void;
+};
+
 export function useBasePostEditor<T extends CreateStandalonePostSchema>(
-  initialValues: Yup.InferType<T>,
-  formAutoRespondsToValidationRules: boolean,
-  startTouched?: FormTouchType,
+  options: BaseEditorOptions<T>,
 ) {
+  const {
+    initialValues,
+    formAutoRespondsToValidationRules,
+    startTouched,
+    onAccountDisconnectionError,
+  } = options;
+
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -243,27 +254,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
           rulesResponse.code === "other"))
     ) {
       if (rulesCode === 403 || flairCode === 403) {
-        // TODO: Replace this with a modal window to make room for more explanation
-        generateNotification(
-          {
-            title: "Account Deauthorized",
-            description: `Your Reddit account ${account} is no longer authorized with PostDaddy. Please relink your account in Account Settings to continue posting with ${account}.`,
-            hasClose: true,
-            type: NotificationType.Error,
-            primaryButton: {
-              title: "Settings",
-              onClick: () => navigate(Paths.ConnectedAccounts),
-            },
-            secondaryButton: {
-              title: "Help",
-              onClick: () =>
-                window.open(HelpPaths.DisconnectedAccount, "_blank"),
-              shouldClose: false,
-            },
-          },
-          toast,
-          false,
-        );
+        onAccountDisconnectionError?.(account);
       } else {
         generateNotification(
           {
