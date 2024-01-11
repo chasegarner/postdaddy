@@ -6,8 +6,8 @@ import {
   useApplicationContext,
   useContextDispatch,
 } from "../../context/UserInfoContext";
-import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
-import { createPost } from "./shared";
+import { nowWithTimezoneOffset } from "../../utilities/date";
+import { createPost, getInitialDate } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
   NotificationType,
@@ -84,6 +84,7 @@ export function CreatePostView() {
     <StandalonePostForm
       actionType="create"
       initialValues={initialState}
+      resetInitialValues={setInitialState}
       onSubmit={async (state, validationRules, bypassWarnings, retry) => {
         const [success, response] = await createPost(
           state,
@@ -141,7 +142,7 @@ export function CreatePostView() {
       }}
       showCancelButton={false}
       showPostType
-      showSecondaryButton
+      showSecondaryPostingOptions
       title="Create Post"
     />
   );
@@ -157,7 +158,7 @@ export function getTypedPostResponse(error: TypedApiErrorOrWarningType) {
 function buildInitialStateFromSearchParams(
   searchParams: URLSearchParams,
   timezone: string | undefined,
-) {
+): CreateStandalonePostState {
   const initialHour = getInitialHour(searchParams.get("hour"));
   const initialMinutes = getInitialMinutes(searchParams.get("minutes"));
 
@@ -195,6 +196,7 @@ function buildInitialStateFromSearchParams(
     autodeletionKarmaThreshold: 10,
     addComment: false,
     comment: "",
+    flairId: undefined,
   };
 }
 
@@ -245,20 +247,6 @@ function getNextDayOfWeek(
     .toJSDate();
 }
 
-function getInitialDate(
-  initialDateParam: string | null,
-  timezone: string | undefined,
-) {
-  const defaultDate = nowWithTimezoneOffset(timezone).toJSDate();
-
-  const initialDate = initialDateParam
-    ? fromMonthDay(initialDateParam) ?? defaultDate
-    : defaultDate;
-  initialDate.setHours(0, 0, 0, 0);
-
-  return initialDate;
-}
-
 function getInitialHour(hourParam: string | null) {
   if (hourParam === null) {
     return undefined;
@@ -295,7 +283,7 @@ function getInitialMinutes(minutesParam: string | null) {
 function buildInitialStateFromExistingPost(
   post: PostRow,
   timezone: string | undefined,
-) {
+): CreateStandalonePostState {
   const initialDate = getInitialDate(null, timezone);
 
   const selectedDeletionOptions = post.deletion_options;

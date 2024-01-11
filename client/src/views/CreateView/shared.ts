@@ -13,6 +13,7 @@ import {
   editStandalonePost,
 } from "../../api/post";
 import { DeletionOptions } from "../../model/posts";
+import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
 
 // TODO: Some things in here are verified by the rules and others are not. Should probably be one way or the other.
 // I've put them in here so I don't have to nuke the contents of the content box in the form if it's a title only
@@ -181,5 +182,48 @@ export function splitDate(isoDate: string, timezone: string | undefined) {
     day: date.toJSDate(),
     hours,
     minutes,
+  };
+}
+
+export function getInitialDate(
+  initialDateParam: string | null,
+  timezone: string | undefined,
+) {
+  const defaultDate = nowWithTimezoneOffset(timezone).toJSDate();
+
+  const initialDate = initialDateParam
+    ? fromMonthDay(initialDateParam) ?? defaultDate
+    : defaultDate;
+  initialDate.setHours(0, 0, 0, 0);
+
+  return initialDate;
+}
+
+export function buildCleanFormState(
+  existingState: CreateStandalonePostState,
+  timezone: string | undefined,
+): CreateStandalonePostState {
+  return {
+    type: existingState.type,
+    title: "",
+    link: "",
+    fileId: "",
+    subreddit: "",
+    nsfw: false,
+    spoilers: false,
+    originalContent: false,
+    repliesToInbox: false,
+    account: "",
+    day: getInitialDate(null, timezone),
+    hour: undefined,
+    minute: undefined,
+    text: "",
+    postDeletionEnabled: false,
+    postDeletionKarmaThresholdEnabled: false,
+    autodeletionIntervalInHours: 24,
+    autodeletionKarmaThreshold: 10,
+    addComment: false,
+    comment: "",
+    flairId: undefined,
   };
 }

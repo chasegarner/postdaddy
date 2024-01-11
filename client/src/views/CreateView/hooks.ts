@@ -146,6 +146,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     validateOnMount: true,
     initialTouched:
       startTouched === true ? markAllAsTouched(schema.fields) : {},
+    enableReinitialize: true,
   });
 
   async function onContextChange(

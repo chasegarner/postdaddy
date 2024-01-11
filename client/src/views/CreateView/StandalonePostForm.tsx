@@ -3,6 +3,9 @@ import {
   Container,
   Divider,
   Flex,
+  MenuGroup,
+  MenuItem,
+  MenuList,
   Stack,
   Text,
   Tooltip,
@@ -14,7 +17,10 @@ import {
 } from "react-router-dom";
 import "react-day-picker/dist/style.css";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import { CreateStandalonePostSchema } from "../../model/standalone";
+import {
+  CreateStandalonePostSchema,
+  CreateStandalonePostState,
+} from "../../model/standalone";
 import * as Yup from "yup";
 import { Paths } from "../../routes";
 import { RedditPostValidationRules } from "../../model/validation";
@@ -40,6 +46,11 @@ import { useActionModal } from "../../components/ActionDialog";
 import { useIsDesktop } from "../../hooks/desktop";
 import { useQueryClient } from "@tanstack/react-query";
 import { Query } from "../../query";
+import { SplitMenuButton } from "../../components/filter/button/SplitMenuButton";
+import { FiCopy, FiPlus } from "react-icons/fi";
+import { useDatePreferences } from "../../context/UserInfoContext";
+import { buildCleanFormState, getInitialDate } from "./shared";
+import { Crisp } from "crisp-sdk-web";
 
 type ActionType = "create" | "edit";
 
@@ -50,10 +61,11 @@ const actionTypeToLabel: Record<ActionType, string> = {
 
 interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   initialValues: Yup.InferType<T>;
+  resetInitialValues?: (newInitialValues: CreateStandalonePostState) => void;
   title: string;
   description?: string;
   actionType: ActionType;
-  showSecondaryButton: boolean;
+  showSecondaryPostingOptions: boolean;
   showCancelButton: boolean;
   showPostType: boolean;
   onSubmit: (
@@ -70,9 +82,15 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
   const [submitting, setSubmitting] = React.useState(false);
+  const { timezone } = useDatePreferences();
 
   const { showModal } = useActionModal();
   const queryClient = useQueryClient();
+
+  React.useEffect(() => {
+    Crisp.chat.hide();
+    return () => Crisp.chat.show();
+  }, []);
 
   const managed = useBasePostEditor(props.initialValues, true);
 
@@ -106,7 +124,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   } else if (!managed.formik.isValid && managed.formik.dirty) {
     actionButtonDisabledReason = "Post is incomplete or has errors";
   } else if (!managed.formik.dirty && props.actionType === "edit") {
-    actionButtonDisabledReason = "Post not updated";
+    actionButtonDisabledReason = "Post has no changes";
   }
 
   async function submitPostImpl(
@@ -140,7 +158,27 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   async function submitPostAndClearForm(bypassWarnings: boolean) {
     if (await submitPostImpl(bypassWarnings, submitPostAndClearForm)) {
-      managed.formik.resetForm();
+      const cleanState = buildCleanFormState(managed.formik.values, timezone);
+      props.resetInitialValues?.(cleanState);
+      managed.onContextChange("", "", managed.formik);
+    }
+  }
+
+  async function submitPostAndDuplicatePost(bypassWarnings: boolean) {
+    if (await submitPostImpl(bypassWarnings, submitPostAndDuplicatePost)) {
+      managed.formik.setFieldValue("subreddit", "");
+      managed.formik.setFieldTouched("subreddit", false);
+      managed.formik.setFieldValue("day", getInitialDate(null, timezone));
+      managed.formik.setFieldTouched("day", false);
+      managed.formik.setFieldValue("hour", undefined);
+      managed.formik.setFieldTouched("hour", false);
+      managed.formik.setFieldValue("minute", undefined);
+      managed.formik.setFieldTouched("minute", false);
+      managed.onContextChange(
+        managed.formik.values.account,
+        "",
+        managed.formik,
+      );
     }
   }
 
@@ -174,41 +212,62 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     });
   };
 
-  const actionButton = (
-    <Button
-      colorScheme={managed.guardrailsOff ? "yellow" : "blue"}
-      isDisabled={actionButtonDisabled}
-      isLoading={submitting}
-      onClick={async () => {
-        if (managed.guardrailsOff) {
-          showGuardrailsOffModal(() => submitPost(false));
-        } else {
-          await submitPost(false);
-        }
-      }}
-      width={isDesktop ? undefined : "100%"}
-    >
-      {`${actionLabel} Post`}
-    </Button>
+  const submitPostAction = async () => {
+    if (managed.guardrailsOff) {
+      showGuardrailsOffModal(() => submitPost(false));
+    } else {
+      await submitPost(false);
+    }
+  };
+
+  const submitPostAndCreateNewAction = async () => {
+    if (managed.guardrailsOff) {
+      showGuardrailsOffModal(() => submitPostAndClearForm(false));
+    } else {
+      await submitPostAndClearForm(false);
+    }
+  };
+
+  const submitPostAndCreateDuplicateAction = async () => {
+    if (managed.guardrailsOff) {
+      showGuardrailsOffModal(() => submitPostAndDuplicatePost(false));
+    } else {
+      await submitPostAndDuplicatePost(false);
+    }
+  };
+
+  const commonActionButtonProps = {
+    colorScheme: managed.guardrailsOff ? "yellow" : "blue",
+    isDisabled: actionButtonDisabled,
+    isLoading: submitting,
+    onClick: submitPostAction,
+    width: isDesktop ? undefined : "100%",
+  };
+
+  const actionButton = props.showSecondaryPostingOptions ? (
+    <SplitMenuButton
+      label={`${actionLabel} Post`}
+      menuList={
+        <MenuList>
+          <MenuGroup title="Scheduling Options">
+            <MenuItem
+              icon={<FiPlus />}
+              onClick={submitPostAndCreateNewAction}
+            >{`${actionLabel} and Create New`}</MenuItem>
+            <MenuItem
+              icon={<FiCopy />}
+              onClick={submitPostAndCreateDuplicateAction}
+            >{`${actionLabel} and Create Duplicate`}</MenuItem>
+          </MenuGroup>
+        </MenuList>
+      }
+      placement="top-end"
+      {...commonActionButtonProps}
+    />
+  ) : (
+    <Button {...commonActionButtonProps}>{`${actionLabel} Post`}</Button>
   );
 
-  const secondaryButton = (
-    <Button
-      colorScheme="gray"
-      isDisabled={actionButtonDisabled}
-      isLoading={submitting}
-      onClick={async () => {
-        if (managed.guardrailsOff) {
-          showGuardrailsOffModal(() => submitPostAndClearForm(false));
-        } else {
-          await submitPostAndClearForm(false);
-        }
-      }}
-      width={isDesktop ? undefined : "100%"}
-    >
-      {`${actionLabel} + Create New`}
-    </Button>
-  );
   return (
     <Container maxW="7xl" my={8}>
       <DialogBox
@@ -341,14 +400,6 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             >
               <span>{actionButton}</span>
             </Tooltip>
-            {props.showSecondaryButton && (
-              <Tooltip
-                isDisabled={!actionButtonDisabled}
-                label={actionButtonDisabledReason}
-              >
-                <span>{secondaryButton}</span>
-              </Tooltip>
-            )}
             {props.showCancelButton && (
               <Button
                 colorScheme="gray"

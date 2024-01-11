@@ -199,7 +199,7 @@ export function EditPostView() {
       }}
       showCancelButton
       showPostType
-      showSecondaryButton={false}
+      showSecondaryPostingOptions={false}
       title="Edit Post"
     />
   );
