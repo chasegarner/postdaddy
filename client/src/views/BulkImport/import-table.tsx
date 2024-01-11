@@ -62,6 +62,7 @@ export function buildImportTableColumns(
             showPreview
             title={title}
             titleError={stub.data.errors?.title?.join("; ")}
+            maxWidth="xs"
           />
         );
       },

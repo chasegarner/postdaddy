@@ -1,4 +1,11 @@
-import { Box, HStack, Stack, StackProps, Text } from "@chakra-ui/react";
+import {
+  Box,
+  HStack,
+  Stack,
+  StackProps,
+  Text,
+  TextProps,
+} from "@chakra-ui/react";
 import * as React from "react";
 import {
   ContentPreview,
@@ -20,6 +27,7 @@ interface Props {
   additionalText?: string;
   stackProps?: StackProps;
   children?: React.ReactNode;
+  maxWidth?: TextProps["maxWidth"];
 }
 
 export function PostPreview(props: Props) {
@@ -89,7 +97,7 @@ export function PostPreview(props: Props) {
             color={titleError ? "red.500" : "inherit"}
             fontSize="sm"
             fontWeight={titleError ? "bold" : "medium"}
-            maxW="xs"
+            maxW={props.maxWidth}
             overflow="hidden"
             textOverflow="ellipsis"
             whiteSpace="nowrap"
@@ -103,7 +111,7 @@ export function PostPreview(props: Props) {
             color={contentError ? "red.500" : "gray.500"}
             fontSize="sm"
             fontWeight={contentError ? "medium" : "normal"}
-            maxW="xs"
+            maxW={props.maxWidth}
             overflow="hidden"
             textOverflow="ellipsis"
             whiteSpace="nowrap"
@@ -122,7 +130,7 @@ export function PostPreview(props: Props) {
             color={contentError ? "red.500" : "gray.500"}
             fontSize="sm"
             fontWeight={contentError ? "medium" : "normal"}
-            maxW="xs"
+            maxW={props.maxWidth}
             overflow="hidden"
             textOverflow="ellipsis"
           >

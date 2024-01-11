@@ -92,6 +92,7 @@ export function CalendarMainView(props: Props) {
                       nsfw={item.row.content.nsfw}
                       showPreview
                       title={item.row.content.title}
+                      maxWidth="xs"
                     />
                   ))}
                 </Flex>

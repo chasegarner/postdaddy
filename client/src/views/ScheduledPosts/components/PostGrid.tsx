@@ -114,10 +114,18 @@ export function PostGridItem(props: PostGridItemProps) {
   const spaceOutData = useBreakpointValue({ base: false, lg: true });
   const postWidth = useBreakpointValue({
     base: undefined,
-    lg: "18em",
-    xl: "22em",
+    lg: "14em",
+    lgplus: "16em",
+    xl: "20em",
+    xlplus: "22em",
   });
-  const otherColumnWidth = useBreakpointValue({ base: 28, xl: 48, "2xl": 56 });
+  const otherColumnWidth = useBreakpointValue({ base: 28, lgplus: 36, xl: 48 });
+  const leftMargin = useBreakpointValue({
+    base: 1,
+    lgplus: 8,
+    xl: 10,
+    xlplus: 16,
+  });
 
   function formatTime(isoDate: string) {
     const userLang = navigator.language;
@@ -161,14 +169,13 @@ export function PostGridItem(props: PostGridItemProps) {
         >
           <HStack
             flex={isDesktop ? undefined : 1}
-            flexShrink={isDesktop ? 0 : undefined}
+            flexShrink={spaceOutData ? 0 : undefined}
             overflow="hidden"
             spacing={6}
           >
             {isDesktop && timeComponent}
             <Stack
               flex={1}
-              maxW={isDesktop ? postWidth : undefined}
               overflow="hidden"
               width={isDesktop ? postWidth : undefined}
             >
@@ -205,6 +212,7 @@ export function PostGridItem(props: PostGridItemProps) {
                   fontSize="sm"
                   fontWeight="medium"
                   width={otherColumnWidth}
+                  ml={leftMargin}
                 >
                   {thePost.account}
                 </Text>

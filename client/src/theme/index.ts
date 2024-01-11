@@ -9,4 +9,8 @@ export const theme: Record<string, any> = extendTheme({
   space: {
     "4.5": "1.125rem",
   },
+  breakpoints: {
+    lgplus: "70em",
+    xlplus: "86em",
+  },
 });

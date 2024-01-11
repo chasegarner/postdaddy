@@ -112,6 +112,7 @@ export function DayView(props: Props) {
                       showPreview
                       subreddit={data.content.subreddit}
                       title={data.content.title}
+                      maxWidth="xs"
                     />
                   ),
                 },
