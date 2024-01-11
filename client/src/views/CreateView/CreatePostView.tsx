@@ -83,6 +83,7 @@ export function CreatePostView() {
   return (
     <StandalonePostForm
       actionType="create"
+      startTouched="non-default"
       initialValues={initialState}
       resetInitialValues={setInitialState}
       onSubmit={async (state, validationRules, bypassWarnings, retry) => {

@@ -53,10 +53,12 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   nsfwLocked: boolean;
 }
 
+export type FormTouchType = "none" | "all" | "non-default";
+
 export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   initialValues: Yup.InferType<T>,
   formAutoRespondsToValidationRules: boolean,
-  startTouched?: boolean,
+  startTouched?: FormTouchType,
 ) {
   const toast = useToast();
   const navigate = useNavigate();
@@ -144,8 +146,13 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     validate: performAdditonalValidation,
     onSubmit: async (values) => {},
     validateOnMount: true,
+    // TODO: This is not sufficiently complex enough for creating a post from a duplicate
     initialTouched:
-      startTouched === true ? markAllAsTouched(schema.fields) : {},
+      startTouched === "all"
+        ? markAllAsTouched(schema.fields)
+        : startTouched === "non-default"
+        ? markNonDefaultsAsTouched(initialValues)
+        : {},
     enableReinitialize: true,
   });
 
@@ -365,4 +372,33 @@ function markAllAsTouched(obj: object) {
     }
   }
   return touched;
+}
+
+function markNonDefaultsAsTouched(
+  initialState: CreateStandalonePostState,
+): Record<keyof CreateStandalonePostState, boolean> {
+  return {
+    type: true,
+    title: initialState.title !== "",
+    link: initialState.link !== undefined && initialState.link !== "",
+    fileId: initialState.fileId !== undefined && initialState.fileId !== "",
+    subreddit: initialState.subreddit !== "",
+    nsfw: true,
+    spoilers: true,
+    originalContent: true,
+    repliesToInbox: true,
+    account: initialState.account !== "",
+    // Not 100% accurate, but good enough
+    day: false,
+    hour: initialState.hour !== undefined,
+    minute: initialState.minute !== undefined,
+    text: initialState.text !== undefined && initialState.text !== "",
+    postDeletionEnabled: true,
+    postDeletionKarmaThresholdEnabled: true,
+    autodeletionIntervalInHours: true,
+    autodeletionKarmaThreshold: true,
+    addComment: true,
+    comment: initialState.comment !== undefined && initialState.comment !== "",
+    flairId: initialState.flairId !== undefined,
+  };
 }

@@ -91,7 +91,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
     setLoading(false);
   }
 
-  const managed = useBasePostEditor(props.initialValues, false, true);
+  const managed = useBasePostEditor(props.initialValues, false, "all");
 
   const isBlocked = managed.formik.dirty;
   useBeforeUnload(

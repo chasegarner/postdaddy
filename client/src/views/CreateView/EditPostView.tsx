@@ -101,6 +101,7 @@ export function EditPostView() {
   return (
     <StandalonePostForm
       actionType="edit"
+      startTouched="all"
       initialValues={{
         type: existingPost.content.body.type,
         title: existingPost.content.title,

@@ -38,7 +38,7 @@ import { FormPostDeletionOptions } from "./controls/FormPostDeletionOptions";
 import { FormAutoCommentInput } from "./controls/FormAutoCommentInput";
 import { FormMoreOptions } from "./controls/FormMoreOptions";
 import { FormPostTypeRadio } from "./controls/FormPostTypeRadio";
-import { useBasePostEditor } from "./hooks";
+import { FormTouchType, useBasePostEditor } from "./hooks";
 import DialogBox from "../../components/DialogBox";
 import { useBeforeUnload } from "../../hooks/unload";
 import { PostingWarnings } from "../../components/PostingWarnings";
@@ -74,6 +74,7 @@ interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
     bypassWarnings: boolean,
     retry: (bypassWarnings: boolean) => Promise<void>,
   ) => Promise<boolean>;
+  startTouched: FormTouchType;
 }
 
 export function StandalonePostForm<T extends CreateStandalonePostSchema>(
@@ -92,7 +93,11 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     return () => Crisp.chat.show();
   }, []);
 
-  const managed = useBasePostEditor(props.initialValues, true);
+  const managed = useBasePostEditor(
+    props.initialValues,
+    true,
+    props.startTouched,
+  );
 
   const actionLabel = actionTypeToLabel[props.actionType];
 
@@ -160,6 +165,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     if (await submitPostImpl(bypassWarnings, submitPostAndClearForm)) {
       const cleanState = buildCleanFormState(managed.formik.values, timezone);
       props.resetInitialValues?.(cleanState);
+      // Required for the case where the clean state == initial state
+      managed.formik.resetForm();
       managed.onContextChange("", "", managed.formik);
     }
   }
