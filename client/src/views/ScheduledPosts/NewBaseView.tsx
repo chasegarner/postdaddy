@@ -46,8 +46,6 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Query } from "../../query";
 import { sleep } from "../../utilities/async";
-import { UpgradeBanner } from "../../components/marketing/UpgradeBanner";
-import { ApplicationContext } from "../../api/context";
 import { PostCountUpgradeBanner } from "../../components/marketing/PostCountUpgradeBanner";
 
 export interface PaginationInfo {
@@ -69,18 +67,18 @@ interface Props {
   dateRangeOptions: DateRangeOptions | undefined;
   initialSortOrder: SortOrder;
   hideFilters?: boolean;
-  children?: (
-    rows: PostRow[] | undefined,
-    sortOrder: SortOrder,
-    editRow: (post: PostRow) => void,
-    promptDeleteRow: (row: PostRow) => void,
-    updateDateRange: (range: DateRange) => void,
-    toggleSortOrder: () => void,
-    paginationInfo: PaginationInfo,
-    filtersEnabled: boolean,
-    clearAllFilters: () => void,
-    copyPost: (row: PostRow) => void,
-  ) => React.ReactNode;
+  children?: (viewProperties: {
+    posts: PostRow[] | undefined;
+    editPost: (post: PostRow) => void;
+    copyPost: (row: PostRow) => void;
+    promptDeleteRow: (row: PostRow) => void;
+    sortOrder: SortOrder;
+    toggleSortOrder: () => void;
+    updateDateRange: (range: DateRange) => void;
+    filtersEnabled: boolean;
+    clearAllFilters: () => void;
+    paginationInfo: PaginationInfo;
+  }) => React.ReactNode;
 }
 
 interface InnerProps extends Props {
@@ -361,22 +359,22 @@ export function _BaseView(props: InnerProps) {
 
   const innerView =
     props.children &&
-    props.children(
+    props.children({
       posts,
-      props.sortOrder,
       editPost,
+      copyPost,
       promptDeleteRow,
-      dateRange === undefined ? () => {} : setDateRange,
+      updateDateRange: dateRange === undefined ? () => {} : setDateRange,
+      sortOrder: props.sortOrder,
       toggleSortOrder,
-      {
+      filtersEnabled,
+      clearAllFilters,
+      paginationInfo: {
         isLoadingNextPage: isLoading,
         hasMorePages: hasNext,
         loadNextPage: paginator.loadNext,
       },
-      filtersEnabled,
-      clearAllFilters,
-      copyPost,
-    );
+    });
 
   return (
     <Container

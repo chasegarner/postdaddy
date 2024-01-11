@@ -21,18 +21,16 @@ export function ScheduledPostView() {
       paginate
       status="scheduled"
     >
-      {(
-        rows,
-        sortOrder,
-        editPost,
-        promptDeleteRow,
-        updateDateRange,
-        changeSortOrder,
-        paginationInfo,
-        filtersEnabled,
-        clearAllFilters,
-        copyPost,
-      ) => {
+      {(viewProperties) => {
+        const {
+          posts: rows,
+          editPost: editRow,
+          promptDeleteRow,
+          paginationInfo,
+          filtersEnabled,
+          clearAllFilters,
+          copyPost,
+        } = viewProperties;
         React.useEffect(() => {
           if (rows?.length === 0 && paginationInfo.hasMorePages) {
             paginationInfo.loadNextPage();
@@ -49,7 +47,7 @@ export function ScheduledPostView() {
                     fontSize="1.25rem"
                     icon={<FiEdit />}
                     onClick={() => {
-                      editPost(post);
+                      editRow(post);
                     }}
                     size="sm"
                     variant="ghost"

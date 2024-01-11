@@ -19,52 +19,49 @@ export function FailedPostsView() {
       paginate={false}
       status="attention"
     >
-      {(
-        rows,
-        _sortOrder,
-        editPost,
-        promptDeleteRow,
-        _updateDateRange,
-        _changeSortOrder,
-        _paginationInfo,
-        _filtersEnabled,
-        _clearAllFilters,
-      ) => (
-        <PostGrid
-          generateEndButtons={(post) => (
-            <HStack spacing="1">
-              <IconButton
-                aria-label="Edit post"
-                fontSize="1.25rem"
-                icon={<FiEdit />}
-                onClick={() => {
-                  editPost(post);
-                }}
-                size="sm"
-                variant="ghost"
+      {(viewProperties) => {
+        const {
+          posts: rows,
+          editPost: editRow,
+          promptDeleteRow,
+        } = viewProperties;
+        return (
+          <PostGrid
+            generateEndButtons={(post) => (
+              <HStack spacing="1">
+                <IconButton
+                  aria-label="Edit post"
+                  fontSize="1.25rem"
+                  icon={<FiEdit />}
+                  onClick={() => {
+                    editRow(post);
+                  }}
+                  size="sm"
+                  variant="ghost"
+                />
+                <IconButton
+                  aria-label="Delete post"
+                  fontSize="1.25rem"
+                  icon={<FiTrash2 />}
+                  onClick={() => {
+                    promptDeleteRow(post);
+                  }}
+                  size="sm"
+                  variant="ghost"
+                />
+              </HStack>
+            )}
+            noContentView={
+              <NoPostsView
+                buttonText="Create post"
+                message="There are no failed posts to review."
+                title="All Clear 😎"
               />
-              <IconButton
-                aria-label="Delete post"
-                fontSize="1.25rem"
-                icon={<FiTrash2 />}
-                onClick={() => {
-                  promptDeleteRow(post);
-                }}
-                size="sm"
-                variant="ghost"
-              />
-            </HStack>
-          )}
-          noContentView={
-            <NoPostsView
-              buttonText="Create post"
-              message="There are no failed posts to review."
-              title="All Clear 😎"
-            />
-          }
-          posts={rows}
-        />
-      )}
+            }
+            posts={rows}
+          />
+        );
+      }}
     </BaseView>
   );
 }

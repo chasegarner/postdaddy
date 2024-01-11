@@ -27,18 +27,14 @@ export function CompletedPostView() {
       paginate
       status="completed"
     >
-      {(
-        rows,
-        sortOrder,
-        editPost,
-        promptDeleteRow,
-        updateDateRange,
-        changeSortOrder,
-        paginationInfo,
-        filtersEnabled,
-        clearAllFilters,
-        copyPost,
-      ) => {
+      {(viewProperties) => {
+        const {
+          posts: rows,
+          paginationInfo,
+          filtersEnabled,
+          clearAllFilters,
+          copyPost,
+        } = viewProperties;
         React.useEffect(() => {
           if (rows?.length === 0 && paginationInfo.hasMorePages) {
             paginationInfo.loadNextPage();

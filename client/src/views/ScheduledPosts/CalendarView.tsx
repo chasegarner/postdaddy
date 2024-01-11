@@ -30,37 +30,34 @@ export function CalendarView() {
       paginate={false}
       status={undefined}
     >
-      {(
-        rows,
-        _sortOrder,
-        _editPost,
-        promptDeleteRow,
-        updateDateRange,
-        _changeSortOrder,
-        _paginationInfo,
-        _filtersEnabled,
-        _clearAllFilters,
-      ) => (
-        <CalendarMainView
-          currentMonth={currentMonth}
-          onDeleteClick={(row) => {
-            promptDeleteRow(row);
-          }}
-          onEditClick={(row) => {
-            if (row.lifecycle !== "completed") {
-              navigate(`/posts/edit/${row["id"]}`, {
-                replace: false,
-              });
-            }
-          }}
-          posts={rows}
-          setCurrentMonth={(month: DateTime) => {
-            _setCurrentMonth(month);
-            updateDateRange(getMonthDateRange(month, timezone));
-          }}
-          timezone={timezone}
-        />
-      )}
+      {(viewProperties) => {
+        const {
+          posts: rows,
+          promptDeleteRow,
+          updateDateRange,
+        } = viewProperties;
+        return (
+          <CalendarMainView
+            currentMonth={currentMonth}
+            onDeleteClick={(row) => {
+              promptDeleteRow(row);
+            }}
+            onEditClick={(row) => {
+              if (row.lifecycle !== "completed") {
+                navigate(`/posts/edit/${row["id"]}`, {
+                  replace: false,
+                });
+              }
+            }}
+            posts={rows}
+            setCurrentMonth={(month: DateTime) => {
+              _setCurrentMonth(month);
+              updateDateRange(getMonthDateRange(month, timezone));
+            }}
+            timezone={timezone}
+          />
+        );
+      }}
     </BaseView>
   );
 }
