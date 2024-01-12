@@ -143,7 +143,8 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
       if (matchingAccount !== undefined) {
         if (matchingAccount.linked === false) {
           return {
-            account: "Account must be reauthorized to schedule a post.",
+            account:
+              "Account must be reauthorized with PostDaddy to schedule a post.",
           };
         }
       }

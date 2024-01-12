@@ -364,19 +364,56 @@ export const createStandalonePostSchema = (
       }),
     minute: Yup.number()
       .undefinedAllowedButInvalid()
+      // This case handles if the time selected is within the current hour
       .when(["day", "hour"], {
         is: (day: Date | undefined, hour?: number) =>
           day !== undefined &&
           isToday(day, timezone) &&
           hour === getCurrentHour(timezone),
-        then: (schema) => schema.min(getCurrentMinute(timezone) + 3),
+        then: (schema) => {
+          return schema.test({
+            name: "is-valid-minute",
+            test: function (value) {
+              if (value === undefined) {
+                return true;
+              }
+
+              const { path, createError } = this;
+              const currentMinute = getCurrentMinute(timezone);
+              const minMinuteForAdvance = currentMinute + 3;
+              const minMinuteForFuture = currentMinute + 1;
+
+              if (value < minMinuteForFuture) {
+                return createError({
+                  path,
+                  message: "Time must be in the future.",
+                });
+              }
+
+              if (value < minMinuteForAdvance) {
+                return createError({
+                  path,
+                  message:
+                    "Posts must be scheduled at least 2 minutes in advance.",
+                });
+              }
+
+              return true;
+            },
+          });
+        },
       })
+      // This case handles whether the time selected is within the next hour but doesn't meet the scheduling time requirement
       .when(["day", "hour"], {
         is: (day: Date | undefined, hour?: number) =>
           day !== undefined &&
           isToday(day, timezone) &&
           hour === getCurrentHour(timezone) + 1,
-        then: (schema) => schema.min(getCurrentMinute(timezone) + 3 - 60),
+        then: (schema) =>
+          schema.min(
+            getCurrentMinute(timezone) + 3 - 60,
+            "Posts must be scheduled at least 2 minutes in advance.",
+          ),
       }),
     text: Yup.string()
       .trim()
