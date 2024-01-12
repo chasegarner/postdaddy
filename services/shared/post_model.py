@@ -118,7 +118,6 @@ class LifecycleStatus(StrEnum):
     SCHEDULED = "scheduled"
     COMPLETED = "completed"
     ATTENTION = "attention"
-    # TODO (PD-7): Drafts not yet implemented
     DRAFT = "draft"
 
 
@@ -204,10 +203,8 @@ class _DynamoPostBaseAllTypes(TypedDict):
     sort_key: str
     composite_key: str
     calendar_key: str
-    fire_date: str
     date_updated: str
     created_by: str
-    status: PostStatus
     last_updated_by: str
     date_created: str
     posted_date: str | None
@@ -253,17 +250,32 @@ class AutoPostDeletionInfo(TypedDict):
 
 class _CompletedDynamoPostBase(_DynamoPostBaseAllTypes):
     lifecycle: Literal[LifecycleStatus.COMPLETED]
+    fire_date: str
+    status: PostStatus
     analytics: RedditSummarizedPostAnalytics
     autodelete: NotRequired[AutoPostDeletionInfo]
 
 
 class _AttentionDynamoPostBase(_DynamoPostBaseAllTypes):
     lifecycle: Literal[LifecycleStatus.ATTENTION]
+    fire_date: str
+    status: PostStatus
     failure_codes: list[str]
 
 
-class _OtherDynamoPostBase(_DynamoPostBaseAllTypes):
-    lifecycle: Literal[LifecycleStatus.DRAFT, LifecycleStatus.SCHEDULED]
+class _ScheduledDynamoPostBase(_DynamoPostBaseAllTypes):
+    lifecycle: Literal[LifecycleStatus.SCHEDULED]
+    fire_date: str
+    status: PostStatus
+
+
+class _DraftDynamoPostBase(_DynamoPostBaseAllTypes):
+    lifecycle: Literal[LifecycleStatus.DRAFT]
+    status: Literal["draft"]
+
+
+# class _OtherDynamoPostBase(_DynamoPostBaseAllTypes):
+#     lifecycle: Literal[LifecycleStatus.DRAFT, LifecycleStatus.SCHEDULED]
 
 
 class UserEditableFieldsDynamoStandalonePost(_DynamoPostParameters):
@@ -282,16 +294,23 @@ class FailedDynamoStandalonePost(
     from_csv: bool
 
 
-class IncompleteDynamoStandalonePost(
-    _OtherDynamoPostBase, UserEditableFieldsDynamoStandalonePost
+class ScheduledDynamoStandalonePost(
+    _ScheduledDynamoPostBase, UserEditableFieldsDynamoStandalonePost
+):
+    from_csv: bool
+
+
+class DraftDynamoStandalonePost(
+    _DraftDynamoPostBase, UserEditableFieldsDynamoStandalonePost
 ):
     from_csv: bool
 
 
 DynamoStandalonePost = (
     CompletedDynamoStandalonePost
-    | IncompleteDynamoStandalonePost
+    | ScheduledDynamoStandalonePost
     | FailedDynamoStandalonePost
+    | DraftDynamoStandalonePost
 )
 
 
@@ -334,6 +353,11 @@ class ScheduledUserVisiblePost(UserVisiblePostBase):
     lifecycle: Literal[LifecycleStatus.SCHEDULED]
 
 
+class DraftUserVisiblePost(UserVisiblePostBase):
+    status: Literal["draft"]
+    lifecycle: Literal[LifecycleStatus.DRAFT]
+
+
 class CompletedUserVisiblePost(UserVisiblePostBase):
     date_posted: str
     lifecycle: Literal[LifecycleStatus.COMPLETED]
@@ -356,7 +380,10 @@ class FailedUserVisiblePost(UserVisiblePostBase):
 
 
 UserVisiblePost = (
-    ScheduledUserVisiblePost | CompletedUserVisiblePost | FailedUserVisiblePost
+    ScheduledUserVisiblePost
+    | DraftUserVisiblePost
+    | CompletedUserVisiblePost
+    | FailedUserVisiblePost
 )
 
 

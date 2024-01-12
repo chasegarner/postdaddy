@@ -33,9 +33,9 @@ from shared.post_model import (
     CompletedUserVisiblePost,
     ComputedPostRequestInfoForScheduler,
     CreatePostRequest,
+    DraftDynamoStandalonePost,
     DynamoPostDeletion,
     DynamoStandalonePost,
-    IncompleteDynamoStandalonePost,
     LifecycleStatus,
     OptionalRedditSummarizedPostAnalytics,
     PostCaveats,
@@ -44,6 +44,7 @@ from shared.post_model import (
     RawPostContent,
     RedditRowTypes,
     RedditSummarizedPostAnalytics,
+    ScheduledDynamoStandalonePost,
     UserVisiblePost,
     UserVisiblePostContent,
 )
@@ -79,10 +80,12 @@ class PostScheduler:
         post_requests: Iterable[
             tuple[CreatePostRequest, ComputedPostRequestInfoForScheduler]
         ],
+        *,
+        drafts: bool,
     ):
         complete_posts = [
             _create_post_from_request(
-                principal, post_request, computed_data, from_csv=False
+                principal, post_request, computed_data, from_csv=False, draft=drafts
             )
             for post_request, computed_data in post_requests
         ]
@@ -94,6 +97,8 @@ class PostScheduler:
         principal: Principal,
         post: tuple[CreatePostRequest, ComputedPostRequestInfoForScheduler],
         user_visible_post_id: str,
+        *,
+        draft: bool,
     ):
         try:
             existing_sort_key = _decode_post_id(user_visible_post_id)
@@ -107,6 +112,7 @@ class PostScheduler:
             computed_data,
             from_csv=False,
             existing_post_id=existing_post_id,
+            draft=draft,
         )
         existing_post = self.get_raw_post(principal, complete_post[_SORT_KEY_NAME])
         if not existing_post:
@@ -120,7 +126,10 @@ class PostScheduler:
             error_message = "Cannot modify a completed post"
             raise DisallowedOperationError(error_message)
 
-        if existing_post["status"] == PostStatus.PENDING:
+        if (
+            existing_post["lifecycle"] != LifecycleStatus.DRAFT
+            and existing_post["status"] == PostStatus.PENDING
+        ):
             is_stuck_post = get_datetime_from_iso_string(existing_post["fire_date"]) < (
                 now() + timedelta(minutes=5)
             )
@@ -608,14 +617,14 @@ def _create_post_from_request(
     request: CreatePostRequest,
     computed_data: ComputedPostRequestInfoForScheduler,
     *,
+    draft: bool,
     from_csv: bool,
     existing_post_id: str | None = None,
-) -> IncompleteDynamoStandalonePost:
+) -> ScheduledDynamoStandalonePost | DraftDynamoStandalonePost:
     post_type = "standalone"
     secondary_post_type = "post"
 
     post_id = existing_post_id or make_short_uuid()
-    lifecycle_status = LifecycleStatus.SCHEDULED
     scheduled_date = request["scheduled_date"]
     current_date = get_iso_time_string()
     deletion_options = request.get("deletion_options")
@@ -639,49 +648,93 @@ def _create_post_from_request(
     else:
         flair_id = None
 
-    dict_version: IncompleteDynamoStandalonePost = {
-        _PARTITION_KEY_NAME: _make_standalone_post_partition_key_value(principal),
-        _SORT_KEY_NAME: f"{post_type}_{post_id}",
-        "composite_key": f"{secondary_post_type}_{lifecycle_status}_{principal.context_id}_{scheduled_date}_{post_id}",
-        "calendar_key": f"{secondary_post_type}_{principal.context_id}_{scheduled_date}_{post_id}",
-        "scheduled_date": scheduled_date,
-        "fire_date": scheduled_date,
-        "date_updated": current_date,
-        "created_by": principal.user.id,
-        "lifecycle": lifecycle_status,
-        "status": PostStatus.SCHEDULED,
-        "context_id": principal.context_id,
-        "last_updated_by": principal.user.id,
-        "date_created": current_date,
-        "posted_date": None,
-        "id": post_id,
-        "type": post_type,
-        "service": "reddit",
-        "url": None,
-        "deletion_options": None,
-        "content": {
-            "account": request["account"],
-            "normalized_account": request["account"].lower(),
-            "spoilers": inner_content["spoilers"],
-            "original_content": inner_content["original_content"],
-            "nsfw": inner_content["nsfw"],
-            "flair": flair_id,
-            "title": inner_content["title"],
-            "body": content,
-            "subreddit": computed_data["subreddit_display_name"],
-            "normalized_subreddit": inner_content["subreddit"].lower(),
-            "send_replies_to_inbox": inner_content["send_replies_to_inbox"],
-            "comments": comments if comments else [],
-        },
-        "from_csv": from_csv,
-        "caveats": [],
-        "upload": None,
-    }
-    if deletion_options is not None:
-        dict_version["deletion_options"] = {
-            "karma_threshold": deletion_options.get("karma_threshold"),
-            "interval_in_hours": deletion_options["interval_in_hours"],
+    if draft:
+        dict_version: DraftDynamoStandalonePost | ScheduledDynamoStandalonePost = {
+            _PARTITION_KEY_NAME: _make_standalone_post_partition_key_value(principal),
+            _SORT_KEY_NAME: f"{post_type}_{post_id}",
+            "composite_key": f"{secondary_post_type}_{LifecycleStatus.DRAFT}_{principal.context_id}_{current_date}_{post_id}",
+            "calendar_key": f"{secondary_post_type}_{principal.context_id}_{current_date}_{post_id}",
+            "scheduled_date": scheduled_date,
+            "date_updated": current_date,
+            "created_by": principal.user.id,
+            "lifecycle": LifecycleStatus.DRAFT,
+            "status": "draft",
+            "context_id": principal.context_id,
+            "last_updated_by": principal.user.id,
+            "date_created": current_date,
+            "posted_date": None,
+            "id": post_id,
+            "type": post_type,
+            "service": "reddit",
+            "url": None,
+            "deletion_options": None,
+            "content": {
+                "account": request["account"],
+                "normalized_account": request["account"].lower(),
+                "spoilers": inner_content["spoilers"],
+                "original_content": inner_content["original_content"],
+                "nsfw": inner_content["nsfw"],
+                "flair": flair_id,
+                "title": inner_content["title"],
+                "body": content,
+                "subreddit": computed_data["subreddit_display_name"],
+                "normalized_subreddit": inner_content["subreddit"].lower(),
+                "send_replies_to_inbox": inner_content["send_replies_to_inbox"],
+                "comments": comments if comments else [],
+            },
+            "from_csv": from_csv,
+            "caveats": [],
+            "upload": None,
         }
+        if deletion_options is not None:
+            dict_version["deletion_options"] = {
+                "karma_threshold": deletion_options.get("karma_threshold"),
+                "interval_in_hours": deletion_options["interval_in_hours"],
+            }
+    else:
+        dict_version: DraftDynamoStandalonePost | ScheduledDynamoStandalonePost = {
+            _PARTITION_KEY_NAME: _make_standalone_post_partition_key_value(principal),
+            _SORT_KEY_NAME: f"{post_type}_{post_id}",
+            "composite_key": f"{secondary_post_type}_{LifecycleStatus.SCHEDULED}_{principal.context_id}_{scheduled_date}_{post_id}",
+            "calendar_key": f"{secondary_post_type}_{principal.context_id}_{scheduled_date}_{post_id}",
+            "scheduled_date": scheduled_date,
+            "fire_date": scheduled_date,
+            "date_updated": current_date,
+            "created_by": principal.user.id,
+            "lifecycle": LifecycleStatus.SCHEDULED,
+            "status": PostStatus.SCHEDULED,
+            "context_id": principal.context_id,
+            "last_updated_by": principal.user.id,
+            "date_created": current_date,
+            "posted_date": None,
+            "id": post_id,
+            "type": post_type,
+            "service": "reddit",
+            "url": None,
+            "deletion_options": None,
+            "content": {
+                "account": request["account"],
+                "normalized_account": request["account"].lower(),
+                "spoilers": inner_content["spoilers"],
+                "original_content": inner_content["original_content"],
+                "nsfw": inner_content["nsfw"],
+                "flair": flair_id,
+                "title": inner_content["title"],
+                "body": content,
+                "subreddit": computed_data["subreddit_display_name"],
+                "normalized_subreddit": inner_content["subreddit"].lower(),
+                "send_replies_to_inbox": inner_content["send_replies_to_inbox"],
+                "comments": comments if comments else [],
+            },
+            "from_csv": from_csv,
+            "caveats": [],
+            "upload": None,
+        }
+        if deletion_options is not None:
+            dict_version["deletion_options"] = {
+                "karma_threshold": deletion_options.get("karma_threshold"),
+                "interval_in_hours": deletion_options["interval_in_hours"],
+            }
     return dict_version
 
 
@@ -716,7 +769,6 @@ def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
     elif post["lifecycle"] == LifecycleStatus.COMPLETED:
         return _make_user_visible_completed_post(post)
     else:
-        # TODO: This code is not valid for draft posts ATM, just a placeholder
         return {
             "id": _encode_post_id(post),
             "content": user_visible_post_content,
@@ -724,7 +776,7 @@ def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
             "date_updated": post["date_updated"],
             "date_scheduled": post["scheduled_date"],
             "status": cast(Any, post["status"]),
-            "lifecycle": LifecycleStatus.SCHEDULED,
+            "lifecycle": LifecycleStatus.DRAFT,
             "deletion_options": post["deletion_options"],
             "account": post["content"]["account"],
         }

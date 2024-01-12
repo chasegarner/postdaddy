@@ -42,13 +42,15 @@ def _get_single_post(principal: Principal, controller: Controller, post_id: str)
     return success({"post": post})
 
 
-def _get_all_posts(principal: Principal, entity: Controller, context: RequestContext):
+def _get_all_posts(
+    principal: Principal, controller: Controller, context: RequestContext
+):
     request = get_posts_request.validate_get_posts_request(context)
 
     if isinstance(request, get_posts_request.SubsequentGetPostsRequest):
-        payload = entity.get_all_posts_subsequent(principal, request.cursor)
+        payload = controller.get_all_posts_subsequent(principal, request.cursor)
     else:
-        payload = entity.get_all_posts(
+        payload = controller.get_all_posts(
             principal,
             status=request.status,
             accounts=request.accounts,
@@ -111,6 +113,22 @@ def schedule_new_post(context: RequestContext, principal: Principal):
     return success({"created": post})
 
 
+@router.authorized_route("/reddit/drafts", method=HttpMethod.POST)
+def schedule_new_draft_post(context: RequestContext, principal: Principal):
+    # TODO: This won't work since data can be left blank
+    post_request = create_standalone_post.validate_standalone_post_request(context)
+
+    try:
+        post = controller.schedule_draft_post(principal, post_request)
+    except PostWarnings as e:
+        return respond(
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+            {"status": "partial", "type": "warnings", "warnings": e.warnings},
+        )
+
+    return success({"created": post})
+
+
 @router.authorized_route("/reddit/posts", method=HttpMethod.PUT)
 def edit_scheduled_post(context: RequestContext, principal: Principal):
     post_request = create_standalone_post.validate_standalone_post_request(context)
@@ -131,6 +149,26 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
                 "date_range": {"start": e.period_start, "end": e.period_end},
                 "limit": e.post_limit,
             },
+        )
+    except PostWarnings as e:
+        return respond(
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+            {"status": "partial", "type": "warnings", "warnings": e.warnings},
+        )
+
+    return success({"updated": post})
+
+
+@router.authorized_route("/reddit/drafts", method=HttpMethod.PUT)
+def edit_draft_post(context: RequestContext, principal: Principal):
+    # TODO: This won't work since data can be left blank
+    post_request = create_standalone_post.validate_standalone_post_request(context)
+
+    try:
+        post = controller.edit_draft_post(
+            principal,
+            post_request,
+            context.query_params["id"],
         )
     except PostWarnings as e:
         return respond(

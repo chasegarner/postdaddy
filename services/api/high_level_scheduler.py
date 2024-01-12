@@ -93,7 +93,21 @@ class RedditHighLevelScheduler:
             )
         ):
             raise PostWarnings(cast(dict[str, Any], warnings))
-        return self.scheduler.schedule_posts(principal, [(post_request, computed_info)])
+        return self.scheduler.schedule_posts(
+            principal, [(post_request, computed_info)], drafts=False
+        )
+
+    def create_draft_post(
+        self,
+        principal: Principal,
+        post_request: CreatePostRequest,
+    ):
+        computed_info = self.validator.validate_single_post_without_guardrails(
+            principal, post_request
+        )
+        return self.scheduler.schedule_posts(
+            principal, [(post_request, computed_info)], drafts=True
+        )
 
     def edit_standalone_post(
         self,
@@ -108,6 +122,7 @@ class RedditHighLevelScheduler:
         use_guardrails: bool = True,
         bypass_warnings: bool = False,
     ):
+        # This method should also work to submit a draft post (AFAIK)
         if use_guardrails:
             computed_info = self.validator.validate_single_post(principal, post_request)
         else:
@@ -136,7 +151,24 @@ class RedditHighLevelScheduler:
         ):
             raise PostWarnings(cast(dict[str, Any], warnings))
         return self.scheduler.update_post_as_user(
-            principal, (post_request, computed_info), existing_post_id
+            principal, (post_request, computed_info), existing_post_id, draft=False
+        )
+
+    def edit_draft_post(
+        self,
+        principal: Principal,
+        post_request: CreatePostRequest,
+        existing_post_id: str,
+    ):
+        computed_info = self.validator.validate_single_post_without_guardrails(
+            principal, post_request
+        )
+        existing_post = self.scheduler.get_post(principal, existing_post_id)
+        if not existing_post or existing_post["lifecycle"] != LifecycleStatus.DRAFT:
+            error_message = "Draft post does not exist"
+            raise InvalidInputError(error_message)
+        return self.scheduler.update_post_as_user(
+            principal, (post_request, computed_info), existing_post_id, draft=True
         )
 
     def delete_post(self, principal: Principal, post_id: str):
@@ -342,7 +374,7 @@ class RedditHighLevelScheduler:
             self.importer.mark_post_as_scheduled(principal, import_id, csv_index)
             accepted.append(csv_index)
 
-        self.scheduler.schedule_posts(principal, to_schedule)
+        self.scheduler.schedule_posts(principal, to_schedule, drafts=False)
         self.importer.update_and_schedule_posts(
             principal,
             import_id,

@@ -158,6 +158,16 @@ class Controller:
             bypass_warnings=bypass_warnings,
         )
 
+    def schedule_draft_post(
+        self,
+        principal: Principal,
+        post_request: CreatePostRequest,
+    ):
+        return self._reddit_scheduler.create_draft_post(
+            principal,
+            post_request,
+        )
+
     @require(Permission.EDIT_POSTS)
     def edit_standalone_post(
         self,
@@ -175,6 +185,18 @@ class Controller:
             self.get_subscription_limits,
             use_guardrails=use_guardrails,
             bypass_warnings=bypass_warnings,
+        )
+
+    def edit_draft_post(
+        self,
+        principal: Principal,
+        post_request: CreatePostRequest,
+        existing_post_id: str,
+    ):
+        return self._reddit_scheduler.edit_draft_post(
+            principal,
+            post_request,
+            existing_post_id,
         )
 
     @require(Permission.DELETE_POSTS)
