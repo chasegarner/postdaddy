@@ -12,6 +12,7 @@ import { FormikType } from "../shared";
 interface Props {
   formik: FormikType;
   overriddenLength: number | undefined;
+  mode: "label" | "placeholder";
 }
 
 export function FormTitleInput(props: Props) {
@@ -22,14 +23,17 @@ export function FormTitleInput(props: Props) {
         props.formik.errors.title !== undefined
       }
     >
-      <FormLabel htmlFor="title" userSelect="none">
-        Post Title
-      </FormLabel>
+      {props.mode === "label" && (
+        <FormLabel htmlFor="title" userSelect="none">
+          Post Title
+        </FormLabel>
+      )}
       <InputGroup>
         <Input
           autoComplete="off"
           id="title"
           isRequired
+          placeholder={props.mode === "placeholder" ? "Title" : undefined}
           {...props.formik.getFieldProps("title")}
         />
         <InputRightAddon userSelect="none">

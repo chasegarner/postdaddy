@@ -3,6 +3,7 @@ import {
   FormErrorMessage,
   FormLabel,
   Stack,
+  useBreakpointValue,
 } from "@chakra-ui/react";
 import React from "react";
 import { Minute, TimeSelect } from "../../../components/TimeSelect";
@@ -18,7 +19,7 @@ interface Props {
 }
 
 export function FormTimeInput(props: Props) {
-  const isDesktop = useIsDesktop();
+  const isDesktop = useBreakpointValue({ base: false, lg: true });
   const [bestTimeSelected, setBestTimeSelected] = React.useState(false);
 
   React.useEffect(() => {

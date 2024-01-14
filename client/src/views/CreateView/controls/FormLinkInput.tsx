@@ -10,6 +10,7 @@ import { FormikType } from "../shared";
 
 interface Props {
   formik: FormikType;
+  mode: "label" | "placeholder";
 }
 
 export function FormLinkInput(props: Props) {
@@ -20,9 +21,11 @@ export function FormLinkInput(props: Props) {
         props.formik.errors.link !== undefined
       }
     >
-      <FormLabel htmlFor="link" userSelect="none">
-        Post Link
-      </FormLabel>
+      {props.mode === "label" && (
+        <FormLabel htmlFor="link" userSelect="none">
+          Post Link
+        </FormLabel>
+      )}
       <InputGroup>
         <Input
           autoCapitalize="off"
@@ -32,6 +35,7 @@ export function FormLinkInput(props: Props) {
           isRequired
           spellCheck="false"
           {...props.formik.getFieldProps("link")}
+          placeholder={props.mode === "placeholder" ? "Link (URL)" : undefined}
         />
       </InputGroup>
       <FormErrorMessage>{props.formik.errors.link as string}</FormErrorMessage>

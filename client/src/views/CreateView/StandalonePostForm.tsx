@@ -56,6 +56,9 @@ import {
   NotificationType,
   generateNotification,
 } from "../../context/NotificationContext";
+import { FormIncludeComment } from "./controls/FormIncludeComment";
+import { FormPostAutoDeletion } from "./controls/FormPostAutoDeletion";
+import { FormRedditPostOptions } from "./controls/FormRedditPostOptions";
 
 type ActionType = "create" | "edit";
 
@@ -308,7 +311,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   );
 
   return (
-    <Container maxW="7xl" my={8}>
+    <Container maxW="5xl" my={8}>
       <DialogBox
         cancelButtonTitle="Keep Editing"
         isOpen={blocker.state === "blocked"}
@@ -353,6 +356,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             formik={managed.formik}
             showAddNewAccount
             subredditLoading={managed.subredditLoading}
+            mode="label"
           />
           <FormSubredditSelect
             changeContext={managed.onContextChange}
@@ -361,22 +365,25 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             lastSubreddit={managed.lastSubreddit}
             subredditError={managed.subredditError}
             subredditLoading={managed.subredditLoading}
+            mode="label"
           />
           <FormTitleInput
             formik={managed.formik}
             overriddenLength={
               managed.validationRules?.title_max_length ?? undefined
             }
+            mode="label"
           />
           <Flex display={showIf(managed.formik.values.type, "text")}>
             <FormTextBodyInput
               formik={managed.formik}
               reactive
               validationRules={managed.validationRules}
+              mode="label"
             />
           </Flex>
           <Flex display={showIf(managed.formik.values.type, "link")}>
-            <FormLinkInput formik={managed.formik} />
+            <FormLinkInput formik={managed.formik} mode="label" />
           </Flex>
           <Flex
             direction="column"
@@ -387,12 +394,10 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
               validationRules={managed.validationRules}
               selectedFile={managed.selectedFile}
               setSelectedFile={managed.setSelectedFile}
+              mode="label"
             />
           </Flex>
-          <Stack
-            direction={isDesktop ? "row" : "column"}
-            spacing={isDesktop ? 8 : 4}
-          >
+          <Stack direction={{ base: "column", lg: "row" }} spacing={4}>
             <FormDateInput
               formik={managed.formik}
               timezone={managed.timezone}
@@ -405,29 +410,25 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             />
           </Stack>
           <Stack
-            direction={{ base: "column", md: "row" }}
-            spacing={{ base: "4", md: "8" }}
+            direction={{ base: "column", lg: "row" }}
+            spacing={{ base: "4", lg: "8" }}
           >
             <FormPostTags
               formik={managed.formik}
               reactive
               validationRules={managed.validationRules}
               nsfwLocked={managed.nsfwLocked}
+              mode="label"
             />
             <FormPostFlair
               formik={managed.formik}
               linkFlair={managed.linkFlair}
+              mode="label"
             />
           </Stack>
-          <FormMoreOptions formik={managed.formik} />
-          {managed.formik.values.addComment && (
-            <Flex>
-              <FormAutoCommentInput formik={managed.formik} />
-            </Flex>
-          )}
-          {managed.formik.values.postDeletionEnabled && (
-            <FormPostDeletionOptions formik={managed.formik} />
-          )}
+          <FormRedditPostOptions formik={managed.formik} />
+          <FormIncludeComment formik={managed.formik} />
+          <FormPostAutoDeletion formik={managed.formik} />
           <Stack
             direction={isDesktop ? "row-reverse" : "column"}
             pt={4}

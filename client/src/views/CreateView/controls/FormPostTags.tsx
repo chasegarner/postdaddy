@@ -16,13 +16,16 @@ interface Props {
   validationRules: RedditPostValidationRules | undefined;
   reactive: boolean;
   nsfwLocked: boolean;
+  mode: "label" | "placeholder";
 }
 
 export function FormPostTags(props: Props) {
   const isDesktop = useIsDesktop();
   return (
     <FormControl>
-      <FormLabel userSelect="none">Post Tags</FormLabel>
+      {props.mode === "label" && (
+        <FormLabel userSelect="none">Post Tags</FormLabel>
+      )}
       <CheckboxGroup>
         <Stack
           backgroundColor="bg-surface"

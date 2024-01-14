@@ -23,6 +23,7 @@ interface Props {
   size?: InputProps["size"];
   showNsfw: boolean;
   boxProps?: BoxProps;
+  placeholder?: string;
 }
 
 export function SubredditAutoCompleteInput(props: Props) {
@@ -88,6 +89,7 @@ export function SubredditAutoCompleteInput(props: Props) {
       size={props.size}
       stringBuilder={(item) => item?.name ?? ""}
       value={props.value}
+      placeholder={props.placeholder}
     />
   );
 }

@@ -14,6 +14,7 @@ interface Props {
   formik: FormikType;
   linkFlair: LinkFlair[] | "error" | undefined;
   onSelect?: (flair: LinkFlair | undefined) => void;
+  mode: "label" | "placeholder";
 }
 
 export function FormPostFlair(props: Props) {
@@ -38,7 +39,7 @@ export function FormPostFlair(props: Props) {
       isInvalid={props.formik.errors.flairId !== undefined}
       zIndex={1}
     >
-      <FormLabel userSelect="none">Flair</FormLabel>
+      {props.mode === "label" && <FormLabel userSelect="none">Flair</FormLabel>}
       {props.linkFlair !== "error" && (
         <FlairSelect
           flair={props.linkFlair}

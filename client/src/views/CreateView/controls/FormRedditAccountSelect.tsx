@@ -14,6 +14,7 @@ interface Props {
   subredditLoading: boolean;
   showAddNewAccount: boolean;
   highlightEmpty?: boolean;
+  mode: "label" | "placeholder";
 }
 
 export function FormRedditAccountSelect(props: Props) {
@@ -36,9 +37,11 @@ export function FormRedditAccountSelect(props: Props) {
 
   return (
     <FormControl isInvalid={isInvalid}>
-      <FormLabel htmlFor="account" userSelect="none">
-        Reddit Account
-      </FormLabel>
+      {props.mode === "label" && (
+        <FormLabel htmlFor="account" userSelect="none">
+          Reddit Account
+        </FormLabel>
+      )}
       <RedditAccountSelect
         onChangeCallback={async (account) => {
           await props.formik.setFieldValue("account", account, true);

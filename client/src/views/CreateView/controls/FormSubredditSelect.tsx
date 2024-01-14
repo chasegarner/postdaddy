@@ -16,6 +16,7 @@ interface Props {
   subredditError: SubredditAccessError | undefined;
   clearSubredditError: () => void;
   lastSubreddit: string | undefined;
+  mode: "label" | "placeholder";
 }
 
 export function FormSubredditSelect(props: Props) {
@@ -30,9 +31,11 @@ export function FormSubredditSelect(props: Props) {
       }
       zIndex={2}
     >
-      <FormLabel htmlFor="subreddit" userSelect="none">
-        Subreddit
-      </FormLabel>
+      {props.mode === "label" && (
+        <FormLabel htmlFor="subreddit" userSelect="none">
+          Subreddit
+        </FormLabel>
+      )}
       <SubredditAutoCompleteInput
         isLoading={props.subredditLoading}
         onChange={async (value) => {
@@ -53,6 +56,7 @@ export function FormSubredditSelect(props: Props) {
         showNsfw={settings.show_nsfw_in_autocomplete}
         submitOnBlur
         value={props.formik.values.subreddit}
+        placeholder={props.mode === "placeholder" ? "Subreddit" : undefined}
       />
       <FormErrorMessage>
         {props.formik.errors.subreddit ||

@@ -133,6 +133,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           highlightEmpty
           showAddNewAccount={false}
           subredditLoading={managed.subredditLoading}
+          mode="label"
         />
         <FormSubredditSelect
           changeContext={managed.onContextChange}
@@ -141,6 +142,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           lastSubreddit={managed.lastSubreddit}
           subredditError={managed.subredditError}
           subredditLoading={managed.subredditLoading}
+          mode="label"
         />
         <FormPostTypeRadio
           formik={managed.formik}
@@ -152,16 +154,18 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           overriddenLength={
             managed.validationRules?.title_max_length ?? undefined
           }
+          mode="label"
         />
         {managed.formik.values.type === "text" && (
           <FormTextBodyInput
             formik={managed.formik}
             reactive={false}
             validationRules={managed.validationRules}
+            mode="label"
           />
         )}
         {managed.formik.values.type === "link" && (
-          <FormLinkInput formik={managed.formik} />
+          <FormLinkInput formik={managed.formik} mode="label" />
         )}
         {managed.formik.values.type === "media" && (
           <FormImageInput
@@ -169,12 +173,14 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
             validationRules={managed.validationRules}
             selectedFile={managed.selectedFile}
             setSelectedFile={managed.setSelectedFile}
+            mode="label"
           />
         )}
         <FormPostFlair
           formik={managed.formik}
           linkFlair={managed.linkFlair}
           onSelect={(flair) => setFlair(flair ?? null)}
+          mode="label"
         />
         <FormDateInput formik={managed.formik} timezone={managed.timezone} />
         <FormTimeInput
@@ -188,6 +194,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           reactive={false}
           validationRules={managed.validationRules}
           nsfwLocked={managed.nsfwLocked}
+          mode={"label"}
         />
         <FormMoreOptions formik={managed.formik} />
         {managed.formik.values.addComment && (

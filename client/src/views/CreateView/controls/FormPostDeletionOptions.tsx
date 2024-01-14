@@ -31,7 +31,6 @@ export function FormPostDeletionOptions(props: Props) {
         padding={4}
         spacing="5"
       >
-        Hours Until Deletion
         <FormControl alignItems="center" display="flex">
           <FormLabel
             htmlFor="autodeletion-interval-in-hours"

@@ -12,9 +12,14 @@ interface Props {
   formik: FormikType;
   validationRules: RedditPostValidationRules | undefined;
   reactive: boolean;
+  mode: "label" | "placeholder";
 }
 
 export function FormTextBodyInput(props: Props) {
+  const textMode = props.validationRules?.text_body_mode;
+  const placeholderValue =
+    textMode === undefined ? "Text" : placeholderValuesForTextMode[textMode];
+
   return (
     <FormControl
       isInvalid={
@@ -22,19 +27,30 @@ export function FormTextBodyInput(props: Props) {
         props.formik.errors.text !== undefined
       }
     >
-      <FormLabel htmlFor="text" userSelect="none">
-        Post Content
-      </FormLabel>
+      {props.mode === "label" && (
+        <FormLabel htmlFor="text" userSelect="none">
+          Post Content
+        </FormLabel>
+      )}
       <Textarea
         backgroundColor="bg-surface"
         id="text"
-        isDisabled={
-          props.reactive &&
-          props.validationRules?.text_body_mode === "title_only"
-        }
+        isDisabled={props.reactive && textMode === "title_only"}
         {...props.formik.getFieldProps("text")}
+        placeholder={
+          props.mode === "placeholder" ? placeholderValue : undefined
+        }
       />
       <FormErrorMessage>{props.formik.errors.text as string}</FormErrorMessage>
     </FormControl>
   );
 }
+
+const placeholderValuesForTextMode: Record<
+  RedditPostValidationRules["text_body_mode"],
+  string
+> = {
+  optional: "Text (optional)",
+  required: "Text (required)",
+  title_only: "Text not allowed",
+};

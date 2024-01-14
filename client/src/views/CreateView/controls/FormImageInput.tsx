@@ -31,6 +31,7 @@ interface Props {
   setSelectedFile: (
     file: ContentFile | "loading" | "unknown" | undefined,
   ) => void;
+  mode: "label" | "placeholder";
 }
 
 export function FormImageInput(props: Props) {
@@ -52,9 +53,11 @@ export function FormImageInput(props: Props) {
         fileIsUnknown
       }
     >
-      <FormLabel htmlFor="link" userSelect="none">
-        Post Media
-      </FormLabel>
+      {props.mode === "label" && (
+        <FormLabel htmlFor="link" userSelect="none">
+          Post Media
+        </FormLabel>
+      )}
       {formik.values.fileId !== "" && selectedFile === undefined && (
         <Spinner size="sm" />
       )}

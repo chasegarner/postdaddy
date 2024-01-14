@@ -32,6 +32,7 @@ interface Props<T> {
   leftAddonText?: string;
   size?: InputProps["size"];
   boxProps?: BoxProps;
+  placeholder?: string;
 }
 
 export function AutoCompleteInput<T>(props: Props<T>) {
@@ -102,6 +103,7 @@ export function AutoCompleteInput<T>(props: Props<T>) {
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck="false"
+                placeholder={props.placeholder}
               />
               {isOpen && props.items !== undefined && (
                 <Box flexGrow={1}>
