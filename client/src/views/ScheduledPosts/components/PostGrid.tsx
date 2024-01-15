@@ -1,10 +1,13 @@
 import {
   Box,
+  Divider,
   HStack,
+  ListItem,
   Skeleton,
   Stack,
   Text,
   TextProps,
+  UnorderedList,
   useBreakpointValue,
   useColorModeValue,
 } from "@chakra-ui/react";
@@ -232,18 +235,19 @@ export function PostGridItem(props: PostGridItemProps) {
           )}
         </HStack>
         {thePost.lifecycle === "attention" && (
-          <HStack mt="4" px={isDesktop ? 8 : 2}>
-            <Text as="span" color="muted" fontSize="sm" fontWeight="bold">
-              Error:
-            </Text>
-            <Stack>
+          <Stack spacing={2} mt="4" px={isDesktop ? 8 : 4}>
+            <Divider />
+            <UnorderedList color="red.500">
               {getFailedPostErrorStrings(thePost).map((errorString) => (
-                <Text color="muted" fontSize="sm" fontWeight="medium">
-                  {errorString}
-                </Text>
+                <ListItem>
+                  <Text color="red.500" fontSize="sm" fontWeight="medium">
+                    {errorString}
+                  </Text>
+                </ListItem>
               ))}
-            </Stack>
-          </HStack>
+              {/* TODO: Add link to suspension resolution here */}
+            </UnorderedList>
+          </Stack>
         )}
       </Box>
     </Skeleton>

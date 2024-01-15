@@ -286,7 +286,7 @@ def _handle_account_suspended_failure(
         event_body["account"],
     )
     if event_body["event_type"] == "post":
-        cancel_post(context, event_body, "PD_ACCOUNT_SUSPENDED")
+        cancel_post(context, event_body, "PD_REDDIT_ACCOUNT_SUSPENDED")
     elif event_body["event_type"] == "deletion":
         mark_deletion_as_failed(
             context, event_body, "Reddit account was suspended, cannot auto-delete post"
