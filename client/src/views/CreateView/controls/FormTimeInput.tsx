@@ -1,7 +1,6 @@
 import {
   FormControl,
   FormErrorMessage,
-  FormLabel,
   Stack,
   useBreakpointValue,
 } from "@chakra-ui/react";
@@ -9,7 +8,6 @@ import React from "react";
 import { Minute, TimeSelect } from "../../../components/TimeSelect";
 import { FormikType } from "../shared";
 import { OptimalTimesPicker } from "./OptimalTimesPicker";
-import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   formik: FormikType;
@@ -44,7 +42,6 @@ export function FormTimeInput(props: Props) {
           props.formik.errors.minute !== undefined)
       }
     >
-      {isDesktop && <FormLabel userSelect="none">&nbsp;</FormLabel>}
       <Stack
         direction={isDesktop ? "row" : "column"}
         justify="center"

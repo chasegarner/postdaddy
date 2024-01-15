@@ -1,4 +1,4 @@
-import { FormControl, FormErrorMessage, FormLabel } from "@chakra-ui/react";
+import { FormControl, FormErrorMessage } from "@chakra-ui/react";
 import React from "react";
 import DatePickerInput from "../../../components/DatePickerInput";
 import { nowWithTimezoneOffset } from "../../../utilities/date";
@@ -20,11 +20,6 @@ export function FormDateInput(props: Props) {
         props.formik.errors.day !== undefined
       }
     >
-      <FormLabel userSelect="none">
-        Post Date (
-        {props.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone})
-      </FormLabel>
-      {/* <Stack dir="row"> */}
       <DatePickerInput
         fromDate={fromDate.toJSDate()}
         id="day"
@@ -35,8 +30,6 @@ export function FormDateInput(props: Props) {
         toDate={toDate.toJSDate()}
         value={props.formik.values.day}
       />
-      {/* <IconButton aria-label="Magic scheduler" icon={<FaMagic/>}></IconButton>
-        </Stack> */}
       <FormErrorMessage>{props.formik.errors.day as string}</FormErrorMessage>
     </FormControl>
   );

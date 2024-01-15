@@ -14,24 +14,23 @@ import {
   CreateStandalonePostState,
 } from "../../model/standalone";
 import { RedditPostValidationRules } from "../../model/validation";
-import { FormAutoCommentInput } from "./controls/FormAutoCommentInput";
-import { FormDateInput } from "./controls/FormDateInput";
 import { FormLinkInput } from "./controls/FormLinkInput";
-import { FormMoreOptions } from "./controls/FormMoreOptions";
-import { FormPostDeletionOptions } from "./controls/FormPostDeletionOptions";
 import { FormPostFlair } from "./controls/FormPostFlair";
 import { FormPostTags } from "./controls/FormPostTags";
 import { FormPostTypeRadio } from "./controls/FormPostTypeRadio";
 import { FormRedditAccountSelect } from "./controls/FormRedditAccountSelect";
 import { FormSubredditSelect } from "./controls/FormSubredditSelect";
 import { FormTextBodyInput } from "./controls/FormTextBodyInput";
-import { FormTimeInput } from "./controls/FormTimeInput";
 import { FormTitleInput } from "./controls/FormTitleInput";
 import { useBasePostEditor } from "./hooks";
 import { buildCreatePostRequestFromFormState } from "./shared";
 import { FormImageInput } from "./controls/FormImageInput";
 import { useQueryClient } from "@tanstack/react-query";
 import { Query } from "../../query";
+import { FormIncludeComment } from "./controls/FormIncludeComment";
+import { FormPostAutoDeletion } from "./controls/FormPostAutoDeletion";
+import { FormRedditPostOptions } from "./controls/FormRedditPostOptions";
+import { FormScheduledDateInput } from "./controls/FormScheduledDateInput";
 
 export interface UpdatePostDialogContentsProps<
   T extends CreateStandalonePostSchema,
@@ -182,13 +181,6 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           onSelect={(flair) => setFlair(flair ?? null)}
           mode="label"
         />
-        <FormDateInput formik={managed.formik} timezone={managed.timezone} />
-        <FormTimeInput
-          formik={managed.formik}
-          lastSubreddit={managed.lastSubreddit}
-          timezone={managed.timezone}
-          use24HourTime={managed.use24HourTime}
-        />
         <FormPostTags
           formik={managed.formik}
           reactive={false}
@@ -196,13 +188,16 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           nsfwLocked={managed.nsfwLocked}
           mode={"label"}
         />
-        <FormMoreOptions formik={managed.formik} />
-        {managed.formik.values.addComment && (
-          <FormAutoCommentInput formik={managed.formik} />
-        )}
-        {managed.formik.values.postDeletionEnabled && (
-          <FormPostDeletionOptions formik={managed.formik} />
-        )}
+        <FormRedditPostOptions formik={managed.formik} />
+        <FormScheduledDateInput
+          formik={managed.formik}
+          lastSubreddit={managed.lastSubreddit}
+          timezone={managed.timezone}
+          use24HourTime={managed.use24HourTime}
+          singleRow={false}
+        />
+        <FormIncludeComment formik={managed.formik} />
+        <FormPostAutoDeletion formik={managed.formik} />
       </Stack>
     </DialogBox>
   );

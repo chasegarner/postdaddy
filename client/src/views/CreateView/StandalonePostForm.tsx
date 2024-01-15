@@ -9,6 +9,7 @@ import {
   Stack,
   Text,
   Tooltip,
+  useBreakpointValue,
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
@@ -31,13 +32,8 @@ import { FormTitleInput } from "./controls/FormTitleInput";
 import { FormTextBodyInput } from "./controls/FormTextBodyInput";
 import { FormLinkInput } from "./controls/FormLinkInput";
 import { FormImageInput } from "./controls/FormImageInput";
-import { FormDateInput } from "./controls/FormDateInput";
-import { FormTimeInput } from "./controls/FormTimeInput";
 import { FormPostTags } from "./controls/FormPostTags";
 import { FormPostFlair } from "./controls/FormPostFlair";
-import { FormPostDeletionOptions } from "./controls/FormPostDeletionOptions";
-import { FormAutoCommentInput } from "./controls/FormAutoCommentInput";
-import { FormMoreOptions } from "./controls/FormMoreOptions";
 import { FormPostTypeRadio } from "./controls/FormPostTypeRadio";
 import { FormTouchType, useBasePostEditor } from "./hooks";
 import DialogBox from "../../components/DialogBox";
@@ -59,6 +55,7 @@ import {
 import { FormIncludeComment } from "./controls/FormIncludeComment";
 import { FormPostAutoDeletion } from "./controls/FormPostAutoDeletion";
 import { FormRedditPostOptions } from "./controls/FormRedditPostOptions";
+import { FormScheduledDateInput } from "./controls/FormScheduledDateInput";
 
 type ActionType = "create" | "edit";
 
@@ -96,6 +93,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   const { showModal } = useActionModal();
   const queryClient = useQueryClient();
+
+  const singleDateRow = useBreakpointValue({ base: false, lg: true });
 
   React.useEffect(() => {
     Crisp.chat.hide();
@@ -397,36 +396,26 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
               mode="label"
             />
           </Flex>
-          <Stack direction={{ base: "column", lg: "row" }} spacing={4}>
-            <FormDateInput
-              formik={managed.formik}
-              timezone={managed.timezone}
-            />
-            <FormTimeInput
-              formik={managed.formik}
-              lastSubreddit={managed.lastSubreddit}
-              timezone={managed.timezone}
-              use24HourTime={managed.use24HourTime}
-            />
-          </Stack>
-          <Stack
-            direction={{ base: "column", lg: "row" }}
-            spacing={{ base: "4", lg: "8" }}
-          >
-            <FormPostTags
-              formik={managed.formik}
-              reactive
-              validationRules={managed.validationRules}
-              nsfwLocked={managed.nsfwLocked}
-              mode="label"
-            />
-            <FormPostFlair
-              formik={managed.formik}
-              linkFlair={managed.linkFlair}
-              mode="label"
-            />
-          </Stack>
+          <FormPostFlair
+            formik={managed.formik}
+            linkFlair={managed.linkFlair}
+            mode="label"
+          />
+          <FormPostTags
+            formik={managed.formik}
+            reactive
+            validationRules={managed.validationRules}
+            nsfwLocked={managed.nsfwLocked}
+            mode="label"
+          />
           <FormRedditPostOptions formik={managed.formik} />
+          <FormScheduledDateInput
+            formik={managed.formik}
+            lastSubreddit={managed.lastSubreddit}
+            timezone={managed.timezone}
+            use24HourTime={managed.use24HourTime}
+            singleRow={singleDateRow ?? false}
+          />
           <FormIncludeComment formik={managed.formik} />
           <FormPostAutoDeletion formik={managed.formik} />
           <Stack
