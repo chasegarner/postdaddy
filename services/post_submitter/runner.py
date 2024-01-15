@@ -39,7 +39,7 @@ from shared.uploads import UploadHandler
 from shared.user import NativeUserManager
 
 from .context import SubmissionContext
-from .events.common import initialize_client
+from .events.common import initialize_client, load_redditor
 from .events.delete import delete_if_necessary, mark_deletion_as_failed
 from .events.post import cancel_post, post_to_reddit, reschedule_post
 from .events.stats import update_post_stats, update_post_stats_no_op
@@ -200,6 +200,15 @@ async def _run_event(
                     _handle_other_praw_failure(context, event_body)
                     return
 
+            load_redditor_result = await load_redditor(client, entity_id, account_name)
+
+            if (
+                load_redditor_result["type"] == "error"
+                and load_redditor_result["code"] == "suspended"
+            ):
+                _handle_account_suspended_failure(context, event_body)
+                return
+
             if event_body["event_type"] == "post":
                 is_user_paid = (
                     context.subscription_manager.get_subscription(
@@ -233,10 +242,28 @@ def _handle_praw_authentication_failure(
         event_body["account"],
     )
     if event_body["event_type"] == "post":
-        cancel_post(context, event_body)
+        cancel_post(context, event_body, "PD_SOCIAL_TOKEN_REVOKED")
     elif event_body["event_type"] == "deletion":
         mark_deletion_as_failed(
             context, event_body, "PRAW failed to authenticate (token probably revoked)"
+        )
+    elif event_body["event_type"] == "update-stats":
+        update_post_stats_no_op(event_body, context)
+
+
+def _handle_account_suspended_failure(
+    context: SubmissionContext, event_body: SubmissionServiceMessageTypes
+):
+    logger.warning(
+        "Reddit account likely suspended for entity %s, account %s",
+        event_body["entity_id"],
+        event_body["account"],
+    )
+    if event_body["event_type"] == "post":
+        cancel_post(context, event_body, "PD_ACCOUNT_SUSPENDED")
+    elif event_body["event_type"] == "deletion":
+        mark_deletion_as_failed(
+            context, event_body, "Reddit account was suspended, cannot auto-delete post"
         )
     elif event_body["event_type"] == "update-stats":
         update_post_stats_no_op(event_body, context)
@@ -267,7 +294,7 @@ def _handle_other_praw_failure(
         event_body["account"],
     )
     if event_body["event_type"] == "post":
-        cancel_post(context, event_body)
+        cancel_post(context, event_body, "PD_SOCIAL_TOKEN_REVOKED")
     elif event_body["event_type"] == "deletion":
         mark_deletion_as_failed(context, event_body, "PRAW failed to load")
     elif event_body["event_type"] == "update-stats":

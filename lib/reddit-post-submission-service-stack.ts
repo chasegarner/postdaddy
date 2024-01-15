@@ -405,6 +405,33 @@ export class RedditPostSubmissionServiceStack extends Stack {
     makeFailureAlarm(this, loadSubmissionDimensions, alarmAction);
     makeTransientFailureAlarm(this, loadSubmissionDimensions, alarmAction);
 
+    // LoadRedditor - Performed just after initializing a client, a quick
+    // check to see if the Reddit account is suspended
+
+    const loadRedditorDimensions = makeMetricDimensions(
+      "LoadRedditor",
+      "asyncpraw.Reddit.redditor",
+      this.logGroup,
+    );
+
+    makeFailureAlarm(this, loadRedditorDimensions, alarmAction);
+    makeTransientFailureAlarm(this, loadRedditorDimensions, alarmAction);
+
+    new Alarm(this, "RedditLoadRedditorSuspendedAlarm", {
+      alarmName: "RedditLoadRedditorSuspendedAlarm",
+      alarmDescription:
+        "Fires when praw's client.redditor().load() fails because it's not found (account likely suspended).",
+      metric: new Metric({
+        namespace: "PostDaddy",
+        metricName: "Suspended",
+        dimensionsMap: loadRedditorDimensions,
+        statistic: "Sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
     // PostComment - When comments are posted after submitting a post
 
     const postCommentDimensions = makeMetricDimensions(

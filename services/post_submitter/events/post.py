@@ -768,12 +768,12 @@ def reschedule_post(
     context.scheduler.reschedule_post(principal, body["sort_key"], time_in_minutes * 60)
 
 
-def cancel_post(context: SubmissionContext, body: NewPostPayload):
+def cancel_post(context: SubmissionContext, body: NewPostPayload, reason: str):
     principal = UserIdPrincipal(body["entity_id"], body["context_id"], body["user_id"])
     context.scheduler.mark_post_id_as_failed(
         principal,
         body["sort_key"],
-        ["PD_SOCIAL_TOKEN_REVOKED"],
+        [reason],
     )
 
 

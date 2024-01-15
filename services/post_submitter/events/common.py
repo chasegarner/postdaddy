@@ -447,6 +447,55 @@ async def load_submission(
     return {"type": "success", "submission": cast(praw_models.Submission, submission)}
 
 
+class _LoadRedditorSuspended(TypedDict):
+    type: Literal["error"]
+    code: Literal["suspended"]
+
+
+_LoadRedditorResult = _Success | _Failure | _TransientFailure | _LoadRedditorSuspended
+
+
+async def load_redditor(
+    client: Reddit,
+    entity_id: str,
+    account_name: str,
+) -> _LoadRedditorResult:
+    async with get_reddit_operation_metrics(
+        operation_name="LoadRedditor",
+        method_name="Reddit.redditor",
+        properties={
+            MetricConstants.ENTITY_ID: entity_id,
+            MetricConstants.SERVICE_ACCOUNT_NAME: account_name,
+        },
+    ) as metrics_operation:
+        try:
+            user = cast(praw_models.Redditor, await client.redditor(account_name))  # type: ignore
+            await user.load()
+        except (
+            praw_exceptions.AsyncPRAWException,
+            prawcore_exceptions.AsyncPrawcoreException,
+        ) as err:
+            if isinstance(err, prawcore_exceptions.NotFound):
+                response: aiohttp.ClientResponse = err.response
+                metrics_operation.put_metric(err.__class__.__name__, 1)
+                metrics_operation.put_metric("Suspended", 1)
+                metrics_operation.set_property(
+                    MetricConstants.STATUS_CODE, response.status
+                )
+                logger.warning(
+                    "Failed to load Reddit account information for %s; user is probably suspended",
+                    account_name,
+                )
+                return {"type": "error", "code": "suspended"}
+            return await _handle_default_praw_exception(metrics_operation, err)
+        except Exception as err:
+            return _handle_default_non_praw_exception(metrics_operation, err)
+        else:
+            metrics_operation.put_metric(MetricConstants.SUCCESS, 1)
+
+    return {"type": "success"}
+
+
 _PostCommentResult = _Success | _Failure | _TransientFailure
 
 

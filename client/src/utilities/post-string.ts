@@ -9,6 +9,7 @@ const knownErrorCodes = [
   "PD_REDGIFS_NOT_LINKED",
   "PD_REDGIFS_UPLOAD_FAILURE",
   "PD_SOCIAL_TOKEN_REVOKED",
+  "PD_ACCOUNT_SUSPENDED",
   "PD_SUBREDDIT_NOEXIST",
   "PD_SUBREDDIT_USER_NOT_AUTHORIZED",
   "REDDIT_ALREADY_SUB",
@@ -70,6 +71,8 @@ const errorStringsEnUs: Record<ErrorCode, string> = {
   PD_REDGIFS_UPLOAD_FAILURE: "Failed to upload media to RedGIFs",
   PD_SOCIAL_TOKEN_REVOKED:
     "Could not connect to Reddit as user %s; please reconnect this account",
+  PD_ACCOUNT_SUSPENDED:
+    "Reddit account %s has been suspended; appeal the suspension before posting again",
   PD_SUBREDDIT_LOAD_FAILURE: "Failed to load details for subreddit r/%s",
   PD_SUBREDDIT_NOEXIST:
     "Subreddit r/%s does not exist or has been banned from Reddit",
@@ -173,6 +176,7 @@ const stringToFormatFunction: Record<
   PD_REDGIFS_NOT_LINKED: formatAccount,
   PD_REDGIFS_UPLOAD_FAILURE: noFormat,
   PD_SOCIAL_TOKEN_REVOKED: formatAccount,
+  PD_ACCOUNT_SUSPENDED: formatAccount,
   PD_SUBREDDIT_LOAD_FAILURE: formatSubreddit,
   PD_SUBREDDIT_NOEXIST: formatSubreddit,
   PD_SUBREDDIT_USER_NOT_AUTHORIZED: formatUserSubreddit,
