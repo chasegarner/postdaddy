@@ -33,16 +33,10 @@ def get_async_praw_for_service_account(
     accessor: RedditConnectionsAccessor,
     service_account_identifier: str,
 ):
-    service_account_name = accessor.get_service_account_name(service_account_identifier)
-    if not service_account_name:
-        raise NoServiceAccountError
-    try:
-        return _get_async_praw_flat(
-            reddit_secret,
-            _get_entity_refresh_token(accessor, "PostDaddy", service_account_name),
-        )
-    except Exception as e:
-        raise NoServiceAccountError from e
+    return _get_async_praw_flat(
+        reddit_secret,
+        _get_entity_refresh_token(accessor, "PostDaddy", service_account_identifier),
+    )
 
 
 @contextlib.contextmanager
