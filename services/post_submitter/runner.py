@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 
+from asyncpraw import Reddit
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
@@ -13,7 +14,11 @@ from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailTemplate
 from shared.environment import get_application_stage_name, require
 from shared.events.model import generate_batch_item_failures
-from shared.reddit.accessor import TokenDeauthorizedError, get_async_praw_with_accessor
+from shared.reddit.accessor import (
+    TokenDeauthorizedError,
+    get_async_praw_for_service_account,
+    get_async_praw_with_accessor,
+)
 from shared.reddit.authorization import (
     AlreadyDeauthorizedError,
     RedditConnectionsAccessor,
@@ -39,7 +44,7 @@ from shared.uploads import UploadHandler
 from shared.user import NativeUserManager
 
 from .context import SubmissionContext
-from .events.common import initialize_client, load_redditor
+from .events.common import initialize_client, is_account_suspended
 from .events.delete import delete_if_necessary, mark_deletion_as_failed
 from .events.post import cancel_post, post_to_reddit, reschedule_post
 from .events.stats import update_post_stats, update_post_stats_no_op
@@ -146,15 +151,38 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 
 async def _process_records(records: list[SqsMessage], context: SubmissionContext):
-    tasks = [_process_record(record, context) for record in records]
+    try:
+        service_praw = get_async_praw_for_service_account(
+            reddit_secret=_reddit_secret,
+            accessor=_accessor,
+            service_account_identifier="indexing_sfw",
+        )
+        try:
+            await service_praw.auth.scopes()
+        except Exception:
+            logger.exception("Failed to get tokens for service Reddit account")
+            await service_praw.close()
+            service_praw = None
+    except Exception:
+        logger.exception("Failed to load the service-wide praw account")
+        service_praw = None
+
+    tasks = [_process_record(record, context, service_praw) for record in records]
     results = await asyncio.gather(*tasks)
-    return [result for result in results if result is not None]
+    ret = [result for result in results if result is not None]
+
+    if service_praw is not None:
+        await service_praw.close()
+
+    return ret
 
 
-async def _process_record(record: SqsMessage, context: SubmissionContext):
+async def _process_record(
+    record: SqsMessage, context: SubmissionContext, service_praw: Reddit | None
+):
     try:
         event_body: SubmissionServiceMessageTypes = json.loads(record["body"])
-        await _run_event(event_body, context)
+        await _run_event(event_body, context, service_praw)
     except Exception:
         # TODO: Push an event back by X amount of time, update fire time, and denote as delayed in the UI
         logger.exception("Completely unhandled exception during a post event")
@@ -164,6 +192,7 @@ async def _process_record(record: SqsMessage, context: SubmissionContext):
 async def _run_event(
     event_body: SubmissionServiceMessageTypes,
     context: SubmissionContext,
+    service_praw: Reddit | None,
 ):
     entity_id = event_body["entity_id"]
     account_name = event_body["account"]
@@ -200,11 +229,8 @@ async def _run_event(
                     _handle_other_praw_failure(context, event_body)
                     return
 
-            load_redditor_result = await load_redditor(client, entity_id, account_name)
-
-            if (
-                load_redditor_result["type"] == "error"
-                and load_redditor_result["code"] == "suspended"
+            if service_praw is not None and await is_account_suspended(
+                service_praw, account_name
             ):
                 _handle_account_suspended_failure(context, event_body)
                 return

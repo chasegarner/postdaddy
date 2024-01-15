@@ -611,3 +611,19 @@ def _build_error_string(
     exception: Exception,
 ):
     return f"Encountered a(n) {exception.__class__.__name__} during the Reddit {metrics_operation.operation_name} operation (method: {metrics_operation.method_name}); properties: {metrics_operation.metric_properties}"
+
+
+async def is_account_suspended(
+    initialized_service_client: Reddit, account_to_lookup: str
+):
+    response = await load_redditor(
+        initialized_service_client, "PostDaddy", account_to_lookup
+    )
+
+    if response["type"] == "error" and response["code"] == "suspended":
+        return True
+
+    if response["type"] == "error":
+        logger.error("Failed to check if an account is suspended but continuing anyway")
+
+    return False

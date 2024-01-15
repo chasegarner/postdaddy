@@ -18,6 +18,33 @@ def _get_async_praw(secret: RedditSecret, refresh_token: str):
         yield apraw
 
 
+def _get_async_praw_flat(secret: RedditSecret, refresh_token: str):
+    return asyncpraw.Reddit(
+        client_id=secret["client_id"],
+        client_secret=secret["client_secret"],
+        user_agent=MAIN_APP_USER_AGENT,
+        refresh_token=refresh_token,
+    )
+
+
+def get_async_praw_for_service_account(
+    *,
+    reddit_secret: RedditSecret,
+    accessor: RedditConnectionsAccessor,
+    service_account_identifier: str,
+):
+    service_account_name = accessor.get_service_account_name(service_account_identifier)
+    if not service_account_name:
+        raise NoServiceAccountError
+    try:
+        return _get_async_praw_flat(
+            reddit_secret,
+            _get_entity_refresh_token(accessor, "PostDaddy", service_account_name),
+        )
+    except Exception as e:
+        raise NoServiceAccountError from e
+
+
 @contextlib.contextmanager
 def get_async_praw_with_accessor(
     *,
@@ -45,4 +72,8 @@ def _get_entity_refresh_token(
 
 
 class TokenDeauthorizedError(Exception):
+    pass
+
+
+class NoServiceAccountError(Exception):
     pass
