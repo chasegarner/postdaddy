@@ -2,6 +2,9 @@ import {
   Box,
   Divider,
   HStack,
+  Icon,
+  IconButton,
+  Link,
   ListItem,
   Skeleton,
   Stack,
@@ -17,8 +20,9 @@ import { PostPreview } from "../PostPreview";
 import { useDatePreferences } from "../../../context/UserInfoContext";
 import { DateTime } from "luxon";
 import { useIsDesktop } from "../../../hooks/desktop";
-import { getFailedPostErrorStrings } from "../../../utilities/post-string";
+import { getFailedPostErrorData } from "../../../utilities/post-string";
 import { capitalize } from "../../../utilities/string";
+import { FaQuestionCircle } from "react-icons/fa";
 
 interface Props {
   posts: PostRow[] | undefined;
@@ -238,13 +242,26 @@ export function PostGridItem(props: PostGridItemProps) {
           <Stack spacing={2} mt="4" px={isDesktop ? 8 : 4}>
             <Divider />
             <UnorderedList color="red.500">
-              {getFailedPostErrorStrings(thePost).map((errorString) => (
-                <ListItem>
-                  <Text color="red.500" fontSize="sm" fontWeight="medium">
-                    {errorString}
-                  </Text>
-                </ListItem>
-              ))}
+              {getFailedPostErrorData(thePost).map(
+                ([code, errorString, helpPageUrl]) => (
+                  <ListItem key={code}>
+                    <HStack justify={"space-between"}>
+                      <Text fontSize="sm" fontWeight="medium">
+                        {errorString}
+                      </Text>
+                      {helpPageUrl && (
+                        <IconButton
+                          onClick={() => window.open(helpPageUrl, "_blank")}
+                          variant={"ghost"}
+                          size="sm"
+                          aria-label="get help"
+                          icon={<FaQuestionCircle />}
+                        />
+                      )}
+                    </HStack>
+                  </ListItem>
+                ),
+              )}
               {/* TODO: Add link to suspension resolution here */}
             </UnorderedList>
           </Stack>

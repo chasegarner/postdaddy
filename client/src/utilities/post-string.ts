@@ -1,5 +1,6 @@
 import { FailedPostRow } from "../model/posts";
 import { sprintf } from "sprintf-js";
+import { HelpPaths } from "../routes";
 
 const knownErrorCodes = [
   "PD_ACCOUNT_SUSPENDED",
@@ -65,7 +66,7 @@ type ErrorCode = (typeof knownErrorCodes)[number];
 const errorStringsEnUs: Record<ErrorCode, string> = {
   // Deprecated
   PD_ACCOUNT_SUSPENDED:
-    "Account u/%s has been suspended on Reddit; appeal and remove the suspension before posting again",
+    "Account u/%s has been suspended on Reddit; recover the account before rescheduling the post",
   PD_APPLICATION_ERROR: "Failed to submit the post; application error",
   PD_IMGVAULT_UPLOAD_FAILURE: "Failed to upload media to imgvau.lt",
   PD_MEDIA_MISSING:
@@ -73,7 +74,7 @@ const errorStringsEnUs: Record<ErrorCode, string> = {
   PD_REDGIFS_NOT_LINKED:
     "Reddit account %s could not post adult NSFW content; please associate a RedGIFs account with this account",
   PD_REDDIT_ACCOUNT_SUSPENDED:
-    "Account u/%s has been suspended on Reddit; appeal and remove the suspension before posting again",
+    "Account u/%s has been suspended on Reddit; recover the account before rescheduling the post",
   PD_REDGIFS_UPLOAD_FAILURE: "Failed to upload media to RedGIFs",
   PD_SOCIAL_TOKEN_REVOKED:
     "Could not connect to Reddit as user %s; please reconnect this account",
@@ -232,7 +233,20 @@ const stringToFormatFunction: Record<
   REDDIT_VERIFIED_USER_REQUIRED: formatSubreddit,
 };
 
-export function getFailedPostErrorStrings(post: FailedPostRow) {
+const errorCodeToHelpPage: Partial<Record<ErrorCode, HelpPaths>> = {
+  PD_ACCOUNT_SUSPENDED: HelpPaths.RedditAccountSuspended,
+  PD_REDDIT_ACCOUNT_SUSPENDED: HelpPaths.RedditAccountSuspended,
+};
+
+export function getFailedPostErrorData(
+  post: FailedPostRow,
+): [ErrorCode, string, string | undefined][] {
   const errorCodes = post.failure_codes as ErrorCode[];
-  return errorCodes.map((code) => stringToFormatFunction[code](post, code));
+  return errorCodes.map((code) => {
+    return [
+      code,
+      stringToFormatFunction[code](post, code),
+      errorCodeToHelpPage[code],
+    ];
+  });
 }

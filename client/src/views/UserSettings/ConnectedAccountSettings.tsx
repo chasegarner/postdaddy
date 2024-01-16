@@ -582,7 +582,8 @@ function useRelinkAccountModal(setLoading: (value: boolean) => void) {
       },
       tertiaryButton: {
         title: "Help",
-        action: () => window.open(HelpPaths.DisconnectedAccount, "_blank"),
+        action: () =>
+          window.open(HelpPaths.RedditAccountDeauthorized, "_blank"),
       },
     });
 }

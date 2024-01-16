@@ -27,5 +27,6 @@ export enum Paths {
 }
 
 export enum HelpPaths {
-  DisconnectedAccount = "https://help.postdaddy.com/troubleshooting/deauthorized-reddit-account/",
+  RedditAccountDeauthorized = "https://help.postdaddy.com/troubleshooting/deauthorized-reddit-account/",
+  RedditAccountSuspended = "https://help.postdaddy.com/troubleshooting/suspended-reddit-account/",
 }

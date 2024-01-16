@@ -115,7 +115,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           },
           secondaryButton: {
             title: "Help",
-            onClick: () => window.open(HelpPaths.DisconnectedAccount, "_blank"),
+            onClick: () =>
+              window.open(HelpPaths.RedditAccountDeauthorized, "_blank"),
             shouldClose: false,
           },
         },
