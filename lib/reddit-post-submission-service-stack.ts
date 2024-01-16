@@ -38,6 +38,7 @@ interface Props extends StackProps {
   baseApiEndpoint: string;
   postTable: Table;
   alarmTopic: ITopic;
+  alertTopic: ITopic;
   contentFilesystemTable: Table;
   imgurClientId: string;
   fireDateIndexName: string;
@@ -161,6 +162,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
     props.redgifsSecret.grantRead(lambda);
     props.imgvaultSecret.grantRead(lambda);
 
+    const alertAction = new SnsAction(props.alertTopic);
     const alarmAction = new SnsAction(props.alarmTopic);
 
     new Alarm(this, "RedditPostSubmissionLatencyAlarm", {
@@ -430,7 +432,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       threshold: 1,
       evaluationPeriods: 1,
       treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    }).addAlarmAction(alertAction);
 
     // PostComment - When comments are posted after submitting a post
 

@@ -404,6 +404,7 @@ export class ApplicationStage extends Stage {
           imgvaultSecret: sharedResourceStack.imgvaultSecret,
           baseApiEndpoint,
           postTable: sharedResourceStack.postTable,
+          alertTopic: sharedResourceStack.alertTopic,
           alarmTopic: sharedResourceStack.alarmTopic,
           contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
           imgurClientId,
