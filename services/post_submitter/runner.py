@@ -76,6 +76,12 @@ _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
+# These two are really noisy and have distracting messages
+logging.getLogger("aws_embedded_metrics").setLevel(logging.WARNING)
+logging.getLogger("aws_xray_sdk").setLevel(logging.ERROR)
+logging.getLogger("botocore.credentials").setLevel(logging.WARNING)
+logging.getLogger("codeguru_profiler_agent").setLevel(logging.WARNING)
+
 tracer = Tracer(service="PostSubmitterService")
 
 
@@ -196,10 +202,19 @@ async def _run_event(
 ):
     entity_id = event_body["entity_id"]
     account_name = event_body["account"]
+    event_type = event_body["event_type"]
+
+    logger.info(
+        "Processing %s event for u/%s (entity %s); full event body: %s",
+        event_type,
+        account_name,
+        entity_id,
+        event_body,
+    )
 
     tracer.put_annotation("principal", entity_id)
     tracer.put_annotation("reddit_account", account_name)
-    tracer.put_annotation("operation", event_body["event_type"])
+    tracer.put_annotation("operation", event_type)
 
     try:
         with get_async_praw_with_accessor(

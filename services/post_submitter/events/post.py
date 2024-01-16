@@ -544,7 +544,6 @@ def _generate_video_thumbnail(video_file_path: pathlib.Path):
         "true",
         str(output_filename),
     ]
-    logger.info("Generating video thumbnail with command: %s", " ".join(ffmpeg_command))
     try:
         subprocess.run(ffmpeg_command, check=True)  # noqa: S603
     except subprocess.CalledProcessError:
