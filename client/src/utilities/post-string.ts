@@ -66,7 +66,7 @@ type ErrorCode = (typeof knownErrorCodes)[number];
 const errorStringsEnUs: Record<ErrorCode, string> = {
   // Deprecated
   PD_ACCOUNT_SUSPENDED:
-    "Account u/%s has been suspended on Reddit; recover the account before rescheduling the post",
+    "Account u/%s has been suspended on Reddit; appeal the suspension, and wait until it is lifted before rescheduling the post",
   PD_APPLICATION_ERROR: "Failed to submit the post; application error",
   PD_IMGVAULT_UPLOAD_FAILURE: "Failed to upload media to imgvau.lt",
   PD_MEDIA_MISSING:
@@ -74,7 +74,7 @@ const errorStringsEnUs: Record<ErrorCode, string> = {
   PD_REDGIFS_NOT_LINKED:
     "Reddit account %s could not post adult NSFW content; please associate a RedGIFs account with this account",
   PD_REDDIT_ACCOUNT_SUSPENDED:
-    "Account u/%s has been suspended on Reddit; recover the account before rescheduling the post",
+    "Account u/%s has been suspended on Reddit; appeal the suspension, and wait until it is lifted before rescheduling the post",
   PD_REDGIFS_UPLOAD_FAILURE: "Failed to upload media to RedGIFs",
   PD_SOCIAL_TOKEN_REVOKED:
     "Could not connect to Reddit as user %s; please reconnect this account",

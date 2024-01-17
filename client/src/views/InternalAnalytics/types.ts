@@ -4,7 +4,7 @@ export type ReferralSource =
   | "google"
   | "reddit"
   | "affiliate";
-export type CampaignType = "self_referral" | "f1";
+export type CampaignType = "self_referral" | "f1" | "f2";
 export type MediumType =
   | "cpc"
   | "direct_link"
@@ -30,6 +30,7 @@ export const knownCampaignTypesToUserFriendlyName: Record<
 > = {
   self_referral: "Organic Advertising",
   f1: "Fizzi (1st campaign)",
+  f2: "Fizzi (2nd, no competitor bids)",
 };
 
 export const knownMediumTypesToUserFriendlyName: Record<MediumType, string> = {

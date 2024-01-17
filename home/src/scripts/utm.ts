@@ -37,7 +37,7 @@ function setCookie(name: string, value: string, numberOfDays: number) {
   document.cookie = cookieValue;
 }
 
-type AdCampaign = "f1";
+type AdCampaign = "f1" | "f2";
 
 type Referral = {
   source: string;
@@ -50,6 +50,11 @@ const adCampaignToReferral: Record<AdCampaign, Referral> = {
     source: "google",
     medium: "cpc",
     campaign: "f1",
+  },
+  f2: {
+    source: "google",
+    medium: "cpc",
+    campaign: "f2",
   },
 };
 
