@@ -14,6 +14,7 @@ from authenticator.auth import (
     AuthSpecificHighLevelCognitoClient,
     BadInputError,
     SimplePasswordError,
+    UserBannedError,
     UsernameAlreadyExistsError,
     UserSignUpManager,
     ValidationLambdaError,
@@ -88,6 +89,12 @@ _SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
+
+logging.getLogger("aws_embedded_metrics").setLevel(logging.WARNING)
+logging.getLogger("aws_xray_sdk").setLevel(logging.ERROR)
+logging.getLogger("botocore.credentials").setLevel(logging.WARNING)
+logging.getLogger("codeguru_profiler_agent").setLevel(logging.WARNING)
+
 tracer = Tracer(service="AuthenticationService")
 _secret_key = get_secret(APP_SECRET_KEY_NAME)["key"]
 
@@ -269,6 +276,8 @@ def _attempt_login(
 ):
     try:
         tokens = client.login(credentials)
+    except UserBannedError:
+        raise ErrorResponse(HTTPStatus.FORBIDDEN, ErrorCodes.USER_BANNED)
     except AuthorizationError:
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.INVALID_CREDENTIALS)
     return _respond_with_login_cookies(tokens)

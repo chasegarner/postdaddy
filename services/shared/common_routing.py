@@ -49,6 +49,9 @@ def _build_authorized_user(
     except UserNotAuthorizedError:
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Token invalid or expired")
 
+    if user.banned:
+        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Account is banned")
+
     if context.headers.get("x-spoof") and user.can_spoof():
         spoofed_user = user_manager.get_user_by_email_address(
             context.headers["x-spoof"]

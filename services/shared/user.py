@@ -45,6 +45,7 @@ class _UserRecord(TypedDict):
     verified: bool
     name: str
     marketing: _UserMarketingInfo
+    banned: NotRequired[bool]
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,7 @@ class User:
     _name: str | None = None
     admin: bool = False
     spoofer: bool = False
+    banned: bool
 
     @property
     def name(self):
@@ -110,6 +112,7 @@ class NativeUserManager:
             email_verified=user_record["verified"],
             _name=user_record["name"],
             marketing=user_record["marketing"],
+            banned=user_record.get("banned", False),
         )
 
     def get_user_by_email_address(self, email_address: str):
@@ -122,6 +125,7 @@ class NativeUserManager:
             email_verified=user_record["verified"],
             _name=user_record["name"],
             marketing=user_record["marketing"],
+            banned=user_record.get("banned", False),
         )
 
     def unsafe_delete_user(self, user_id: str):
@@ -232,6 +236,20 @@ class NativeUserManager:
             merge_maps=True,
         )
 
+    def unsafe_ban_user(self, user: User):
+        self._adapter.update(
+            _make_user_record_partition_key(user.id),
+            _make_user_record_sort_key(),
+            {"banned": True},
+        )
+
+    def unsafe_unban_user(self, user: User):
+        self._adapter.update(
+            _make_user_record_partition_key(user.id),
+            _make_user_record_sort_key(),
+            {"banned": False},
+        )
+
 
 def _make_user_record_partition_key(user_id: str) -> DynamoKey:
     return {"name": "id", "value": user_id}
@@ -271,6 +289,7 @@ class ReadOnlyUserManager:
             admin=cognito_user.admin,
             spoofer=cognito_user.spoofer,
             marketing=native_user.marketing,
+            banned=native_user.banned,
         )
 
     def get_user(self, user_id: str):
@@ -300,6 +319,14 @@ class UserManager(ReadOnlyUserManager):
     def delete_user_by_id_and_email_address(self, id_: str, email: str):
         self._cognito_client.delete_user(email, id_)
         self._native_user_manager.unsafe_delete_user(id_)
+
+    def ban_user(self, user: User):
+        self._cognito_client.disable_user(user.email)
+        self._native_user_manager.unsafe_ban_user(user)
+
+    def unban_user(self, user: User):
+        self._cognito_client.enable_user(user.email)
+        self._native_user_manager.unsafe_unban_user(user)
 
     def update_name(self, user: User, name: str, auth_token: str):
         self._cognito_client.update_user_attributes(auth_token, {"name": name.strip()})

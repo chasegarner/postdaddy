@@ -6,14 +6,14 @@ from shared.emails import EmailSender
 from shared.error import ConflictError, InvalidInputError, ResourceNotFoundError
 from shared.internal_analytics.customers import CustomerAnalyticsManager
 from shared.subscription import SubscriptionManager, SubscriptionPeriod
-from shared.user import ReadOnlyUserManager, UserDoesNotExistError
+from shared.user import UserDoesNotExistError, UserManager
 
 
 class AdminController:
     def __init__(
         self,
         customer_analytics_manager: CustomerAnalyticsManager,
-        user_manager: ReadOnlyUserManager,
+        user_manager: UserManager,
         subscription_manager: SubscriptionManager,
         email_sender: EmailSender,
         config_getter: AppConfigGetter,
@@ -27,17 +27,35 @@ class AdminController:
         self._domain_name = domain_name
 
     def get_matching_email_or_entity_id(self, email_or_entity_id: str):
+        user = self._get_user_by_email_or_entity_id(email_or_entity_id)
+
+        if "@" in email_or_entity_id:
+            return user.id
+
+        return user.email
+
+    def _get_user_by_email_or_entity_id(self, email_or_entity_id: str):
         if "@" in email_or_entity_id:
             try:
                 user = self._user_manager.get_user_by_email_address(email_or_entity_id)
-            except UserDoesNotExistError:
-                return None
-            return user.id
+            except UserDoesNotExistError as e:
+                raise UserNotFoundError from e
+            return user
 
         try:
             user = self._user_manager.get_user(email_or_entity_id)
-        except UserDoesNotExistError:
-            return None
+        except UserDoesNotExistError as e:
+            raise UserNotFoundError from e
+        return user
+
+    def ban_user(self, email_or_entity_id: str):
+        user = self._get_user_by_email_or_entity_id(email_or_entity_id)
+        self._user_manager.ban_user(user)
+        return user.email
+
+    def unban_user(self, email_or_entity_id: str):
+        user = self._get_user_by_email_or_entity_id(email_or_entity_id)
+        self._user_manager.unban_user(user)
         return user.email
 
     def get_customer_referrals(
@@ -115,3 +133,7 @@ class AdminController:
         self._subscription_manager.revoke_complimentary_subscription_offer(
             user.id,
         )
+
+
+class UserNotFoundError(Exception):
+    pass

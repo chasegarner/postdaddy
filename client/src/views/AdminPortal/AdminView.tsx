@@ -15,7 +15,8 @@ import { ServiceRedditAccountSettings } from "./ServiceRedditAccountSettings";
 import { GrantCompOfferView } from "./GrantCompOfferView";
 import { RevokeCompOfferView } from "./RevokeCompOfferView";
 import { setAdminPageTitle } from "../../utilities/title";
-import { UuidLookup } from "./UuidLookup";
+import { UuidLookup } from "./components/UuidLookup";
+import { BanControl } from "./components/BanControl";
 
 export function AdminView() {
   const { user } = useApplicationContext();
@@ -45,6 +46,7 @@ export function _AdminView() {
           <TabPanel>
             <Stack spacing={10}>
               <UuidLookup />
+              <BanControl />
             </Stack>
           </TabPanel>
           <TabPanel>

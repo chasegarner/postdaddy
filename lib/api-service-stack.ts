@@ -178,6 +178,8 @@ export class ApiServiceStack extends Stack {
               "cognito-idp:UpdateUserAttributes",
               "cognito-idp:AdminUpdateUserAttributes",
               "cognito-idp:AdminGetUser",
+              "cognito-idp:AdminDisableUser",
+              "cognito-idp:AdminEnableUser",
             ],
             resources: [props.userPoolArn],
             effect: Effect.ALLOW,

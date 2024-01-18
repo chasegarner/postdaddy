@@ -53,6 +53,12 @@ class HighLevelCognitoClient:
     def delete_user(self, username: str, unique_user_id: str):
         self._client.admin_delete_user(UserPoolId=self._pool_id, Username=username)
 
+    def disable_user(self, username: str):
+        self._client.admin_disable_user(UserPoolId=self._pool_id, Username=username)
+
+    def enable_user(self, username: str):
+        self._client.admin_enable_user(UserPoolId=self._pool_id, Username=username)
+
     def update_user_attributes(self, auth_token: str, attributes: dict[str, str]):
         return self._client.update_user_attributes(
             AccessToken=auth_token,

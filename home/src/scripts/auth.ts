@@ -6,7 +6,7 @@ type AuthenticationErrorCode =
   | "BAD_OR_MISSING_CREDENTIALS"
   | "USERNAME_TAKEN"
   | "OTHER_BAD_INPUT"
-  | "USER_NOT_PERMITTED"
+  | "USER_BANNED"
   | "SYSTEM_ERROR"
   | "UNSUPPORTED"
   | "PASSWORD_RESET_NOT_FOUND"
@@ -23,8 +23,7 @@ export const loginFailedMessagesEnUs: Record<AuthenticationErrorCode, string> =
     BAD_OR_MISSING_CREDENTIALS: "Missing username and/or password.",
     USERNAME_TAKEN: "An account already exists for this email address.",
     OTHER_BAD_INPUT: "Login request failed.",
-    USER_NOT_PERMITTED:
-      "User is not allowed to use PostDaddy. For more information, contact support.",
+    USER_BANNED: "User has been banned from PostDaddy.",
     SYSTEM_ERROR: "An unknown error occurred. Please try again later.",
     UNSUPPORTED: "This feature is not available in this stage.",
     PASSWORD_RESET_NOT_FOUND:

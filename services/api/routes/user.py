@@ -1,6 +1,7 @@
 from http import HTTPStatus
 from typing import Literal, TypedDict
 
+from api.admin_controller import UserNotFoundError
 from api.router import admin_controller, router, user_operations_controller
 from shared.marketing.model import MarketingEmailType
 from shared.principal import AuthenticatedPrincipal, Principal
@@ -129,9 +130,45 @@ def find_entity_id_or_email(context: RequestContext, _principal: Principal):
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing id")
 
-    matching_id = admin_controller.get_matching_email_or_entity_id(request["id"])
-
-    if matching_id is None:
+    try:
+        matching_id = admin_controller.get_matching_email_or_entity_id(request["id"])
+    except UserNotFoundError:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Not found")
 
     return success({"id": matching_id})
+
+
+class _BanUnbanRequest(TypedDict):
+    id: str
+
+
+@router.authorized_route("/admin/user/ban", method=HttpMethod.PUT, authorizer=_is_admin)
+def ban_user(context: RequestContext, _principal: Principal):
+    request = trycast(_BanUnbanRequest, context.body)
+
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing id")
+
+    try:
+        user_email_address = admin_controller.ban_user(request["id"])
+    except UserNotFoundError:
+        raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found")
+
+    return success({"result": {"user": user_email_address, "status": "banned"}})
+
+
+@router.authorized_route(
+    "/admin/user/unban", method=HttpMethod.PUT, authorizer=_is_admin
+)
+def unban_user(context: RequestContext, _principal: Principal):
+    request = trycast(_BanUnbanRequest, context.body)
+
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing id")
+
+    try:
+        user_email_address = admin_controller.unban_user(request["id"])
+    except UserNotFoundError:
+        raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found")
+
+    return success({"result": {"user": user_email_address, "status": "unbanned"}})

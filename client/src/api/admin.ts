@@ -1,4 +1,9 @@
-import { runDeleteRequest, runGetRequest, runPostRequest } from "../client";
+import {
+  runDeleteRequest,
+  runGetRequest,
+  runPostRequest,
+  runPutRequest,
+} from "../client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -57,6 +62,38 @@ export async function adminGetEmailOrEntityId(
   knownId: string,
 ): AsyncApiResponse<AdminGetEmailOrEntityIdResponse> {
   const response = await runGetRequest(getApiEndpoint("admin/entity/find"), {
+    id: knownId,
+  });
+  return makeApiResponse(response);
+}
+
+type AdminBanUserResponse = GenericSuccessResponse & {
+  result: {
+    user: string;
+    status: "banned";
+  };
+};
+
+export async function adminBanUser(
+  knownId: string,
+): AsyncApiResponse<AdminBanUserResponse> {
+  const response = await runPutRequest(getApiEndpoint("admin/user/ban"), {
+    id: knownId,
+  });
+  return makeApiResponse(response);
+}
+
+type AdminUnbanUserResponse = GenericSuccessResponse & {
+  result: {
+    user: string;
+    status: "unbanned";
+  };
+};
+
+export async function adminUnbanUser(
+  knownId: string,
+): AsyncApiResponse<AdminUnbanUserResponse> {
+  const response = await runPutRequest(getApiEndpoint("admin/user/unban"), {
     id: knownId,
   });
   return makeApiResponse(response);

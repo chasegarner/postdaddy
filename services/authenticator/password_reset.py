@@ -43,6 +43,8 @@ class PasswordUpdater:
         user = self._user_manager.get_user_by_email_address(email_address)
         if not user:
             return
+        if user.banned:
+            return
         if not self._is_within_reset_email_rate_limit(email_address):
             return
         self._write_reset_metadata(email_address)

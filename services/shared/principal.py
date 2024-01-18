@@ -105,6 +105,7 @@ POSTDADDY_USER = User(
         },
         "tier": MarketingTier.NONE,
     },
+    banned=False,
 )
 
 

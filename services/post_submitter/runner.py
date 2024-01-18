@@ -76,7 +76,7 @@ _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
-# These two are really noisy and have distracting messages
+# These are really noisy and have distracting messages
 logging.getLogger("aws_embedded_metrics").setLevel(logging.WARNING)
 logging.getLogger("aws_xray_sdk").setLevel(logging.ERROR)
 logging.getLogger("botocore.credentials").setLevel(logging.WARNING)

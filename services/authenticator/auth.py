@@ -109,7 +109,9 @@ class AuthSpecificHighLevelCognitoClient(HighLevelCognitoClient):
             )
         except self._client.exceptions.InvalidParameterException:
             raise AuthorizationError
-        except self._client.exceptions.NotAuthorizedException:
+        except self._client.exceptions.NotAuthorizedException as e:
+            if "User is disabled." in str(e):
+                raise UserBannedError
             raise AuthorizationError
         # Return challenge info if received, else tokens
         return _get_tokens_from_response(response)
@@ -347,4 +349,8 @@ class BadInputError(ExpectedError):
 
 
 class ValidationLambdaError(ExpectedError):
+    pass
+
+
+class UserBannedError(ExpectedError):
     pass

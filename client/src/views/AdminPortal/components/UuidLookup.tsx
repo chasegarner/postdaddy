@@ -1,9 +1,9 @@
 import { Button, FormControl, FormLabel, Input, Stack } from "@chakra-ui/react";
 import React from "react";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import { Card } from "../../components/Card";
-import { useIsDesktop } from "../../hooks/desktop";
-import { adminGetEmailOrEntityId } from "../../api/admin";
+import { HeadingGroup } from "../../UserSettings/HeadingGroup";
+import { Card } from "../../../components/Card";
+import { useIsDesktop } from "../../../hooks/desktop";
+import { adminGetEmailOrEntityId } from "../../../api/admin";
 
 export function UuidLookup() {
   const isDesktop = useIsDesktop();
