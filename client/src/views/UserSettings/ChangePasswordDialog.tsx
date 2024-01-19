@@ -19,6 +19,7 @@ interface Props {
 export function ChangePasswordDialog(props: Props) {
   const toast = useToast();
   const [awaiting, setAwaiting] = React.useState(false);
+  const oldPasswordFieldRef = React.useRef<HTMLInputElement>(null);
   const applicationContext = useApplicationContext();
   const { showError } = useActionModal();
 
@@ -66,7 +67,7 @@ export function ChangePasswordDialog(props: Props) {
               props.onClose();
             }}
             title="Change Password"
-            trapFocus={false}
+            modalProps={{ initialFocusRef: oldPasswordFieldRef }}
           >
             <form>
               <Grid
@@ -89,6 +90,7 @@ export function ChangePasswordDialog(props: Props) {
                 </GridItem>
                 <GridItem>
                   <Input
+                    ref={oldPasswordFieldRef}
                     autoComplete="current-password"
                     id="old-password"
                     type="password"

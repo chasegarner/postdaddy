@@ -8,25 +8,17 @@ import {
   StackProps,
   Text,
   useDisclosure,
-  useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
-import {
-  useContextDispatch,
-  reloadUserInfo,
-  useApplicationContext,
-} from "../../context/UserInfoContext";
+import { useApplicationContext } from "../../context/UserInfoContext";
 import { Card } from "../../components/Card";
 import { HeadingGroup } from "./HeadingGroup";
-import {
-  generateNotification,
-  NotificationType,
-  showApiError,
-} from "../../context/NotificationContext";
 import { WarningTwoIcon } from "@chakra-ui/icons";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
-import { EditableField } from "../../components/EditableField";
-import { updateEmailAddress, updateUserName } from "../../api/user";
+import { useIsDesktop } from "../../hooks/desktop";
+import { useActionModal } from "../../components/ActionDialog";
+import { ChangeEmailDialog } from "./ChangeEmailDialog";
+import { ChangeNameDialog } from "./ChangeNameDialog";
 
 export function PersonalDetails(props: StackProps) {
   return (
@@ -43,98 +35,69 @@ export function PersonalDetails(props: StackProps) {
 
 function EditUserForm() {
   const { user } = useApplicationContext();
-  const contextDispatch = useContextDispatch();
-  const [name, updateName] = React.useState<string>(user.name);
-  const [email, updateEmail] = React.useState<string>(user.email);
-
-  const toast = useToast();
-
-  const emailVerified = user.email_verified;
-
+  const isDesktop = useIsDesktop();
+  const { pushModal } = useActionModal();
   const changePasswordDialogState = useDisclosure();
 
-  React.useEffect(() => {
-    updateName(user.name);
-    updateEmail(user.email);
-  }, [user]);
-
-  async function updateNameField(name: string) {
-    const [success, response] = await updateUserName(name);
-    if (success) {
-      generateNotification(
-        {
-          title: "Name Updated",
-          description: "Name was updated successfully.",
-          type: NotificationType.Success,
-          hasClose: true,
-        },
-        toast,
-      );
-    } else {
-      showApiError(toast, "Name not updated.", response);
-    }
-    reloadUserInfo(contextDispatch);
-  }
-
-  async function updateUserEmail(
-    newEmail: string,
-    previouslyVerified: boolean,
-  ) {
-    const [success] = await updateEmailAddress(newEmail);
-    if (success) {
-      generateNotification(
-        {
-          title: "Email update initiated",
-          description: previouslyVerified
-            ? `Click on the link sent to "${newEmail}" within the next 24 hours to confirm the email address change.`
-            : `Click on the link sent to "${newEmail}" to verify your email address.`,
-          type: NotificationType.Informational,
-          hasClose: true,
-        },
-        toast,
-        false,
-      );
-      reloadUserInfo(contextDispatch);
-    } else {
-      generateNotification(
-        {
-          title: "Email update failed",
-          description: "Failed to request an update to your email address.",
-          type: NotificationType.Error,
-          hasClose: true,
-        },
-        toast,
-      );
-      updateEmail(user.email);
-    }
-  }
+  const emailVerified = user.email_verified;
+  const nameProvided = user.name.trim() !== "";
 
   return (
     <Card>
       <Stack divider={<StackDivider />} spacing="5">
         <FormControl id="name">
-          <Grid alignItems="center" gap="5" templateColumns="1fr 4fr">
+          <Grid
+            alignItems="center"
+            gap={isDesktop ? "5" : "1"}
+            templateColumns={isDesktop ? "1fr 4fr" : "1fr"}
+          >
             <GridItem>
               <Text color="emphasized" fontSize="sm" fontWeight="medium">
                 Name
-              </Text>{" "}
+              </Text>
             </GridItem>
             <GridItem>
-              <EditableField
-                onChange={(e) => updateName(e)}
-                onSubmit={async (updatedName) =>
-                  await updateNameField(updatedName)
-                }
-                type="text"
-                value={name}
-              />
+              <Grid
+                alignItems={"center"}
+                gap={4}
+                templateColumns={"minmax(0, 1fr) auto"}
+              >
+                <GridItem>
+                  <Text
+                    textOverflow={"ellipsis"}
+                    whiteSpace={"nowrap"}
+                    overflow={"hidden"}
+                    fontSize={isDesktop ? "md" : "sm"}
+                    fontStyle={nameProvided ? undefined : "italic"}
+                  >
+                    {nameProvided ? user.name : "(unnamed)"}
+                  </Text>
+                </GridItem>
+                <GridItem>
+                  <Button
+                    onClick={() => pushModal(ChangeNameDialog, {})}
+                    size={isDesktop ? "sm" : "xs"}
+                  >
+                    Update
+                  </Button>
+                </GridItem>
+              </Grid>
             </GridItem>
           </Grid>
         </FormControl>
         <FormControl id="email">
-          <Grid alignItems="center" gap="5" templateColumns="1fr 4fr">
+          <Grid
+            alignItems="center"
+            gap={isDesktop ? "5" : "1"}
+            templateColumns={isDesktop ? "1fr 4fr" : "1fr"}
+          >
             <GridItem>
-              <Stack fontSize="sm" spacing="0.5">
+              <Stack
+                direction={isDesktop ? "column" : "row"}
+                fontSize={isDesktop ? "sm" : "xs"}
+                align={isDesktop ? undefined : "flex-end"}
+                spacing={isDesktop ? "0.5" : "1"}
+              >
                 <Stack
                   alignItems="center"
                   direction="row"
@@ -147,19 +110,35 @@ function EditUserForm() {
                   </Text>
                 </Stack>
                 {!emailVerified && (
-                  <Text whiteSpace="nowrap">Not verified!</Text>
+                  <Text whiteSpace="nowrap">(not verified)</Text>
                 )}
               </Stack>
             </GridItem>
             <GridItem>
-              <EditableField
-                onChange={(e) => updateEmail(e)}
-                onSubmit={async (updatedEmail) =>
-                  await updateUserEmail(updatedEmail, user.email_verified)
-                }
-                type="email"
-                value={email}
-              />
+              <Grid
+                alignItems={"center"}
+                gap={4}
+                templateColumns={"minmax(0, 1fr) auto"}
+              >
+                <GridItem>
+                  <Text
+                    textOverflow={"ellipsis"}
+                    whiteSpace={"nowrap"}
+                    overflow={"hidden"}
+                    fontSize={isDesktop ? "md" : "sm"}
+                  >
+                    {user.email}
+                  </Text>
+                </GridItem>
+                <GridItem>
+                  <Button
+                    onClick={() => pushModal(ChangeEmailDialog, {})}
+                    size={isDesktop ? "sm" : "xs"}
+                  >
+                    Update
+                  </Button>
+                </GridItem>
+              </Grid>
             </GridItem>
           </Grid>
         </FormControl>
@@ -170,7 +149,7 @@ function EditUserForm() {
             </Text>
             <Button
               onClick={() => changePasswordDialogState.onOpen()}
-              size="sm"
+              size={isDesktop ? "sm" : "xs"}
             >
               Update
             </Button>
