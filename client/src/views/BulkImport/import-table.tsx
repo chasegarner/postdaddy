@@ -166,9 +166,9 @@ export function buildImportTableColumns(
       header: "Flair",
       errors: (stub) => stub.data.errors?.flair,
       transformer: (stub) =>
-        stub.display?.flair
+        (stub.display?.flair
           ? buildFlair(stub.display.flair)
-          : stub.data.content.flair,
+          : stub.data.content.flair) ?? <Icon as={FaMinus} />,
       errorTransformer: (stub, errors) => (
         <InvalidFieldDisplay
           content={stub.data.content.flair}
@@ -181,10 +181,20 @@ export function buildImportTableColumns(
   if (show.comments) {
     columns.push({
       header: "Comment",
-      maxWidth: "sm",
       errors: (stub) => stub.data.errors?.comment,
       transformer: (stub) =>
-        stub.data.content.comments?.[0]?.body ?? <Icon as={FaMinus} />,
+        (
+          <Text
+            minW="64"
+            maxW="72"
+            overflowX={"hidden"}
+            textOverflow={"ellipsis"}
+            whiteSpace={"break-spaces"}
+            noOfLines={2}
+          >
+            {stub.data.content.comments?.[0]?.body}
+          </Text>
+        ) ?? <Icon as={FaMinus} />,
       errorTransformer: (stub, errors) => (
         <InvalidFieldDisplay
           content={stub.data.content.comments?.[0]?.body}
