@@ -24,7 +24,7 @@ export function App() {
   const userInfo = useUserInfo();
   const { colorMode, toggleColorMode } = useColorMode();
 
-  function updateColorMode() {
+  const updateColorMode = React.useCallback(() => {
     const newMode = userInfo.state.context?.user.settings.color_mode;
     if (newMode === undefined) {
       return;
@@ -46,11 +46,32 @@ export function App() {
     if (colorMode !== newMode) {
       toggleColorMode();
     }
-  }
+  }, [
+    colorMode,
+    toggleColorMode,
+    userInfo.state.context?.user.settings.color_mode,
+  ]);
+
+  const handleColorSchemeChange = React.useCallback(
+    (_e: MediaQueryListEvent) => {
+      updateColorMode();
+    },
+    [updateColorMode],
+  );
 
   React.useEffect(() => {
     getContextOnInitialPageLoad();
   }, []);
+
+  React.useEffect(() => {
+    window
+      .matchMedia("(prefers-color-scheme: dark)")
+      .addEventListener("change", handleColorSchemeChange);
+    return () =>
+      window
+        .matchMedia("(prefers-color-scheme: dark)")
+        .removeEventListener("change", handleColorSchemeChange);
+  }, [handleColorSchemeChange]);
 
   React.useEffect(() => {
     updateColorMode();
