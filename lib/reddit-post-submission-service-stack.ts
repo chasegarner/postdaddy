@@ -2,6 +2,7 @@ import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import {
   Alarm,
   DimensionsMap,
+  MathExpression,
   Metric,
   TreatMissingData,
   Unit,
@@ -220,7 +221,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       this.logGroup,
     );
 
-    makeFailureAlarm(this, authorizeSessionDimensions, alarmAction);
+    makeImmediateFailureAlarm(this, authorizeSessionDimensions, alarmAction);
     makeTransientFailureAlarm(this, authorizeSessionDimensions, alarmAction);
 
     new Alarm(this, "RedditAuthorizeSessionRevokedTokenFailureAlarm", {
@@ -246,7 +247,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       this.logGroup,
     );
 
-    makeFailureAlarm(this, loadSubredditInfoDimensions, alarmAction);
+    makeImmediateFailureAlarm(this, loadSubredditInfoDimensions, alarmAction);
     makeTransientFailureAlarm(this, loadSubredditInfoDimensions, alarmAction);
 
     new Alarm(this, "RedditLoadSubredditInfoUserNotAuthorizedAlarm", {
@@ -287,7 +288,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       this.logGroup,
     );
 
-    makeFailureAlarm(this, getPostFlairDimensions, alarmAction);
+    makeImmediateFailureAlarm(this, getPostFlairDimensions, alarmAction);
     makeTransientFailureAlarm(this, getPostFlairDimensions, alarmAction);
 
     // SubmitImage - An image is submitted to Reddit
@@ -298,7 +299,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       this.logGroup,
     );
 
-    makeFailureAlarm(this, submitImageDimensions, alarmAction);
+    makeImmediateFailureAlarm(this, submitImageDimensions, alarmAction);
     makeTransientFailureAlarm(this, submitImageDimensions, alarmAction);
 
     new Alarm(this, "RedditSubmitImagePostErrorAlarm", {
@@ -324,7 +325,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       this.logGroup,
     );
 
-    makeFailureAlarm(this, submitVideoDimensions, alarmAction);
+    makeImmediateFailureAlarm(this, submitVideoDimensions, alarmAction);
     makeTransientFailureAlarm(this, submitVideoDimensions, alarmAction);
 
     new Alarm(this, "RedditSubmitVideoPostErrorAlarm", {
@@ -350,7 +351,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       this.logGroup,
     );
 
-    makeFailureAlarm(this, submitTextOrLinkDimensions, alarmAction);
+    makeImmediateFailureAlarm(this, submitTextOrLinkDimensions, alarmAction);
     makeTransientFailureAlarm(this, submitTextOrLinkDimensions, alarmAction);
 
     new Alarm(this, "RedditSubmitTextOrLinkPostErrorAlarm", {
@@ -376,7 +377,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       this.logGroup,
     );
 
-    makeFailureAlarm(this, setOriginalContentDimensions, alarmAction);
+    makeImmediateFailureAlarm(this, setOriginalContentDimensions, alarmAction);
     makeTransientFailureAlarm(this, setOriginalContentDimensions, alarmAction);
 
     new Alarm(this, "RedditSetOriginalContentDisallowedAlarm", {
@@ -403,7 +404,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       this.logGroup,
     );
 
-    makeFailureAlarm(this, loadSubmissionDimensions, alarmAction);
+    makeImmediateFailureAlarm(this, loadSubmissionDimensions, alarmAction);
     makeTransientFailureAlarm(this, loadSubmissionDimensions, alarmAction);
 
     // LoadRedditor - Performed just after initializing a client, a quick
@@ -415,23 +416,9 @@ export class RedditPostSubmissionServiceStack extends Stack {
       this.logGroup,
     );
 
-    makeFailureAlarm(this, loadRedditorDimensions, alarmAction);
+    makeImmediateFailureAlarm(this, loadRedditorDimensions, alarmAction);
+    makeSuspensionAnomalyAlarm(this, loadRedditorDimensions, 6, alarmAction);
     makeTransientFailureAlarm(this, loadRedditorDimensions, alarmAction);
-
-    new Alarm(this, "RedditLoadRedditorSuspendedAlarm", {
-      alarmName: "RedditLoadRedditorSuspendedAlarm",
-      alarmDescription:
-        "Fires when praw's client.redditor().load() fails because it's not found (account likely suspended).",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Suspended",
-        dimensionsMap: loadRedditorDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alertAction);
 
     // PostComment - When comments are posted after submitting a post
 
@@ -441,7 +428,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       this.logGroup,
     );
 
-    makeFailureAlarm(this, postCommentDimensions, alarmAction);
+    makeImmediateFailureAlarm(this, postCommentDimensions, alarmAction);
     makeTransientFailureAlarm(this, postCommentDimensions, alarmAction);
 
     // DeleteSubmission - When a submission is deleted via auto-delete
@@ -452,7 +439,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       this.logGroup,
     );
 
-    makeFailureAlarm(this, deleteSubmissionDimensions, alarmAction);
+    makeImmediateFailureAlarm(this, deleteSubmissionDimensions, alarmAction);
     makeTransientFailureAlarm(this, deleteSubmissionDimensions, alarmAction);
   }
 }
@@ -472,7 +459,7 @@ function makeMetricDimensions(
   };
 }
 
-function makeFailureAlarm(
+function makeImmediateFailureAlarm(
   construct: Construct,
   dimensions: DimensionsMap,
   alarmAction: SnsAction,
@@ -490,6 +477,57 @@ function makeFailureAlarm(
     }),
     threshold: 1,
     evaluationPeriods: 1,
+    treatMissingData: TreatMissingData.NOT_BREACHING,
+  }).addAlarmAction(alarmAction);
+}
+
+function makeSuspensionAnomalyAlarm(
+  construct: Construct,
+  dimensions: DimensionsMap,
+  minPostsThreshold: number,
+  alarmAction: SnsAction,
+) {
+  const alarmName = `RedditSuspensionDetectionAnomalyAlarm`;
+
+  const suspensionsMetric = new Metric({
+    namespace: "PostDaddy",
+    metricName: "Suspended",
+    dimensionsMap: dimensions,
+    statistic: "Sum",
+    period: Duration.minutes(10),
+  });
+
+  const nonSuspensionsMetric = new Metric({
+    namespace: "PostDaddy",
+    metricName: "Success",
+    dimensionsMap: dimensions,
+    statistic: "Sum",
+    period: Duration.minutes(10),
+  });
+
+  const totalVolumeMetric = new MathExpression({
+    expression: "recordedSuspensions + recordedNonSuspensions",
+    usingMetrics: {
+      recordedSuspensions: suspensionsMetric,
+      recordedNonSuspensions: nonSuspensionsMetric,
+    },
+  });
+
+  const failureRatioMetric = new MathExpression({
+    expression: `IF(totalVolume >= ${minPostsThreshold}, IF(recordedNonSuspensions > 0, recordedSuspensions / recordedNonSuspensions, 0), 0)`,
+    usingMetrics: {
+      recordedSuspensions: suspensionsMetric,
+      recordedNonSuspensions: nonSuspensionsMetric,
+      totalVolume: totalVolumeMetric,
+    },
+  });
+
+  return new Alarm(construct, alarmName, {
+    alarmName,
+    alarmDescription: `Fires when Reddit account suspension detection may be experiencing an anomaly.`,
+    metric: failureRatioMetric,
+    threshold: 0.3,
+    evaluationPeriods: 2,
     treatMissingData: TreatMissingData.NOT_BREACHING,
   }).addAlarmAction(alarmAction);
 }

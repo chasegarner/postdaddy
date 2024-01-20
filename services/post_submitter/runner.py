@@ -6,6 +6,7 @@ from asyncpraw import Reddit
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
+from shared.alerts import send_alert
 from shared.analytics import AnalyticsManager
 from shared.config import ConfigGetter
 from shared.content.filesystem import ContentFilesystem
@@ -295,18 +296,38 @@ def _handle_praw_authentication_failure(
 def _handle_account_suspended_failure(
     context: SubmissionContext, event_body: SubmissionServiceMessageTypes
 ):
-    logger.warning(
-        "Reddit account likely suspended for entity %s, account %s",
-        event_body["entity_id"],
-        event_body["account"],
-    )
+    account = event_body["account"]
+    entity_id = event_body["entity_id"]
+
     if event_body["event_type"] == "post":
+        logger.warning(
+            "Failed to submit a post for %s (%s) because the account was detected as suspended from Reddit; %s",
+            account,
+            entity_id,
+            event_body,
+        )
+        send_alert(
+            f"PostSubmissionService: Account u/{account} ({entity_id}) failed to submit a post because the account is suspended from Reddit"
+        )
         cancel_post(context, event_body, "PD_REDDIT_ACCOUNT_SUSPENDED")
     elif event_body["event_type"] == "deletion":
-        mark_deletion_as_failed(
-            context, event_body, "Reddit account was suspended, cannot auto-delete post"
+        logger.warning(
+            "Failed to attempt an automated post deletion check for %s (%s) because the account was detected as suspended from Reddit; %s",
+            account,
+            entity_id,
+            event_body,
         )
+        send_alert(
+            f"PostSubmissionService: Account u/{account} ({entity_id}) failed to perform an automated post deletion check because the account is suspended from Reddit"
+        )
+        mark_deletion_as_failed(context, event_body, "PD_REDDIT_ACCOUNT_SUSPENDED")
     elif event_body["event_type"] == "update-stats":
+        logger.warning(
+            "Failed to update post analytics for a post for %s (%s) because the account was detected as suspended from Reddit; %s",
+            account,
+            entity_id,
+            event_body,
+        )
         update_post_stats_no_op(event_body, context)
 
 
