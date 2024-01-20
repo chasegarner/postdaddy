@@ -1,6 +1,6 @@
 import React from "react";
 import { BaseView } from "./NewBaseView";
-import { Button, HStack, IconButton, Stack } from "@chakra-ui/react";
+import { Button, HStack, IconButton, Stack, Tooltip } from "@chakra-ui/react";
 import { FiCopy, FiExternalLink } from "react-icons/fi";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { CompletedPostMenu } from "./components/CompletedPostMenu";
@@ -50,31 +50,35 @@ export function CompletedPostView() {
                 }
                 return (
                   <HStack spacing={1}>
-                    <IconButton
-                      aria-label="Copy post"
-                      fontSize="1.25rem"
-                      icon={<FiCopy />}
-                      onClick={() => copyPost(post)}
-                      size="sm"
-                      variant="ghost"
-                    />
-                    <IconButton
-                      // isDisabled={row.status.startsWith("deleted")}
-                      aria-label="view on Reddit"
-                      fontSize="1.25rem"
-                      icon={<FiExternalLink />}
-                      onClick={() =>
-                        post.link &&
-                        window.open(
-                          (useOldReddit
-                            ? "https://old.reddit.com"
-                            : "https://reddit.com") + post.link,
-                          "_blank",
-                        )
-                      }
-                      size="sm"
-                      variant="ghost"
-                    />
+                    <Tooltip label="Copy post">
+                      <IconButton
+                        aria-label="Copy post"
+                        fontSize="1.25rem"
+                        icon={<FiCopy />}
+                        onClick={() => copyPost(post)}
+                        size="sm"
+                        variant="ghost"
+                      />
+                    </Tooltip>
+                    <Tooltip label="View on Reddit">
+                      <IconButton
+                        // isDisabled={row.status.startsWith("deleted")}
+                        aria-label="view on Reddit"
+                        fontSize="1.25rem"
+                        icon={<FiExternalLink />}
+                        onClick={() =>
+                          post.link &&
+                          window.open(
+                            (useOldReddit
+                              ? "https://old.reddit.com"
+                              : "https://reddit.com") + post.link,
+                            "_blank",
+                          )
+                        }
+                        size="sm"
+                        variant="ghost"
+                      />
+                    </Tooltip>
                     <CompletedPostMenu post={post} updatePost={() => {}} />
                   </HStack>
                 );

@@ -1,6 +1,6 @@
 import React from "react";
 import { BaseView } from "./NewBaseView";
-import { HStack, IconButton } from "@chakra-ui/react";
+import { HStack, IconButton, Tooltip } from "@chakra-ui/react";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
 import { PostGrid } from "./components/PostGrid";
 import { NoPostsView } from "./components/NoPostsView";
@@ -29,26 +29,30 @@ export function FailedPostsView() {
           <PostGrid
             generateEndButtons={(post) => (
               <HStack spacing="1">
-                <IconButton
-                  aria-label="Edit post"
-                  fontSize="1.25rem"
-                  icon={<FiEdit />}
-                  onClick={() => {
-                    editRow(post);
-                  }}
-                  size="sm"
-                  variant="ghost"
-                />
-                <IconButton
-                  aria-label="Delete post"
-                  fontSize="1.25rem"
-                  icon={<FiTrash2 />}
-                  onClick={() => {
-                    promptDeleteRow(post);
-                  }}
-                  size="sm"
-                  variant="ghost"
-                />
+                <Tooltip label="Edit post">
+                  <IconButton
+                    aria-label="Edit post"
+                    fontSize="1.25rem"
+                    icon={<FiEdit />}
+                    onClick={() => {
+                      editRow(post);
+                    }}
+                    size="sm"
+                    variant="ghost"
+                  />
+                </Tooltip>
+                <Tooltip label="Delete post">
+                  <IconButton
+                    aria-label="Delete post"
+                    fontSize="1.25rem"
+                    icon={<FiTrash2 />}
+                    onClick={() => {
+                      promptDeleteRow(post);
+                    }}
+                    size="sm"
+                    variant="ghost"
+                  />
+                </Tooltip>
               </HStack>
             )}
             noContentView={
