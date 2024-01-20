@@ -1,4 +1,4 @@
-import { Stack, useToast } from "@chakra-ui/react";
+import { Divider, Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import * as Yup from "yup";
 import { AsyncApiResponse } from "../../api/base";
@@ -29,8 +29,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Query } from "../../query";
 import { FormIncludeComment } from "./controls/FormIncludeComment";
 import { FormPostAutoDeletion } from "./controls/FormPostAutoDeletion";
-import { FormRedditPostOptions } from "./controls/FormRedditPostOptions";
 import { FormScheduledDateInput } from "./controls/FormScheduledDateInput";
+import { FormRedditPostOptions } from "./controls/FormRedditPostOptions";
 
 export interface UpdatePostDialogContentsProps<
   T extends CreateStandalonePostSchema,
@@ -125,70 +125,82 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
       shouldRemoveClose
       title="Update Post"
     >
-      <Stack>
+      <Stack spacing={4}>
         <FormRedditAccountSelect
           changeContext={managed.onContextChange}
           formik={managed.formik}
           highlightEmpty
           showAddNewAccount={false}
           subredditLoading={managed.subredditLoading}
-          mode="label"
+          mode="placeholder"
         />
-        <FormSubredditSelect
-          changeContext={managed.onContextChange}
-          clearSubredditError={managed.clearSubredditError}
-          formik={managed.formik}
-          lastSubreddit={managed.lastSubreddit}
-          subredditError={managed.subredditError}
-          subredditLoading={managed.subredditLoading}
-          mode="label"
-        />
-        <FormPostTypeRadio
-          formik={managed.formik}
-          reactive={false}
-          validationRules={managed.validationRules}
-        />
-        <FormTitleInput
-          formik={managed.formik}
-          overriddenLength={
-            managed.validationRules?.title_max_length ?? undefined
-          }
-          mode="label"
-        />
-        {managed.formik.values.type === "text" && (
-          <FormTextBodyInput
+
+        <Stack p="4" spacing="4" borderRadius="lg" borderWidth="1px">
+          <FormSubredditSelect
+            changeContext={managed.onContextChange}
+            clearSubredditError={managed.clearSubredditError}
+            formik={managed.formik}
+            lastSubreddit={managed.lastSubreddit}
+            subredditError={managed.subredditError}
+            subredditLoading={managed.subredditLoading}
+            mode="placeholder"
+          />
+          <Divider />
+          <FormPostTypeRadio
             formik={managed.formik}
             reactive={false}
             validationRules={managed.validationRules}
-            mode="label"
+            fullWidth={true}
           />
-        )}
-        {managed.formik.values.type === "link" && (
-          <FormLinkInput formik={managed.formik} mode="label" />
-        )}
-        {managed.formik.values.type === "media" && (
-          <FormImageInput
+          <FormTitleInput
             formik={managed.formik}
-            validationRules={managed.validationRules}
-            selectedFile={managed.selectedFile}
-            setSelectedFile={managed.setSelectedFile}
-            mode="label"
+            overriddenLength={
+              managed.validationRules?.title_max_length ?? undefined
+            }
+            mode="placeholder"
           />
-        )}
-        <FormPostFlair
-          formik={managed.formik}
-          linkFlair={managed.linkFlair}
-          onSelect={(flair) => setFlair(flair ?? null)}
-          mode="label"
-        />
-        <FormPostTags
-          formik={managed.formik}
-          reactive={false}
-          validationRules={managed.validationRules}
-          nsfwLocked={managed.nsfwLocked}
-          mode={"label"}
-        />
-        <FormRedditPostOptions formik={managed.formik} />
+          {managed.formik.values.type === "text" && (
+            <FormTextBodyInput
+              formik={managed.formik}
+              reactive={false}
+              validationRules={managed.validationRules}
+              mode="placeholder"
+            />
+          )}
+          {managed.formik.values.type === "link" && (
+            <FormLinkInput formik={managed.formik} mode="placeholder" />
+          )}
+          {managed.formik.values.type === "media" && (
+            <FormImageInput
+              formik={managed.formik}
+              validationRules={managed.validationRules}
+              selectedFile={managed.selectedFile}
+              setSelectedFile={managed.setSelectedFile}
+              mode="placeholder"
+            />
+          )}
+          <FormPostFlair
+            formik={managed.formik}
+            linkFlair={managed.linkFlair}
+            onSelect={(flair) => setFlair(flair ?? null)}
+            mode="placeholder"
+            subredditName={managed.subredditDisplayName}
+          />
+          <FormPostTags
+            formik={managed.formik}
+            reactive={false}
+            validationRules={managed.validationRules}
+            nsfwLocked={managed.nsfwLocked}
+            mode={"placeholder"}
+          />
+          <Divider />
+          <FormRedditPostOptions
+            formik={managed.formik}
+            flexProps={{
+              px: 1,
+            }}
+          />
+        </Stack>
         <FormScheduledDateInput
           formik={managed.formik}
           lastSubreddit={managed.lastSubreddit}

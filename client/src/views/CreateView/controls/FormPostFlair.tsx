@@ -12,6 +12,7 @@ import { FormikType } from "../shared";
 
 interface Props {
   formik: FormikType;
+  subredditName: string;
   linkFlair: LinkFlair[] | "error" | undefined;
   onSelect?: (flair: LinkFlair | undefined) => void;
   mode: "label" | "placeholder";
@@ -53,15 +54,26 @@ export function FormPostFlair(props: Props) {
               ? undefined
               : getSelectedFlair(props.linkFlair)
           }
+          placeholderText={
+            props.linkFlair === undefined
+              ? "Flair"
+              : props.linkFlair.length === 0
+              ? `(flair not available in r/${props.subredditName})`
+              : "(none)"
+          }
         />
       )}
       {props.linkFlair === "error" && (
-        <Tooltip label="Flair failed to load. Reddit may be unavailable.">
+        <Tooltip
+          placement="bottom-start"
+          label="Flair failed to load. Subreddit may not exist or Reddit may be temporarily unavailable."
+        >
           <span>
             <FlairSelect
               flair={[]}
               onSelect={() => {}}
               selectedFlair={undefined}
+              placeholderText="(flair unavailable)"
             />
           </span>
         </Tooltip>

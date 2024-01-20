@@ -153,7 +153,8 @@ export function OptimalTimesPicker(props: Props) {
         closeOnBlur
         isOpen={isOpen}
         onClose={onClose}
-        placement="left"
+        // TODO
+        placement="top"
         returnFocusOnClose={false}
       >
         <PopoverTrigger>{bestTimesButton}</PopoverTrigger>

@@ -29,4 +29,5 @@ export enum Paths {
 export enum HelpPaths {
   RedditAccountDeauthorized = "https://help.postdaddy.com/troubleshooting/deauthorized-reddit-account/",
   RedditAccountSuspended = "https://help.postdaddy.com/troubleshooting/suspended-reddit-account/",
+  RedditPostGuidelines = "https://help.postdaddy.com/reference/reddit-posting-guidelines/",
 }

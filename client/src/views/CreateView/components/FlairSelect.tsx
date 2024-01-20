@@ -8,18 +8,19 @@ interface Props {
   selectedFlair: LinkFlair | undefined;
   onSelect: (flair: LinkFlair | undefined) => void;
   isInvalid?: boolean;
+  placeholderText?: string;
 }
 
-const placeholder: LinkFlair = {
-  id: "empty",
-  bg: "",
-  c: "d",
-  t: "t",
-  v: "(none)",
-  m: true,
-} as const;
-
 export function FlairSelect(props: Props) {
+  const flairPlaceholder: LinkFlair = {
+    id: "empty",
+    bg: "",
+    c: "d",
+    t: "t",
+    v: props.placeholderText ?? "(none)",
+    m: true,
+  } as const;
+
   return (
     <CustomSelect
       isDisabled={props.flair === undefined || props.flair.length === 0}
@@ -41,9 +42,9 @@ export function FlairSelect(props: Props) {
             : item,
         );
       }}
-      placeholder={placeholder}
+      placeholder={flairPlaceholder}
       stringBuilder={(flair) => flair?.id ?? "(unknown)"}
-      value={props.selectedFlair ?? placeholder}
+      value={props.selectedFlair ?? flairPlaceholder}
     />
   );
 }

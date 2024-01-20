@@ -43,7 +43,7 @@ export function FormTimeInput(props: Props) {
       }
     >
       <Stack
-        direction={isDesktop ? "row" : "column"}
+        direction={{ base: "column", md: "row" }}
         justify="center"
         spacing={isDesktop ? undefined : 4}
       >

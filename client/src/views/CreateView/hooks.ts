@@ -50,6 +50,7 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
     file: ContentFile | "loading" | "unknown" | undefined,
   ) => void;
   nsfwLocked: boolean;
+  subredditDisplayName: string;
 }
 
 export type FormTouchType = "none" | "all" | "non-default";
@@ -91,6 +92,8 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   const [lastSubreddit, setLastSubreddit] = React.useState<
     string | undefined
   >();
+  const [subredditDisplayName, setSubredditDisplayName] = React.useState("");
+
   const [guardrailsOff, setGuardrailsOff] = React.useState(false);
 
   const { timezone, use24HourTime } = useDatePreferences();
@@ -178,6 +181,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
       setValidationRules(undefined);
       setLastSubreddit(undefined);
       setLinkFlair(undefined);
+      setSubredditDisplayName("");
       return;
     }
 
@@ -223,6 +227,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
         setValidationRules(rulesResponse.rules);
         setGuardrailsOff(false);
         setSubredditError(undefined);
+        setSubredditDisplayName(rulesResponse.display_name ?? subreddit);
         if (formAutoRespondsToValidationRules) {
           updateFormWithNewRules(
             rulesResponse.rules,
@@ -238,6 +243,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
             rulesResponse.code === "other",
         );
         setSubredditError(rulesResponse.code);
+        setSubredditDisplayName(subreddit);
       }
     } else {
       setValidationRules(undefined);
@@ -245,6 +251,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
         setGuardrailsOff(true);
       }
       setSubredditError(undefined);
+      setSubredditDisplayName(subreddit);
     }
 
     // TODO: Have a more information button that links to the knowledge base explaining the error.
@@ -311,6 +318,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     selectedFile,
     setSelectedFile,
     nsfwLocked,
+    subredditDisplayName,
   };
 
   return state;

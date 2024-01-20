@@ -54,8 +54,9 @@ import {
 } from "../../context/NotificationContext";
 import { FormIncludeComment } from "./controls/FormIncludeComment";
 import { FormPostAutoDeletion } from "./controls/FormPostAutoDeletion";
-import { FormRedditPostOptions } from "./controls/FormRedditPostOptions";
 import { FormScheduledDateInput } from "./controls/FormScheduledDateInput";
+import { FaRegQuestionCircle } from "react-icons/fa";
+import { FormRedditPostOptions } from "./controls/FormRedditPostOptions";
 
 type ActionType = "create" | "edit";
 
@@ -333,22 +334,24 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       </DialogBox>
       <PostingWarnings newPost={props.actionType === "create"} />
       <Stack
-        alignItems={{ base: "stretch", md: "flex-end" }}
-        direction={{ base: "column", md: "row" }}
+        alignItems={isDesktop ? "flex-end" : "center"}
+        direction={"row"}
         justifyContent="space-between"
-        mb={isDesktop ? undefined : 4}
         spacing={isDesktop ? undefined : 3}
       >
         <HeadingGroup description={props.description} title={props.title} />
-        {props.showPostType && (
-          <FormPostTypeRadio
-            formik={managed.formik}
-            reactive
-            validationRules={managed.validationRules}
-          />
-        )}
+        <Button
+          variant={"outline"}
+          leftIcon={<FaRegQuestionCircle />}
+          size={isDesktop ? "sm" : "xs"}
+          as={"a"}
+          href={HelpPaths.RedditPostGuidelines}
+          target="_blank"
+        >
+          Guidelines
+        </Button>
       </Stack>
-      {isDesktop && <Divider mb={6} mt={4} />}
+      <Divider mb={6} mt={4} />
       <form onSubmit={managed.formik.handleSubmit}>
         <Stack direction="column" spacing="4">
           <FormRedditAccountSelect
@@ -356,60 +359,89 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             formik={managed.formik}
             showAddNewAccount
             subredditLoading={managed.subredditLoading}
-            mode="label"
+            mode="placeholder"
           />
-          <FormSubredditSelect
-            changeContext={managed.onContextChange}
-            clearSubredditError={managed.clearSubredditError}
-            formik={managed.formik}
-            lastSubreddit={managed.lastSubreddit}
-            subredditError={managed.subredditError}
-            subredditLoading={managed.subredditLoading}
-            mode="label"
-          />
-          <FormTitleInput
-            formik={managed.formik}
-            overriddenLength={
-              managed.validationRules?.title_max_length ?? undefined
-            }
-            mode="label"
-          />
-          <Flex display={showIf(managed.formik.values.type, "text")}>
-            <FormTextBodyInput
+          <Stack
+            direction="column"
+            p="4"
+            spacing="4"
+            backgroundColor="bg-surface"
+            borderRadius="lg"
+            borderWidth="1px"
+          >
+            <FormSubredditSelect
+              changeContext={managed.onContextChange}
+              clearSubredditError={managed.clearSubredditError}
+              formik={managed.formik}
+              lastSubreddit={managed.lastSubreddit}
+              subredditError={managed.subredditError}
+              subredditLoading={managed.subredditLoading}
+              mode="placeholder"
+            />
+            <Divider />
+            {props.showPostType && (
+              <FormPostTypeRadio
+                formik={managed.formik}
+                reactive
+                validationRules={managed.validationRules}
+                fullWidth={true}
+              />
+            )}
+            <FormTitleInput
+              formik={managed.formik}
+              overriddenLength={
+                managed.validationRules?.title_max_length ?? undefined
+              }
+              mode="placeholder"
+            />
+            <Flex display={showIf(managed.formik.values.type, "text")}>
+              <FormTextBodyInput
+                formik={managed.formik}
+                reactive
+                validationRules={managed.validationRules}
+                mode="placeholder"
+              />
+            </Flex>
+            <Flex display={showIf(managed.formik.values.type, "link")}>
+              <FormLinkInput formik={managed.formik} mode="placeholder" />
+            </Flex>
+            <Flex
+              direction="column"
+              display={showIf(managed.formik.values.type, "media")}
+            >
+              <FormImageInput
+                formik={managed.formik}
+                validationRules={managed.validationRules}
+                selectedFile={managed.selectedFile}
+                setSelectedFile={managed.setSelectedFile}
+                mode="placeholder"
+              />
+            </Flex>
+            <FormPostFlair
+              formik={managed.formik}
+              linkFlair={managed.linkFlair}
+              mode="placeholder"
+              subredditName={managed.subredditDisplayName}
+            />
+            <FormPostTags
               formik={managed.formik}
               reactive
               validationRules={managed.validationRules}
-              mode="label"
+              nsfwLocked={managed.nsfwLocked}
+              mode="placeholder"
+              stackProps={{
+                px: 1,
+                pt: 1,
+              }}
             />
-          </Flex>
-          <Flex display={showIf(managed.formik.values.type, "link")}>
-            <FormLinkInput formik={managed.formik} mode="label" />
-          </Flex>
-          <Flex
-            direction="column"
-            display={showIf(managed.formik.values.type, "media")}
-          >
-            <FormImageInput
+            <Divider />
+            <FormRedditPostOptions
               formik={managed.formik}
-              validationRules={managed.validationRules}
-              selectedFile={managed.selectedFile}
-              setSelectedFile={managed.setSelectedFile}
-              mode="label"
+              flexProps={{
+                px: 1,
+              }}
             />
-          </Flex>
-          <FormPostFlair
-            formik={managed.formik}
-            linkFlair={managed.linkFlair}
-            mode="label"
-          />
-          <FormPostTags
-            formik={managed.formik}
-            reactive
-            validationRules={managed.validationRules}
-            nsfwLocked={managed.nsfwLocked}
-            mode="label"
-          />
-          <FormRedditPostOptions formik={managed.formik} />
+          </Stack>
           <FormScheduledDateInput
             formik={managed.formik}
             lastSubreddit={managed.lastSubreddit}
