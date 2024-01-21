@@ -44,6 +44,7 @@ from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 from shared.uploads import UploadHandler
 from shared.user import NativeUserManager
 
+from .config import DEFAULT_CONFIG, RedditPostSubmissionServiceConfig
 from .context import SubmissionContext
 from .events.common import initialize_client, is_account_suspended
 from .events.delete import delete_if_necessary, mark_deletion_as_failed
@@ -152,27 +153,45 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         _third_party_upload_tracker_table_adapter,
     )
 
-    failures = asyncio.run(_process_records(records, context))
+    try:
+        service_config: RedditPostSubmissionServiceConfig = _get_app_config()[
+            "service"
+        ]["reddit_post_submission_service"]
+    except Exception:
+        logger.exception(
+            "Failed to retrieve service config, using default service config as a fallback"
+        )
+        service_config = DEFAULT_CONFIG
+
+    failures = asyncio.run(_process_records(records, context, service_config))
 
     return generate_batch_item_failures(failures)
 
 
-async def _process_records(records: list[SqsMessage], context: SubmissionContext):
-    try:
-        service_praw = get_async_praw_for_service_account(
-            reddit_secret=_reddit_secret,
-            accessor=_accessor,
-            service_account_identifier="indexing_sfw",
-        )
+async def _process_records(
+    records: list[SqsMessage],
+    context: SubmissionContext,
+    service_config: RedditPostSubmissionServiceConfig,
+):
+    if service_config["suspension_detection"]["enabled"]:
         try:
-            await service_praw.auth.scopes()
+            service_praw = get_async_praw_for_service_account(
+                reddit_secret=_reddit_secret,
+                accessor=_accessor,
+                service_account_identifier="indexing_sfw",
+            )
+            try:
+                await service_praw.auth.scopes()
+            except Exception:
+                logger.exception("Failed to get tokens for service Reddit account")
+                await service_praw.close()
+                service_praw = None
         except Exception:
-            logger.exception("Failed to get tokens for service Reddit account")
-            await service_praw.close()
+            logger.exception("Failed to load the service-wide praw account")
             service_praw = None
-    except Exception:
-        logger.exception("Failed to load the service-wide praw account")
+    else:
         service_praw = None
+        logger.info("Reddit suspension detection is disabled")
 
     tasks = [_process_record(record, context, service_praw) for record in records]
     results = await asyncio.gather(*tasks)
