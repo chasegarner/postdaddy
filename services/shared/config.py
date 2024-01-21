@@ -7,6 +7,7 @@ from typing import Literal, NotRequired, TypedDict, cast
 from cachetools import TTLCache, cached
 from cachetools.keys import hashkey
 
+from post_submitter.config import RedditPostSubmissionServiceConfig
 from shared.date import convert_friendly_interval_to_hours
 from shared.reddit import ContentPeriod
 from shared.s3 import S3Adapter
@@ -144,12 +145,17 @@ class MarketingConfig(TypedDict):
     referrals: _MarketingReferralsConfig
 
 
+class ServiceConfig(TypedDict):
+    reddit_post_submission_service: RedditPostSubmissionServiceConfig
+
+
 class _StaticAppConfig(TypedDict):
-    pricing: PricingConfig
     access: AccessConfig
-    limits: LimitsConfig
     indexing: IndexingConfig
+    limits: LimitsConfig
     marketing: MarketingConfig
+    pricing: PricingConfig
+    service: ServiceConfig
 
 
 class _PricingData(TypedDict):

@@ -229,6 +229,23 @@ CONFIGURATION_SCHEMA = {
             },
             "required": ["fields", "lists", "referrals"],
         },
+        "service": {
+            "type": "object",
+            "properties": {
+                "reddit_post_submission_service": {
+                    "type": "object",
+                    "properties": {
+                        "suspension_detection": {
+                            "type": "object",
+                            "properties": {"enabled": {"type": "boolean"}},
+                            "required": ["enabled"],
+                        },
+                    },
+                    "required": ["suspension_detection"],
+                },
+            },
+            "required": ["reddit_post_submission_service"],
+        },
     },
-    "required": ["limits", "indexing", "access", "pricing", "marketing"],
+    "required": ["limits", "indexing", "access", "pricing", "marketing", "service"],
 }
