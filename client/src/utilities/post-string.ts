@@ -6,6 +6,8 @@ const knownErrorCodes = [
   "PD_APPLICATION_ERROR",
   "PD_IMGVAULT_UPLOAD_FAILURE",
   "PD_MEDIA_MISSING",
+  "PD_POST_LIMIT_EXCEEDED",
+  "PD_REDDIT_ACCOUNT_REMOVED",
   "PD_REDDIT_ACCOUNT_SUSPENDED",
   "PD_REDDIT_AUTH_REVOKED",
   "PD_REDDIT_SUBREDDIT_LOAD_FAILED",
@@ -13,6 +15,7 @@ const knownErrorCodes = [
   "PD_REDDIT_SUBREDDIT_USER_NOT_AUTHORIZED",
   "PD_REDGIFS_NOT_LINKED",
   "PD_REDGIFS_UPLOAD_FAILURE",
+  "PD_SOCIAL_ACCOUNT_LIMIT_EXCEEDED",
   "REDDIT_ALREADY_SUB",
   "REDDIT_BAD_URL",
   "REDDIT_BAD_SR_NAME",
@@ -67,6 +70,10 @@ const errorStringsEnUs: Record<ErrorCode, string> = {
   PD_IMGVAULT_UPLOAD_FAILURE: "Failed to upload media to imgvau.lt",
   PD_MEDIA_MISSING:
     "Media was removed from PostDaddy before the post was submitted",
+  PD_POST_LIMIT_EXCEEDED:
+    "Post was not submitted because it exceeds your PostDaddy account's posting limits",
+  PD_REDDIT_ACCOUNT_REMOVED:
+    "Could not post as u/%s because the account was removed from PostDaddy",
   PD_REDDIT_ACCOUNT_SUSPENDED:
     "Account u/%s has been suspended on Reddit; appeal the suspension, and wait until it is lifted before rescheduling the post",
   PD_REDDIT_AUTH_REVOKED:
@@ -79,6 +86,8 @@ const errorStringsEnUs: Record<ErrorCode, string> = {
   PD_REDGIFS_NOT_LINKED:
     "Reddit account %s could not post adult NSFW content; please associate a RedGIFs account with this account",
   PD_REDGIFS_UPLOAD_FAILURE: "Failed to upload media to RedGIFs",
+  PD_SOCIAL_ACCOUNT_LIMIT_EXCEEDED:
+    "Post was not submitted because you have too many connected social accounts for your subscription tier; remove excess social accounts to continue posting",
   REDDIT_ALREADY_SUB:
     "The content you've tried to submit was previously submitted to r/%s",
   REDDIT_BAD_SR_NAME: "Subreddit r/%s is not a valid subreddit",
@@ -174,6 +183,8 @@ const stringToFormatFunction: Record<
   PD_APPLICATION_ERROR: noFormat,
   PD_IMGVAULT_UPLOAD_FAILURE: noFormat,
   PD_MEDIA_MISSING: noFormat,
+  PD_POST_LIMIT_EXCEEDED: noFormat,
+  PD_REDDIT_ACCOUNT_REMOVED: formatAccount,
   PD_REDDIT_ACCOUNT_SUSPENDED: formatAccount,
   PD_REDDIT_AUTH_REVOKED: formatAccount,
   PD_REDDIT_SUBREDDIT_LOAD_FAILED: formatSubreddit,
@@ -181,6 +192,7 @@ const stringToFormatFunction: Record<
   PD_REDDIT_SUBREDDIT_USER_NOT_AUTHORIZED: formatUserSubreddit,
   PD_REDGIFS_NOT_LINKED: formatAccount,
   PD_REDGIFS_UPLOAD_FAILURE: noFormat,
+  PD_SOCIAL_ACCOUNT_LIMIT_EXCEEDED: noFormat,
   REDDIT_ALREADY_SUB: formatSubreddit,
   REDDIT_BAD_SR_NAME: formatSubreddit,
   REDDIT_BAD_URL: noFormat,
@@ -239,7 +251,9 @@ export function getFailedPostErrorData(
   return errorCodes.map((code) => {
     return [
       code,
-      stringToFormatFunction[code](post, code),
+      stringToFormatFunction[code]
+        ? stringToFormatFunction[code](post, code)
+        : `Error code: ${code}; please contact support for assistance`,
       errorCodeToHelpPage[code],
     ];
   });

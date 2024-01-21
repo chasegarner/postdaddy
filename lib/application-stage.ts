@@ -431,6 +431,7 @@ export class ApplicationStage extends Stage {
         usageTrackingTable: sharedResourceStack.usageTrackingTable,
         usersTable: sharedResourceStack.usersTable,
         appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
+        socialAccountsTable: sharedResourceStack.socialAccountsTable,
       },
     );
 

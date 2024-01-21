@@ -29,6 +29,7 @@ from shared.error import (
 )
 from shared.post_model import (
     AutoPostDeletionInfo,
+    CancelPostFailureCode,
     CompletedDynamoStandalonePost,
     CompletedUserVisiblePost,
     ComputedPostRequestInfoForScheduler,
@@ -447,9 +448,14 @@ class PostScheduler:
             post, LifecycleStatus.SCHEDULED, PostStatus.PENDING, {}
         )
 
-    def mark_post_as_canceled(self, post: DynamoStandalonePost):
+    def mark_post_as_canceled(
+        self, post: DynamoStandalonePost, reason: CancelPostFailureCode
+    ):
         return self._update_post_status(
-            post, LifecycleStatus.ATTENTION, PostStatus.CANCELED, {}
+            post,
+            LifecycleStatus.ATTENTION,
+            PostStatus.CANCELED,
+            {"failure_codes": [reason]},
         )
 
     def mark_post_as_succeeded(

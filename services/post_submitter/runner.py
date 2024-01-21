@@ -16,6 +16,7 @@ from shared.emails import EmailSender, EmailTemplate
 from shared.environment import get_application_stage_name, require
 from shared.events.model import generate_batch_item_failures
 from shared.reddit.accessor import (
+    RedditAccountDisconnectedError,
     TokenDeauthorizedError,
     get_async_praw_for_service_account,
     get_async_praw_with_accessor,
@@ -174,6 +175,7 @@ async def _process_records(
     service_config: RedditPostSubmissionServiceConfig,
 ):
     if service_config["suspension_detection"]["enabled"]:
+        logger.info("Reddit account suspension detection is enabled")
         try:
             service_praw = get_async_praw_for_service_account(
                 reddit_secret=_reddit_secret,
@@ -191,7 +193,7 @@ async def _process_records(
             service_praw = None
     else:
         service_praw = None
-        logger.info("Reddit suspension detection is disabled")
+        logger.info("Reddit account suspension detection is disabled")
 
     tasks = [_process_record(record, context, service_praw) for record in records]
     results = await asyncio.gather(*tasks)
@@ -292,6 +294,8 @@ async def _run_event(
                 logger.error('Event type "%s" unrecognized')
     except TokenDeauthorizedError:
         _handle_praw_authentication_failure(context, event_body)
+    except RedditAccountDisconnectedError:
+        _handle_account_removed_failure(context, event_body)
 
 
 def _handle_praw_authentication_failure(
@@ -306,6 +310,22 @@ def _handle_praw_authentication_failure(
         cancel_post(context, event_body, "PD_REDDIT_AUTH_REVOKED")
     elif event_body["event_type"] == "deletion":
         mark_deletion_as_failed(context, event_body, "PD_REDDIT_AUTH_REVOKED")
+    elif event_body["event_type"] == "update-stats":
+        update_post_stats_no_op(event_body, context)
+
+
+def _handle_account_removed_failure(
+    context: SubmissionContext, event_body: SubmissionServiceMessageTypes
+):
+    logger.warning(
+        "Reddit account %s does not exist for entity %s, it was probably removed by the user",
+        event_body["account"],
+        event_body["entity_id"],
+    )
+    if event_body["event_type"] == "post":
+        cancel_post(context, event_body, "PD_REDDIT_ACCOUNT_REMOVED")
+    elif event_body["event_type"] == "deletion":
+        mark_deletion_as_failed(context, event_body, "PD_REDDIT_ACCOUNT_REMOVED")
     elif event_body["event_type"] == "update-stats":
         update_post_stats_no_op(event_body, context)
 

@@ -1,7 +1,7 @@
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
-import { Table } from "aws-cdk-lib/aws-dynamodb";
+import { ITable, Table } from "aws-cdk-lib/aws-dynamodb";
 import { Rule, Schedule } from "aws-cdk-lib/aws-events";
 import { LambdaFunction } from "aws-cdk-lib/aws-events-targets";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
@@ -28,6 +28,7 @@ interface PostLoaderServiceStackProps extends StackProps {
   usageTrackingTable: Table;
   usersTable: Table;
   appConfigBucket: IBucket;
+  socialAccountsTable: ITable;
 }
 
 export class PostLoaderServiceStack extends Stack {
@@ -59,6 +60,7 @@ export class PostLoaderServiceStack extends Stack {
         APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "PostLoader",
+        SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
       },
       timeout: Duration.seconds(20),
       logFormat: "JSON",
@@ -81,6 +83,7 @@ export class PostLoaderServiceStack extends Stack {
       "dynamodb:Query",
     );
     props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
+    props.socialAccountsTable.grant(lambda, "dynamodb:Query");
 
     props.redditPostQueue.grantSendMessages(lambda);
 

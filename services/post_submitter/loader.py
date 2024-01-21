@@ -3,6 +3,7 @@ import logging
 from shared.config import ConfigGetter
 from shared.dynamo import DynamoAdapter
 from shared.environment import get_application_stage_name, require
+from shared.reddit.authorization import ReadOnlyRedditConnectionsAccessor
 from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.types import (
@@ -30,6 +31,7 @@ USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 _APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
+_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
 
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
@@ -37,6 +39,9 @@ logger = logging.getLogger(__name__)
 _config_getter = ConfigGetter(_APP_CONFIG_BUCKET)
 _user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 _post_scheduler = PostScheduler(DynamoAdapter(POST_TABLE_NAME), DATE_INDEX_NAME)
+_reddit_connections_accessor = ReadOnlyRedditConnectionsAccessor(
+    DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
+)
 
 
 # TODO: Metric the total time of this operation
@@ -56,4 +61,5 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
         usage_manager,
         subscription_manager,
         _user_manager,
-    ).enqueue_for_timestamp(event_iso_date, _config_getter.get_app_config()["limits"])
+        _reddit_connections_accessor,
+    ).enqueue_for_timestamp(event_iso_date)

@@ -3,7 +3,10 @@ import contextlib
 import asyncpraw
 
 from shared.reddit import MAIN_APP_USER_AGENT
-from shared.reddit.authorization import RedditConnectionsAccessor
+from shared.reddit.authorization import (
+    NonExistentConnectionError,
+    RedditConnectionsAccessor,
+)
 from shared.reddit.client import RedditSecret
 
 
@@ -59,13 +62,20 @@ def _get_entity_refresh_token(
     entity_id: str,
     account_name: str,
 ):
-    token_data = accessor.get_refresh_token(entity_id, account_name)
+    try:
+        token_data = accessor.get_refresh_token(entity_id, account_name)
+    except NonExistentConnectionError as e:
+        raise RedditAccountDisconnectedError from e
     if not token_data:
         raise TokenDeauthorizedError
     return token_data.token
 
 
 class TokenDeauthorizedError(Exception):
+    pass
+
+
+class RedditAccountDisconnectedError(Exception):
     pass
 
 

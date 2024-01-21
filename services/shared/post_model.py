@@ -432,9 +432,16 @@ class RedditPostAnalyticsRow(_BasePostAnalyicsRow):
 RedditRowTypes = RedditPostAnalyticsRow | DynamoStandalonePost | DynamoPostDeletion
 
 
+CancelPostFailureCode = Literal[
+    "PD_POST_LIMIT_EXCEEDED",
+    "PD_SOCIAL_ACCOUNT_LIMIT_EXCEEDED",
+]
+
+
 SubmitPostFailureCode = Literal[
     "PD_APPLICATION_ERROR",
     "PD_MEDIA_MISSING",
+    "PD_REDDIT_ACCOUNT_REMOVED",
     "PD_REDDIT_ACCOUNT_SUSPENDED",
     "PD_REDDIT_AUTH_REVOKED",
     "PD_REDDIT_SUBREDDIT_NOEXIST",
@@ -445,6 +452,7 @@ SubmitPostFailureCode = Literal[
 
 
 AutomatedDeletionFailureCode = Literal[
+    "PD_REDDIT_ACCOUNT_REMOVED",
     "PD_REDDIT_ACCOUNT_SUSPENDED",
     "PD_REDDIT_AUTH_REVOKED",
     "PD_REDDIT_DELETE_POST_FAILED",

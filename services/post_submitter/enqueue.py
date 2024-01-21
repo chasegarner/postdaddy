@@ -6,10 +6,10 @@ from mypy_boto3_sqs import SQSClient
 
 from shared.alerts import send_alarm
 from shared.analytics import RedditPostAnalyticsRow
-from shared.config import LimitsConfig
 from shared.date import get_datetime_from_iso_string
 from shared.dynamo import DynamoItemType
 from shared.post_model import DynamoPostDeletion, DynamoStandalonePost, LifecycleStatus
+from shared.reddit.authorization import ReadOnlyRedditConnectionsAccessor
 from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
@@ -31,6 +31,7 @@ class PostEnqueuer:
         usage_manager: UsageManager,
         subscription_manager: SubscriptionManager,
         user_manager: NativeUserManager,
+        reddit_connections_accessor: ReadOnlyRedditConnectionsAccessor,
     ):
         self._scheduler = scheduler
         self._sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
@@ -38,17 +39,17 @@ class PostEnqueuer:
         self._usage_manager = usage_manager
         self._subscription_manager = subscription_manager
         self._user_manager = user_manager
+        self._reddit_connections_accessor = reddit_connections_accessor
 
-    def enqueue_for_timestamp(self, iso_timestamp: str, limits_config: LimitsConfig):
+    def enqueue_for_timestamp(self, iso_timestamp: str):
         # TODO: Metric the number of pages per run event
-        last_key = self._enqueue_page(iso_timestamp, limits_config)
+        last_key = self._enqueue_page(iso_timestamp)
         while last_key is not None:  # type: ignore
-            last_key = self._enqueue_page(iso_timestamp, limits_config, last_key)
+            last_key = self._enqueue_page(iso_timestamp, last_key)
 
     def _enqueue_page(
         self,
         iso_timestamp: str,
-        limits_config: LimitsConfig,
         last_key: DynamoItemType | None = None,
     ):
         items, last_key = self._scheduler.get_items_to_enqueue(iso_timestamp, last_key)
@@ -57,7 +58,7 @@ class PostEnqueuer:
 
         for item in items:
             if item["type"] == "standalone":
-                self._enqueue_scheduled_post(item, limits_config)
+                self._enqueue_scheduled_post(item)
             elif item["type"] == "deletion":
                 logger.warning("Encountered a post deletion item")
                 self._enqueue_post_deletion(item)
@@ -68,18 +69,18 @@ class PostEnqueuer:
 
         return last_key
 
-    def _enqueue_scheduled_post(
-        self, item: DynamoStandalonePost, limits_config: LimitsConfig
-    ):
+    def _enqueue_scheduled_post(self, item: DynamoStandalonePost):
         subscription = self._subscription_manager.get_subscription(
             item[_ENTITY_ID_LITERAL]
         )
-        entity_post_limit = self._subscription_manager.get_limits(
+        account_limits = self._subscription_manager.get_limits(
             subscription,
             email_verified=self._user_manager.get_user(
                 item[_ENTITY_ID_LITERAL]
             ).email_verified,
-        )["monthly_posts"]
+        )
+
+        entity_post_limit = account_limits["monthly_posts"]
 
         if entity_post_limit is not None:
             date = get_datetime_from_iso_string(item["scheduled_date"])
@@ -89,7 +90,21 @@ class PostEnqueuer:
                 )
                 >= entity_post_limit
             ):
-                self._cancel_post(item)
+                self._scheduler.mark_post_as_canceled(item, "PD_POST_LIMIT_EXCEEDED")
+                return
+
+        account_connection_limit = account_limits["reddit_accounts"]
+
+        if account_connection_limit is not None:
+            subscriber_account_count = (
+                self._reddit_connections_accessor.get_number_of_connected_accounts(
+                    item[_ENTITY_ID_LITERAL]
+                )
+            )
+            if subscriber_account_count > account_connection_limit:
+                self._scheduler.mark_post_as_canceled(
+                    item, "PD_SOCIAL_ACCOUNT_LIMIT_EXCEEDED"
+                )
                 return
 
         if item["lifecycle"] != LifecycleStatus.SCHEDULED:
@@ -107,9 +122,6 @@ class PostEnqueuer:
     def _enqueue_post(self, item: DynamoStandalonePost):
         self._scheduler.mark_post_as_pending(item)
         self._enqueue_item(item)
-
-    def _cancel_post(self, post: DynamoStandalonePost):
-        self._scheduler.mark_post_as_canceled(post)
 
     def _enqueue_item(self, post_item: DynamoStandalonePost):
         message = _encode_v0_message(post_item)

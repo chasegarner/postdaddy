@@ -185,7 +185,108 @@ def _make_account_token_record(
     }
 
 
-class RedditConnectionsAccessor:
+class ReadOnlyRedditConnectionsAccessor:
+    def __init__(self, reddit_table_adapter: DynamoAdapter):
+        self._adapter = reddit_table_adapter
+
+    def get_refresh_token(self, entity_id: str, account_name: str):
+        current_record = self._get_account_token_record(entity_id, account_name)
+
+        if not current_record:
+            raise NonExistentConnectionError(account_name)
+
+        if not current_record["linked"]:
+            return None
+
+        return _RefreshToken(
+            current_record["refresh_token"], current_record["account_name"]
+        )
+
+    def get_non_specific_refresh_token(self, entity_id: str):
+        accounts = self._get_account_token_records(entity_id)
+        if not accounts:
+            return None
+        return accounts[0]["refresh_token"]
+
+    def get_accounts(self, entity_id: str) -> list[RedditAccountInfo]:
+        account_rows = self._get_account_info_records(entity_id)
+        return [_make_user_facing_reddit_account_info(row) for row in account_rows]
+
+    def get_account_info(self, entity_id: str, account_name: str):
+        result = self._adapter.read(
+            **_make_info_keys(entity_id, account_name), consistent=False
+        )
+        if not result:
+            raise NonExistentConnectionError(account_name)
+        return _make_user_facing_reddit_account_info(
+            cast(RawRedditAccountInfoRow, result)
+        )
+
+    def get_service_account_name(self, account_identifier: str):
+        account_row = self._get_account_token_record(
+            _SERVICE_IDENTIFIER, account_identifier
+        )
+
+        if not account_row:
+            return None
+
+        return account_row["account_name"]
+
+    def get_account_settings(
+        self, entity_id: str, account_name: str
+    ) -> RedditAccountSettings:
+        settings = self._get_account_settings_record(entity_id, account_name)
+        if settings is None:
+            raise NonExistentConnectionError(account_name)
+        return {
+            "username": settings["account_name"],
+            "redgifs_account": settings["redgifs_account"],
+        }
+
+    def get_number_of_connected_accounts(self, entity_id: str):
+        account_tokens = self._get_account_token_records(entity_id)
+        return len(account_tokens)
+
+    def _get_account_info_record(self, entity_id: str, account_name: str):
+        return cast(
+            RawRedditAccountInfoRow | None,
+            self._adapter.read(
+                **_make_info_keys(entity_id, account_name.lower()), consistent=False
+            ),
+        )
+
+    def _get_account_token_record(self, entity_id: str, account_name: str):
+        return cast(
+            _RawRedditAccountTokenRow | None,
+            self._adapter.read(
+                **_make_token_keys(entity_id, account_name.lower()), consistent=False
+            ),
+        )
+
+    def _get_account_settings_record(self, entity_id: str, account_name: str):
+        settings = self._adapter.read(
+            **_make_settings_keys(entity_id, account_name), consistent=False
+        )
+        return cast(_RawRedditAccountSettingsRow | None, settings)
+
+    def _get_account_info_records(self, entity_id: str):
+        results = self._adapter.query(
+            QueryArgsBuilder(
+                partition_key={"name": _PARTITION_KEY_NAME, "value": entity_id}
+            ).begins_with(_SORT_KEY_NAME, _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX)
+        )
+        return cast(list[RawRedditAccountInfoRow], results.get("Items", []))
+
+    def _get_account_token_records(self, entity_id: str):
+        results = self._adapter.query(
+            QueryArgsBuilder(
+                partition_key={"name": _PARTITION_KEY_NAME, "value": entity_id}
+            ).begins_with(_SORT_KEY_NAME, _ACCOUNT_TOKENS_SORT_KEY_PREFIX)
+        )
+        return cast(list[_RawRedditAccountTokenRow], results.get("Items", []))
+
+
+class RedditConnectionsAccessor(ReadOnlyRedditConnectionsAccessor):
     def __init__(
         self,
         *,
@@ -195,7 +296,7 @@ class RedditConnectionsAccessor:
         reddit_client: RedditClient,
         account_connection_adapter: OauthAccountConnectionAdapter | None = None,
     ):
-        self._adapter = reddit_table_adapter
+        super().__init__(reddit_table_adapter)
         self._base_api_endpoint = base_api_endpoint
         self._account_connection_adapter = account_connection_adapter
         self._reddit_secret = reddit_secret
@@ -397,25 +498,6 @@ class RedditConnectionsAccessor:
                 return session
         return None
 
-    def get_refresh_token(self, entity_id: str, account_name: str):
-        current_record = self._get_account_token_record(entity_id, account_name)
-
-        if not current_record:
-            return None
-
-        if not current_record["linked"]:
-            return None
-
-        return _RefreshToken(
-            current_record["refresh_token"], current_record["account_name"]
-        )
-
-    def get_non_specific_refresh_token(self, entity_id: str):
-        accounts = self._get_account_token_records(entity_id)
-        if not accounts:
-            return None
-        return accounts[0]["refresh_token"]
-
     def delete_connection(self, entity_id: str, account_name: str):
         if tokens := self._get_account_token_record(entity_id, account_name):
             self._adapter.delete(**_make_token_keys(entity_id, account_name))
@@ -431,79 +513,6 @@ class RedditConnectionsAccessor:
                 **_make_token_keys(_SERVICE_IDENTIFIER, account_identifier)
             )
             self._reddit_client.revoke_refresh_token(tokens["refresh_token"])
-
-    def get_accounts(self, entity_id: str) -> list[RedditAccountInfo]:
-        account_rows = self._get_account_info_records(entity_id)
-        return [_make_user_facing_reddit_account_info(row) for row in account_rows]
-
-    def get_account_info(self, entity_id: str, account_name: str):
-        result = self._adapter.read(
-            **_make_info_keys(entity_id, account_name), consistent=False
-        )
-        if not result:
-            raise NonExistentConnectionError(account_name)
-        return _make_user_facing_reddit_account_info(
-            cast(RawRedditAccountInfoRow, result)
-        )
-
-    def get_service_account_name(self, account_identifier: str):
-        account_row = self._get_account_token_record(
-            _SERVICE_IDENTIFIER, account_identifier
-        )
-
-        if not account_row:
-            return None
-
-        return account_row["account_name"]
-
-    def get_account_settings(
-        self, entity_id: str, account_name: str
-    ) -> RedditAccountSettings:
-        settings = self._get_account_settings_record(entity_id, account_name)
-        if settings is None:
-            raise NonExistentConnectionError(account_name)
-        return {
-            "username": settings["account_name"],
-            "redgifs_account": settings["redgifs_account"],
-        }
-
-    def _get_account_info_record(self, entity_id: str, account_name: str):
-        return cast(
-            RawRedditAccountInfoRow | None,
-            self._adapter.read(
-                **_make_info_keys(entity_id, account_name.lower()), consistent=False
-            ),
-        )
-
-    def _get_account_token_record(self, entity_id: str, account_name: str):
-        return cast(
-            _RawRedditAccountTokenRow | None,
-            self._adapter.read(
-                **_make_token_keys(entity_id, account_name.lower()), consistent=False
-            ),
-        )
-
-    def _get_account_settings_record(self, entity_id: str, account_name: str):
-        settings = self._adapter.read(
-            **_make_settings_keys(entity_id, account_name), consistent=False
-        )
-        return cast(_RawRedditAccountSettingsRow | None, settings)
-
-    def _get_account_info_records(self, entity_id: str):
-        results = self._adapter.query(
-            QueryArgsBuilder(
-                partition_key={"name": _PARTITION_KEY_NAME, "value": entity_id}
-            ).begins_with(_SORT_KEY_NAME, _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX)
-        )
-        return cast(list[RawRedditAccountInfoRow], results.get("Items", []))
-
-    def _get_account_token_records(self, entity_id: str):
-        results = self._adapter.query(
-            QueryArgsBuilder(
-                partition_key={"name": _PARTITION_KEY_NAME, "value": entity_id}
-            ).begins_with(_SORT_KEY_NAME, _ACCOUNT_TOKENS_SORT_KEY_PREFIX)
-        )
-        return cast(list[_RawRedditAccountTokenRow], results.get("Items", []))
 
     def _update_connection(
         self, entity_id: str, account_name: str, payload: _AccessTokenPayload
