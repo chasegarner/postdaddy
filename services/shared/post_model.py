@@ -430,3 +430,24 @@ class RedditPostAnalyticsRow(_BasePostAnalyicsRow):
 
 
 RedditRowTypes = RedditPostAnalyticsRow | DynamoStandalonePost | DynamoPostDeletion
+
+
+SubmitPostFailureCode = Literal[
+    "PD_APPLICATION_ERROR",
+    "PD_MEDIA_MISSING",
+    "PD_REDDIT_ACCOUNT_SUSPENDED",
+    "PD_REDDIT_AUTH_REVOKED",
+    "PD_REDDIT_SUBREDDIT_NOEXIST",
+    "PD_REDDIT_SUBREDDIT_LOAD_FAILED",
+    "PD_REDDIT_SUBREDDIT_USER_NOT_AUTHORIZED",
+    "PD_REDGIFS_NOT_LINKED",
+]
+
+
+AutomatedDeletionFailureCode = Literal[
+    "PD_REDDIT_ACCOUNT_SUSPENDED",
+    "PD_REDDIT_AUTH_REVOKED",
+    "PD_REDDIT_DELETE_POST_FAILED",
+    "PD_REDDIT_LOAD_POST_FAILED",
+    "PD_REDDIT_UNAVAILABLE",
+]

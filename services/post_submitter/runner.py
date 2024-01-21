@@ -284,11 +284,9 @@ def _handle_praw_authentication_failure(
         event_body["account"],
     )
     if event_body["event_type"] == "post":
-        cancel_post(context, event_body, "PD_SOCIAL_TOKEN_REVOKED")
+        cancel_post(context, event_body, "PD_REDDIT_AUTH_REVOKED")
     elif event_body["event_type"] == "deletion":
-        mark_deletion_as_failed(
-            context, event_body, "PRAW failed to authenticate (token probably revoked)"
-        )
+        mark_deletion_as_failed(context, event_body, "PD_REDDIT_AUTH_REVOKED")
     elif event_body["event_type"] == "update-stats":
         update_post_stats_no_op(event_body, context)
 
@@ -342,7 +340,7 @@ def _handle_transient_praw_failure(
     if event_body["event_type"] == "post":
         reschedule_post(context, event_body, time_in_minutes=5)
     elif event_body["event_type"] == "deletion":
-        mark_deletion_as_failed(context, event_body, "PRAW transiently failed to load")
+        mark_deletion_as_failed(context, event_body, "PD_REDDIT_UNAVAILABLE")
     elif event_body["event_type"] == "update-stats":
         update_post_stats_no_op(event_body, context)
 
@@ -356,9 +354,9 @@ def _handle_other_praw_failure(
         event_body["account"],
     )
     if event_body["event_type"] == "post":
-        cancel_post(context, event_body, "PD_SOCIAL_TOKEN_REVOKED")
+        cancel_post(context, event_body, "PD_REDDIT_AUTH_REVOKED")
     elif event_body["event_type"] == "deletion":
-        mark_deletion_as_failed(context, event_body, "PRAW failed to load")
+        mark_deletion_as_failed(context, event_body, "PD_REDDIT_AUTH_REVOKED")
     elif event_body["event_type"] == "update-stats":
         update_post_stats_no_op(event_body, context)
 

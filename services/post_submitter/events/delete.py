@@ -6,6 +6,7 @@ from post_submitter.context import SubmissionContext
 from post_submitter.events.common import delete_submission, load_submission
 from post_submitter.model import ConditionalDeletePostPayload
 from shared.analytics import DeletionCause
+from shared.post_model import AutomatedDeletionFailureCode
 
 logger = logging.getLogger(__name__)
 
@@ -28,11 +29,11 @@ async def delete_if_necessary(
 
     if result["type"] == "error":
         if result["code"] == "transient_failure":
-            mark_deletion_as_failed(context, body, "LoadSubmission transiently failed")
+            mark_deletion_as_failed(context, body, "PD_REDDIT_LOAD_POST_FAILED")
             return
 
         if result["code"] == "failure":
-            mark_deletion_as_failed(context, body, "LoadSubmission failed")
+            mark_deletion_as_failed(context, body, "PD_REDDIT_LOAD_POST_FAILED")
             return
 
     submission = result["submission"]
@@ -52,7 +53,7 @@ async def delete_if_necessary(
         )
 
         if deletion_result["type"] == "error":
-            mark_deletion_as_failed(context, body, "DeleteSubmission failed")
+            mark_deletion_as_failed(context, body, "PD_REDDIT_DELETE_POST_FAILED")
             return
 
         context.analytics.mark_as_deleted(
@@ -66,7 +67,9 @@ async def delete_if_necessary(
 
 
 def mark_deletion_as_failed(
-    context: SubmissionContext, body: ConditionalDeletePostPayload, reason: str
+    context: SubmissionContext,
+    body: ConditionalDeletePostPayload,
+    reason: AutomatedDeletionFailureCode,
 ):
     logger.warning(
         "Failed to delete post with keys (%s, %s), account: %s; reason: %s",

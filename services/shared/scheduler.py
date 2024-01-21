@@ -45,6 +45,7 @@ from shared.post_model import (
     RedditRowTypes,
     RedditSummarizedPostAnalytics,
     ScheduledDynamoStandalonePost,
+    SubmitPostFailureCode,
     UserVisiblePost,
     UserVisiblePostContent,
 )
@@ -497,7 +498,19 @@ class PostScheduler:
             merge_maps=True,
         )
 
-    def mark_post_as_failed(self, post: DynamoStandalonePost, reasons: list[str]):
+    def mark_post_as_failed(
+        self, post: DynamoStandalonePost, reasons: list[SubmitPostFailureCode]
+    ):
+        return self._update_post_status(
+            post,
+            LifecycleStatus.ATTENTION,
+            PostStatus.FAILED,
+            {"failure_codes": reasons},
+        )
+
+    def unsafe_mark_post_as_failed(
+        self, post: DynamoStandalonePost, reasons: list[str]
+    ):
         return self._update_post_status(
             post,
             LifecycleStatus.ATTENTION,
@@ -506,7 +519,10 @@ class PostScheduler:
         )
 
     def mark_post_id_as_failed(
-        self, principal: SimplePrincipal, sort_key: str, reasons: list[str]
+        self,
+        principal: SimplePrincipal,
+        sort_key: str,
+        reasons: list[SubmitPostFailureCode],
     ):
         return self._get_and_update_post_status(
             principal,

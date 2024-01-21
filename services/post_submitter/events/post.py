@@ -35,6 +35,7 @@ from shared.post_model import (
     LifecycleStatus,
     PostCaveats,
     PostContentUploadInfo,
+    SubmitPostFailureCode,
 )
 from shared.principal import SimplePrincipal, UserIdPrincipal
 from shared.reddit.authorization import RedditAccountSettings
@@ -164,19 +165,19 @@ async def post_to_reddit(
         if subreddit_result["code"] == "failure":
             context.scheduler.mark_post_as_failed(
                 post,
-                ["PD_SUBREDDIT_LOAD_FAILURE"],
+                ["PD_REDDIT_SUBREDDIT_LOAD_FAILED"],
             )
             return
         elif subreddit_result["code"] == "subreddit_noexist":
             context.scheduler.mark_post_as_failed(
                 post,
-                ["PD_SUBREDDIT_NOEXIST"],
+                ["PD_REDDIT_SUBREDDIT_NOEXIST"],
             )
             return
         elif subreddit_result["code"] == "user_not_authorized":
             context.scheduler.mark_post_as_failed(
                 post,
-                ["PD_SUBREDDIT_USER_NOT_AUTHORIZED"],
+                ["PD_REDDIT_SUBREDDIT_USER_NOT_AUTHORIZED"],
             )
             return
         elif subreddit_result["code"] == "transient_failure":
@@ -211,7 +212,7 @@ async def post_to_reddit(
         )
         return
     except _ThirdPartyMediaUploadFailedError as e:
-        context.scheduler.mark_post_as_failed(
+        context.scheduler.unsafe_mark_post_as_failed(
             post, [f"PD_{e.service_name.upper()}_UPLOAD_FAILURE"]
         )
         return
@@ -256,7 +257,7 @@ async def post_to_reddit(
                 send_alert(
                     f"Post submitted received an unrecognized Reddit error code(s) {unknown_codes}"
                 )
-            context.scheduler.mark_post_as_failed(
+            context.scheduler.unsafe_mark_post_as_failed(
                 post, [f"REDDIT_{code}" for code in post_submission_result["codes"]]
             )
             send_post_failed_alarm(
@@ -767,7 +768,9 @@ def reschedule_post(
     context.scheduler.reschedule_post(principal, body["sort_key"], time_in_minutes * 60)
 
 
-def cancel_post(context: SubmissionContext, body: NewPostPayload, reason: str):
+def cancel_post(
+    context: SubmissionContext, body: NewPostPayload, reason: SubmitPostFailureCode
+):
     principal = UserIdPrincipal(body["entity_id"], body["context_id"], body["user_id"])
     context.scheduler.mark_post_id_as_failed(
         principal,

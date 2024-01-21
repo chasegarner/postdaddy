@@ -3,17 +3,16 @@ import { sprintf } from "sprintf-js";
 import { HelpPaths } from "../routes";
 
 const knownErrorCodes = [
-  "PD_ACCOUNT_SUSPENDED",
   "PD_APPLICATION_ERROR",
   "PD_IMGVAULT_UPLOAD_FAILURE",
-  "PD_SUBREDDIT_LOAD_FAILURE",
   "PD_MEDIA_MISSING",
   "PD_REDDIT_ACCOUNT_SUSPENDED",
+  "PD_REDDIT_AUTH_REVOKED",
+  "PD_REDDIT_SUBREDDIT_LOAD_FAILED",
+  "PD_REDDIT_SUBREDDIT_NOEXIST",
+  "PD_REDDIT_SUBREDDIT_USER_NOT_AUTHORIZED",
   "PD_REDGIFS_NOT_LINKED",
   "PD_REDGIFS_UPLOAD_FAILURE",
-  "PD_SOCIAL_TOKEN_REVOKED",
-  "PD_SUBREDDIT_NOEXIST",
-  "PD_SUBREDDIT_USER_NOT_AUTHORIZED",
   "REDDIT_ALREADY_SUB",
   "REDDIT_BAD_URL",
   "REDDIT_BAD_SR_NAME",
@@ -64,25 +63,22 @@ const knownErrorCodes = [
 type ErrorCode = (typeof knownErrorCodes)[number];
 
 const errorStringsEnUs: Record<ErrorCode, string> = {
-  // Deprecated
-  PD_ACCOUNT_SUSPENDED:
-    "Account u/%s has been suspended on Reddit; appeal the suspension, and wait until it is lifted before rescheduling the post",
   PD_APPLICATION_ERROR: "Failed to submit the post; application error",
   PD_IMGVAULT_UPLOAD_FAILURE: "Failed to upload media to imgvau.lt",
   PD_MEDIA_MISSING:
     "Media was removed from PostDaddy before the post was submitted",
-  PD_REDGIFS_NOT_LINKED:
-    "Reddit account %s could not post adult NSFW content; please associate a RedGIFs account with this account",
   PD_REDDIT_ACCOUNT_SUSPENDED:
     "Account u/%s has been suspended on Reddit; appeal the suspension, and wait until it is lifted before rescheduling the post",
-  PD_REDGIFS_UPLOAD_FAILURE: "Failed to upload media to RedGIFs",
-  PD_SOCIAL_TOKEN_REVOKED:
+  PD_REDDIT_AUTH_REVOKED:
     "Could not connect to Reddit as user %s; please reconnect this account",
-  PD_SUBREDDIT_LOAD_FAILURE: "Failed to load details for subreddit r/%s",
-  PD_SUBREDDIT_NOEXIST:
+  PD_REDDIT_SUBREDDIT_LOAD_FAILED: "Failed to load details for subreddit r/%s",
+  PD_REDDIT_SUBREDDIT_NOEXIST:
     "Subreddit r/%s does not exist or has been banned from Reddit",
-  PD_SUBREDDIT_USER_NOT_AUTHORIZED:
+  PD_REDDIT_SUBREDDIT_USER_NOT_AUTHORIZED:
     "Reddit account %s does not have permission to post to r/%s",
+  PD_REDGIFS_NOT_LINKED:
+    "Reddit account %s could not post adult NSFW content; please associate a RedGIFs account with this account",
+  PD_REDGIFS_UPLOAD_FAILURE: "Failed to upload media to RedGIFs",
   REDDIT_ALREADY_SUB:
     "The content you've tried to submit was previously submitted to r/%s",
   REDDIT_BAD_SR_NAME: "Subreddit r/%s is not a valid subreddit",
@@ -175,17 +171,16 @@ const stringToFormatFunction: Record<
   ErrorCode,
   (post: FailedPostRow, errorCode: ErrorCode) => string
 > = {
-  PD_ACCOUNT_SUSPENDED: formatAccount,
   PD_APPLICATION_ERROR: noFormat,
   PD_IMGVAULT_UPLOAD_FAILURE: noFormat,
   PD_MEDIA_MISSING: noFormat,
   PD_REDDIT_ACCOUNT_SUSPENDED: formatAccount,
+  PD_REDDIT_AUTH_REVOKED: formatAccount,
+  PD_REDDIT_SUBREDDIT_LOAD_FAILED: formatSubreddit,
+  PD_REDDIT_SUBREDDIT_NOEXIST: formatSubreddit,
+  PD_REDDIT_SUBREDDIT_USER_NOT_AUTHORIZED: formatUserSubreddit,
   PD_REDGIFS_NOT_LINKED: formatAccount,
   PD_REDGIFS_UPLOAD_FAILURE: noFormat,
-  PD_SOCIAL_TOKEN_REVOKED: formatAccount,
-  PD_SUBREDDIT_LOAD_FAILURE: formatSubreddit,
-  PD_SUBREDDIT_NOEXIST: formatSubreddit,
-  PD_SUBREDDIT_USER_NOT_AUTHORIZED: formatUserSubreddit,
   REDDIT_ALREADY_SUB: formatSubreddit,
   REDDIT_BAD_SR_NAME: formatSubreddit,
   REDDIT_BAD_URL: noFormat,
@@ -234,7 +229,6 @@ const stringToFormatFunction: Record<
 };
 
 const errorCodeToHelpPage: Partial<Record<ErrorCode, HelpPaths>> = {
-  PD_ACCOUNT_SUSPENDED: HelpPaths.RedditAccountSuspended,
   PD_REDDIT_ACCOUNT_SUSPENDED: HelpPaths.RedditAccountSuspended,
 };
 
