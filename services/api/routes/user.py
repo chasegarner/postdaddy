@@ -3,6 +3,7 @@ from typing import Literal, TypedDict
 
 from api.admin_controller import UserNotFoundError
 from api.router import admin_controller, router, user_operations_controller
+from shared.common_routing import is_admin
 from shared.marketing.model import MarketingEmailType
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
@@ -113,16 +114,12 @@ def unsubscribe_user_from_markering_email(
     return success()
 
 
-def _is_admin(principal: AuthenticatedPrincipal):
-    return principal.user.admin
-
-
 class _FindIdRequest(TypedDict):
     id: str
 
 
 @router.authorized_route(
-    "/admin/entity/find", method=HttpMethod.GET, authorizer=_is_admin
+    "/admin/entity/find", method=HttpMethod.GET, authorizer=is_admin
 )
 def find_entity_id_or_email(context: RequestContext, _principal: Principal):
     request = trycast(_FindIdRequest, context.query_params)
@@ -142,7 +139,7 @@ class _BanUnbanRequest(TypedDict):
     id: str
 
 
-@router.authorized_route("/admin/user/ban", method=HttpMethod.PUT, authorizer=_is_admin)
+@router.authorized_route("/admin/user/ban", method=HttpMethod.PUT, authorizer=is_admin)
 def ban_user(context: RequestContext, _principal: Principal):
     request = trycast(_BanUnbanRequest, context.body)
 
@@ -158,7 +155,7 @@ def ban_user(context: RequestContext, _principal: Principal):
 
 
 @router.authorized_route(
-    "/admin/user/unban", method=HttpMethod.PUT, authorizer=_is_admin
+    "/admin/user/unban", method=HttpMethod.PUT, authorizer=is_admin
 )
 def unban_user(context: RequestContext, _principal: Principal):
     request = trycast(_BanUnbanRequest, context.body)

@@ -161,7 +161,6 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     validate: performAdditonalValidation,
     onSubmit: async (values) => {},
     validateOnMount: true,
-    // TODO: This is not sufficiently complex enough for creating a post from a duplicate
     initialTouched:
       startTouched === "all"
         ? markAllAsTouched(schema.fields)

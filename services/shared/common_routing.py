@@ -173,3 +173,7 @@ def resolve_timezone(localzone: str | None, settings: UserSettings):
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid local zone")
 
     return timezone
+
+
+def is_admin(principal: AuthenticatedPrincipal):
+    return principal.user.admin

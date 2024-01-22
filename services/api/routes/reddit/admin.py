@@ -2,6 +2,7 @@ from http import HTTPStatus
 from typing import Literal, TypedDict
 
 from api.router import admin_controller, controller, router
+from shared.common_routing import is_admin
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.subscription import SubscriptionPeriod
@@ -12,14 +13,10 @@ class _ConnectServiceAccountRequest(TypedDict):
     type: Literal["indexing", "indexing_sfw"]
 
 
-def _is_admin(principal: AuthenticatedPrincipal):
-    return principal.user.admin
-
-
 @router.authorized_route(
     "/admin/reddit/connect-service-account",
     method=HttpMethod.POST,
-    authorizer=_is_admin,
+    authorizer=is_admin,
 )
 def stage_service_connection(context: RequestContext, _principal: Principal):
     request = trycast(_ConnectServiceAccountRequest, context.body)
@@ -32,7 +29,7 @@ def stage_service_connection(context: RequestContext, _principal: Principal):
 
 
 @router.authorized_route(
-    "/admin/reddit/account", method=HttpMethod.DELETE, authorizer=_is_admin
+    "/admin/reddit/account", method=HttpMethod.DELETE, authorizer=is_admin
 )
 def delete_service_reddit_account_connection(
     context: RequestContext, _principal: Principal
@@ -46,7 +43,7 @@ def delete_service_reddit_account_connection(
 
 
 @router.authorized_route(
-    "/admin/reddit/account", method=HttpMethod.GET, authorizer=_is_admin
+    "/admin/reddit/account", method=HttpMethod.GET, authorizer=is_admin
 )
 def get_service_reddit_accounts(_context: RequestContext, _principal: Principal):
     accounts = controller.get_service_reddit_account_names(["indexing", "indexing_sfw"])
@@ -60,7 +57,7 @@ class _GrantComplimentarySubscriptionOfferRequest(TypedDict):
 
 
 @router.authorized_route(
-    "/admin/subscription/comp/grant", method=HttpMethod.POST, authorizer=_is_admin
+    "/admin/subscription/comp/grant", method=HttpMethod.POST, authorizer=is_admin
 )
 def grant_complimentary_subscription_offer(
     context: RequestContext, _principal: AuthenticatedPrincipal
@@ -84,7 +81,7 @@ class _RevokeComplimentarySubscriptionOfferRequest(TypedDict):
 
 
 @router.authorized_route(
-    "/admin/subscription/comp", method=HttpMethod.DELETE, authorizer=_is_admin
+    "/admin/subscription/comp", method=HttpMethod.DELETE, authorizer=is_admin
 )
 def revoke_complimentary_subscription_offer(
     context: RequestContext, _principal: AuthenticatedPrincipal

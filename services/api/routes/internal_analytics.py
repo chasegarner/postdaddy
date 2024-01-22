@@ -2,13 +2,10 @@ from http import HTTPStatus
 from typing import Literal, NotRequired, TypedDict
 
 from api.router import admin_controller, router
-from shared.principal import AuthenticatedPrincipal, Principal
+from shared.common_routing import is_admin
+from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
 from shared.tc import trycast
-
-
-def _is_admin(principal: AuthenticatedPrincipal):
-    return principal.user.admin
 
 
 class _GetCustomerReferralsRequest(TypedDict):
@@ -25,7 +22,7 @@ class _GetCustomerReferralsRequest(TypedDict):
 
 # This is a POST request because it's more difficult to handle lists in query strings
 @router.authorized_route(
-    "/admin/internal_analytics/referrals", method=HttpMethod.POST, authorizer=_is_admin
+    "/admin/internal_analytics/referrals", method=HttpMethod.POST, authorizer=is_admin
 )
 def get_customer_referrals(context: RequestContext, _principal: Principal):
     request = trycast(_GetCustomerReferralsRequest, context.body)
