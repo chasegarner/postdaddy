@@ -2,9 +2,9 @@ import { Grid, GridItem, Input, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import DialogBox from "../../components/DialogBox";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
-  showApiError,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 import { updateUserName } from "../../api/user";
 import {
@@ -29,7 +29,7 @@ export function ChangeNameDialog(props: Props) {
     setAwaiting(true);
     const [success, response] = await updateUserName(name.trim());
     if (success) {
-      generateNotification(
+      showNotification(
         {
           title: "Name Updated",
           description: "Name was updated successfully.",
@@ -40,7 +40,7 @@ export function ChangeNameDialog(props: Props) {
       );
       props.onClose();
     } else {
-      showApiError(toast, "Name not updated.", response);
+      showErrorNotification(toast, "Name not updated.", response);
     }
     reloadUserInfo(contextDispatch);
     setAwaiting(false);

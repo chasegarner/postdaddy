@@ -16,9 +16,9 @@ import React from "react";
 import { FiInfo } from "react-icons/fi";
 import { resendVerificationEmail } from "../api/verify";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
-  showApiError,
+  showErrorNotification,
 } from "../context/NotificationContext";
 import { useApplicationContext } from "../context/UserInfoContext";
 
@@ -40,7 +40,7 @@ export function VerifyEmailBanner(props: Props) {
     setLoading(true);
     const [success, response] = await resendVerificationEmail();
     if (success) {
-      generateNotification(
+      showNotification(
         {
           title: "Confirmation email resent",
           description:
@@ -52,7 +52,11 @@ export function VerifyEmailBanner(props: Props) {
       );
       setUsed(true);
     } else {
-      showApiError(toast, "Failed to resend verification email", response);
+      showErrorNotification(
+        toast,
+        "Failed to resend verification email",
+        response,
+      );
     }
     setLoading(false);
   }

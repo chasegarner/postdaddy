@@ -2,7 +2,7 @@ import { Grid, GridItem, Input, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import DialogBox from "../../components/DialogBox";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
 } from "../../context/NotificationContext";
 import { updateEmailAddress } from "../../api/user";
@@ -32,7 +32,7 @@ export function ChangeEmailDialog(props: Props) {
     setAwaiting(true);
     const [success] = await updateEmailAddress(newEmail.trim());
     if (success) {
-      generateNotification(
+      showNotification(
         {
           title: "Email update initiated",
           description: previouslyVerified
@@ -42,12 +42,18 @@ export function ChangeEmailDialog(props: Props) {
           hasClose: true,
         },
         toast,
-        false,
+        {
+          autoclose: false,
+          reference: {
+            id: "update-email-successful",
+            mode: "update",
+          },
+        },
       );
       reloadUserInfo(contextDispatch);
       props.onClose();
     } else {
-      generateNotification(
+      showNotification(
         {
           title: "Email update failed",
           description: "Failed to request an update to your email address.",

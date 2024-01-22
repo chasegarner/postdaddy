@@ -6,8 +6,8 @@ import { useIsDesktop } from "../../../hooks/desktop";
 import { adminBanUser, adminUnbanUser } from "../../../api/admin";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../../context/NotificationContext";
 
 export function BanControl() {
@@ -26,7 +26,7 @@ export function BanControl() {
       ? await adminBanUser(identifier)
       : await adminUnbanUser(identifier);
     if (success) {
-      generateNotification(
+      showNotification(
         {
           title: `Account successfully ${ban ? "banned" : "unbanned"}.`,
           description: `Status for account ${response.result.user} was successfully updated.`,
@@ -36,7 +36,7 @@ export function BanControl() {
         toast,
       );
     } else {
-      showApiError(toast, "Failed to change account status", response);
+      showErrorNotification(toast, "Failed to change account status", response);
     }
     setBanLoading(false);
     setUnbanLoading(false);

@@ -5,7 +5,7 @@ import {
   ContentFile,
   updateContentClassification,
 } from "../../../api/content";
-import { showApiError } from "../../../context/NotificationContext";
+import { showErrorNotification } from "../../../context/NotificationContext";
 import { FileContentClassificationSelect } from "./FileContentClassificationSelect";
 
 interface Props {
@@ -38,7 +38,11 @@ export function FileContentClassificationInlineSelect(props: Props) {
     if (success) {
       updateFile(response.file);
     } else {
-      showApiError(toast, "Failed to update file classification", response);
+      showErrorNotification(
+        toast,
+        "Failed to update file classification",
+        response,
+      );
       setVisibleClassification(file.classification);
     }
 

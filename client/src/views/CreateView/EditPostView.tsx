@@ -13,8 +13,8 @@ import { editPost, splitDate } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
   NotificationType,
-  generateNotification,
-  showTypedApiError,
+  showNotification,
+  showTypedErrorNotification,
 } from "../../context/NotificationContext";
 import { setPageTitle } from "../../utilities/title";
 import { sleep } from "../../utilities/async";
@@ -148,7 +148,7 @@ export function EditPostView() {
         if (success) {
           await sleep(2_000);
           reloadRedditPostContext(contextDispatch);
-          generateNotification(
+          showNotification(
             {
               title: "Post Updated",
               description: "The post was edited successfully.",
@@ -164,12 +164,18 @@ export function EditPostView() {
           Array.isArray(response) ||
           !("type" in response)
         ) {
-          showTypedApiError(
+          showTypedErrorNotification(
             toast,
             applicationContext,
             "Update Failed",
             response,
-            false,
+            {
+              autoclose: false,
+              reference: {
+                id: "post-server-validation-failed",
+                mode: "update",
+              },
+            },
           );
         } else if (response.type === "warnings") {
           if (
@@ -188,12 +194,18 @@ export function EditPostView() {
             });
           }
         } else {
-          showTypedApiError(
+          showTypedErrorNotification(
             toast,
             applicationContext,
             "Update Failed",
             response,
-            false,
+            {
+              autoclose: false,
+              reference: {
+                id: "post-server-validation-failed",
+                mode: "update",
+              },
+            },
           );
         }
         return false;

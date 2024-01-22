@@ -14,7 +14,7 @@ import * as React from "react";
 import { updateSettings } from "../../api/settings";
 import { Card } from "../../components/Card";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
 } from "../../context/NotificationContext";
 import {
@@ -324,7 +324,7 @@ function generateUpdateNotification(
   result: boolean,
   toast: ReturnType<typeof useToast>,
 ) {
-  generateNotification(
+  showNotification(
     {
       title: result ? "Setting Saved" : "Update Failed",
       description: result

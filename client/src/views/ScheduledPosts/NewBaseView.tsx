@@ -18,9 +18,9 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
-  showApiError,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 import { LifecycleStatus, PostRow } from "../../model/posts";
 import { FilterToolbar } from "./NewFilterToolbar";
@@ -228,7 +228,7 @@ export function _BaseView(props: InnerProps) {
   const queryClient = useQueryClient();
 
   function onError(error: GeneralApiErrorType) {
-    showApiError(toast, "Failed to load posts", error);
+    showErrorNotification(toast, "Failed to load posts", error);
     return true;
   }
 
@@ -331,7 +331,7 @@ export function _BaseView(props: InnerProps) {
         const [success, response] = await deletePost(row.id);
 
         if (success) {
-          generateNotification(
+          showNotification(
             {
               title: "Post Deleted",
               description: "Post deleted successfully.",
@@ -347,7 +347,7 @@ export function _BaseView(props: InnerProps) {
           queryClient.invalidateQueries([Query.QueueSubredditFilters]);
           reloadRedditPostContext(contextDispatch);
         } else {
-          showApiError(toast, "Failed to delete post.", response);
+          showErrorNotification(toast, "Failed to delete post.", response);
         }
 
         setLoading(false);

@@ -24,8 +24,8 @@ import {
 } from "../../context/UserInfoContext";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 
 interface MarketingEmailData {
@@ -130,7 +130,7 @@ function PreferencesCard() {
 
                     if (success) {
                       await reloadState();
-                      generateNotification(
+                      showNotification(
                         {
                           title: "Unsubscribed Successfully",
                           description:
@@ -141,7 +141,11 @@ function PreferencesCard() {
                         toast,
                       );
                     } else {
-                      showApiError(toast, "Failed to unsubscribe", response);
+                      showErrorNotification(
+                        toast,
+                        "Failed to unsubscribe",
+                        response,
+                      );
                     }
                   } else {
                     const [success, response] = await subscribeUserToEmailType(
@@ -150,7 +154,7 @@ function PreferencesCard() {
 
                     if (success) {
                       await reloadState();
-                      generateNotification(
+                      showNotification(
                         {
                           title: "Subscribed Successfully",
                           description:
@@ -161,7 +165,11 @@ function PreferencesCard() {
                         toast,
                       );
                     } else {
-                      showApiError(toast, "Failed to subscribe", response);
+                      showErrorNotification(
+                        toast,
+                        "Failed to subscribe",
+                        response,
+                      );
                     }
                   }
                   setLoadingStates({

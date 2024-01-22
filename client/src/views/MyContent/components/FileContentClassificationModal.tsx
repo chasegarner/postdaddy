@@ -8,7 +8,7 @@ import {
 import { ManagableDialogProps } from "../../../components/ActionDialog";
 import DialogBox from "../../../components/DialogBox";
 import { FileContentClassificationSelect } from "./FileContentClassificationSelect";
-import { showApiError } from "../../../context/NotificationContext";
+import { showErrorNotification } from "../../../context/NotificationContext";
 import { truncateStringWithEllipsis } from "../../../utilities/string";
 
 interface OwnProps {
@@ -39,7 +39,11 @@ export function FileContentClassificationModal(props: Props) {
       updateFile(response.file);
       onClose();
     } else {
-      showApiError(toast, "Failed to update file classification", response);
+      showErrorNotification(
+        toast,
+        "Failed to update file classification",
+        response,
+      );
     }
 
     setLoading(false);

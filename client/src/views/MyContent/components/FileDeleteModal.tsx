@@ -10,8 +10,8 @@ import { ManagableDialogProps } from "../../../components/ActionDialog";
 import DialogBox from "../../../components/DialogBox";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../../context/NotificationContext";
 import { truncateStringWithEllipsis } from "../../../utilities/string";
 
@@ -48,7 +48,7 @@ export function FileDeleteModal(props: Props) {
     setLoading(true);
     const [success, response] = await deleteFiles([props.file.id]);
     if (success) {
-      generateNotification(
+      showNotification(
         {
           title: "File Deleted",
           description: `File "${truncateStringWithEllipsis(
@@ -62,7 +62,7 @@ export function FileDeleteModal(props: Props) {
       );
       props.onDelete();
     } else {
-      showApiError(toast, "Failed to delete file", response);
+      showErrorNotification(toast, "Failed to delete file", response);
     }
     setLoading(false);
     props.onClose();

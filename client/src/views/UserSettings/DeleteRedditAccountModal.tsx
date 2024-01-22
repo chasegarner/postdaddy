@@ -4,8 +4,8 @@ import { ManagableDialogProps } from "../../components/ActionDialog";
 import DialogBox from "../../components/DialogBox";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 import { RedditAccount } from "../../model/app-context";
 import {
@@ -62,7 +62,7 @@ export function DeleteRedditAccountModal(props: Props) {
         setDeleteLoading(false);
         if (success) {
           reloadUserInfo(contextDispatch);
-          generateNotification(
+          showNotification(
             {
               title: "Reddit Account Unlinked",
               description: `Removed Reddit account "${account.username}" successfully.`,
@@ -73,7 +73,11 @@ export function DeleteRedditAccountModal(props: Props) {
           );
           onClose();
         } else {
-          showApiError(toast, "Failed to unlink Reddit account", response);
+          showErrorNotification(
+            toast,
+            "Failed to unlink Reddit account",
+            response,
+          );
         }
       }}
       okButtonProps={{

@@ -17,7 +17,7 @@ import {
   linkRedgifsAccountToRedditAccount,
   unlinkRedgifsAccountFromRedditAccount,
 } from "../../api/reddit";
-import { showApiError } from "../../context/NotificationContext";
+import { showErrorNotification } from "../../context/NotificationContext";
 import { useIsDesktop } from "../../hooks/desktop";
 
 interface OwnProps {
@@ -63,7 +63,7 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
       if (success) {
         onClose();
       } else {
-        showApiError(
+        showErrorNotification(
           toast,
           "Failed to update Reddit account settings",
           response,
@@ -77,7 +77,7 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
       if (success) {
         onClose();
       } else {
-        showApiError(
+        showErrorNotification(
           toast,
           "Failed to update Reddit account settings",
           response,

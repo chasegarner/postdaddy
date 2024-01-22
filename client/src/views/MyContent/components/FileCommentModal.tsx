@@ -3,7 +3,7 @@ import { ContentFile, updateContentComment } from "../../../api/content";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
 import DialogBox from "../../../components/DialogBox";
 import { Stack, Textarea, useToast } from "@chakra-ui/react";
-import { showApiError } from "../../../context/NotificationContext";
+import { showErrorNotification } from "../../../context/NotificationContext";
 import { truncateStringWithEllipsis } from "../../../utilities/string";
 
 interface OwnProps {
@@ -34,7 +34,7 @@ export function FileCommentModal(props: Props) {
       updateFile(response.file);
       onClose();
     } else {
-      showApiError(toast, "Failed to update comment", response);
+      showErrorNotification(toast, "Failed to update comment", response);
     }
 
     setSubmitting(false);

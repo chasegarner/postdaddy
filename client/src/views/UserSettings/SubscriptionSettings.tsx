@@ -9,7 +9,7 @@ import { CompOfferSubscriptionView } from "../Subscription/CompOfferSubscription
 import { useSearchParams } from "react-router-dom";
 import {
   NotificationType,
-  generateNotification,
+  showNotification,
 } from "../../context/NotificationContext";
 
 export function SubscriptionSettings(props: StackProps) {
@@ -19,7 +19,7 @@ export function SubscriptionSettings(props: StackProps) {
 
   React.useEffect(() => {
     if (params.get("payment_updated") === "true") {
-      generateNotification(
+      showNotification(
         {
           title: "Payment Method Updated",
           description: "Payment method successfully updated.",

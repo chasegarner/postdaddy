@@ -25,7 +25,7 @@ import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiRefreshCcw, FiSettings, FiTrash2 } from "react-icons/fi";
 import { RpTable, Column } from "../../components/BaseTable";
-import { showApiError } from "../../context/NotificationContext";
+import { showErrorNotification } from "../../context/NotificationContext";
 import {
   hasUserMaxxedRedditConnections,
   hasUserMaxxedRedgifsConnections,
@@ -339,7 +339,7 @@ async function addRedditAccount(
     window.location.href = response.redirect_uri;
   } else {
     setLoading(false);
-    showApiError(toast, "Could not connect Reddit account.", response);
+    showErrorNotification(toast, "Could not connect Reddit account.", response);
   }
 }
 
@@ -536,7 +536,11 @@ async function addRedgifsAccount(
     window.location.href = response.redirect_uri;
   } else {
     setLoading(false);
-    showApiError(toast, "Could not connect Redgifs account.", response);
+    showErrorNotification(
+      toast,
+      "Could not connect Redgifs account.",
+      response,
+    );
   }
 }
 

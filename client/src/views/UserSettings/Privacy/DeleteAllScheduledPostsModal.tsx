@@ -5,8 +5,8 @@ import { Checkbox, Stack, Text, useToast } from "@chakra-ui/react";
 import { deleteAllScheduledPosts } from "../../../api/post";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../../context/NotificationContext";
 
 interface OwnProps {}
@@ -30,7 +30,7 @@ export function DeleteAllScheduledPostsModal(props: Props) {
         const [success, response] = await deleteAllScheduledPosts();
 
         if (success) {
-          generateNotification(
+          showNotification(
             {
               title: "Post Deletion Confirmed",
               description:
@@ -42,7 +42,7 @@ export function DeleteAllScheduledPostsModal(props: Props) {
           );
           onClose();
         } else {
-          showApiError(toast, "Failed to delete posts", response);
+          showErrorNotification(toast, "Failed to delete posts", response);
         }
 
         setDeleting(false);

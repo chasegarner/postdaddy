@@ -18,8 +18,8 @@ import { useActionModal } from "../../components/ActionDialog";
 import { FilesTableView } from "../../components/content/FilesTableView";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 import { AppContextFileStatusBar } from "./components/FileStatusBar";
 import { FileUploadModal } from "./components/FileUploadModal";
@@ -60,7 +60,7 @@ export function MyContentView() {
 
   const onLoadFilesError = React.useCallback(
     (error: GeneralApiErrorType) => {
-      showApiError(toast, "Failed to load files", error);
+      showErrorNotification(toast, "Failed to load files", error);
       return true;
     },
     [toast],
@@ -68,21 +68,21 @@ export function MyContentView() {
 
   const onLoadTagsError = React.useCallback(
     (error: GeneralApiErrorType) => {
-      showApiError(toast, "Failed to load file tags", error);
+      showErrorNotification(toast, "Failed to load file tags", error);
     },
     [toast],
   );
 
   const onAddTagError = React.useCallback(
     (error: GeneralApiErrorType) => {
-      showApiError(toast, "Failed to add tag", error);
+      showErrorNotification(toast, "Failed to add tag", error);
     },
     [toast],
   );
 
   const onDeleteTagError = React.useCallback(
     (error: GeneralApiErrorType) => {
-      showApiError(toast, "Failed to delete tag", error);
+      showErrorNotification(toast, "Failed to delete tag", error);
     },
     [toast],
   );
@@ -326,7 +326,7 @@ async function getFileUploadStatus(
     } not uploaded`;
 
     if (succeededItems.length > 0 && failedItems.length === 0) {
-      generateNotification(
+      showNotification(
         {
           title: "Upload Succeeded",
           description: `${successfulSentence}!`,
@@ -336,7 +336,7 @@ async function getFileUploadStatus(
         toast,
       );
     } else if (succeededItems.length > 0 && failedItems.length > 0) {
-      generateNotification(
+      showNotification(
         {
           title: "Upload Partially Succeeded",
           description: `${successfulSentence}, and ${failureSentence}.`,
@@ -349,10 +349,12 @@ async function getFileUploadStatus(
           },
         },
         toast,
-        false,
+        {
+          autoclose: false,
+        },
       );
     } else if (succeededItems.length === 0 && failedItems.length > 0) {
-      generateNotification(
+      showNotification(
         {
           title: "Upload Failed",
           description: `${failureSentence}.`,
@@ -365,10 +367,16 @@ async function getFileUploadStatus(
           },
         },
         toast,
-        false,
+        {
+          autoclose: false,
+        },
       );
     }
   } else {
-    showApiError(toast, "Failed to retrieve file upload status", response);
+    showErrorNotification(
+      toast,
+      "Failed to retrieve file upload status",
+      response,
+    );
   }
 }

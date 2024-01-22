@@ -17,9 +17,9 @@ import {
 import { useActionModal } from "../../../components/ActionDialog";
 import { Card } from "../../../components/Card";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
-  showApiError,
+  showErrorNotification,
 } from "../../../context/NotificationContext";
 import {
   useContextDispatch,
@@ -103,7 +103,7 @@ export function EditSubscriptionCard(props: Props) {
             if (success) {
               await sleep(4000);
               await reloadUserInfo(contextDispatch);
-              generateNotification(
+              showNotification(
                 {
                   title: "Subscription resumed",
                   description: `Your subscription has been resumed and will bill on ${nextSubDate}.`,
@@ -114,7 +114,11 @@ export function EditSubscriptionCard(props: Props) {
               );
               close();
             } else {
-              showApiError(toast, "Unable to resume subscription", response);
+              showErrorNotification(
+                toast,
+                "Unable to resume subscription",
+                response,
+              );
             }
             setLoading(false);
           },

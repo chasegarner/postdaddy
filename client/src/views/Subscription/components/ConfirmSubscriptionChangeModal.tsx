@@ -9,9 +9,9 @@ import {
 import { ManagableDialogProps } from "../../../components/ActionDialog";
 import DialogBox from "../../../components/DialogBox";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
-  showApiError,
+  showErrorNotification,
 } from "../../../context/NotificationContext";
 import {
   reloadUserInfo,
@@ -101,7 +101,7 @@ export function ConfirmSubscriptionChangeModal(
 
         if (success) {
           if (subscriptionPreview?.type !== response.type) {
-            generateNotification(
+            showNotification(
               {
                 title: "Subscription Update Failed",
                 description:
@@ -117,7 +117,7 @@ export function ConfirmSubscriptionChangeModal(
 
           await sleep(8_000);
           await reloadUserInfo(contextDispatch);
-          generateNotification(
+          showNotification(
             {
               title: "Subscription Updated",
               description: "Your subscription has been updated.",
@@ -129,7 +129,11 @@ export function ConfirmSubscriptionChangeModal(
           navigate(Paths.Subscription);
           props.onClose();
         } else {
-          showApiError(toast, "Failed to update subscription", response);
+          showErrorNotification(
+            toast,
+            "Failed to update subscription",
+            response,
+          );
         }
 
         setLoading(false);

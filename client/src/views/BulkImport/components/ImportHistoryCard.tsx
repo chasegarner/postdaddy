@@ -21,9 +21,9 @@ import {
   getOpenImportSessions,
 } from "../../../api/bulk";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
-  showApiError,
+  showErrorNotification,
 } from "../../../context/NotificationContext";
 import { Paths } from "../../../routes";
 import { FaCheckCircle } from "react-icons/fa";
@@ -153,7 +153,7 @@ export function ImportHistoryCard() {
                             const [success, response] =
                               await deleteImportSession(session.import_id);
                             if (success) {
-                              generateNotification(
+                              showNotification(
                                 {
                                   title: "Deleted saved import session.",
                                   description: `Removed session from file ${truncateStringWithEllipsis(
@@ -168,7 +168,7 @@ export function ImportHistoryCard() {
                               close();
                               await getSessions();
                             } else {
-                              showApiError(
+                              showErrorNotification(
                                 toast,
                                 "Failed to delete import session.",
                                 response,

@@ -11,7 +11,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { PdEditable } from "../../../components/Editable";
-import { showApiError } from "../../../context/NotificationContext";
+import { showErrorNotification } from "../../../context/NotificationContext";
 import { FaRegEdit } from "react-icons/fa";
 
 interface Props {
@@ -38,7 +38,7 @@ export function FileCommentEditable(props: Props) {
     if (success) {
       updateFile(response.file);
     } else {
-      showApiError(toast, "Failed to update comment", response);
+      showErrorNotification(toast, "Failed to update comment", response);
     }
 
     setSubmitting(false);

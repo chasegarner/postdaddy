@@ -12,8 +12,8 @@ import { Card } from "../../components/Card";
 import { adminRevokeCompOffer } from "../../api/subscriptions";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 
 export function RevokeCompOfferView() {
@@ -30,7 +30,7 @@ export function RevokeCompOfferView() {
     const [success, response] = await adminRevokeCompOffer(emailAddress);
 
     if (success) {
-      generateNotification(
+      showNotification(
         {
           title: "Offer Revoked",
           description: `Complimentary subscription revoked from user "${emailAddress}".`,
@@ -41,7 +41,7 @@ export function RevokeCompOfferView() {
       );
       setEmailAddress("");
     } else {
-      showApiError(toast, "Failed to revoke offer", response);
+      showErrorNotification(toast, "Failed to revoke offer", response);
     }
     setLoading(false);
   }

@@ -18,7 +18,7 @@ import {
   ContentPreview,
   typeToContentType,
 } from "../../../components/ContentPreview";
-import { showApiError } from "../../../context/NotificationContext";
+import { showErrorNotification } from "../../../context/NotificationContext";
 import { ChooseFileModal } from "../components/ChooseFileModal";
 import { FormikType } from "../shared";
 import { FaQuestion } from "react-icons/fa";
@@ -131,7 +131,7 @@ export function FormImageInput(props: Props) {
                 setSelectedFile(file);
               },
               onUploadFailure: (error) => {
-                showApiError(toast, "Failed to upload file", error);
+                showErrorNotification(toast, "Failed to upload file", error);
               },
             })
           }

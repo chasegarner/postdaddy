@@ -50,7 +50,7 @@ import { buildCleanFormState, getInitialDate } from "./shared";
 import { Crisp } from "crisp-sdk-web";
 import {
   NotificationType,
-  generateNotification,
+  showNotification,
 } from "../../context/NotificationContext";
 import { FormIncludeComment } from "./controls/FormIncludeComment";
 import { FormPostAutoDeletion } from "./controls/FormPostAutoDeletion";
@@ -104,7 +104,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   const showAccountDisconnectedError = React.useCallback(
     (account: string) => {
-      generateNotification(
+      showNotification(
         {
           title: "Account Deauthorized",
           description: `Your Reddit account ${account} is no longer authorized with PostDaddy. Please relink your account in Account Settings to continue posting with ${account}.`,
@@ -122,7 +122,13 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           },
         },
         toast,
-        false,
+        {
+          autoclose: false,
+          reference: {
+            id: "post-account-not-authorized",
+            mode: "update",
+          },
+        },
       );
     },
     [toast],

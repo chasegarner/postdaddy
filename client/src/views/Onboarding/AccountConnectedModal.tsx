@@ -22,7 +22,7 @@ import { Paths } from "../../routes";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import {
   NotificationType,
-  generateNotification,
+  showNotification,
 } from "../../context/NotificationContext";
 
 type OwnProps = {
@@ -102,7 +102,7 @@ export function AccountConnectedModal(props: Props) {
             <Button
               variant="outline"
               onClick={() => {
-                generateNotification(
+                showNotification(
                   {
                     title: "Scheduling a Post",
                     description: (
@@ -120,7 +120,9 @@ export function AccountConnectedModal(props: Props) {
                     hasClose: true,
                   },
                   toast,
-                  false,
+                  {
+                    autoclose: false,
+                  },
                 );
                 clearState();
                 onClose();

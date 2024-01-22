@@ -2,7 +2,7 @@ import { Grid, GridItem, Input, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import DialogBox from "../../components/DialogBox";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
 } from "../../context/NotificationContext";
 import { Formik, FormikProps } from "formik";
@@ -37,7 +37,7 @@ export function ChangePasswordDialog(props: Props) {
             formik.values["newPassword"],
           );
           if (succeeded) {
-            generateNotification(
+            showNotification(
               {
                 title: "Password Updated",
                 description: "Password was updated successfully.",

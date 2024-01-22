@@ -11,7 +11,7 @@ import {
   SubredditPeriod,
 } from "../../api/subreddits";
 import { IndexLoader } from "../../components/IndexLoader";
-import { showApiError } from "../../context/NotificationContext";
+import { showErrorNotification } from "../../context/NotificationContext";
 import { SubredditMediaData } from "../../model/insights";
 import { SubredditAccessError } from "../../model/validation";
 import { Paginator } from "../../utilities/new-page";
@@ -98,7 +98,7 @@ export function ContentView(props: Props) {
       }
       return false;
     }
-    showApiError(toast, "Failed to load inspiration content", error);
+    showErrorNotification(toast, "Failed to load inspiration content", error);
     return true;
   }
 

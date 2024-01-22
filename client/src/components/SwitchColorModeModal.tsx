@@ -15,7 +15,7 @@ import {
 import React from "react";
 import { FaCog, FaMoon, FaSun } from "react-icons/fa";
 import { updateSettings } from "../api/settings";
-import { showApiError } from "../context/NotificationContext";
+import { showErrorNotification } from "../context/NotificationContext";
 import {
   useApplicationContext,
   useContextDispatch,
@@ -70,7 +70,7 @@ export function SwitchColorModeModal(props: Props) {
     );
 
     if (!success) {
-      showApiError(toast, "Could not update color mode", response);
+      showErrorNotification(toast, "Could not update color mode", response);
     }
   }
 

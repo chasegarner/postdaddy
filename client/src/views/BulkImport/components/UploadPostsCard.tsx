@@ -5,7 +5,7 @@ import { DuplicateColumnsError, ServerError } from "../../../api/bulk";
 import { Card } from "../../../components/Card";
 import { CsvDropzone } from "../../../components/CsvDropzone";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
 } from "../../../context/NotificationContext";
 import { Paths } from "../../../routes";
@@ -39,7 +39,7 @@ export function UploadPostsCard() {
           onDeleteClick={() => {}}
           onUploadComplete={(sessionId, truncated) => {
             if (truncated) {
-              generateNotification(
+              showNotification(
                 {
                   title: "Import File Truncated",
                   description:
@@ -48,14 +48,16 @@ export function UploadPostsCard() {
                   hasClose: true,
                 },
                 toast,
-                false,
+                {
+                  autoclose: false,
+                },
               );
             }
             navigate(`${Paths.ImportPostsConfirm}?session=${sessionId}`);
           }}
           onUploadFailure={(error: ServerError | string, filename: string) => {
             const readableError = makeFriendlyCsvError(error, filename);
-            generateNotification(
+            showNotification(
               {
                 title: readableError.title,
                 description: readableError.description,
@@ -63,7 +65,9 @@ export function UploadPostsCard() {
                 hasClose: true,
               },
               toast,
-              false,
+              {
+                autoclose: false,
+              },
             );
           }}
         />

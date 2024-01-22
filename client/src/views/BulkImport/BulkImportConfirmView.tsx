@@ -15,7 +15,7 @@ import { FiTrash2 } from "react-icons/fi";
 import { confirmPendingPosts } from "../../api/bulk";
 import { useActionModal } from "../../components/ActionDialog";
 import { RpTable } from "../../components/BaseTable";
-import { showApiError } from "../../context/NotificationContext";
+import { showErrorNotification } from "../../context/NotificationContext";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { ValidatedPostStub } from "../../model/posts";
 import {
@@ -81,11 +81,11 @@ function _BulkImportConfirmView(props: Props) {
     normalizedTimezone,
     importId,
     onLoadError: (response) => {
-      showApiError(toast, "Failed to load imported posts.", response);
+      showErrorNotification(toast, "Failed to load imported posts.", response);
       returnHome();
     },
     onBestTimesLoadError: (response) => {
-      showApiError(toast, "Failed to load best times.", response);
+      showErrorNotification(toast, "Failed to load best times.", response);
     },
   });
 
@@ -136,7 +136,7 @@ function InnerView(props: InnerProps) {
     if (response[0]) {
       returnHome();
     } else {
-      showApiError(toast, "Could not delete imports", response[1]);
+      showErrorNotification(toast, "Could not delete imports", response[1]);
     }
     return response;
   }
@@ -155,7 +155,7 @@ function InnerView(props: InnerProps) {
   async function deletePost(row: ValidatedPostStub) {
     const [success, response] = await pendingPostsManager.posts.delete(row);
     if (!success) {
-      showApiError(toast, "Failed to delete post", response);
+      showErrorNotification(toast, "Failed to delete post", response);
     }
   }
 
@@ -214,7 +214,7 @@ function InnerView(props: InnerProps) {
           // TODO: On partial failure, maybe return to BulkImportHome?
           navigate(Paths.ScheduledPosts);
         } else {
-          showApiError(toast, "Failed to schedule posts.", response);
+          showErrorNotification(toast, "Failed to schedule posts.", response);
         }
         close();
       },

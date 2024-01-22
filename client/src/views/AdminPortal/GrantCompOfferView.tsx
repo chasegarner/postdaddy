@@ -16,8 +16,8 @@ import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { PaymentPeriod } from "../../model/subscriptions";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 import { adminSendUserCompOffer } from "../../api/subscriptions";
 
@@ -49,7 +49,7 @@ export function GrantCompOfferView() {
     );
 
     if (success) {
-      generateNotification(
+      showNotification(
         {
           title: "Offer Sent",
           description: `Complimentary subscription offer sent to user "${emailAddress}".`,
@@ -60,7 +60,7 @@ export function GrantCompOfferView() {
       );
       clearForm();
     } else {
-      showApiError(toast, "Failed to send offer", response);
+      showErrorNotification(toast, "Failed to send offer", response);
     }
 
     setLoading(false);

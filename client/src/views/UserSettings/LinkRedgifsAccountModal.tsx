@@ -19,8 +19,8 @@ import { useSearchParams } from "react-router-dom";
 import { linkRedgifsAccountToSocialAccounts } from "../../api/redgifs";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 
 type OwnProps = {
@@ -98,7 +98,7 @@ export function LinkRedgifsAccountModal(props: Props) {
                     selectedAccounts,
                   );
                 if (success) {
-                  generateNotification(
+                  showNotification(
                     {
                       title: "RedGIFs account linked",
                       description: `RedGIFs account ${
@@ -114,14 +114,14 @@ export function LinkRedgifsAccountModal(props: Props) {
                     toast,
                   );
                 } else {
-                  showApiError(
+                  showErrorNotification(
                     toast,
                     "Failed to link RedGIFs accounts to Reddit accounts",
                     response,
                   );
                 }
               } else {
-                generateNotification(
+                showNotification(
                   {
                     title: "Skipped linking RedGIFs account",
                     description:

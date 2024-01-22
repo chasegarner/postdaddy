@@ -22,7 +22,7 @@ import {
 } from "../../api/subreddits";
 import {
   NotificationType,
-  generateNotification,
+  showNotification,
 } from "../../context/NotificationContext";
 import { useToast } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
@@ -264,7 +264,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
       if (rulesCode === 403 || flairCode === 403) {
         onAccountDisconnectionError?.(account);
       } else {
-        generateNotification(
+        showNotification(
           {
             title: "Validation Temporarily Unavailable",
             description: `PostDaddy cannot validate your post against the rules for r/${subreddit}. This may occur if Reddit is down. Before scheduling your post, manually verify that its contents meet the requirements for r/${subreddit}, or try again later.`,
@@ -272,7 +272,13 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
             type: NotificationType.Warning,
           },
           toast,
-          false,
+          {
+            autoclose: false,
+            reference: {
+              id: "post-validation-unavailable",
+              mode: "update",
+            },
+          },
         );
       }
     }
@@ -340,7 +346,7 @@ function updateFormWithNewRules(
     formik.setFieldValue("spoilers", false);
   }
   if (!newRules.links_enabled && formik.values.type !== "text") {
-    generateNotification(
+    showNotification(
       {
         title: "Post Type Changed",
         description: `The post type was changed because "r/${subredditDisplayName}" only supports text posts.`,
@@ -351,7 +357,7 @@ function updateFormWithNewRules(
     );
     formik.setFieldValue("type", "text");
   } else if (!newRules.text_enabled && formik.values.type === "text") {
-    generateNotification(
+    showNotification(
       {
         title: "Post Type Changed",
         description: `The post type was changed because "r/${subredditDisplayName}" does not support text posts.`,

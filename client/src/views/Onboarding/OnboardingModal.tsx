@@ -17,7 +17,7 @@ import {
 import React from "react";
 import { FaRedditAlien } from "react-icons/fa";
 import { connectRedditAccount, skipRedditOnboarding } from "../../api/reddit";
-import { showApiError } from "../../context/NotificationContext";
+import { showErrorNotification } from "../../context/NotificationContext";
 import { useIsDesktop } from "../../hooks/desktop";
 
 export function OnboardingModal() {
@@ -41,7 +41,11 @@ export function OnboardingModal() {
     if (success) {
       window.location.href = response.redirect_uri;
     } else {
-      showApiError(toast, "Could not connect Reddit account.", response);
+      showErrorNotification(
+        toast,
+        "Could not connect Reddit account.",
+        response,
+      );
       setLoading(false);
     }
   }

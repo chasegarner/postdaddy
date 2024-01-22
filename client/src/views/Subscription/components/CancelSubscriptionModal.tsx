@@ -12,8 +12,8 @@ import {
 } from "@chakra-ui/react";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../../context/NotificationContext";
 import { ChurnCode, cancelSubscription } from "../../../api/subscriptions";
 import {
@@ -66,7 +66,7 @@ export function CancelSubscriptionModal(props: Props) {
         if (success) {
           await sleep(4000);
           await reloadUserInfo(contextDispatch);
-          generateNotification(
+          showNotification(
             {
               title: "Subscription canceled",
               description: `Your subscription will end on ${endDate}. Thanks for using PostDaddy!`,
@@ -78,7 +78,7 @@ export function CancelSubscriptionModal(props: Props) {
           onClose();
           returnToSubscriptionSettings();
         } else {
-          showApiError(
+          showErrorNotification(
             toast,
             "Failed to cancel subscription, please contact support",
             response,

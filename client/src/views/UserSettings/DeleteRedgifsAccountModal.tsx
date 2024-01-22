@@ -4,8 +4,8 @@ import { ManagableDialogProps } from "../../components/ActionDialog";
 import DialogBox from "../../components/DialogBox";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 import { RedgifsAccount } from "../../model/app-context";
 import {
@@ -67,7 +67,7 @@ export function DeleteRedgifsAccountModal(props: Props) {
         setDeleteLoading(false);
         if (success) {
           reloadUserInfo(contextDispatch);
-          generateNotification(
+          showNotification(
             {
               title: "RedGIFs Account Unlinked",
               description: `Removed RedGIFs account "${account.username}" successfully.`,
@@ -78,7 +78,11 @@ export function DeleteRedgifsAccountModal(props: Props) {
           );
           onClose();
         } else {
-          showApiError(toast, "Failed to unlink RedGIFs account", response);
+          showErrorNotification(
+            toast,
+            "Failed to unlink RedGIFs account",
+            response,
+          );
         }
       }}
       okButtonProps={{

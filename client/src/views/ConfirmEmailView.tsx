@@ -3,7 +3,7 @@ import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { confirmEmailAddress } from "../api/user";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
 } from "../context/NotificationContext";
 import { useContextDispatch, reloadUserInfo } from "../context/UserInfoContext";
@@ -28,7 +28,7 @@ export function ConfirmEmailView() {
       const [success, _response, code] = await confirmEmailAddress(authId);
 
       if (success) {
-        generateNotification(
+        showNotification(
           {
             title: "Email Verified",
             description: "Your email address was verified!",
@@ -39,7 +39,7 @@ export function ConfirmEmailView() {
         );
         reloadUserInfo(contextDispatch);
       } else if (code === 403) {
-        generateNotification(
+        showNotification(
           {
             title: "Email Verification Failed",
             description: "",
@@ -49,7 +49,7 @@ export function ConfirmEmailView() {
           toast,
         );
       } else if (code === 404) {
-        generateNotification(
+        showNotification(
           {
             title: "Email Verification Failed",
             description:
@@ -58,10 +58,12 @@ export function ConfirmEmailView() {
             hasClose: true,
           },
           toast,
-          false,
+          {
+            autoclose: false,
+          },
         );
       } else {
-        generateNotification(
+        showNotification(
           {
             title: "Email Verification Failed",
             description: "An unknown error occurred.",

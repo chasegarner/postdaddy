@@ -2,7 +2,7 @@ import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
 } from "../context/NotificationContext";
 import Confetti from "react-confetti";
@@ -22,7 +22,7 @@ export function SubscriptionConfettiView() {
 
     if (subscriptionStatus && subscription.current !== null) {
       setConfettiActive(true);
-      generateNotification(
+      showNotification(
         {
           title: "Subscription Confirmed",
           description: confirmationMessage,

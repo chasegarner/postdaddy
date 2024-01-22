@@ -20,7 +20,7 @@ import {
   GetUserSubredditInfoResponse,
   unfavoriteSubreddit,
 } from "../../api/subreddits";
-import { showApiError } from "../../context/NotificationContext";
+import { showErrorNotification } from "../../context/NotificationContext";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { SubredditSelectionInput } from "../../components/subreddit/SubredditSelectionInput";
 import { ContentView } from "./ContentView";
@@ -186,7 +186,7 @@ function _ContentInspirationView(props: Props) {
                     if (success) {
                       return true;
                     }
-                    showApiError(
+                    showErrorNotification(
                       toast,
                       "Failed to unfavorite Subreddit.",
                       response,
@@ -200,7 +200,7 @@ function _ContentInspirationView(props: Props) {
                     if (success) {
                       return true;
                     }
-                    showApiError(
+                    showErrorNotification(
                       toast,
                       "Failed to favorite Subreddit.",
                       response,

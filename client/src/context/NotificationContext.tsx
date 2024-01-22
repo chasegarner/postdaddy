@@ -1,4 +1,4 @@
-import { useToast } from "@chakra-ui/react";
+import { UseToastOptions, useToast } from "@chakra-ui/react";
 import * as React from "react";
 import {
   FiAlertCircle,
@@ -39,14 +39,22 @@ export interface Notification {
   secondaryButton?: ActionButton;
 }
 
-export function generateNotification(
+type ToastOptions = {
+  autoclose?: boolean;
+  reference?: {
+    id: string;
+    mode: "update" | "deduplicate";
+  };
+};
+
+export function showNotification(
   notification: Notification,
   toast: ReturnType<typeof useToast>,
-  autoclose: boolean = true,
+  options?: ToastOptions,
 ) {
-  toast({
+  const toastPayload: UseToastOptions = {
     position: "top-right",
-    duration: autoclose ? 7000 : null,
+    duration: options?.autoclose ?? true ? 7000 : null,
     render: (props) => (
       <Notification
         content={notification.description}
@@ -59,17 +67,27 @@ export function generateNotification(
         secondaryButton={notification.secondaryButton}
       />
     ),
-  });
+  };
+  if (
+    options?.reference !== undefined &&
+    toast.isActive(options.reference.id)
+  ) {
+    if (options.reference.mode === "update") {
+      toast.update(options.reference.id, toastPayload);
+    }
+  } else {
+    toast({ ...toastPayload, id: options?.reference?.id });
+  }
 }
 
-export function showApiError(
+export function showErrorNotification(
   toast: ReturnType<typeof useToast>,
   title: string,
   error: GeneralApiErrorType,
-  autoclose: boolean = true,
+  options?: ToastOptions,
 ) {
   const description = getApiErrorMessage(error);
-  return generateNotification(
+  return showNotification(
     {
       title,
       description,
@@ -77,19 +95,19 @@ export function showApiError(
       hasClose: true,
     },
     toast,
-    autoclose,
+    options,
   );
 }
 
-export function showTypedApiError(
+export function showTypedErrorNotification(
   toast: ReturnType<typeof useToast>,
   applicationContext: ApplicationContext,
   title: string,
   error: TypedApiErrorType,
-  autoclose: boolean = true,
+  options?: ToastOptions,
 ) {
   const description = getTypedApiErrorMessage(applicationContext, error);
-  return generateNotification(
+  return showNotification(
     {
       title,
       description,
@@ -97,7 +115,7 @@ export function showTypedApiError(
       hasClose: true,
     },
     toast,
-    autoclose,
+    options,
   );
 }
 

@@ -7,7 +7,7 @@ import { CreateStandalonePostPayload } from "../../api/post";
 import { LinkFlair } from "../../api/subreddits";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import { DialogBox } from "../../components/DialogBox";
-import { showApiError } from "../../context/NotificationContext";
+import { showErrorNotification } from "../../context/NotificationContext";
 import { useBeforeUnload } from "../../hooks/unload";
 import {
   CreateStandalonePostSchema,
@@ -84,7 +84,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
       queryClient.invalidateQueries([Query.QueueSubredditFilters]);
       props.onClose();
     } else {
-      showApiError(toast, "Failed to update pending post.", response);
+      showErrorNotification(toast, "Failed to update pending post.", response);
     }
 
     setLoading(false);

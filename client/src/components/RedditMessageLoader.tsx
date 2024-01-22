@@ -2,7 +2,7 @@ import { Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
 } from "../context/NotificationContext";
 import { useActionModal } from "./ActionDialog";
@@ -36,7 +36,7 @@ export function RedditMessageLoader() {
           clearState: clearParameters,
         });
       } else {
-        generateNotification(
+        showNotification(
           {
             title: "Account Connected",
             description: (
@@ -56,7 +56,7 @@ export function RedditMessageLoader() {
         clearParameters();
       }
     } else if (errorMessage !== null) {
-      generateNotification(
+      showNotification(
         {
           title: "Account Not Connected",
           description: errorMessage,

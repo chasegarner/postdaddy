@@ -87,7 +87,7 @@ const errorStringsEnUs: Record<ErrorCode, string> = {
     "Reddit account %s could not post adult NSFW content; please associate a RedGIFs account with this account",
   PD_REDGIFS_UPLOAD_FAILURE: "Failed to upload media to RedGIFs",
   PD_SOCIAL_ACCOUNT_LIMIT_EXCEEDED:
-    "Post was not submitted because you have too many connected social accounts for your subscription tier; remove excess social accounts to continue posting",
+    "Post was not submitted because you have too many social accounts connected for your current subscription tier; remove the extra social accounts to continue posting",
   REDDIT_ALREADY_SUB:
     "The content you've tried to submit was previously submitted to r/%s",
   REDDIT_BAD_SR_NAME: "Subreddit r/%s is not a valid subreddit",

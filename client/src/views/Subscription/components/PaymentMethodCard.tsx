@@ -25,7 +25,7 @@ import {
   getChangePaymentMethodUrl,
 } from "../../../api/subscriptions";
 import { Card } from "../../../components/Card";
-import { showApiError } from "../../../context/NotificationContext";
+import { showErrorNotification } from "../../../context/NotificationContext";
 import { PaymentCard } from "../../../model/subscriptions";
 import { useQuery } from "@tanstack/react-query";
 
@@ -76,7 +76,11 @@ export function PaymentMethodCard(props: Props) {
             if (success) {
               location.href = response.url;
             } else {
-              showApiError(toast, "Can't update payment method", response);
+              showErrorNotification(
+                toast,
+                "Can't update payment method",
+                response,
+              );
             }
             setPaymentChangeLoading(false);
           }}

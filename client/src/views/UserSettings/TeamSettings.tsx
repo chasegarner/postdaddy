@@ -28,9 +28,9 @@ import { BsPlusLg } from "react-icons/bs";
 import { FiCheck, FiX } from "react-icons/fi";
 import RpTable, { Column } from "../../components/BaseTable";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
-  showApiError,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 import {
   useContextDispatch,
@@ -155,7 +155,7 @@ function TeamsTable() {
                     onClick={async () => {
                       const [success, response] = await leaveTeam(team.id);
                       if (success) {
-                        generateNotification(
+                        showNotification(
                           {
                             title: "Left team.",
                             description: `Left team "${team.name}".`,
@@ -170,7 +170,11 @@ function TeamsTable() {
                           reloadUserInfo(contextDispatch);
                         }
                       } else {
-                        showApiError(toast, "Could not leave team.", response);
+                        showErrorNotification(
+                          toast,
+                          "Could not leave team.",
+                          response,
+                        );
                       }
                     }}
                   >
@@ -210,7 +214,7 @@ function TeamsTable() {
         setLoading(false);
         if (success) {
           close();
-          generateNotification(
+          showNotification(
             {
               title: "Team deleted successfully!",
               description: `Deleted team "${team.name}".`,
@@ -225,7 +229,7 @@ function TeamsTable() {
             reloadUserInfo(contextDispatch);
           }
         } else {
-          showApiError(toast, "Could not delete team.", response);
+          showErrorNotification(toast, "Could not delete team.", response);
         }
       },
       actionButtonText: `Delete "${team.name}"`,
@@ -321,7 +325,7 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
         );
         setIsLoading(false);
         if (succeeded) {
-          generateNotification(
+          showNotification(
             {
               title: "Team created successfully!",
               description: `Created team "${formik.values.name}".`,
@@ -334,7 +338,7 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
           formik.resetForm();
           props.onClose();
         } else {
-          showApiError(toast, "Could not create a new team", response);
+          showErrorNotification(toast, "Could not create a new team", response);
         }
       }}
       okButtonProps={{ isDisabled: !formik.isValid, isLoading }}
@@ -406,7 +410,7 @@ function InvitesTable() {
   async function actOnInvite(team: Invite, choice: "accept" | "deny") {
     const [success, response] = await respondToInvite(team, choice);
     if (success) {
-      generateNotification(
+      showNotification(
         {
           title: choice === "accept" ? "Invite Accepted!" : "Invite Ignored",
           description:
@@ -419,7 +423,7 @@ function InvitesTable() {
         toast,
       );
     } else {
-      showApiError(toast, `Could not ${choice} invite.`, response);
+      showErrorNotification(toast, `Could not ${choice} invite.`, response);
     }
     reloadUserInfo(contextDispatch);
   }

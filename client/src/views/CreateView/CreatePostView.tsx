@@ -11,8 +11,8 @@ import { createPost, getInitialDate } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
   NotificationType,
-  generateNotification,
-  showTypedApiError,
+  showNotification,
+  showTypedErrorNotification,
 } from "../../context/NotificationContext";
 import { setPageTitle } from "../../utilities/title";
 import { sleep } from "../../utilities/async";
@@ -98,7 +98,7 @@ export function CreatePostView() {
           // I hate it, but it's the best solution outside of additional time and complexity.
           await sleep(2_000);
           reloadRedditPostContext(contextDispatch);
-          generateNotification(
+          showNotification(
             {
               title: "Post Scheduled",
               description: "The post was scheduled successfully.",
@@ -114,7 +114,19 @@ export function CreatePostView() {
           Array.isArray(response) ||
           !("type" in response)
         ) {
-          showTypedApiError(toast, appContext, "Post Failed", response, false);
+          showTypedErrorNotification(
+            toast,
+            appContext,
+            "Post Failed",
+            response,
+            {
+              autoclose: false,
+              reference: {
+                id: "post-server-validation-failed",
+                mode: "update",
+              },
+            },
+          );
         } else if (response.type == "post-limit-exceeded") {
           pushModal(OutOfPostsModal, {
             dateRange: response.error.date_range,
@@ -137,7 +149,19 @@ export function CreatePostView() {
             });
           }
         } else {
-          showTypedApiError(toast, appContext, "Post Failed", response, false);
+          showTypedErrorNotification(
+            toast,
+            appContext,
+            "Post Failed",
+            response,
+            {
+              autoclose: false,
+              reference: {
+                id: "post-server-validation-failed",
+                mode: "update",
+              },
+            },
+          );
         }
         return false;
       }}

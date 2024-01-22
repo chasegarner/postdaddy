@@ -9,7 +9,7 @@ import React from "react";
 import { DialogBox } from "./DialogBox";
 import * as Yup from "yup";
 import { useFormik } from "formik";
-import { showApiError } from "../context/NotificationContext";
+import { showErrorNotification } from "../context/NotificationContext";
 import { attemptSpoof } from "../team";
 import { useContextDispatch } from "../context/UserInfoContext";
 import { useNavigate } from "react-router-dom";
@@ -49,7 +49,7 @@ export function Spoofer(props: Props) {
       navigate(Paths.ScheduledPosts);
       exitDialog();
     } else {
-      showApiError(toast, "Could not spoof user.", response);
+      showErrorNotification(toast, "Could not spoof user.", response);
     }
   }
 

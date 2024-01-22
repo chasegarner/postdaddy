@@ -24,7 +24,7 @@ import {
   Uploader,
   UploaderStatus,
 } from "../../../components/uploader/Uploader";
-import { showApiError } from "../../../context/NotificationContext";
+import { showErrorNotification } from "../../../context/NotificationContext";
 import { useFileSearchState, useFiles } from "../../../hooks/files";
 import { SmallSortFilter } from "../../MyContent/ContentToolbar";
 import { useNavigate } from "react-router-dom";
@@ -122,7 +122,7 @@ function FileView(props: FileViewProps) {
 
   const onLoadFilesError = React.useCallback(
     (error: GeneralApiErrorType) => {
-      showApiError(toast, "Failed to load files", error);
+      showErrorNotification(toast, "Failed to load files", error);
       return true;
     },
     [toast],
@@ -130,7 +130,7 @@ function FileView(props: FileViewProps) {
 
   const onLoadTagsError = React.useCallback(
     (error: GeneralApiErrorType) => {
-      showApiError(toast, "Failed to load file tags", error);
+      showErrorNotification(toast, "Failed to load file tags", error);
     },
     [toast],
   );

@@ -16,8 +16,8 @@ import {
 import { useActionModal } from "../../components/ActionDialog";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 
@@ -95,7 +95,7 @@ export function CompOfferSubscriptionView() {
                   userInfo.dispatch,
                   true,
                 );
-                generateNotification(
+                showNotification(
                   {
                     title: "Subscription offer declined",
                     description: "Your subscription offer was declined.",
@@ -107,7 +107,11 @@ export function CompOfferSubscriptionView() {
                 // TODO: Reload page
                 close();
               } else {
-                showApiError(toast, "Failed to decline subscription", response);
+                showErrorNotification(
+                  toast,
+                  "Failed to decline subscription",
+                  response,
+                );
               }
 
               setLoading(false);
@@ -145,7 +149,11 @@ export function CompOfferSubscriptionView() {
               if (success) {
                 location.href = response.url;
               } else {
-                showApiError(toast, "Failed to accept subscription", response);
+                showErrorNotification(
+                  toast,
+                  "Failed to accept subscription",
+                  response,
+                );
               }
               setLoading(false);
             },

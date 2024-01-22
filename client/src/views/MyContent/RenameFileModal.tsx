@@ -3,7 +3,7 @@ import React from "react";
 import { ContentFile, updateContentFilename } from "../../api/content";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import DialogBox from "../../components/DialogBox";
-import { showApiError } from "../../context/NotificationContext";
+import { showErrorNotification } from "../../context/NotificationContext";
 
 interface OwnRenameFileModalProps {
   initialValue: string;
@@ -31,7 +31,7 @@ export function RenameFileModal(props: RenameFileModalProps) {
       props.onUpdate(response.file);
       props.onClose();
     } else {
-      showApiError(toast, "Failed to update filename", response);
+      showErrorNotification(toast, "Failed to update filename", response);
     }
     setLoading(false);
     props.setFileLoading(false);

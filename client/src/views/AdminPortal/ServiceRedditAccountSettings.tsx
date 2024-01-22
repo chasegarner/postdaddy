@@ -18,8 +18,8 @@ import {
 } from "../../api/admin";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 import { useIsDesktop } from "../../hooks/desktop";
 
@@ -50,7 +50,7 @@ export function ServiceRedditAccountSettings() {
 
     if (success) {
       await loadServiceRedditAccounts();
-      generateNotification(
+      showNotification(
         {
           title: "Service Account Deleted",
           description: `Deleted account for service account type "${type}"`,
@@ -60,7 +60,7 @@ export function ServiceRedditAccountSettings() {
         toast,
       );
     } else {
-      showApiError(toast, "Deletion Failed", response);
+      showErrorNotification(toast, "Deletion Failed", response);
     }
   };
 
@@ -182,6 +182,6 @@ async function addRedditAccount(
     window.location.href = response.redirect_uri;
   } else {
     setLoading(false);
-    showApiError(toast, "Could not connect Reddit account.", response);
+    showErrorNotification(toast, "Could not connect Reddit account.", response);
   }
 }

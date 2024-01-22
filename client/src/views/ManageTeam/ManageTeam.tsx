@@ -36,9 +36,9 @@ import { Card } from "../../components/Card";
 import DialogBox from "../../components/DialogBox";
 import RpTable, { Column } from "../../components/BaseTable";
 import {
-  generateNotification,
+  showNotification,
   NotificationType,
-  showApiError,
+  showErrorNotification,
 } from "../../context/NotificationContext";
 import {
   useContextDispatch,
@@ -138,7 +138,7 @@ function TeamDetails(props: TeamDetailsProps) {
                       setUpdatedName(updatedName);
                       await reloadUserInfo(contextDispatch);
                     } else {
-                      showApiError(
+                      showErrorNotification(
                         toast,
                         "Failed to update team name.",
                         response,
@@ -166,7 +166,7 @@ function TeamDetails(props: TeamDetailsProps) {
                     if (success) {
                       await reloadUserInfo(contextDispatch);
                     } else {
-                      showApiError(
+                      showErrorNotification(
                         toast,
                         "Failed to update team description.",
                         response,
@@ -300,7 +300,7 @@ function TeamMembers(props: TeamMembersProps) {
                           if (success) {
                             await getUsers1();
                             close();
-                            generateNotification(
+                            showNotification(
                               {
                                 title: "User Successfully Promoted",
                                 description: `User "${name}" is now an administrator.`,
@@ -310,7 +310,7 @@ function TeamMembers(props: TeamMembersProps) {
                               toast,
                             );
                           } else {
-                            showApiError(
+                            showErrorNotification(
                               toast,
                               "Failed to promote user to administrator.",
                               response,
@@ -346,7 +346,7 @@ function TeamMembers(props: TeamMembersProps) {
                           if (success) {
                             await getUsers1();
                             close();
-                            generateNotification(
+                            showNotification(
                               {
                                 title: "User Successfully Demoted",
                                 description: `User "${name}" is no longer an administrator.`,
@@ -356,7 +356,7 @@ function TeamMembers(props: TeamMembersProps) {
                               toast,
                             );
                           } else {
-                            showApiError(
+                            showErrorNotification(
                               toast,
                               "Failed to promote user to administrator.",
                               response,
@@ -377,7 +377,7 @@ function TeamMembers(props: TeamMembersProps) {
                       [user.email],
                     );
                     if (success) {
-                      generateNotification(
+                      showNotification(
                         {
                           title: "User removed.",
                           description: `Removed user "${name}" successfully.`,
@@ -388,7 +388,11 @@ function TeamMembers(props: TeamMembersProps) {
                       );
                       await getUsers1();
                     } else {
-                      showApiError(toast, "User not removed", response);
+                      showErrorNotification(
+                        toast,
+                        "User not removed",
+                        response,
+                      );
                     }
                   }}
                 >
@@ -511,7 +515,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
         );
         setIsLoading(false);
         if (succeeded) {
-          generateNotification(
+          showNotification(
             {
               title: "Invites sent!",
               description: "Invited users successfully.",
@@ -526,7 +530,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
           props.onSuccess();
           props.onClose();
         } else {
-          showApiError(toast, "Could not invite users", response);
+          showErrorNotification(toast, "Could not invite users", response);
         }
       }}
       okButtonProps={{ isDisabled: emails.length === 0, isLoading }}

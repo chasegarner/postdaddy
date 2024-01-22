@@ -11,7 +11,7 @@ import { Paths } from "../../routes";
 import { LoadingView } from "../LoadingView";
 import {
   NotificationType,
-  generateNotification,
+  showNotification,
 } from "../../context/NotificationContext";
 
 type SubscriptionState = "waiting" | "confirmed" | "not-confirmed" | "error";
@@ -55,7 +55,7 @@ export function ConfirmSubscriptionView() {
   }
 
   if (subscriptionState === "error") {
-    generateNotification(
+    showNotification(
       {
         title: "Failed to confirm subscription",
         description: "",

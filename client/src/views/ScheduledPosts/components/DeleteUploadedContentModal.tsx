@@ -11,8 +11,8 @@ import {
 import { ThirdPartyUploadProvider } from "../../../model/app-context";
 import {
   NotificationType,
-  generateNotification,
-  showApiError,
+  showNotification,
+  showErrorNotification,
 } from "../../../context/NotificationContext";
 
 interface OwnProps {
@@ -63,7 +63,7 @@ export function DeletedUploadedContentModal(props: Props) {
 
     if (success) {
       onClose();
-      generateNotification(
+      showNotification(
         {
           title: "Upload Deleted",
           description: `Uploaded file ${uploadInfo.url} was deleted from ${
@@ -75,7 +75,7 @@ export function DeletedUploadedContentModal(props: Props) {
         toast,
       );
     } else {
-      showApiError(toast, "Upload Delete Failed", response);
+      showErrorNotification(toast, "Upload Delete Failed", response);
     }
 
     setDeleting(false);

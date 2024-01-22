@@ -17,7 +17,7 @@ import {
 import { attemptSpoof } from "../../../team";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../../routes";
-import { showApiError } from "../../../context/NotificationContext";
+import { showErrorNotification } from "../../../context/NotificationContext";
 
 type Props = {
   referral: UserReferralInfo;
@@ -38,7 +38,7 @@ export function ReferralsActionButton(props: Props) {
     if (success) {
       navigate(Paths.ScheduledPosts);
     } else {
-      showApiError(toast, "Could not spoof user.", response);
+      showErrorNotification(toast, "Could not spoof user.", response);
     }
   }
 
