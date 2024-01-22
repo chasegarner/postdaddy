@@ -98,6 +98,12 @@ export function EditPostView() {
   const hasComment = existingPost.content.comments.length > 0;
   const commentBody = existingPost.content.comments[0]?.body ?? "";
 
+  async function reloadPostContext() {
+    // It takes post stats longer to become accurate since it's computed via DynamoDB stream listeners
+    await sleep(3_000);
+    reloadRedditPostContext(contextDispatch);
+  }
+
   return (
     <StandalonePostForm
       actionType="edit"
@@ -147,7 +153,7 @@ export function EditPostView() {
         );
         if (success) {
           await sleep(2_000);
-          reloadRedditPostContext(contextDispatch);
+          reloadPostContext();
           showNotification(
             {
               title: "Post Updated",

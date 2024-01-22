@@ -80,6 +80,12 @@ export function CreatePostView() {
     return <PostLoadingSpinner />;
   }
 
+  async function reloadPostContext() {
+    // It takes post stats longer to become accurate since it's computed via DynamoDB stream listeners
+    await sleep(3_000);
+    reloadRedditPostContext(contextDispatch);
+  }
+
   return (
     <StandalonePostForm
       actionType="create"
@@ -97,7 +103,7 @@ export function CreatePostView() {
           // The use of sleep(...) here and below is to allow Dynamo GSIs time to become fully consistent.
           // I hate it, but it's the best solution outside of additional time and complexity.
           await sleep(2_000);
-          reloadRedditPostContext(contextDispatch);
+          reloadPostContext();
           showNotification(
             {
               title: "Post Scheduled",

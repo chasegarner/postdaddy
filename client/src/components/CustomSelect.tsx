@@ -118,6 +118,7 @@ export function CustomSelect<T>(props: Props<T>) {
             }
           },
         })}
+        tabIndex={-1}
       >
         <Box
           aria-invalid={props.isInvalid}

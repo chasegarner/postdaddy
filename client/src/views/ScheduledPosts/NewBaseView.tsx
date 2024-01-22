@@ -303,7 +303,7 @@ export function _BaseView(props: InnerProps) {
   }, [location]);
 
   React.useEffect(() => {
-    reloadRedditPostContext(contextDispatch);
+    reloadPostContext();
   }, []);
 
   function editPost(row: PostRow) {
@@ -312,6 +312,10 @@ export function _BaseView(props: InnerProps) {
 
   function copyPost(row: PostRow) {
     navigate(`/posts/create/?copy=${row["id"]}`, { replace: false });
+  }
+
+  function reloadPostContext() {
+    reloadRedditPostContext(contextDispatch);
   }
 
   function promptDeleteRow(row: PostRow) {
@@ -342,10 +346,9 @@ export function _BaseView(props: InnerProps) {
           );
           close();
           paginator.deleteItem(row);
-          // Reload post context
-          await sleep(1_000);
+          await sleep(4_000);
           queryClient.invalidateQueries([Query.QueueSubredditFilters]);
-          reloadRedditPostContext(contextDispatch);
+          reloadPostContext();
         } else {
           showErrorNotification(toast, "Failed to delete post.", response);
         }
