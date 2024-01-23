@@ -3,7 +3,7 @@ import logging
 from typing import TypedDict
 
 from api.controller.controller import Controller
-from api.high_level_scheduler import PostWarnings
+from api.high_level_scheduler import PostWarnings, TimeslotInUseForAccountError
 from api.request import create_standalone_post, get_posts_request
 from api.router import controller, router
 from shared.dynamo import LogicError
@@ -104,6 +104,15 @@ def schedule_new_post(context: RequestContext, principal: Principal):
                 "limit": e.post_limit,
             },
         )
+    except TimeslotInUseForAccountError as e:
+        raise TypedErrorResponse(
+            HTTPStatus.BAD_REQUEST,
+            "timeslot-in-use-for-account",
+            {
+                "account": e.account_name,
+                "post_count": e.post_count,
+            },
+        )
     except PostWarnings as e:
         return respond(
             HTTPStatus.UNPROCESSABLE_ENTITY,
@@ -148,6 +157,15 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
             {
                 "date_range": {"start": e.period_start, "end": e.period_end},
                 "limit": e.post_limit,
+            },
+        )
+    except TimeslotInUseForAccountError as e:
+        raise TypedErrorResponse(
+            HTTPStatus.BAD_REQUEST,
+            "timeslot-in-use-for-account",
+            {
+                "account": e.account_name,
+                "post_count": e.post_count,
             },
         )
     except PostWarnings as e:

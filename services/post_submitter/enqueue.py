@@ -42,14 +42,18 @@ class PostEnqueuer:
         self._reddit_connections_accessor = reddit_connections_accessor
 
     def enqueue_for_timestamp(self, iso_timestamp: str):
+        accounts_posting_in_timeslot: set[str] = set()
         # TODO: Metric the number of pages per run event
-        last_key = self._enqueue_page(iso_timestamp)
+        last_key = self._enqueue_page(iso_timestamp, accounts_posting_in_timeslot)
         while last_key is not None:  # type: ignore
-            last_key = self._enqueue_page(iso_timestamp, last_key)
+            last_key = self._enqueue_page(
+                iso_timestamp, accounts_posting_in_timeslot, last_key
+            )
 
     def _enqueue_page(
         self,
         iso_timestamp: str,
+        accounts_posting_in_timeslot: set[str],
         last_key: DynamoItemType | None = None,
     ):
         items, last_key = self._scheduler.get_items_to_enqueue(iso_timestamp, last_key)
@@ -58,7 +62,7 @@ class PostEnqueuer:
 
         for item in items:
             if item["type"] == "standalone":
-                self._enqueue_scheduled_post(item)
+                self._enqueue_scheduled_post(item, accounts_posting_in_timeslot)
             elif item["type"] == "deletion":
                 logger.warning("Encountered a post deletion item")
                 self._enqueue_post_deletion(item)
@@ -69,7 +73,21 @@ class PostEnqueuer:
 
         return last_key
 
-    def _enqueue_scheduled_post(self, item: DynamoStandalonePost):
+    def _enqueue_scheduled_post(
+        self, item: DynamoStandalonePost, accounts_posting_in_timeslot: set[str]
+    ):
+        entity_account_key = (
+            f"{item['entity_id']}:reddit:{item['content']['account']}".lower()
+        )
+
+        if entity_account_key in accounts_posting_in_timeslot:
+            self._scheduler.mark_post_as_canceled(
+                item, "PD_MORE_THAN_ONE_POST_IN_TIMESLOT"
+            )
+            return
+        else:
+            accounts_posting_in_timeslot.add(entity_account_key)
+
         subscription = self._subscription_manager.get_subscription(
             item[_ENTITY_ID_LITERAL]
         )

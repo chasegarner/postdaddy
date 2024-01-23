@@ -84,6 +84,7 @@ class RedditHighLevelScheduler:
             subscription,
             post_limits_getter,
         )
+        self._validate_timeslot_availability_for_account(principal, post_request)
         if not bypass_warnings and (
             warnings := self.warning_pipeline.run(
                 principal,
@@ -141,6 +142,7 @@ class RedditHighLevelScheduler:
             subscription,
             post_limits_getter,
         )
+        self._validate_timeslot_availability_for_account(principal, post_request)
         if not bypass_warnings and (
             warnings := self.warning_pipeline.run(
                 principal,
@@ -395,3 +397,25 @@ class RedditHighLevelScheduler:
 
     def mark_upload_as_deleted(self, principal: Principal, containing_post_id: str):
         self.scheduler.mark_upload_as_deleted(principal, containing_post_id)
+
+    def _validate_timeslot_availability_for_account(
+        self,
+        principal: Principal,
+        post_request: CreatePostRequest,
+    ):
+        matching_posts = self.scheduler.get_scheduled_posts_for_account_and_timeslot(
+            principal, post_request["account"], post_request["scheduled_date"]
+        )
+        if (matching_post_count := len(matching_posts)) > 0:
+            raise TimeslotInUseForAccountError(
+                post_request["account"], matching_post_count
+            )
+
+
+class TimeslotInUseForAccountError(Exception):
+    def __init__(self, account_name: str, post_count: int, *args: object) -> None:
+        super().__init__(
+            f"Timeslot has already been used by account {account_name}", *args
+        )
+        self.account_name = account_name
+        self.post_count = post_count

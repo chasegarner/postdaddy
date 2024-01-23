@@ -373,6 +373,26 @@ class PostScheduler:
             "LastEvaluatedKey"
         )
 
+    def get_scheduled_posts_for_account_and_timeslot(
+        self, principal: Principal, account_name: str, iso_timestamp: str
+    ):
+        composite_key_prefix = (
+            f"post_{LifecycleStatus.SCHEDULED}_{principal.context_id}_{iso_timestamp}_"
+        )
+        query_args_builder = QueryArgsBuilder(
+            partition_key=_make_standalone_post_partition_key(principal),
+            index_name="GroupLookupIndex",
+            filter=dynamo_expression.EqExpression(
+                "content.normalized_account", account_name.lower()
+            ),
+        )
+        result = list(
+            self._engine.query_all(
+                query_args_builder.begins_with("composite_key", composite_key_prefix)
+            )
+        )
+        return cast(list[ScheduledDynamoStandalonePost], result)
+
     def _build_posts(
         self,
         raw_rows: list[DynamoStandalonePost],

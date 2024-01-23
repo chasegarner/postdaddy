@@ -6,6 +6,7 @@ const knownErrorCodes = [
   "PD_APPLICATION_ERROR",
   "PD_IMGVAULT_UPLOAD_FAILURE",
   "PD_MEDIA_MISSING",
+  "PD_MORE_THAN_ONE_POST_IN_TIMESLOT",
   "PD_POST_LIMIT_EXCEEDED",
   "PD_REDDIT_ACCOUNT_REMOVED",
   "PD_REDDIT_ACCOUNT_SUSPENDED",
@@ -70,6 +71,8 @@ const errorStringsEnUs: Record<ErrorCode, string> = {
   PD_IMGVAULT_UPLOAD_FAILURE: "Failed to upload media to imgvau.lt",
   PD_MEDIA_MISSING:
     "Media was removed from PostDaddy before the post was submitted",
+  PD_MORE_THAN_ONE_POST_IN_TIMESLOT:
+    "Post was canceled because another post was submitted in the same timeslot with the account u/%s; this protects your Reddit account from potential shadowbans and suspensions",
   PD_POST_LIMIT_EXCEEDED:
     "Post was not submitted because it exceeds your PostDaddy account's posting limits",
   PD_REDDIT_ACCOUNT_REMOVED:
@@ -183,6 +186,7 @@ const stringToFormatFunction: Record<
   PD_APPLICATION_ERROR: noFormat,
   PD_IMGVAULT_UPLOAD_FAILURE: noFormat,
   PD_MEDIA_MISSING: noFormat,
+  PD_MORE_THAN_ONE_POST_IN_TIMESLOT: formatAccount,
   PD_POST_LIMIT_EXCEEDED: noFormat,
   PD_REDDIT_ACCOUNT_REMOVED: formatAccount,
   PD_REDDIT_ACCOUNT_SUSPENDED: formatAccount,

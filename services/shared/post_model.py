@@ -433,6 +433,7 @@ RedditRowTypes = RedditPostAnalyticsRow | DynamoStandalonePost | DynamoPostDelet
 
 
 CancelPostFailureCode = Literal[
+    "PD_MORE_THAN_ONE_POST_IN_TIMESLOT",
     "PD_POST_LIMIT_EXCEEDED",
     "PD_SOCIAL_ACCOUNT_LIMIT_EXCEEDED",
 ]

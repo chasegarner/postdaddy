@@ -157,6 +157,15 @@ export interface SubscriptionPostLimitError {
   };
 }
 
+export interface TimeslotInUseForAccountError {
+  status: "error";
+  type: "timeslot-in-use-for-account";
+  error: {
+    account: string;
+    post_count: number;
+  };
+}
+
 function buildSubscriptionPostLimitErrorString(
   applicationContext: ApplicationContext,
   error: SubscriptionPostLimitError,
@@ -173,10 +182,20 @@ function buildSubscriptionPostLimitErrorString(
   )}). Upgrade your subscription to post more often.`;
 }
 
-export type PostErrorType = SubscriptionPostLimitError;
+function buildTimeslotInUseForAccountErrorString(
+  _applicationContext: ApplicationContext,
+  error: TimeslotInUseForAccountError,
+) {
+  return `You have already submitted a post in this timeslot with Reddit account u/${error.error.account}. Please select another date or time.`;
+}
+
+export type PostErrorType =
+  | SubscriptionPostLimitError
+  | TimeslotInUseForAccountError;
 export const postErrorStringBuilders: Record<
   PostErrorType["type"],
   (applicationContext: ApplicationContext, error: any) => string
 > = {
   "post-limit-exceeded": buildSubscriptionPostLimitErrorString,
+  "timeslot-in-use-for-account": buildTimeslotInUseForAccountErrorString,
 };
