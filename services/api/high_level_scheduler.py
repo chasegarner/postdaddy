@@ -17,6 +17,7 @@ from shared.post_model import (
     CreatePostRequest,
     CsvCreatePostRequest,
     LifecycleStatus,
+    UserVisiblePost,
 )
 from shared.principal import Principal
 from shared.scheduler import PostScheduler
@@ -84,7 +85,7 @@ class RedditHighLevelScheduler:
             subscription,
             post_limits_getter,
         )
-        self._validate_timeslot_availability_for_account(principal, post_request)
+        self._validate_timeslot_availability_for_account(principal, post_request, None)
         if not bypass_warnings and (
             warnings := self.warning_pipeline.run(
                 principal,
@@ -142,7 +143,9 @@ class RedditHighLevelScheduler:
             subscription,
             post_limits_getter,
         )
-        self._validate_timeslot_availability_for_account(principal, post_request)
+        self._validate_timeslot_availability_for_account(
+            principal, post_request, existing_post
+        )
         if not bypass_warnings and (
             warnings := self.warning_pipeline.run(
                 principal,
@@ -402,11 +405,19 @@ class RedditHighLevelScheduler:
         self,
         principal: Principal,
         post_request: CreatePostRequest,
+        existing_post: UserVisiblePost | None,
     ):
         matching_posts = self.scheduler.get_scheduled_posts_for_account_and_timeslot(
             principal, post_request["account"], post_request["scheduled_date"]
         )
-        if (matching_post_count := len(matching_posts)) > 0:
+        if (
+            existing_post
+            and existing_post["date_scheduled"] == post_request["scheduled_date"]
+        ):
+            compare_value = 1
+        else:
+            compare_value = 0
+        if (matching_post_count := len(matching_posts)) > compare_value:
             raise TimeslotInUseForAccountError(
                 post_request["account"], matching_post_count
             )
