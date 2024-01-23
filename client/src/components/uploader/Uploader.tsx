@@ -319,7 +319,7 @@ export function Uploader(props: Props) {
         <Stack direction={isDesktop ? "column" : "column-reverse"} spacing="6">
           <Box display="flex" flexDir="row" minHeight="30vh">
             <lr-config
-              accept="image/jpeg, image/gif, image/png, image/webp, image/heic, image/heif, image/avif, image/bmp, image/tiff, video/mp4, video/quicktime"
+              accept="image/jpeg, image/gif, image/png, image/webp, image/heic, image/heif, image/avif, image/tiff, video/mp4"
               confirmUpload
               ctx-name="my-content"
               maxLocalFileSizeBytes={1_000_000_000}

@@ -22,8 +22,8 @@ export function CallToAction() {
             Expand your reach on Reddit today
           </h2>
           <p className="mt-4 text-lg tracking-tight text-white">
-            Try all of PostDaddy's powerful features, and post up to 10 times
-            per month for free. Upgrade whenever you're ready.
+            Try all of PostDaddy's powerful features, and post up to 5 times per
+            month for free. Upgrade whenever you're ready.
           </p>
           <Button className="mt-10" color="white" href={Paths.SignUp}>
             Use for free
