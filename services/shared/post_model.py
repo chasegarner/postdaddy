@@ -6,6 +6,12 @@ from shared.content.filesystem import ContentClassification, ContentType
 from shared.reddit.flair import UserVisibleLinkFlair
 
 
+class RedditMediaUploadDestination(StrEnum):
+    DIRECT = "Direct"
+    IMGVAULT = "imgvau.lt"
+    REDGIFS = "RedGIFs"
+
+
 class Comment(TypedDict):
     body: str
     account: NotRequired[str]
