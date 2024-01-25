@@ -338,11 +338,25 @@ export function _BaseView(props: InnerProps) {
           showNotification(
             {
               title: "Post Deleted",
-              description: "Post deleted successfully.",
+              description: (
+                <Text>
+                  The post "
+                  <Text as="span" fontWeight={"semibold"}>
+                    {row.content.title}
+                  </Text>
+                  " was deleted successfully.
+                </Text>
+              ),
               type: NotificationType.Success,
               hasClose: true,
             },
             toast,
+            {
+              reference: {
+                id: "queue-post-deleted",
+                mode: "update",
+              },
+            },
           );
           close();
           paginator.deleteItem(row);

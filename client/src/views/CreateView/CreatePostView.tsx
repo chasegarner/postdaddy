@@ -92,7 +92,13 @@ export function CreatePostView() {
       startTouched="non-default"
       initialValues={initialState}
       resetInitialValues={setInitialState}
-      onSubmit={async (state, validationRules, bypassWarnings, retry) => {
+      onSubmit={async ({
+        state,
+        dynamicState,
+        validationRules,
+        bypassWarnings,
+        retry,
+      }) => {
         const [success, response] = await createPost(
           state,
           validationRules,
@@ -150,6 +156,8 @@ export function CreatePostView() {
             });
           } else {
             pushModal(PostWarningsModal, {
+              accountName: state.account,
+              subredditName: dynamicState.subredditDisplayName,
               submitAnyway: async () => await retry(true),
               warnings: response.warnings,
             });

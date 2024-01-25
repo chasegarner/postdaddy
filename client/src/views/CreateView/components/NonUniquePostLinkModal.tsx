@@ -16,6 +16,7 @@ import { ManagableDialogProps } from "../../../components/ActionDialog";
 import { FaExternalLinkAlt } from "react-icons/fa";
 import { Paths } from "../../../routes";
 import { ContentUsedWarning } from "../../../api/post";
+import { FiEdit } from "react-icons/fi";
 
 type OwnProps = {
   submitAnyway: () => Promise<void>;
@@ -61,9 +62,13 @@ export function NonUniquePostLinkModal(props: Props) {
               {warning.filename === null ? (
                 "this file"
               ) : (
-                <Text as="span" fontWeight={"semibold"}>
-                  {warning.filename}
-                </Text>
+                <>
+                  "
+                  <Text as="span" fontWeight={"medium"}>
+                    {warning.filename}
+                  </Text>
+                  "
+                </>
               )}
               . In some cases,{" "}
               {warning.post_count === 1 ? "both posts" : "each post"} may use
@@ -71,7 +76,7 @@ export function NonUniquePostLinkModal(props: Props) {
             </Text>
             <Text>
               Depending on the moderator settings for{" "}
-              <Text as="span" fontWeight={"semibold"}>
+              <Text as="span" fontWeight={"medium"}>
                 r/{subreddit}
               </Text>
               , this post may be automatically marked as spam if Reddit detects
@@ -92,7 +97,7 @@ export function NonUniquePostLinkModal(props: Props) {
             spacing={2}
           >
             <Button
-              colorScheme="blue"
+              colorScheme="yellow"
               ref={activeButtonRef}
               onClick={async () => {
                 onClose();
@@ -102,11 +107,20 @@ export function NonUniquePostLinkModal(props: Props) {
               Submit anyway
             </Button>
             <Button
+              ref={activeButtonRef}
+              variant={"outline"}
+              rightIcon={<FiEdit />}
+              onClick={() => {
+                onClose();
+              }}
+            >
+              Edit post
+            </Button>
+            <Button
               variant={"outline"}
               rightIcon={<FaExternalLinkAlt />}
               onClick={() => {
                 window.open(Paths.Subscription, "_blank");
-                onClose();
               }}
             >
               See Subscription Options

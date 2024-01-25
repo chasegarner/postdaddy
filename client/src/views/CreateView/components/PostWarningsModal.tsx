@@ -1,5 +1,6 @@
 import {
   Button,
+  ListItem,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -9,14 +10,23 @@ import {
   ModalOverlay,
   Stack,
   Text,
+  UnorderedList,
 } from "@chakra-ui/react";
 import React from "react";
 import { useIsDesktop } from "../../../hooks/desktop";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
 import { FaExternalLinkAlt } from "react-icons/fa";
-import { PostWarning } from "../../../api/post";
+import {
+  ContentPreviouslyScheduledToSubredditWarning,
+  ContentUsedWarning,
+  PostWarning,
+} from "../../../api/post";
+import { HelpPaths } from "../../../routes";
+import { FiEdit } from "react-icons/fi";
 
 type OwnProps = {
+  accountName: string;
+  subredditName: string;
   submitAnyway: () => Promise<void>;
   warnings: PostWarning[];
 };
@@ -24,7 +34,15 @@ type OwnProps = {
 type Props = ManagableDialogProps & OwnProps;
 
 export function PostWarningsModal(props: Props) {
-  const { submitAnyway, warnings, isOpen, onClose, onCloseComplete } = props;
+  const {
+    accountName,
+    subredditName,
+    submitAnyway,
+    warnings,
+    isOpen,
+    onClose,
+    onCloseComplete,
+  } = props;
 
   const isDesktop = useIsDesktop();
 
@@ -44,18 +62,52 @@ export function PostWarningsModal(props: Props) {
       <ModalOverlay />
       <ModalContent>
         <ModalHeader userSelect="none" pb={2}>
-          <Text>Post Recommendations</Text>
+          <Text>Post Warning{warnings.length === 1 ? "" : "s"}</Text>
         </ModalHeader>
         <ModalCloseButton />
         <ModalBody>
           <Stack spacing="4">
             <Text>
-              PostDaddy has analyzed the contents and context of your post and
-              recommends addressing the following issues before scheduling it:
+              PostDaddy has analyzed your post and recommends correcting the
+              following issue{warnings.length === 1 ? "" : "s"} before
+              scheduling it:
             </Text>
+            <UnorderedList>
+              <Stack spacing={4}>
+                {warnings.map((warning) => {
+                  const warningContent =
+                    postWarningToFormatter[warning.type] !== undefined
+                      ? postWarningToFormatter[warning.type](
+                          accountName,
+                          subredditName,
+                          warning,
+                        )
+                      : warning.type;
+                  return (
+                    <ListItem key={warning.type}>
+                      {typeof warningContent === "string" && (
+                        <Text>
+                          {postWarningToFormatter[warning.type] !== undefined
+                            ? postWarningToFormatter[warning.type](
+                                accountName,
+                                subredditName,
+                                warning,
+                              )
+                            : warning.type}
+                        </Text>
+                      )}
+                      {typeof warningContent !== "string" && warningContent}
+                    </ListItem>
+                  );
+                })}
+              </Stack>
+            </UnorderedList>
             <Text>
-              You can edit the post to address these recommendations or submit
-              the post as-is.
+              You can edit the post to address{" "}
+              {warnings.length === 1
+                ? "this recommendation"
+                : "these recommendations"}{" "}
+              or submit the post as-is.
             </Text>
           </Stack>
         </ModalBody>
@@ -79,7 +131,7 @@ export function PostWarningsModal(props: Props) {
             <Button
               ref={activeButtonRef}
               variant={"outline"}
-              rightIcon={<FaExternalLinkAlt />}
+              rightIcon={<FiEdit />}
               onClick={() => {
                 onClose();
               }}
@@ -92,3 +144,81 @@ export function PostWarningsModal(props: Props) {
     </Modal>
   );
 }
+
+function makeContentUsedWarning(
+  accountName: string,
+  subredditName: string,
+  warning: ContentUsedWarning,
+) {
+  return (
+    <Text>
+      You have previously scheduled{" "}
+      {warning.post_count === 1
+        ? "a post"
+        : `${warning.post_count.toLocaleString()} posts`}{" "}
+      that use{warning.post_count === 1 ? "s" : ""}{" "}
+      {warning.filename === null ? (
+        "this file"
+      ) : (
+        <>
+          "
+          <Text as="span" fontWeight={"medium"}>
+            {warning.filename}
+          </Text>
+          "
+        </>
+      )}
+      . In some cases, {warning.post_count === 1 ? "both posts" : "each post"}{" "}
+      may use the same link to this media. This post may be automatically marked
+      as spam if Reddit detects that the link has been posted previously.
+      Upgrade to a subscription to enable Clean Links which ensures that a
+      unique link is always submitted.
+    </Text>
+  );
+}
+
+function makeContentPreviouslyScheduledToSubredditWarning(
+  accountName: string,
+  subredditName: string,
+  warning: ContentPreviouslyScheduledToSubredditWarning,
+) {
+  return (
+    <Text>
+      {warning.filename === null ? (
+        "This file"
+      ) : (
+        <>
+          The file "
+          {
+            <Text as="span" fontWeight={"medium"}>
+              {warning.filename}
+            </Text>
+          }
+          "
+        </>
+      )}{" "}
+      has already been scheduled to{" "}
+      <Text as="span" fontWeight={"medium"}>
+        r/{subredditName}
+      </Text>
+      . Most subreddits disallow posting duplicate content. Submitting this post
+      could result in an account ban for{" "}
+      <Text as="span" fontWeight={"medium"}>
+        u/{accountName}
+      </Text>{" "}
+      on this subreddit.
+    </Text>
+  );
+}
+
+const postWarningToFormatter: Record<
+  PostWarning["type"],
+  (accountName: string, subredditName: string, warning: any) => React.ReactNode
+> = {
+  "global-content-previously-used": makeContentUsedWarning,
+  "content-previously-scheduled-to-same-subreddit":
+    makeContentPreviouslyScheduledToSubredditWarning,
+};
+
+const postWarningToHelpPage: Partial<Record<PostWarning["type"], HelpPaths>> =
+  {};

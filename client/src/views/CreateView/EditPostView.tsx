@@ -140,7 +140,13 @@ export function EditPostView() {
         comment: commentBody,
         flairId: existingPost.content.flair ?? undefined,
       }}
-      onSubmit={async (state, validationRules, bypassWarnings, retry) => {
+      onSubmit={async ({
+        state,
+        dynamicState,
+        validationRules,
+        bypassWarnings,
+        retry,
+      }) => {
         if (params["postId"] === undefined) {
           return false;
         }
@@ -195,6 +201,8 @@ export function EditPostView() {
             });
           } else {
             pushModal(PostWarningsModal, {
+              accountName: state.account,
+              subredditName: dynamicState.subredditDisplayName,
               submitAnyway: async () => await retry(true),
               warnings: response.warnings,
             });

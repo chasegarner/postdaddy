@@ -26,7 +26,14 @@ export type ContentUsedWarning = {
   post_count: number;
 };
 
-export type PostWarning = ContentUsedWarning;
+export type ContentPreviouslyScheduledToSubredditWarning = {
+  type: "content-previously-scheduled-to-same-subreddit";
+  filename: string | null;
+};
+
+export type PostWarning =
+  | ContentUsedWarning
+  | ContentPreviouslyScheduledToSubredditWarning;
 
 export type PostWarnings = {
   status: "partial";

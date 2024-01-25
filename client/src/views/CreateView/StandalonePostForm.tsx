@@ -74,12 +74,21 @@ interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   showSecondaryPostingOptions: boolean;
   showCancelButton: boolean;
   showPostType: boolean;
-  onSubmit: (
-    state: Yup.InferType<T>,
-    rules: RedditPostValidationRules | undefined,
-    bypassWarnings: boolean,
-    retry: (bypassWarnings: boolean) => Promise<void>,
-  ) => Promise<boolean>;
+  onSubmit: ({
+    state,
+    dynamicState,
+    validationRules,
+    bypassWarnings,
+    retry,
+  }: {
+    state: Yup.InferType<T>;
+    dynamicState: {
+      subredditDisplayName: string;
+    };
+    validationRules: RedditPostValidationRules | undefined;
+    bypassWarnings: boolean;
+    retry: (bypassWarnings: boolean) => Promise<void>;
+  }) => Promise<boolean>;
   startTouched: FormTouchType;
 }
 
@@ -184,12 +193,15 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       setSubmitting(false);
       return false;
     }
-    const success = await props.onSubmit(
-      managed.formik.values,
-      managed.validationRules,
+    const success = await props.onSubmit({
+      state: managed.formik.values,
+      dynamicState: {
+        subredditDisplayName: managed.subredditDisplayName,
+      },
+      validationRules: managed.validationRules,
       bypassWarnings,
       retry,
-    );
+    });
     if (success) {
       queryClient.invalidateQueries([Query.QueueSubredditFilters]);
     }

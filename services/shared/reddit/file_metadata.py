@@ -192,4 +192,4 @@ def _build_content_post_record_sort_key(post_info: PostInfo):
 
 
 def _build_subreddit_prefix_key(subreddit_name: str):
-    return f"reddit_{subreddit_name}"
+    return f"reddit_{subreddit_name.lower()}"

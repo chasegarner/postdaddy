@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal, TypedDict
 
-from shared.content.filesystem import ContentFilesystem
+from shared.content.filesystem import ContentFilesystem, FileRecord
 from shared.post_model import CreatePostRequest, UserVisiblePost
 from shared.principal import Principal
 from shared.reddit.file_metadata import RedditMetadataManager
@@ -12,6 +12,11 @@ class _ContentPreviouslyUsedWarning(TypedDict):
     type: Literal["global-content-previously-used"]
     filename: str | None
     post_count: int
+
+
+class _ContentPreviouslyScheduledToSubredditWarning(TypedDict):
+    type: Literal["content-previously-scheduled-to-same-subreddit"]
+    filename: str | None
 
 
 @dataclass(frozen=True)
@@ -26,37 +31,72 @@ class ContentPreviouslyUsedStrategy:
         new_post: CreatePostRequest,
         existing_post: UserVisiblePost | None,
         subscription: Subscription | None,
+        new_file_info: FileRecord | None,
     ) -> _ContentPreviouslyUsedWarning | None:
+        # If the user is subscribed, clean links is enabled, so they don't have
+        # to worry about this.
         if subscription is not None:
             return None
 
+        # This rule only applies to media posts.
         if (file_id := new_post["content"].get("file_id")) is None:
             return None
 
-        if (
-            existing_post is not None
-            and existing_post["content"]["body"]["type"] == "media"
-        ):
-            new_file_id = new_post["content"].get("file_id")
-            old_file_id = existing_post["content"]["body"]["info"]["file_id"]
-            if new_file_id is not None and new_file_id == old_file_id:
-                return None
+        is_same_file = _is_file_the_same(new_post, existing_post)
 
         usage_count = self.reddit_metadata_manager.get_file_usage_count(
             principal.id, file_id
         )
 
+        if is_same_file and usage_count <= 1:
+            return None
+
         if usage_count <= 0:
             return None
 
-        file_info = self.content_filesystem.get_file_info(principal.id, file_id)
-
-        filename = file_info["filename"] if file_info else None
-
         return {
             "type": "global-content-previously-used",
-            "filename": filename,
-            "post_count": usage_count,
+            "filename": new_file_info["filename"] if new_file_info else None,
+            "post_count": usage_count - 1 if is_same_file else usage_count,
+        }
+
+
+@dataclass(frozen=True)
+class ContentPreviouslyPostedToSubredditStrategy:
+    content_filesystem: ContentFilesystem
+    reddit_metadata_manager: RedditMetadataManager
+
+    def check(
+        self,
+        principal: Principal,
+        *,
+        new_post: CreatePostRequest,
+        existing_post: UserVisiblePost | None,
+        subscription: Subscription | None,
+        new_file_info: FileRecord | None,
+    ) -> _ContentPreviouslyScheduledToSubredditWarning | None:
+        # This rule only applies to media posts.
+        if (file_id := new_post["content"].get("file_id")) is None:
+            return None
+
+        is_same_file = _is_file_the_same(new_post, existing_post)
+
+        matching_posts_for_subreddit = (
+            self.reddit_metadata_manager.get_all_file_post_instances_for_subreddit(
+                principal.id, file_id, new_post["content"]["subreddit"]
+            )
+        )
+
+        # Even if the file is the same in an edited post, we want to make
+        # sure the user is warned if another post slipped through the cracks.
+        if (is_same_file and len(matching_posts_for_subreddit) <= 1) or len(
+            matching_posts_for_subreddit
+        ) <= 0:
+            return None
+
+        return {
+            "type": "content-previously-scheduled-to-same-subreddit",
+            "filename": new_file_info["filename"] if new_file_info else None,
         }
 
 
@@ -67,8 +107,12 @@ class PostWarningsPipeline:
         content_filesystem: ContentFilesystem,
         reddit_metadata_manager: RedditMetadataManager,
     ):
+        self._content_filesystem = content_filesystem
         self._strategies = [
-            ContentPreviouslyUsedStrategy(content_filesystem, reddit_metadata_manager)
+            ContentPreviouslyUsedStrategy(content_filesystem, reddit_metadata_manager),
+            ContentPreviouslyPostedToSubredditStrategy(
+                content_filesystem, reddit_metadata_manager
+            ),
         ]
 
     def run(
@@ -79,6 +123,13 @@ class PostWarningsPipeline:
         existing_post: UserVisiblePost | None = None,
         subscription: Subscription | None,
     ):
+        # We retrieve the file data here to avoid re-requesting it in different
+        # warning strategies.
+        if (file_id := new_post["content"].get("file_id")) is not None:
+            file_info = self._content_filesystem.get_file_info(principal.id, file_id)
+        else:
+            file_info = None
+
         return [
             result
             for result in (
@@ -87,8 +138,25 @@ class PostWarningsPipeline:
                     new_post=new_post,
                     existing_post=existing_post,
                     subscription=subscription,
+                    new_file_info=file_info,
                 )
                 for strategy in self._strategies
             )
             if result is not None
         ]
+
+
+def _is_file_the_same(
+    new_post: CreatePostRequest,
+    existing_post: UserVisiblePost | None,
+):
+    if (
+        existing_post is not None
+        and existing_post["content"]["body"]["type"] == "media"
+    ):
+        new_file_id = new_post["content"].get("file_id")
+        old_file_id = existing_post["content"]["body"]["info"]["file_id"]
+        if new_file_id is not None and new_file_id == old_file_id:
+            return True
+
+    return False

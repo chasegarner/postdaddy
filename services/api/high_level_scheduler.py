@@ -412,6 +412,7 @@ class RedditHighLevelScheduler:
         )
         if (
             existing_post
+            and existing_post["account"].lower() == post_request["account"].lower()
             and existing_post["date_scheduled"] == post_request["scheduled_date"]
         ):
             compare_value = 1
