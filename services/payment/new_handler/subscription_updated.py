@@ -1,3 +1,4 @@
+from datetime import timedelta
 import logging
 from typing import Any, cast
 
@@ -40,7 +41,7 @@ def handle(
     )
 
     logger.info(
-        "Subscription %s updated for user %s",
+        "Attempting to update subscription #%s for user %s",
         subscription["id"],
         subscription_metadata["entity_id"],
     )
@@ -64,6 +65,18 @@ def handle(
     )
 
     if existing_subscription is None:
+        # Sometimes we'll get a subscription_updated just before a subscription_created event
+        # This time check handles that race condition to prevent an unnecessary error alarm.
+        created_time = get_datetime_from_iso_string(
+            subscription["attributes"]["created_at"]
+        )
+        update_time = get_datetime_from_iso_string(
+            subscription["attributes"]["updated_at"]
+        )
+        time_difference = update_time - created_time
+        if time_difference <= timedelta(seconds=10):
+            return
+
         error_message = (
             f"Entity {subscription_metadata['entity_id']} has no existing subscription"
         )

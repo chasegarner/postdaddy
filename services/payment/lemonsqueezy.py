@@ -20,6 +20,12 @@ from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
+
+logging.getLogger("aws_embedded_metrics").setLevel(logging.WARNING)
+logging.getLogger("aws_xray_sdk").setLevel(logging.ERROR)
+logging.getLogger("botocore.credentials").setLevel(logging.WARNING)
+logging.getLogger("codeguru_profiler_agent").setLevel(logging.WARNING)
+
 tracer = Tracer(service="PaymentWebhookProcessor")
 
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
