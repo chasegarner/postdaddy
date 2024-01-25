@@ -67,6 +67,7 @@ class AllValidationMediaFileInfo(TypedDict):
 
 class ComputedPostRequestInfoForScheduler(TypedDict):
     subreddit_display_name: str
+    subreddit_media_destination: RedditMediaUploadDestination | None
     flair: NotRequired[UserVisibleLinkFlair]
     media_file_info: NotRequired[_PostEmbededMediaFileInfo]
 
@@ -81,6 +82,7 @@ class UserVisibleComputedPostRequestInfo(TypedDict):
 
 class AllComputedRequestInfo(TypedDict):
     subreddit_display_name: str
+    subreddit_media_destination: RedditMediaUploadDestination | None
     flair: NotRequired[UserVisibleLinkFlair]
     media_file_info: NotRequired[AllValidationMediaFileInfo]
     computed_time: NotRequired[Literal[True]]

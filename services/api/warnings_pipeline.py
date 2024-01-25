@@ -2,7 +2,11 @@ from dataclasses import dataclass
 from typing import Literal, TypedDict
 
 from shared.content.filesystem import ContentFilesystem, FileRecord
-from shared.post_model import CreatePostRequest, UserVisiblePost
+from shared.post_model import (
+    CreatePostRequest,
+    RedditMediaUploadDestination,
+    UserVisiblePost,
+)
 from shared.principal import Principal
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.subscription import Subscription
@@ -19,9 +23,14 @@ class _ContentPreviouslyScheduledToSubredditWarning(TypedDict):
     filename: str | None
 
 
+class _VideoTooLongForRedgifsWarning(TypedDict):
+    type: Literal["video-too-long-for-redgifs"]
+    filename: str
+    duration: int
+
+
 @dataclass(frozen=True)
 class ContentPreviouslyUsedStrategy:
-    content_filesystem: ContentFilesystem
     reddit_metadata_manager: RedditMetadataManager
 
     def check(
@@ -32,6 +41,7 @@ class ContentPreviouslyUsedStrategy:
         existing_post: UserVisiblePost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
+        media_destination: RedditMediaUploadDestination | None,
     ) -> _ContentPreviouslyUsedWarning | None:
         # If the user is subscribed, clean links is enabled, so they don't have
         # to worry about this.
@@ -63,7 +73,6 @@ class ContentPreviouslyUsedStrategy:
 
 @dataclass(frozen=True)
 class ContentPreviouslyPostedToSubredditStrategy:
-    content_filesystem: ContentFilesystem
     reddit_metadata_manager: RedditMetadataManager
 
     def check(
@@ -74,6 +83,7 @@ class ContentPreviouslyPostedToSubredditStrategy:
         existing_post: UserVisiblePost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
+        media_destination: RedditMediaUploadDestination | None,
     ) -> _ContentPreviouslyScheduledToSubredditWarning | None:
         # This rule only applies to media posts.
         if (file_id := new_post["content"].get("file_id")) is None:
@@ -100,6 +110,40 @@ class ContentPreviouslyPostedToSubredditStrategy:
         }
 
 
+@dataclass(frozen=True)
+class VideoTooLongForRedgifsStrategy:
+    def check(
+        self,
+        principal: Principal,
+        *,
+        new_post: CreatePostRequest,
+        existing_post: UserVisiblePost | None,
+        subscription: Subscription | None,
+        new_file_info: FileRecord | None,
+        media_destination: RedditMediaUploadDestination | None,
+    ) -> _VideoTooLongForRedgifsWarning | None:
+        # This rule only applies to media posts.
+        if new_file_info is None:
+            return None
+
+        if new_file_info["type"] != "video":
+            return None
+
+        if media_destination != RedditMediaUploadDestination.REDGIFS:
+            return None
+
+        duration_in_seconds = new_file_info["video"]["duration"] // 1000
+
+        if duration_in_seconds <= 60:
+            return None
+
+        return {
+            "type": "video-too-long-for-redgifs",
+            "filename": new_file_info["filename"],
+            "duration": int(duration_in_seconds),
+        }
+
+
 class PostWarningsPipeline:
     def __init__(
         self,
@@ -109,10 +153,9 @@ class PostWarningsPipeline:
     ):
         self._content_filesystem = content_filesystem
         self._strategies = [
-            ContentPreviouslyUsedStrategy(content_filesystem, reddit_metadata_manager),
-            ContentPreviouslyPostedToSubredditStrategy(
-                content_filesystem, reddit_metadata_manager
-            ),
+            ContentPreviouslyUsedStrategy(reddit_metadata_manager),
+            ContentPreviouslyPostedToSubredditStrategy(reddit_metadata_manager),
+            VideoTooLongForRedgifsStrategy(),
         ]
 
     def run(
@@ -122,6 +165,7 @@ class PostWarningsPipeline:
         new_post: CreatePostRequest,
         existing_post: UserVisiblePost | None = None,
         subscription: Subscription | None,
+        media_destination: RedditMediaUploadDestination | None,
     ):
         # We retrieve the file data here to avoid re-requesting it in different
         # warning strategies.
@@ -139,6 +183,7 @@ class PostWarningsPipeline:
                     existing_post=existing_post,
                     subscription=subscription,
                     new_file_info=file_info,
+                    media_destination=media_destination,
                 )
                 for strategy in self._strategies
             )

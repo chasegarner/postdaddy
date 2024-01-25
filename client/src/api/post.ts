@@ -31,9 +31,16 @@ export type ContentPreviouslyScheduledToSubredditWarning = {
   filename: string | null;
 };
 
+export type VideoTooLongForRedgifsWarning = {
+  type: "video-too-long-for-redgifs";
+  filename: string;
+  duration: number;
+};
+
 export type PostWarning =
   | ContentUsedWarning
-  | ContentPreviouslyScheduledToSubredditWarning;
+  | ContentPreviouslyScheduledToSubredditWarning
+  | VideoTooLongForRedgifsWarning;
 
 export type PostWarnings = {
   status: "partial";

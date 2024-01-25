@@ -211,6 +211,23 @@ function makeContentPreviouslyScheduledToSubredditWarning(
   );
 }
 
+function makeVideoTooLongForRedgifsWarning(
+  accountName: string,
+  subredditName: string,
+  warning: ContentPreviouslyScheduledToSubredditWarning,
+) {
+  return (
+    <Text>
+      The file "
+      <Text as="span" fontWeight={"medium"}>
+        {warning.filename}
+      </Text>
+      " exceeds the maximum video length for RedGIFs. RedGIFs.com will truncate
+      the video to the first 60 seconds.
+    </Text>
+  );
+}
+
 const postWarningToFormatter: Record<
   PostWarning["type"],
   (accountName: string, subredditName: string, warning: any) => React.ReactNode
@@ -218,6 +235,7 @@ const postWarningToFormatter: Record<
   "global-content-previously-used": makeContentUsedWarning,
   "content-previously-scheduled-to-same-subreddit":
     makeContentPreviouslyScheduledToSubredditWarning,
+  "video-too-long-for-redgifs": makeVideoTooLongForRedgifsWarning,
 };
 
 const postWarningToHelpPage: Partial<Record<PostWarning["type"], HelpPaths>> =

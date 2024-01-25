@@ -22,6 +22,7 @@ from shared.principal import Principal
 from shared.reddit import authorization as reddit_authorization
 from shared.reddit.accessor import RedditConnectionsAccessor
 from shared.reddit.client import RedditSecret
+from shared.reddit.destination import determine_reddit_media_upload_service
 from shared.reddit.validator import ContentValidator
 from shared.subscription import Subscription
 from shared.usage import UsageLimitTracker, UsageManager
@@ -152,7 +153,8 @@ class RedditValidationPipeline:
         media_info, errors = self._validate_file(principal, post_request, errors)
 
         post_info: ComputedPostRequestInfoForScheduler = {
-            "subreddit_display_name": post_request["content"]["subreddit"]
+            "subreddit_display_name": post_request["content"]["subreddit"],
+            "subreddit_media_destination": None,
         }
 
         if media_info is not None:
@@ -286,8 +288,8 @@ class RedditValidationPipeline:
             # If we already have errors in a post, don't bother attempting to perform semantic validation
             return {"status": "failure", "computed_post_info": None, "errors": errors}
 
-        post_errors = self._content_validator.validate_post(post_request, session)
-        validation_errors = post_errors.errors
+        post_data = self._content_validator.validate_post(post_request, session)
+        validation_errors = post_data.errors
         if validation_errors:
             for field_name, field_errors in validation_errors.items():
                 errors = _extend_errors(errors, field_name, field_errors)
@@ -296,12 +298,29 @@ class RedditValidationPipeline:
             principal, post_request, errors, file_cache
         )
 
+        if media_info and post_data.subreddit_content_rules:
+            media_destination = determine_reddit_media_upload_service(
+                media_info["display"]["file_type"],
+                media_info["display"]["classification"],
+                subreddit_nsfw=post_data.subreddit_content_rules["nsfw"],
+                subreddit_allows_images=post_data.subreddit_content_rules[
+                    "allows_images"
+                ],
+                subreddit_allows_gifs=post_data.subreddit_content_rules["allows_gifs"],
+                subreddit_allows_videos=post_data.subreddit_content_rules[
+                    "allow_videos"
+                ],
+            )
+        else:
+            media_destination = None
+
         post_info: AllComputedRequestInfo = {
-            "subreddit_display_name": post_errors.subreddit_name
+            "subreddit_display_name": post_data.subreddit_name,
+            "subreddit_media_destination": media_destination,
         }
 
-        if post_errors.identified_flair is not None:
-            post_info["flair"] = post_errors.identified_flair
+        if post_data.identified_flair is not None:
+            post_info["flair"] = post_data.identified_flair
 
         if media_info is not None:
             post_info["media_file_info"] = media_info
@@ -486,6 +505,7 @@ def _make_post_request_info_for_scheduler(
 ) -> ComputedPostRequestInfoForScheduler:
     post_info: ComputedPostRequestInfoForScheduler = {
         "subreddit_display_name": all_info["subreddit_display_name"],
+        "subreddit_media_destination": all_info["subreddit_media_destination"],
     }
 
     if flair := all_info.get("flair"):

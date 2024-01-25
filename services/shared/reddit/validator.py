@@ -23,9 +23,17 @@ from shared.reddit.validator_model import (
 logger = logging.getLogger(__name__)
 
 
+class SubredditContentRules(TypedDict):
+    nsfw: bool
+    allows_images: bool
+    allow_videos: bool
+    allows_gifs: bool
+
+
 @dataclass
 class PostData:
     subreddit_name: str
+    subreddit_content_rules: SubredditContentRules | None
     identified_flair: UserVisibleLinkFlair | None
     errors: dict[str, list[str]]
 
@@ -71,7 +79,7 @@ class ContentValidator:
         fetched_flair = self.provide_flair(session, subreddit_name)
 
         if (reason := fetched_metadata["code"]) is not None:
-            return PostData(subreddit_name, None, {"subreddit": [reason]})
+            return PostData(subreddit_name, None, None, {"subreddit": [reason]})
 
         subreddit_rules = cast(SubredditSpecificRules, fetched_metadata["rules"])
 
@@ -81,20 +89,30 @@ class ContentValidator:
             subreddit_display_name = subreddit_name
         account_name = post["account"]
 
+        subreddit_content_rules: SubredditContentRules = {
+            "nsfw": subreddit_rules["nsfw"],
+            "allows_images": subreddit_rules["images_enabled"],
+            "allow_videos": subreddit_rules["videos_enabled"],
+            "allows_gifs": subreddit_rules["gifs_enabled"],
+        }
+
         if (
             subreddit_display_name.startswith("u_")
             and account_name
             and subreddit_display_name.lower() != f"u_{account_name}".lower()
         ):
             return PostData(
-                subreddit_display_name, None, {"subreddit": [SubredditErrorCode.USER]}
+                subreddit_display_name,
+                subreddit_content_rules,
+                None,
+                {"subreddit": [SubredditErrorCode.USER]},
             )
 
         errors, flair = self._validate_post(
             post, subreddit_display_name, subreddit_rules, fetched_flair
         )
 
-        return PostData(subreddit_display_name, flair, errors)
+        return PostData(subreddit_display_name, subreddit_content_rules, flair, errors)
 
     def provide_metadata(
         self,

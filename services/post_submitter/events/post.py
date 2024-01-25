@@ -558,7 +558,8 @@ async def _prepare_post_for_praw(
         # TODO: over18 applies to stuff like r/cigars but also r/ass...need another way to disambiguate the image host
         # Or just force the user to select a tag with a combo box with no default...
         destination = determine_reddit_media_upload_service(
-            file_record,
+            file_record["type"],
+            file_record["classification"],
             subreddit_nsfw=subreddit.over18,
             subreddit_allows_images=subreddit.allow_images,
             subreddit_allows_videos=subreddit.allow_videos,

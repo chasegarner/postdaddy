@@ -92,6 +92,7 @@ class RedditHighLevelScheduler:
                 new_post=post_request,
                 existing_post=None,
                 subscription=subscription,
+                media_destination=computed_info["subreddit_media_destination"],
             )
         ):
             raise PostWarnings(cast(dict[str, Any], warnings))
@@ -152,6 +153,7 @@ class RedditHighLevelScheduler:
                 new_post=post_request,
                 existing_post=existing_post,
                 subscription=subscription,
+                media_destination=computed_info["subreddit_media_destination"],
             )
         ):
             raise PostWarnings(cast(dict[str, Any], warnings))
