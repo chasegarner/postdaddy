@@ -42,11 +42,16 @@ export type NoRedgifsAccountLinkedToRedditAccountWarning = {
   filename: string;
 };
 
+export type PostScheduledWithin24HoursInTheSameSubredditWarning = {
+  type: "post-scheduled-within-24-hours-in-the-same-subreddit";
+};
+
 export type PostWarning =
   | ContentUsedWarning
   | ContentPreviouslyScheduledToSubredditWarning
   | VideoTooLongForRedgifsWarning
-  | NoRedgifsAccountLinkedToRedditAccountWarning;
+  | NoRedgifsAccountLinkedToRedditAccountWarning
+  | PostScheduledWithin24HoursInTheSameSubredditWarning;
 
 export type PostWarnings = {
   status: "partial";

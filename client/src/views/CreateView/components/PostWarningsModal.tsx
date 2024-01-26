@@ -18,7 +18,10 @@ import { ManagableDialogProps } from "../../../components/ActionDialog";
 import {
   ContentPreviouslyScheduledToSubredditWarning,
   ContentUsedWarning,
+  NoRedgifsAccountLinkedToRedditAccountWarning,
+  PostScheduledWithin24HoursInTheSameSubredditWarning,
   PostWarning,
+  VideoTooLongForRedgifsWarning,
 } from "../../../api/post";
 import { HelpPaths } from "../../../routes";
 import { FiEdit } from "react-icons/fi";
@@ -213,7 +216,7 @@ function makeContentPreviouslyScheduledToSubredditWarning(
 function makeVideoTooLongForRedgifsWarning(
   accountName: string,
   subredditName: string,
-  warning: ContentPreviouslyScheduledToSubredditWarning,
+  warning: VideoTooLongForRedgifsWarning,
 ) {
   return (
     <Text>
@@ -230,7 +233,7 @@ function makeVideoTooLongForRedgifsWarning(
 function makeNoRedgifsAccountLinkedToRedditAccountWarning(
   accountName: string,
   subredditName: string,
-  warning: ContentPreviouslyScheduledToSubredditWarning,
+  warning: NoRedgifsAccountLinkedToRedditAccountWarning,
 ) {
   return (
     <Text>
@@ -250,6 +253,28 @@ function makeNoRedgifsAccountLinkedToRedditAccountWarning(
   );
 }
 
+function makePostScheduledWithin24HoursInTheSameSubredditWarning(
+  accountName: string,
+  subredditName: string,
+  warning: PostScheduledWithin24HoursInTheSameSubredditWarning,
+) {
+  return (
+    <Text>
+      Another post has been scheduled to{" "}
+      <Text as="span" fontWeight={"medium"}>
+        r/{subredditName}
+      </Text>{" "}
+      with{" "}
+      <Text as="span" fontWeight={"medium"}>
+        u/{accountName}
+      </Text>{" "}
+      within the same 24 hour period. Posting too frequently may trigger
+      automated post removal filters or get your account banned on this
+      subreddit. Select another date and time to post.
+    </Text>
+  );
+}
+
 const postWarningToFormatter: Record<
   PostWarning["type"],
   (accountName: string, subredditName: string, warning: any) => React.ReactNode
@@ -260,6 +285,8 @@ const postWarningToFormatter: Record<
   "video-too-long-for-redgifs": makeVideoTooLongForRedgifsWarning,
   "no-redgifs-account-linked-to-reddit-account":
     makeNoRedgifsAccountLinkedToRedditAccountWarning,
+  "post-scheduled-within-24-hours-in-the-same-subreddit":
+    makePostScheduledWithin24HoursInTheSameSubredditWarning,
 };
 
 const postWarningToHelpPage: Partial<Record<PostWarning["type"], HelpPaths>> =

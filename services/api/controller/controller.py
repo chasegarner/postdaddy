@@ -115,6 +115,7 @@ class Controller:
             PostWarningsPipeline(
                 content_filesystem=content_manager,
                 reddit_connections_accessor=self._reddit_connections_accessor,
+                reddit_post_scheduler=post_scheduler,
                 reddit_metadata_manager=reddit_metadata_manager,
             ),
             subscription_manager,

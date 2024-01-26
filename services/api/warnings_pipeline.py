@@ -14,6 +14,7 @@ from shared.reddit.authorization import (
     RedditConnectionsAccessor,
 )
 from shared.reddit.file_metadata import RedditMetadataManager
+from shared.scheduler import PostScheduler
 from shared.subscription import Subscription
 
 logger = logging.getLogger(__name__)
@@ -39,6 +40,10 @@ class _VideoTooLongForRedgifsWarning(TypedDict):
 class _NoRedgifsAccountLinkedToRedditAccountWarning(TypedDict):
     type: Literal["no-redgifs-account-linked-to-reddit-account"]
     filename: str
+
+
+class _PostScheduledWithin24HoursInTheSameSubredditWarning(TypedDict):
+    type: Literal["post-scheduled-within-24-hours-in-the-same-subreddit"]
 
 
 @dataclass(frozen=True)
@@ -199,12 +204,43 @@ class NoRedgifsAccountLinkedToRedditAccountStrategy:
         }
 
 
+@dataclass(frozen=True)
+class PostScheduledWithin24HoursInTheSameSubredditStrategy:
+    post_scheduler: PostScheduler
+
+    def check(
+        self,
+        principal: Principal,
+        *,
+        new_post: CreatePostRequest,
+        existing_post: UserVisiblePost | None,
+        subscription: Subscription | None,
+        new_file_info: FileRecord | None,
+        media_destination: RedditMediaUploadDestination | None,
+    ) -> _PostScheduledWithin24HoursInTheSameSubredditWarning | None:
+        posts = self.post_scheduler.get_scheduled_posts_for_account_and_subreddit_in_bidirectional_24_hour_window(
+            principal,
+            new_post["account"],
+            new_post["content"]["subreddit"],
+            new_post["scheduled_date"],
+        )
+
+        if existing_post:
+            posts = [post for post in posts if f"s{post['id']}" != existing_post["id"]]
+
+        if len(posts) < 1:
+            return None
+
+        return {"type": "post-scheduled-within-24-hours-in-the-same-subreddit"}
+
+
 class PostWarningsPipeline:
     def __init__(
         self,
         *,
         content_filesystem: ContentFilesystem,
         reddit_connections_accessor: RedditConnectionsAccessor,
+        reddit_post_scheduler: PostScheduler,
         reddit_metadata_manager: RedditMetadataManager,
     ):
         self._content_filesystem = content_filesystem
@@ -213,6 +249,7 @@ class PostWarningsPipeline:
             ContentPreviouslyPostedToSubredditStrategy(reddit_metadata_manager),
             VideoTooLongForRedgifsStrategy(),
             NoRedgifsAccountLinkedToRedditAccountStrategy(reddit_connections_accessor),
+            PostScheduledWithin24HoursInTheSameSubredditStrategy(reddit_post_scheduler),
         ]
 
     def run(

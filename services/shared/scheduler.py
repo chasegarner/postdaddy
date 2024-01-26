@@ -393,6 +393,52 @@ class PostScheduler:
         )
         return cast(list[ScheduledDynamoStandalonePost], result)
 
+    def get_scheduled_posts_for_account_and_subreddit_in_bidirectional_24_hour_window(
+        self,
+        principal: Principal,
+        account_name: str,
+        subreddit: str,
+        iso_timestamp: str,
+    ):
+        scheduled_date = get_datetime_from_iso_string(iso_timestamp)
+
+        lower_bound = get_iso_time_string(
+            scheduled_date + timedelta(hours=-24, seconds=1)
+        )
+        upper_bound = get_iso_time_string(
+            scheduled_date + timedelta(hours=24, seconds=-1)
+        )
+
+        minimum_sort_key = (
+            f"post_{LifecycleStatus.SCHEDULED}_{principal.context_id}_{lower_bound}"
+        )
+        maximum_sort_key = (
+            f"post_{LifecycleStatus.SCHEDULED}_{principal.context_id}_{upper_bound}"
+        )
+
+        query_args_builder = QueryArgsBuilder(
+            partition_key=_make_standalone_post_partition_key(principal),
+            index_name="GroupLookupIndex",
+            filter=dynamo_expression.AndExpression(
+                [
+                    dynamo_expression.EqExpression(
+                        "content.normalized_account", account_name.lower()
+                    ),
+                    dynamo_expression.EqExpression(
+                        "content.normalized_subreddit", subreddit.lower()
+                    ),
+                ]
+            ),
+        )
+        result = list(
+            self._engine.query_all(
+                query_args_builder.between(
+                    "composite_key", minimum_sort_key, maximum_sort_key
+                )
+            )
+        )
+        return cast(list[ScheduledDynamoStandalonePost], result)
+
     def _build_posts(
         self,
         raw_rows: list[DynamoStandalonePost],
