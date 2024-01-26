@@ -37,10 +37,16 @@ export type VideoTooLongForRedgifsWarning = {
   duration: number;
 };
 
+export type NoRedgifsAccountLinkedToRedditAccountWarning = {
+  type: "no-redgifs-account-linked-to-reddit-account";
+  filename: string;
+};
+
 export type PostWarning =
   | ContentUsedWarning
   | ContentPreviouslyScheduledToSubredditWarning
-  | VideoTooLongForRedgifsWarning;
+  | VideoTooLongForRedgifsWarning
+  | NoRedgifsAccountLinkedToRedditAccountWarning;
 
 export type PostWarnings = {
   status: "partial";

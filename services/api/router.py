@@ -334,7 +334,7 @@ def _imgvault_uploader_builder(user_key: ImgvaultKey):
 
 def _build_controller():
     return Controller(
-        connections_accessor=_reddit_connections_accessor,
+        reddit_connections_accessor=_reddit_connections_accessor,
         subscription_manager=_subscription_manager,
         post_scheduler=_post_scheduler,
         usage_manager=_usage_manager,

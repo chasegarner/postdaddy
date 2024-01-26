@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import logging
 from typing import Literal, TypedDict
 
 from shared.content.filesystem import ContentFilesystem, FileRecord
@@ -8,8 +9,14 @@ from shared.post_model import (
     UserVisiblePost,
 )
 from shared.principal import Principal
+from shared.reddit.authorization import (
+    NonExistentConnectionError,
+    RedditConnectionsAccessor,
+)
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.subscription import Subscription
+
+logger = logging.getLogger(__name__)
 
 
 class _ContentPreviouslyUsedWarning(TypedDict):
@@ -27,6 +34,11 @@ class _VideoTooLongForRedgifsWarning(TypedDict):
     type: Literal["video-too-long-for-redgifs"]
     filename: str
     duration: int
+
+
+class _NoRedgifsAccountLinkedToRedditAccountWarning(TypedDict):
+    type: Literal["no-redgifs-account-linked-to-reddit-account"]
+    filename: str
 
 
 @dataclass(frozen=True)
@@ -144,11 +156,55 @@ class VideoTooLongForRedgifsStrategy:
         }
 
 
+@dataclass(frozen=True)
+class NoRedgifsAccountLinkedToRedditAccountStrategy:
+    reddit_connections_accessor: RedditConnectionsAccessor
+
+    def check(
+        self,
+        principal: Principal,
+        *,
+        new_post: CreatePostRequest,
+        existing_post: UserVisiblePost | None,
+        subscription: Subscription | None,
+        new_file_info: FileRecord | None,
+        media_destination: RedditMediaUploadDestination | None,
+    ) -> _NoRedgifsAccountLinkedToRedditAccountWarning | None:
+        if new_file_info is None:
+            return None
+
+        if media_destination != RedditMediaUploadDestination.REDGIFS:
+            return None
+
+        try:
+            reddit_account_settings = (
+                self.reddit_connections_accessor.get_account_settings(
+                    principal.entity_id, new_post["account"]
+                )
+            )
+        except NonExistentConnectionError:
+            logger.error(
+                "Could not look up settings for Reddit account %s (entity: %s); account is not linked to PostDaddy",
+                new_post["account"],
+                principal.entity_id,
+            )
+            return None
+
+        if reddit_account_settings["redgifs_account"] is not None:
+            return None
+
+        return {
+            "type": "no-redgifs-account-linked-to-reddit-account",
+            "filename": new_file_info["filename"],
+        }
+
+
 class PostWarningsPipeline:
     def __init__(
         self,
         *,
         content_filesystem: ContentFilesystem,
+        reddit_connections_accessor: RedditConnectionsAccessor,
         reddit_metadata_manager: RedditMetadataManager,
     ):
         self._content_filesystem = content_filesystem
@@ -156,6 +212,7 @@ class PostWarningsPipeline:
             ContentPreviouslyUsedStrategy(reddit_metadata_manager),
             ContentPreviouslyPostedToSubredditStrategy(reddit_metadata_manager),
             VideoTooLongForRedgifsStrategy(),
+            NoRedgifsAccountLinkedToRedditAccountStrategy(reddit_connections_accessor),
         ]
 
     def run(

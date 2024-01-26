@@ -15,7 +15,6 @@ import {
 import React from "react";
 import { useIsDesktop } from "../../../hooks/desktop";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
-import { FaExternalLinkAlt } from "react-icons/fa";
 import {
   ContentPreviouslyScheduledToSubredditWarning,
   ContentUsedWarning,
@@ -68,7 +67,7 @@ export function PostWarningsModal(props: Props) {
         <ModalBody>
           <Stack spacing="4">
             <Text>
-              PostDaddy has analyzed your post and recommends correcting the
+              PostDaddy has analyzed your post and recommends reviewing the
               following issue{warnings.length === 1 ? "" : "s"} before
               scheduling it:
             </Text>
@@ -228,6 +227,29 @@ function makeVideoTooLongForRedgifsWarning(
   );
 }
 
+function makeNoRedgifsAccountLinkedToRedditAccountWarning(
+  accountName: string,
+  subredditName: string,
+  warning: ContentPreviouslyScheduledToSubredditWarning,
+) {
+  return (
+    <Text>
+      The file "
+      <Text as="span" fontWeight={"medium"}>
+        {warning.filename}
+      </Text>
+      " will be uploaded to RedGIFs.com. However, no RedGIFs account is
+      currently linked with the Reddit account{" "}
+      <Text as="span" fontWeight={"medium"}>
+        u/{accountName}
+      </Text>
+      . This post will fail if a RedGIFs account is not linked before the
+      scheduled date. Connect a RedGIFs account and link it to this Reddit
+      account in Account Settings.
+    </Text>
+  );
+}
+
 const postWarningToFormatter: Record<
   PostWarning["type"],
   (accountName: string, subredditName: string, warning: any) => React.ReactNode
@@ -236,6 +258,8 @@ const postWarningToFormatter: Record<
   "content-previously-scheduled-to-same-subreddit":
     makeContentPreviouslyScheduledToSubredditWarning,
   "video-too-long-for-redgifs": makeVideoTooLongForRedgifsWarning,
+  "no-redgifs-account-linked-to-reddit-account":
+    makeNoRedgifsAccountLinkedToRedditAccountWarning,
 };
 
 const postWarningToHelpPage: Partial<Record<PostWarning["type"], HelpPaths>> =

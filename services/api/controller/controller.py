@@ -63,7 +63,7 @@ class Controller:
     def __init__(
         self,
         *,
-        connections_accessor: RedditConnectionsAccessor,
+        reddit_connections_accessor: RedditConnectionsAccessor,
         subscription_manager: SubscriptionManager,
         post_scheduler: PostScheduler,
         usage_manager: UsageManager,
@@ -88,7 +88,7 @@ class Controller:
         cursor_manager: CursorManager,
         content_deleter: ContentDeleter,
     ):
-        self._reddit_accessor = connections_accessor
+        self._reddit_connections_accessor = reddit_connections_accessor
         self._subscription_manager = subscription_manager
         self._usage_manager = usage_manager
         self._reddit_secret = reddit_secret
@@ -114,6 +114,7 @@ class Controller:
             cursor_manager,
             PostWarningsPipeline(
                 content_filesystem=content_manager,
+                reddit_connections_accessor=self._reddit_connections_accessor,
                 reddit_metadata_manager=reddit_metadata_manager,
             ),
             subscription_manager,
@@ -280,7 +281,9 @@ class Controller:
     @require(Permission.ADD_REDDIT_ACCOUNTS)
     def initiate_connect_reddit_account(self, principal: Principal):
         try:
-            url = self._reddit_accessor.initiate_account_connection(principal)
+            url = self._reddit_connections_accessor.initiate_account_connection(
+                principal
+            )
         except InitiateConnectionError:
             error_message = "Error initiating Reddit account connection"
             raise PreconditionError(error_message)
@@ -288,7 +291,9 @@ class Controller:
 
     def initiate_connect_service_reddit_account(self, account_identifier: str):
         try:
-            url = self._reddit_accessor.initiate_service_connection(account_identifier)
+            url = self._reddit_connections_accessor.initiate_service_connection(
+                account_identifier
+            )
         except InitiateConnectionError:
             error_message = "Error initiating Reddit account connection"
             raise PreconditionError(error_message)
@@ -305,7 +310,7 @@ class Controller:
         relink_only = not self.can_link_new_social_account(
             principal, limits_config, "reddit"
         )
-        return self._reddit_accessor.create_connection(
+        return self._reddit_connections_accessor.create_connection(
             principal.entity_id,
             principal.user.id,
             authorization_response,
@@ -318,21 +323,22 @@ class Controller:
         account_identifier: str,
         authorization_response: RedditAuthorizationResponse,
     ):
-        return self._reddit_accessor.create_service_connection(
+        return self._reddit_connections_accessor.create_service_connection(
             account_identifier, authorization_response
         )
 
     def get_connected_reddit_accounts(self, principal: Principal):
-        return self._reddit_accessor.get_accounts(principal.entity_id)
+        return self._reddit_connections_accessor.get_accounts(principal.entity_id)
 
     def get_service_reddit_account_names(self, names: list[str]):
         return {
-            name: self._reddit_accessor.get_service_account_name(name) for name in names
+            name: self._reddit_connections_accessor.get_service_account_name(name)
+            for name in names
         }
 
     def get_reddit_account_settings(self, principal: Principal, username: str):
         try:
-            return self._reddit_accessor.get_account_settings(
+            return self._reddit_connections_accessor.get_account_settings(
                 principal.entity_id, username
             )
         except NonExistentConnectionError:
@@ -353,12 +359,12 @@ class Controller:
         self, principal: Principal, account_username: str
     ):
         self.unlink_reddit_and_redgifs_account(principal, account_username)
-        return self._reddit_accessor.delete_connection(
+        return self._reddit_connections_accessor.delete_connection(
             principal.entity_id, account_username
         )
 
     def delete_service_reddit_account_connection(self, account_identifier: str):
-        self._reddit_accessor.delete_service_connection(account_identifier)
+        self._reddit_connections_accessor.delete_service_connection(account_identifier)
 
     def initiate_connect_redgifs_account(self, principal: Principal):
         try:
@@ -415,7 +421,7 @@ class Controller:
 
     def _get_reddit_session(self, principal: Principal, reddit_account_name: str):
         try:
-            session = self._reddit_accessor.get_authorized_session(
+            session = self._reddit_connections_accessor.get_authorized_session(
                 principal.entity_id, reddit_account_name
             )
         except NonExistentConnectionError:
@@ -435,8 +441,10 @@ class Controller:
 
     def _get_non_specific_reddit_session(self, principal: Principal):
         try:
-            session = self._reddit_accessor.get_non_specific_authorized_session(
-                principal.entity_id
+            session = (
+                self._reddit_connections_accessor.get_non_specific_authorized_session(
+                    principal.entity_id
+                )
             )
         except RedditServiceUnavaliableError:
             error_message = "Reddit is unavailable"
@@ -726,7 +734,7 @@ class Controller:
         self, principal: Principal, reddit_username: str, redgifs_username: str
     ):
         try:
-            reddit_settings = self._reddit_accessor.get_account_settings(
+            reddit_settings = self._reddit_connections_accessor.get_account_settings(
                 principal.entity_id, reddit_username
             )
         except NonExistentConnectionError as e:
@@ -744,7 +752,7 @@ class Controller:
                 principal, redgifs_account["username"], reddit_settings["username"]
             )
 
-        self._reddit_accessor.set_linked_redgifs_account(
+        self._reddit_connections_accessor.set_linked_redgifs_account(
             principal.entity_id,
             reddit_settings["username"],
             redgifs_account["username"],
@@ -759,7 +767,7 @@ class Controller:
         self, principal: Principal, reddit_username: str
     ):
         try:
-            reddit_settings = self._reddit_accessor.get_account_settings(
+            reddit_settings = self._reddit_connections_accessor.get_account_settings(
                 principal.entity_id, reddit_username
             )
         except NonExistentConnectionError as e:
@@ -775,7 +783,7 @@ class Controller:
         except redgifs_authorizer.AuthorizationNotFoundError:
             return
 
-        self._reddit_accessor.clear_linked_redgifs_account(
+        self._reddit_connections_accessor.clear_linked_redgifs_account(
             principal.entity_id, reddit_settings["username"]
         )
 
@@ -787,7 +795,7 @@ class Controller:
         self, principal: Principal, reddit_username: str
     ):
         try:
-            reddit_settings = self._reddit_accessor.get_account_settings(
+            reddit_settings = self._reddit_connections_accessor.get_account_settings(
                 principal.entity_id, reddit_username
             )
         except NonExistentConnectionError:
@@ -798,6 +806,6 @@ class Controller:
         if reddit_settings["redgifs_account"] is None:
             return
 
-        self._reddit_accessor.clear_linked_redgifs_account(
+        self._reddit_connections_accessor.clear_linked_redgifs_account(
             principal.entity_id, reddit_settings["username"]
         )
