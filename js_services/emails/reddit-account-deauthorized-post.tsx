@@ -35,7 +35,7 @@ export function RedditAccountDeauthorizedFromPost({
 }: Props) {
   const accountSettingsLink = `https://app.${domainName}/settings/accounts`;
   const helpLink =
-    "https://help.postdaddy.com/troubleshooting/deauthorized-reddit-account";
+    "https://help.postdaddy.com/troubleshooting/reddit/deauthorized-account";
   return (
     <BaseTemplate previewText="Reauthorize your Reddit account to prevent posting interruptions.">
       <Section className="mt-[32px]">

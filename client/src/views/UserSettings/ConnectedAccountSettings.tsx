@@ -612,7 +612,7 @@ function useConnectRedgifsAccountModal(setLoading: (value: boolean) => void) {
           <Link
             fontWeight={"medium"}
             color={"blue.500"}
-            href="https://help.postdaddy.com/reference/media-uploads/"
+            href={HelpPaths.ContentManagerRedditHosts}
             isExternal
           >
             <HStack>
