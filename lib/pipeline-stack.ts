@@ -68,7 +68,7 @@ export class PipelineStack extends Stack {
           "npm run build",
           "cd ..",
           "npm install",
-          "npm run build",
+          // "npm run build",
           "npx cdk synth",
         ],
       }),
