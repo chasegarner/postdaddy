@@ -3,7 +3,7 @@ import { Logo } from "./Logo";
 import { NavLink } from "./NavLink";
 import { FaEnvelope } from "@react-icons/all-files/fa/FaEnvelope";
 import { FaReddit } from "@react-icons/all-files/fa/FaReddit";
-import { FaTwitter } from "@react-icons/all-files/fa/FaTwitter";
+import { Paths } from "@/lib/paths";
 
 export function Footer() {
   const startYear = 2023;
@@ -31,8 +31,8 @@ export function Footer() {
                 &bull;
               </p>
               <div className="flex flex-row gap-x-6">
-                <NavLink href="/terms-of-service">Terms of Service</NavLink>
-                <NavLink href="/privacy-policy">Privacy Policy</NavLink>
+                <NavLink href={Paths.TermsOfService}>Terms of Service</NavLink>
+                <NavLink href={Paths.PrivacyPolicy}>Privacy Policy</NavLink>
               </div>
             </div>
           </nav>
