@@ -260,109 +260,154 @@ Yup.addMethod(
   },
 );
 
-export const createStandalonePostSchema = (
-  accounts: string[],
-  timezone: string | undefined,
-  rules: RedditPostValidationRules | undefined,
-  flair: LinkFlair[] | undefined,
-) => {
+function createTitleShape(rules: RedditPostValidationRules | undefined) {
   const titleMinLength = rules?.title_min_length ?? 1;
   const titleMaxLength = rules?.title_max_length ?? 300;
+
+  return Yup.string()
+    .trim()
+    .min(
+      titleMinLength,
+      `Post titles must be at least ${titleMinLength} characters long.`,
+    )
+    .max(
+      titleMaxLength,
+      `Post titles cannot be longer than ${titleMaxLength} characters.`,
+    )
+    .containsAny(rules?.title_required_words ?? [])
+    .containsNone(rules?.title_blacklist ?? [])
+    .matchesAtLeastOneRegex(rules?.title_regex_requirements ?? [])
+    .required("Posts must have a title.");
+}
+
+function createTextShape(rules: RedditPostValidationRules | undefined) {
   const textMinLength = rules?.text_body_min_length ?? 0;
   const textMaxLength = rules?.text_body_max_length ?? 40_000;
-  const commentMinLength = 5;
-  const commentMaxLength = 10_000;
 
-  return Yup.object().shape({
-    type: Yup.string().oneOf(["text", "link", "media"]),
-    title: Yup.string()
-      .trim()
-      .min(
-        titleMinLength,
-        `Post titles must be at least ${titleMinLength} characters long.`,
-      )
-      .max(
-        titleMaxLength,
-        `Post titles cannot be longer than ${titleMaxLength} characters.`,
-      )
-      .containsAny(rules?.title_required_words ?? [])
-      .containsNone(rules?.title_blacklist ?? [])
-      .matchesAtLeastOneRegex(rules?.title_regex_requirements ?? [])
-      .required("Posts must have a title."),
-    link: Yup.string()
-      .trim()
-      .when("type", {
-        is: "link",
-        then: (schema) =>
-          schema
-            .isAllowed(
-              rules?.links_enabled ?? true,
-              "Link posts are not allowed on this subreddit.",
-            )
-            .matches(urlRegex, "Links must be a valid URL")
-            .requiredConditionally(
-              rules?.links_enabled ?? true,
-              "Link posts must specify a link.",
-            )
-            .urlStartsWithOneOf(rules?.link_whitelist ?? [])
-            .excludeUrls(rules?.link_blacklist ?? []),
-      }),
-    fileId: Yup.string().when("type", {
-      is: "media",
+  return Yup.string()
+    .trim()
+    .when("type", {
+      is: "text",
+      then: (schema) =>
+        schema
+          .default("")
+          .requiredConditionally(
+            rules?.text_body_mode === "required",
+            "Body text is required on this subreddit.",
+          )
+          .isAllowed(
+            rules?.text_enabled ?? true,
+            "Text posts are not allowed on this subreddit.",
+          )
+          .mustBeEmptyIf(
+            rules?.text_body_mode === "title_only",
+            "Body text is not allowed on this subreddit.",
+          )
+          .min(
+            textMinLength,
+            `Content must be ${textMinLength} characters minimum.`,
+          )
+          .max(
+            textMaxLength,
+            `Content can be a maximum of ${textMaxLength} characters.`,
+          )
+          .containsAny(rules?.text_body_required_words ?? [])
+          .containsNone(rules?.text_body_blacklist ?? [])
+          .matchesAtLeastOneRegex(rules?.text_regex_requirements ?? []),
+    });
+}
+
+function createLinkShape(rules: RedditPostValidationRules | undefined) {
+  return Yup.string()
+    .trim()
+    .when("type", {
+      is: "link",
       then: (schema) =>
         schema
           .isAllowed(
             rules?.links_enabled ?? true,
-            "Media posts are not allowed on this subreddit.",
+            "Link posts are not allowed on this subreddit.",
           )
+          .matches(urlRegex, "Links must be a valid URL")
           .requiredConditionally(
             rules?.links_enabled ?? true,
-            "Content must be selected for a media post.",
-          ),
-    }),
-    subreddit: Yup.string()
-      .trim()
-      .min(3, "Subreddit names must be longer than 3 characters.")
-      .max(61, "Subreddit names cannot be longer than 61 characters.")
-      .required("Subreddit is required."),
-    nsfw: Yup.boolean().required(),
-    spoilers: Yup.boolean()
-      .required()
-      .isInvalidIf(
-        (value) => rules?.spoilers_enabled === false && value === true,
-        "The Spoilers tag is not enabled for this subreddit.",
-      ),
-    originalContent: Yup.boolean()
-      .required()
-      .isInvalidIf(
-        (value) => rules?.original_content_enabled === false && value === true,
-        "The Original Content tag is not enabled for this subreddit.",
-      )
-      .isInvalidIf(
-        (value) => rules?.original_content_required === true && value === false,
-        "The Original Content tag is required for this subreddit.",
-      ),
-    repliesToInbox: Yup.boolean().required(),
-    account: Yup.string()
-      .oneOf(
-        accounts,
-        "Account is not connected to PostDaddy. Select a connected account.",
-      )
-      .required("Select an account."),
-    day: Yup.date()
-      .min(getToday(timezone).toJSDate(), "Day must be today or in the future.")
-      .required("A valid date is required."),
-    hour: Yup.number()
-      .undefinedAllowedButInvalid()
-      .max(23)
-      .when("day", {
-        is: (value: Date | undefined) =>
-          value !== undefined && isToday(value, timezone),
-        then: (schema) =>
-          schema.min(getCurrentHour(timezone), "Time must be in the future."),
-        otherwise: (schema) => schema.min(0),
-      }),
-    minute: Yup.number()
+            "Link posts must specify a link.",
+          )
+          .urlStartsWithOneOf(rules?.link_whitelist ?? [])
+          .excludeUrls(rules?.link_blacklist ?? []),
+    });
+}
+
+function createFileIdShape(rules: RedditPostValidationRules | undefined) {
+  return Yup.string().when("type", {
+    is: "media",
+    then: (schema) =>
+      schema
+        .isAllowed(
+          rules?.links_enabled ?? true,
+          "Media posts are not allowed on this subreddit.",
+        )
+        .requiredConditionally(
+          rules?.links_enabled ?? true,
+          "Content must be selected for a media post.",
+        ),
+  });
+}
+
+function createSubredditShape() {
+  return Yup.string()
+    .trim()
+    .min(3, "Subreddit names must be longer than 3 characters.")
+    .max(61, "Subreddit names cannot be longer than 61 characters.")
+    .required("Subreddit is required.");
+}
+
+function createSpoilersShape(rules: RedditPostValidationRules | undefined) {
+  return Yup.boolean()
+    .required()
+    .isInvalidIf(
+      (value) => rules?.spoilers_enabled === false && value === true,
+      "The Spoilers tag is not enabled for this subreddit.",
+    );
+}
+
+function createOriginalContentShape(
+  rules: RedditPostValidationRules | undefined,
+) {
+  return Yup.boolean()
+    .required()
+    .isInvalidIf(
+      (value) => rules?.original_content_enabled === false && value === true,
+      "The Original Content tag is not enabled for this subreddit.",
+    )
+    .isInvalidIf(
+      (value) => rules?.original_content_required === true && value === false,
+      "The Original Content tag is required for this subreddit.",
+    );
+}
+
+function createDayShape(timezone: string | undefined) {
+  return Yup.date()
+    .min(getToday(timezone).toJSDate(), "Day must be today or in the future.")
+    .required("A valid date is required.");
+}
+
+function createHourShape(timezone: string | undefined) {
+  return Yup.number()
+    .undefinedAllowedButInvalid()
+    .max(23)
+    .when("day", {
+      is: (value: Date | undefined) =>
+        value !== undefined && isToday(value, timezone),
+      then: (schema) =>
+        schema.min(getCurrentHour(timezone), "Time must be in the future."),
+      otherwise: (schema) => schema.min(0),
+    });
+}
+
+function createMinuteShape(timezone: string | undefined) {
+  return (
+    Yup.number()
       .undefinedAllowedButInvalid()
       // This case handles if the time selected is within the current hour
       .when(["day", "hour"], {
@@ -414,7 +459,99 @@ export const createStandalonePostSchema = (
             getCurrentMinute(timezone) + 3 - 60,
             "Posts must be scheduled at least 2 minutes in advance.",
           ),
-      }),
+      })
+  );
+}
+
+function createFlairShape(
+  rules: RedditPostValidationRules | undefined,
+  flair: LinkFlair[] | undefined,
+) {
+  return Yup.string().requiredConditionally(
+    (rules?.flair_required && flair !== undefined && flair.length > 0) ?? false,
+    "Flair is required on this subreddit.",
+  );
+}
+
+function createCommentShape() {
+  const commentMinLength = 5;
+  const commentMaxLength = 10_000;
+
+  return Yup.string()
+    .trim()
+    .when("addComment", {
+      is: true,
+      then: (schema) =>
+        schema
+          .min(
+            commentMinLength,
+            `Comment must be ${commentMinLength} characters minimum.`,
+          )
+          .max(
+            commentMaxLength,
+            `Comment can be a maximum of ${commentMaxLength} characters.`,
+          )
+          .required(
+            "A comment is required when the option to comment is selected.",
+          ),
+    });
+}
+
+function createAutodeletionIntervalInHoursShape() {
+  return Yup.number()
+    .min(1, "Autodeletion interval cannot be less than 1 hour.")
+    .when("postDeletionEnabled", {
+      is: true,
+      then: (schema) => schema.required(),
+    });
+}
+
+function createPostDeletionKarmaThresholdEnabledShape() {
+  return Yup.boolean().when("postDeletionEnabled", {
+    is: true,
+    then: (schema) => schema.required(),
+  });
+}
+
+function createAutodeletionKarmaThresholdShape() {
+  return Yup.number()
+    .min(1, "Autodeletion karma threshold cannot be less than 1.")
+    .when("postDeletionKarmaThresholdEnabled", {
+      is: true,
+      then: (schema) => schema.required(),
+    });
+}
+
+export function createFixedPostDataSchema(accounts: string[]) {
+  return Yup.object().shape({
+    type: Yup.string().oneOf(["text", "link", "media"]),
+    account: Yup.string()
+      .oneOf(
+        accounts,
+        "Account is not connected to PostDaddy. Select a connected account.",
+      )
+      .required("Select an account."),
+  });
+}
+
+export function createBaseCampaignSchema(accounts: string[]) {
+  const titleMinLength = 1;
+  const titleMaxLength = 300;
+  const textMinLength = 0;
+  const textMaxLength = 40_000;
+
+  return createFixedPostDataSchema(accounts).shape({
+    title: Yup.string()
+      .trim()
+      .min(
+        titleMinLength,
+        `Post titles must be at least ${titleMinLength} characters long.`,
+      )
+      .max(
+        titleMaxLength,
+        `Post titles cannot be longer than ${titleMaxLength} characters.`,
+      )
+      .required("Posts must have a title."),
     text: Yup.string()
       .trim()
       .when("type", {
@@ -422,18 +559,6 @@ export const createStandalonePostSchema = (
         then: (schema) =>
           schema
             .default("")
-            .requiredConditionally(
-              rules?.text_body_mode === "required",
-              "Body text is required on this subreddit.",
-            )
-            .isAllowed(
-              rules?.text_enabled ?? true,
-              "Text posts are not allowed on this subreddit.",
-            )
-            .mustBeEmptyIf(
-              rules?.text_body_mode === "title_only",
-              "Body text is not allowed on this subreddit.",
-            )
             .min(
               textMinLength,
               `Content must be ${textMinLength} characters minimum.`,
@@ -441,55 +566,84 @@ export const createStandalonePostSchema = (
             .max(
               textMaxLength,
               `Content can be a maximum of ${textMaxLength} characters.`,
-            )
-            .containsAny(rules?.text_body_required_words ?? [])
-            .containsNone(rules?.text_body_blacklist ?? [])
-            .matchesAtLeastOneRegex(rules?.text_regex_requirements ?? []),
-      }),
-    addComment: Yup.boolean().required(),
-    comment: Yup.string()
-      .trim()
-      .when("addComment", {
-        is: true,
-        then: (schema) =>
-          schema
-            .min(
-              commentMinLength,
-              `Comment must be ${commentMinLength} characters minimum.`,
-            )
-            .max(
-              commentMaxLength,
-              `Comment can be a maximum of ${commentMaxLength} characters.`,
-            )
-            .required(
-              "A comment is required when the option to comment is selected.",
             ),
       }),
+    link: Yup.string()
+      .trim()
+      .when("type", {
+        is: "link",
+        then: (schema) =>
+          schema
+            .required("Link posts must specify a link.")
+            .matches(urlRegex, "Links must be a valid URL"),
+      }),
+    fileId: Yup.string().when("type", {
+      is: "media",
+      then: (schema) =>
+        schema.required("Content must be selected for a media post."),
+    }),
+    nsfw: Yup.boolean().required(),
+    spoilers: Yup.boolean().required(),
+    originalContent: Yup.boolean().required(),
+    repliesToInbox: Yup.boolean().required(),
+    addComment: Yup.boolean().required(),
+    comment: createCommentShape(),
     postDeletionEnabled: Yup.boolean().required(),
-    autodeletionIntervalInHours: Yup.number()
-      .min(1, "Autodeletion interval cannot be less than 1 hour.")
-      .when("postDeletionEnabled", {
-        is: true,
-        then: (schema) => schema.required(),
-      }),
-    postDeletionKarmaThresholdEnabled: Yup.boolean().when(
-      "postDeletionEnabled",
-      {
-        is: true,
-        then: (schema) => schema.required(),
-      },
-    ),
-    autodeletionKarmaThreshold: Yup.number()
-      .min(1, "Autodeletion karma threshold cannot be less than 1.")
-      .when("postDeletionKarmaThresholdEnabled", {
-        is: true,
-        then: (schema) => schema.required(),
-      }),
-    flairId: Yup.string().requiredConditionally(
-      (rules?.flair_required && flair !== undefined && flair.length > 0) ??
-        false,
-      "Flair is required on this subreddit.",
-    ),
+    autodeletionIntervalInHours: createAutodeletionIntervalInHoursShape(),
+    postDeletionKarmaThresholdEnabled:
+      createPostDeletionKarmaThresholdEnabledShape(),
+    autodeletionKarmaThreshold: createAutodeletionKarmaThresholdShape(),
+  });
+}
+
+export function createCampaignPostSchema(
+  accounts: string[],
+  timezone: string | undefined,
+  rules: RedditPostValidationRules | undefined,
+  flair: LinkFlair[] | undefined,
+) {
+  return createBaseCampaignSchema(accounts).shape({
+    title: createTitleShape(rules),
+    text: createTextShape(rules),
+    link: createLinkShape(rules),
+    fileId: createFileIdShape(rules),
+    subreddit: createSubredditShape(),
+    spoilers: createSpoilersShape(rules),
+    originalContent: createOriginalContentShape(rules),
+    day: createDayShape(timezone),
+    hour: createHourShape(timezone),
+    minute: createMinuteShape(timezone),
+    flairId: createFlairShape(rules, flair),
+  });
+}
+
+export const createStandalonePostSchema = (
+  accounts: string[],
+  timezone: string | undefined,
+  rules: RedditPostValidationRules | undefined,
+  flair: LinkFlair[] | undefined,
+) => {
+  return createFixedPostDataSchema(accounts).shape({
+    title: createTitleShape(rules),
+    text: createTextShape(rules),
+    link: createLinkShape(rules),
+    fileId: createFileIdShape(rules),
+    subreddit: createSubredditShape(),
+    nsfw: Yup.boolean().required(),
+    spoilers: createSpoilersShape(rules),
+    originalContent: createOriginalContentShape(rules),
+    repliesToInbox: Yup.boolean().required(),
+    day: createDayShape(timezone),
+    hour: createHourShape(timezone),
+    minute: createMinuteShape(timezone),
+    addComment: Yup.boolean().required(),
+    comment: createCommentShape(),
+    postDeletionEnabled: Yup.boolean().required(),
+    autodeletionIntervalInHours: createAutodeletionIntervalInHoursShape(),
+    postDeletionKarmaThresholdEnabled:
+      createPostDeletionKarmaThresholdEnabledShape(),
+    autodeletionKarmaThreshold: createAutodeletionKarmaThresholdShape(),
+    flairId: createFlairShape(rules, flair),
   });
 };
 
@@ -498,7 +652,18 @@ export type CreateStandalonePostSchema = ReturnType<
 >;
 
 export interface CreateStandalonePostState
-  extends Yup.InferType<ReturnType<typeof createStandalonePostSchema>> {}
+  extends Yup.InferType<CreateStandalonePostSchema> {}
+
+export type BaseCampaignPostSchema = ReturnType<
+  typeof createBaseCampaignSchema
+>;
+
+export interface BaseCampaignPostState
+  extends Yup.InferType<BaseCampaignPostSchema> {}
+
+export type CampaignPostSchema = ReturnType<typeof createCampaignPostSchema>;
+
+export interface CampaignPostState extends Yup.InferType<CampaignPostSchema> {}
 
 function contains(word: string, testValue: string) {
   // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions/Unicode_Property_Escapes
