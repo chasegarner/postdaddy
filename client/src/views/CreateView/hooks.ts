@@ -25,22 +25,14 @@ import {
   showNotification,
 } from "../../context/NotificationContext";
 import { useToast } from "@chakra-ui/react";
-import { useNavigate } from "react-router-dom";
 import { ContentFile, getContentFile } from "../../api/content";
 
 interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
-  onContextChange: (
-    account: string,
-    subreddit: string,
-    formikInstance: ReturnType<typeof useFormik<Yup.InferType<T>>>,
-  ) => void;
   subredditLoading: boolean;
   validationRules: RedditPostValidationRules | undefined;
   timezone: string | undefined;
   subredditError: SubredditAccessError | undefined;
-  clearSubredditError: () => void;
-  lastSubreddit: string | undefined;
   use24HourTime: boolean;
   linkFlair: LinkFlair[] | "error" | undefined;
   guardrailsOff: boolean;
@@ -73,7 +65,6 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   } = options;
 
   const toast = useToast();
-  const navigate = useNavigate();
 
   const [validationRules, setValidationRules] = React.useState<
     RedditPostValidationRules | undefined
@@ -89,9 +80,6 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     SubredditAccessError | undefined
   >(undefined);
   const [subredditLoading, setSubredditLoading] = React.useState(false);
-  const [lastSubreddit, setLastSubreddit] = React.useState<
-    string | undefined
-  >();
   const [subredditDisplayName, setSubredditDisplayName] = React.useState("");
 
   const [guardrailsOff, setGuardrailsOff] = React.useState(false);
@@ -170,15 +158,12 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     enableReinitialize: true,
   });
 
-  async function onContextChange(
-    account: string,
-    subreddit: string,
-    formikInstance: typeof formik,
-  ) {
+  async function onContextChange() {
+    let account = formik.values.account;
+    const subreddit = formik.values.subreddit;
     if (subreddit.trim() === "" || subreddit.trim().length < 3) {
       setGuardrailsOff(false);
       setValidationRules(undefined);
-      setLastSubreddit(undefined);
       setLinkFlair(undefined);
       setSubredditDisplayName("");
       return;
@@ -218,7 +203,6 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
       setLinkFlair("error");
     }
 
-    setLastSubreddit(subreddit);
     setSubredditLoading(false);
 
     if (rulesSuccess) {
@@ -231,7 +215,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
           updateFormWithNewRules(
             rulesResponse.rules,
             rulesResponse.display_name ?? subreddit,
-            formikInstance,
+            formik,
             toast,
           );
         }
@@ -284,8 +268,12 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   }
 
   React.useEffect(() => {
-    onContextChange(initialValues.account, initialValues.subreddit, formik);
-  }, []);
+    onContextChange();
+  }, [formik.values.account, formik.values.subreddit]);
+
+  React.useEffect(() => {
+    setSubredditError(undefined);
+  }, [formik.values.stagedSubreddit]);
 
   // Locks the NSFW option if media is classified as NSFW
   React.useEffect(() => {
@@ -309,13 +297,10 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
 
   const state: ManagedEditorState<T> = {
     formik,
-    onContextChange,
     subredditLoading,
     validationRules,
     timezone,
     subredditError,
-    clearSubredditError: () => setSubredditError(undefined),
-    lastSubreddit,
     use24HourTime,
     linkFlair,
     guardrailsOff,
@@ -387,6 +372,7 @@ function markNonDefaultsAsTouched(
     title: initialState.title !== "",
     link: initialState.link !== undefined && initialState.link !== "",
     fileId: initialState.fileId !== undefined && initialState.fileId !== "",
+    stagedSubreddit: initialState.subreddit !== "",
     subreddit: initialState.subreddit !== "",
     nsfw: true,
     spoilers: true,

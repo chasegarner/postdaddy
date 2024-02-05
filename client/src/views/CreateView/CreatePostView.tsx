@@ -219,6 +219,7 @@ function buildInitialStateFromSearchParams(
     title: "",
     link: "",
     fileId,
+    stagedSubreddit: initialSubreddit,
     subreddit: initialSubreddit,
     nsfw: false,
     spoilers: false,
@@ -346,6 +347,7 @@ function buildInitialStateFromExistingPost(
     link: post.content.body.type === "link" ? post.content.body.link : "",
     fileId:
       post.content.body.type === "media" ? post.content.body.info.file_id : "",
+    stagedSubreddit: "",
     subreddit: "",
     nsfw: post.content.nsfw,
     spoilers: post.content.spoilers,

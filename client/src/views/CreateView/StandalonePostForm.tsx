@@ -221,25 +221,27 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       props.resetInitialValues?.(cleanState);
       // Required for the case where the clean state == initial state
       managed.formik.resetForm();
-      managed.onContextChange("", "", managed.formik);
     }
   }
 
   async function submitPostAndDuplicatePost(bypassWarnings: boolean) {
     if (await submitPostImpl(bypassWarnings, submitPostAndDuplicatePost)) {
-      managed.formik.setFieldValue("subreddit", "");
-      managed.formik.setFieldTouched("subreddit", false);
-      managed.formik.setFieldValue("day", getInitialDate(null, timezone));
-      managed.formik.setFieldTouched("day", false);
-      managed.formik.setFieldValue("hour", undefined);
-      managed.formik.setFieldTouched("hour", false);
-      managed.formik.setFieldValue("minute", undefined);
-      managed.formik.setFieldTouched("minute", false);
-      managed.onContextChange(
-        managed.formik.values.account,
-        "",
-        managed.formik,
-      );
+      await managed.formik.setValues({
+        ...managed.formik.values,
+        stagedSubreddit: "",
+        subreddit: "",
+        day: getInitialDate(null, timezone),
+        hour: undefined,
+        minute: undefined,
+      });
+      await managed.formik.setTouched({
+        ...managed.formik.touched,
+        stagedSubreddit: false,
+        subreddit: false,
+        day: false,
+        hour: false,
+        minute: false,
+      });
     }
   }
 
@@ -373,10 +375,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       <form onSubmit={managed.formik.handleSubmit}>
         <Stack direction="column" spacing="4">
           <FormRedditAccountSelect
-            changeContext={managed.onContextChange}
             formik={managed.formik}
             showAddNewAccount
-            subredditLoading={managed.subredditLoading}
             mode="placeholder"
           />
           <Stack
@@ -388,10 +388,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             borderWidth="1px"
           >
             <FormSubredditSelect
-              changeContext={managed.onContextChange}
-              clearSubredditError={managed.clearSubredditError}
               formik={managed.formik}
-              lastSubreddit={managed.lastSubreddit}
               subredditError={managed.subredditError}
               subredditLoading={managed.subredditLoading}
               mode="placeholder"
@@ -462,7 +459,6 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           </Stack>
           <FormScheduledDateInput
             formik={managed.formik}
-            lastSubreddit={managed.lastSubreddit}
             timezone={managed.timezone}
             use24HourTime={managed.use24HourTime}
             singleRow={singleDateRow ?? false}

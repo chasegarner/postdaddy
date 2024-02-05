@@ -127,20 +127,15 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
     >
       <Stack spacing={4}>
         <FormRedditAccountSelect
-          changeContext={managed.onContextChange}
           formik={managed.formik}
           highlightEmpty
           showAddNewAccount={false}
-          subredditLoading={managed.subredditLoading}
           mode="placeholder"
         />
 
         <Stack p="4" spacing="4" borderRadius="lg" borderWidth="1px">
           <FormSubredditSelect
-            changeContext={managed.onContextChange}
-            clearSubredditError={managed.clearSubredditError}
             formik={managed.formik}
-            lastSubreddit={managed.lastSubreddit}
             subredditError={managed.subredditError}
             subredditLoading={managed.subredditLoading}
             mode="placeholder"
@@ -203,7 +198,6 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
         </Stack>
         <FormScheduledDateInput
           formik={managed.formik}
-          lastSubreddit={managed.lastSubreddit}
           timezone={managed.timezone}
           use24HourTime={managed.use24HourTime}
           singleRow={false}

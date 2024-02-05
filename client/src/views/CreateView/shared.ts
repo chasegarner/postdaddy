@@ -208,6 +208,7 @@ export function buildCleanFormState(
     title: "",
     link: "",
     fileId: "",
+    stagedSubreddit: "",
     subreddit: "",
     nsfw: false,
     spoilers: false,

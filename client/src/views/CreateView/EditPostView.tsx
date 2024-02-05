@@ -119,6 +119,7 @@ export function EditPostView() {
           existingPost.content.body.type === "media"
             ? existingPost.content.body.info.file_id
             : "",
+        stagedSubreddit: existingPost.content.subreddit,
         subreddit: existingPost.content.subreddit,
         nsfw: existingPost.content.nsfw,
         spoilers: existingPost.content.spoilers,

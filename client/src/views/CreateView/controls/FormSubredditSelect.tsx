@@ -8,14 +8,7 @@ import { FormikType } from "../shared";
 interface Props {
   formik: FormikType;
   subredditLoading: boolean;
-  changeContext: (
-    account: string,
-    subreddit: string,
-    formik: FormikType,
-  ) => void;
   subredditError: SubredditAccessError | undefined;
-  clearSubredditError: () => void;
-  lastSubreddit: string | undefined;
   mode: "label" | "placeholder";
 }
 
@@ -39,23 +32,18 @@ export function FormSubredditSelect(props: Props) {
       <SubredditAutoCompleteInput
         isLoading={props.subredditLoading}
         onChange={async (value) => {
-          props.clearSubredditError();
-          await props.formik.setFieldValue("subreddit", value);
+          await props.formik.setFieldValue("stagedSubreddit", value);
         }}
         onSubmit={async (value) => {
-          if (value.trim() !== props.lastSubreddit) {
-            props.changeContext(
-              props.formik.values.account,
-              value,
-              props.formik,
-            );
-          }
-          await props.formik.setFieldValue("subreddit", value);
+          await props.formik.setFieldValue(
+            "subreddit",
+            value.trim().toLocaleLowerCase(),
+          );
           props.formik.setTouched({ ...props.formik.touched, subreddit: true });
         }}
         showNsfw={settings.show_nsfw_in_autocomplete}
         submitOnBlur
-        value={props.formik.values.subreddit}
+        value={props.formik.values.stagedSubreddit}
         placeholder={props.mode === "placeholder" ? "Subreddit" : undefined}
       />
       <FormErrorMessage>

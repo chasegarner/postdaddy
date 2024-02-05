@@ -6,12 +6,6 @@ import { useApplicationContext } from "../../../context/UserInfoContext";
 
 interface Props {
   formik: FormikType;
-  changeContext: (
-    account: string,
-    subreddit: string,
-    formik: FormikType,
-  ) => void;
-  subredditLoading: boolean;
   showAddNewAccount: boolean;
   highlightEmpty?: boolean;
   mode: "label" | "placeholder";
@@ -46,11 +40,6 @@ export function FormRedditAccountSelect(props: Props) {
         onChangeCallback={async (account) => {
           await props.formik.setFieldValue("account", account, true);
           await props.formik.setFieldTouched("account", true);
-          props.changeContext(
-            account,
-            props.formik.values.subreddit,
-            props.formik,
-          );
         }}
         selectProps={{
           placeholder: "Select Reddit account",

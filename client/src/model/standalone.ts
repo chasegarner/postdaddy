@@ -628,6 +628,7 @@ export const createStandalonePostSchema = (
     text: createTextShape(rules),
     link: createLinkShape(rules),
     fileId: createFileIdShape(rules),
+    stagedSubreddit: createSubredditShape(),
     subreddit: createSubredditShape(),
     nsfw: Yup.boolean().required(),
     spoilers: createSpoilersShape(rules),

@@ -8,7 +8,6 @@ type Props = {
   formik: FormikType;
   timezone: string | undefined;
   use24HourTime: boolean;
-  lastSubreddit: string | undefined;
   singleRow: boolean;
 };
 
@@ -35,7 +34,6 @@ export function FormScheduledDateInput(props: Props) {
           <FormDateInput formik={props.formik} timezone={props.timezone} />
           <FormTimeInput
             formik={props.formik}
-            lastSubreddit={props.lastSubreddit}
             timezone={props.timezone}
             use24HourTime={props.use24HourTime}
           />

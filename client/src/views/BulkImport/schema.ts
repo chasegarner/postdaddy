@@ -29,6 +29,7 @@ export function convertPostStubToYupFormat(
     text: postData.content.text ?? "",
     link: postData.content.link ?? "",
     fileId: postData.content.file_id ?? "",
+    stagedSubreddit: postData.content.subreddit,
     subreddit: postData.content.subreddit,
     nsfw: postData.content.nsfw,
     originalContent: postData.content.original_content,

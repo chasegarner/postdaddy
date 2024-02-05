@@ -13,7 +13,6 @@ interface Props {
   formik: FormikType;
   timezone: string | undefined;
   use24HourTime: boolean;
-  lastSubreddit: string | undefined;
 }
 
 export function FormTimeInput(props: Props) {
@@ -22,7 +21,7 @@ export function FormTimeInput(props: Props) {
 
   React.useEffect(() => {
     setBestTimeSelected(false);
-  }, [props.lastSubreddit, props.formik.values.day]);
+  }, [props.formik.values.subreddit, props.formik.values.day]);
 
   async function onTimeChange(
     hour: number | undefined,
@@ -69,7 +68,7 @@ export function FormTimeInput(props: Props) {
             onTimeChange(hour, minute);
             setBestTimeSelected(true);
           }}
-          subreddit={props.lastSubreddit}
+          subreddit={props.formik.values.subreddit}
         />
       </Stack>
       <FormErrorMessage>
