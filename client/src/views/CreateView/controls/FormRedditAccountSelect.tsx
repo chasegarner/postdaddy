@@ -1,17 +1,22 @@
 import { FormControl, FormErrorMessage, FormLabel } from "@chakra-ui/react";
 import React from "react";
 import { RedditAccountSelect } from "../../../components/RedditSelect";
-import { FormikType } from "../shared";
 import { useApplicationContext } from "../../../context/UserInfoContext";
+import { FormikProps } from "formik";
+import { CreateStandalonePostState } from "../../../model/standalone";
 
-interface Props {
-  formik: FormikType;
+type FormikWithAccountField = Pick<CreateStandalonePostState, "account">;
+
+interface Props<T extends FormikWithAccountField> {
+  formik: FormikProps<T>;
   showAddNewAccount: boolean;
   highlightEmpty?: boolean;
   mode: "label" | "placeholder";
 }
 
-export function FormRedditAccountSelect(props: Props) {
+export function FormRedditAccountSelect<T extends FormikWithAccountField>(
+  props: Props<T>,
+) {
   const appContext = useApplicationContext();
 
   const fieldValue = props.formik.values.account.trim();

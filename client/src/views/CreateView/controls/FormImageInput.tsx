@@ -12,7 +12,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { ContentFile, getContentFile } from "../../../api/content";
+import { ContentFile } from "../../../api/content";
 import { useActionModal } from "../../../components/ActionDialog";
 import {
   ContentPreview,
@@ -20,12 +20,15 @@ import {
 } from "../../../components/ContentPreview";
 import { showErrorNotification } from "../../../context/NotificationContext";
 import { ChooseFileModal } from "../components/ChooseFileModal";
-import { FormikType } from "../shared";
 import { FaQuestion } from "react-icons/fa";
 import { RedditPostValidationRules } from "../../../model/validation";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithFileIdField = Pick<CreateStandalonePostState, "fileId">;
+
+interface Props<T extends FormikWithFileIdField> {
+  formik: FormikProps<T>;
   validationRules: RedditPostValidationRules | undefined;
   selectedFile: ContentFile | "loading" | "unknown" | undefined;
   setSelectedFile: (
@@ -34,7 +37,9 @@ interface Props {
   mode: "label" | "placeholder";
 }
 
-export function FormImageInput(props: Props) {
+export function FormImageInput<T extends FormikWithFileIdField>(
+  props: Props<T>,
+) {
   const { formik, validationRules, selectedFile, setSelectedFile } = props;
   const toast = useToast();
   const { pushModal } = useActionModal();

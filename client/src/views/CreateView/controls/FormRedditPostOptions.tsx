@@ -3,19 +3,26 @@ import {
   FlexProps,
   FormControl,
   FormLabel,
-  Stack,
   Switch,
 } from "@chakra-ui/react";
 import React from "react";
-import { FormikType } from "../shared";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithSendRepliesField = Pick<
+  CreateStandalonePostState,
+  "repliesToInbox"
+>;
+
+interface Props<T extends FormikWithSendRepliesField> {
+  formik: FormikProps<T>;
   flexProps?: FlexProps;
 }
 
-export function FormRedditPostOptions(props: Props) {
+export function FormRedditPostOptions<T extends FormikWithSendRepliesField>(
+  props: Props<T>,
+) {
   const { formik, flexProps } = props;
   const isDesktop = useIsDesktop();
 

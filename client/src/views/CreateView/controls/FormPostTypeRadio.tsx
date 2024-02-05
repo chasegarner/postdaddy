@@ -5,16 +5,21 @@ import {
   RadioButtonGroup,
 } from "../../../components/RadioButtonGroup";
 import { RedditPostValidationRules } from "../../../model/validation";
-import { FormikType } from "../shared";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithTypeField = Pick<CreateStandalonePostState, "type">;
+
+interface Props<T extends FormikWithTypeField> {
+  formik: FormikProps<T>;
   validationRules: RedditPostValidationRules | undefined;
   reactive: boolean;
   fullWidth?: boolean;
 }
 
-export function FormPostTypeRadio(props: Props) {
+export function FormPostTypeRadio<T extends FormikWithTypeField>(
+  props: Props<T>,
+) {
   return (
     <RadioButtonGroup
       defaultValue="link"

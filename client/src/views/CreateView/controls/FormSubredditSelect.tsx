@@ -3,16 +3,24 @@ import React from "react";
 import { SubredditAutoCompleteInput } from "../../../components/SubredditAutoCompleteDropdown";
 import { useApplicationContext } from "../../../context/UserInfoContext";
 import { SubredditAccessError } from "../../../model/validation";
-import { FormikType } from "../shared";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithSubredditFields = Pick<
+  CreateStandalonePostState,
+  "subreddit" | "stagedSubreddit"
+>;
+
+interface Props<T extends FormikWithSubredditFields> {
+  formik: FormikProps<T>;
   subredditLoading: boolean;
   subredditError: SubredditAccessError | undefined;
   mode: "label" | "placeholder";
 }
 
-export function FormSubredditSelect(props: Props) {
+export function FormSubredditSelect<T extends FormikWithSubredditFields>(
+  props: Props<T>,
+) {
   const settings = useApplicationContext().user.settings;
 
   return (
@@ -47,7 +55,7 @@ export function FormSubredditSelect(props: Props) {
         placeholder={props.mode === "placeholder" ? "Subreddit" : undefined}
       />
       <FormErrorMessage>
-        {props.formik.errors.subreddit ||
+        {(props.formik.errors.subreddit as string) ||
           (props.subredditError === undefined
             ? undefined
             : subredditErrorToSupport[props.subredditError])}

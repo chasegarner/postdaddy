@@ -6,16 +6,24 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { Minute, TimeSelect } from "../../../components/TimeSelect";
-import { FormikType } from "../shared";
 import { OptimalTimesPicker } from "./OptimalTimesPicker";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithSubredditAndDateFields = Pick<
+  CreateStandalonePostState,
+  "subreddit" | "day" | "hour" | "minute"
+>;
+
+interface Props<T extends FormikWithSubredditAndDateFields> {
+  formik: FormikProps<T>;
   timezone: string | undefined;
   use24HourTime: boolean;
 }
 
-export function FormTimeInput(props: Props) {
+export function FormTimeInput<T extends FormikWithSubredditAndDateFields>(
+  props: Props<T>,
+) {
   const isDesktop = useBreakpointValue({ base: false, lg: true });
   const [bestTimeSelected, setBestTimeSelected] = React.useState(false);
 

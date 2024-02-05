@@ -2,16 +2,24 @@ import { Divider, FormLabel, Stack } from "@chakra-ui/react";
 import React from "react";
 import { FormDateInput } from "./FormDateInput";
 import { FormTimeInput } from "./FormTimeInput";
-import { FormikType } from "../shared";
+import { FormikProps } from "formik";
+import { CreateStandalonePostState } from "../../../model/standalone";
 
-type Props = {
-  formik: FormikType;
+type FormikWithSubredditAndDateFields = Pick<
+  CreateStandalonePostState,
+  "subreddit" | "day" | "hour" | "minute"
+>;
+
+type Props<T extends FormikWithSubredditAndDateFields> = {
+  formik: FormikProps<T>;
   timezone: string | undefined;
   use24HourTime: boolean;
   singleRow: boolean;
 };
 
-export function FormScheduledDateInput(props: Props) {
+export function FormScheduledDateInput<
+  T extends FormikWithSubredditAndDateFields,
+>(props: Props<T>) {
   return (
     <Stack
       spacing={0}

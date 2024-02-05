@@ -1,7 +1,6 @@
 import {
   Collapse,
   Divider,
-  Flex,
   FormControl,
   FormLabel,
   NumberDecrementStepper,
@@ -13,14 +12,25 @@ import {
   Switch,
 } from "@chakra-ui/react";
 import React from "react";
-import { FormikType } from "../shared";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithAutoDeletionFields = Pick<
+  CreateStandalonePostState,
+  | "autodeletionIntervalInHours"
+  | "autodeletionKarmaThreshold"
+  | "postDeletionEnabled"
+  | "postDeletionKarmaThresholdEnabled"
+>;
+
+interface Props<T extends FormikWithAutoDeletionFields> {
+  formik: FormikProps<T>;
 }
 
-export function FormPostAutoDeletion(props: Props) {
+export function FormPostAutoDeletion<T extends FormikWithAutoDeletionFields>(
+  props: Props<T>,
+) {
   const isDesktop = useIsDesktop();
 
   return (
@@ -31,7 +41,7 @@ export function FormPostAutoDeletion(props: Props) {
       borderWidth="1px"
     >
       <Stack direction={isDesktop ? "row" : "column"} spacing="5" p={4}>
-        <OptionFormControl isDesktop={isDesktop}>
+        <OptionFormControl>
           <FormLabel htmlFor="enable-post-deletion" mb="0" userSelect="none">
             Use Automatic Post Deletion
           </FormLabel>
@@ -121,13 +131,7 @@ export function FormPostAutoDeletion(props: Props) {
   );
 }
 
-function OptionFormControl({
-  children,
-  isDesktop,
-}: {
-  children: React.ReactNode;
-  isDesktop: boolean;
-}) {
+function OptionFormControl({ children }: { children: React.ReactNode }) {
   return (
     <FormControl
       alignItems="center"

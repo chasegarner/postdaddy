@@ -9,11 +9,16 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { RedditPostValidationRules } from "../../../model/validation";
-import { FormikType } from "../shared";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithPostTags = Pick<
+  CreateStandalonePostState,
+  "nsfw" | "spoilers" | "originalContent"
+>;
+
+interface Props<T extends FormikWithPostTags> {
+  formik: FormikProps<T>;
   validationRules: RedditPostValidationRules | undefined;
   reactive: boolean;
   nsfwLocked: boolean;
@@ -21,8 +26,7 @@ interface Props {
   stackProps?: StackProps;
 }
 
-export function FormPostTags(props: Props) {
-  const isDesktop = useIsDesktop();
+export function FormPostTags<T extends FormikWithPostTags>(props: Props<T>) {
   return (
     <FormControl>
       {props.mode === "label" && (
@@ -55,7 +59,7 @@ export function FormPostTags(props: Props) {
             isDisabled={
               props.reactive || props.formik.errors.spoilers === undefined
             }
-            label={props.formik.errors.spoilers}
+            label={props.formik.errors.spoilers as string}
           >
             <span>
               <Checkbox
@@ -81,7 +85,7 @@ export function FormPostTags(props: Props) {
               props.reactive ||
               props.formik.errors.originalContent === undefined
             }
-            label={props.formik.errors.originalContent}
+            label={props.formik.errors.originalContent as string}
           >
             <span>
               <Checkbox

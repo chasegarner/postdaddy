@@ -2,23 +2,27 @@ import {
   FormControl,
   FormErrorMessage,
   FormLabel,
-  Select,
   Tooltip,
 } from "@chakra-ui/react";
 import React from "react";
 import { LinkFlair } from "../../../api/subreddits";
 import { FlairSelect } from "../components/FlairSelect";
-import { FormikType } from "../shared";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithPostFlairField = Pick<CreateStandalonePostState, "flairId">;
+
+interface Props<T extends FormikWithPostFlairField> {
+  formik: FormikProps<T>;
   subredditName: string;
   linkFlair: LinkFlair[] | "error" | undefined;
   onSelect?: (flair: LinkFlair | undefined) => void;
   mode: "label" | "placeholder";
 }
 
-export function FormPostFlair(props: Props) {
+export function FormPostFlair<T extends FormikWithPostFlairField>(
+  props: Props<T>,
+) {
   React.useEffect(() => {
     if (
       props.linkFlair !== undefined &&
@@ -78,7 +82,9 @@ export function FormPostFlair(props: Props) {
           </span>
         </Tooltip>
       )}
-      <FormErrorMessage>{props.formik.errors.flairId}</FormErrorMessage>
+      <FormErrorMessage>
+        {props.formik.errors.flairId as string}
+      </FormErrorMessage>
     </FormControl>
   );
 }

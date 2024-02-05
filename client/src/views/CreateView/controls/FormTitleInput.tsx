@@ -7,15 +7,20 @@ import {
   InputRightAddon,
 } from "@chakra-ui/react";
 import React from "react";
-import { FormikType } from "../shared";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithTitleField = Pick<CreateStandalonePostState, "title">;
+
+interface Props<T extends FormikWithTitleField> {
+  formik: FormikProps<T>;
   overriddenLength: number | undefined;
   mode: "label" | "placeholder";
 }
 
-export function FormTitleInput(props: Props) {
+export function FormTitleInput<T extends FormikWithTitleField>(
+  props: Props<T>,
+) {
   return (
     <FormControl
       isInvalid={
@@ -41,7 +46,7 @@ export function FormTitleInput(props: Props) {
           {props.overriddenLength ?? 300}
         </InputRightAddon>
       </InputGroup>
-      <FormErrorMessage>{props.formik.errors.title}</FormErrorMessage>
+      <FormErrorMessage>{props.formik.errors.title as string}</FormErrorMessage>
     </FormControl>
   );
 }

@@ -1,7 +1,6 @@
 import {
   Collapse,
   Divider,
-  Flex,
   FormControl,
   FormErrorMessage,
   FormLabel,
@@ -10,14 +9,22 @@ import {
   Textarea,
 } from "@chakra-ui/react";
 import React from "react";
-import { FormikType } from "../shared";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithCommentFields = Pick<
+  CreateStandalonePostState,
+  "addComment" | "comment"
+>;
+
+interface Props<T extends FormikWithCommentFields> {
+  formik: FormikProps<T>;
 }
 
-export function FormIncludeComment(props: Props) {
+export function FormIncludeComment<T extends FormikWithCommentFields>(
+  props: Props<T>,
+) {
   const isDesktop = useIsDesktop();
 
   return (
@@ -28,7 +35,7 @@ export function FormIncludeComment(props: Props) {
       spacing={0}
     >
       <Stack direction={isDesktop ? "row" : "column"} spacing="5" padding={4}>
-        <OptionFormControl isDesktop={isDesktop}>
+        <OptionFormControl>
           <FormLabel htmlFor="add-a-comment" mb="0" userSelect="none">
             Include a Comment
           </FormLabel>
@@ -65,13 +72,7 @@ export function FormIncludeComment(props: Props) {
   );
 }
 
-function OptionFormControl({
-  children,
-  isDesktop,
-}: {
-  children: React.ReactNode;
-  isDesktop: boolean;
-}) {
+function OptionFormControl({ children }: { children: React.ReactNode }) {
   return (
     <FormControl
       alignItems="center"

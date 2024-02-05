@@ -2,14 +2,17 @@ import { FormControl, FormErrorMessage } from "@chakra-ui/react";
 import React from "react";
 import DatePickerInput from "../../../components/DatePickerInput";
 import { nowWithTimezoneOffset } from "../../../utilities/date";
-import { FormikType } from "../shared";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithDayField = Pick<CreateStandalonePostState, "day">;
+
+interface Props<T extends FormikWithDayField> {
+  formik: FormikProps<T>;
   timezone: string | undefined;
 }
 
-export function FormDateInput(props: Props) {
+export function FormDateInput<T extends FormikWithDayField>(props: Props<T>) {
   const fromDate = nowWithTimezoneOffset(props.timezone);
   const toDate = fromDate.plus({ year: 5 });
 

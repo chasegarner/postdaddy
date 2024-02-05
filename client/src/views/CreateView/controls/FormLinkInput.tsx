@@ -6,14 +6,17 @@ import {
   InputGroup,
 } from "@chakra-ui/react";
 import React from "react";
-import { FormikType } from "../shared";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithLinkField = Pick<CreateStandalonePostState, "link">;
+
+interface Props<T extends FormikWithLinkField> {
+  formik: FormikProps<T>;
   mode: "label" | "placeholder";
 }
 
-export function FormLinkInput(props: Props) {
+export function FormLinkInput<T extends FormikWithLinkField>(props: Props<T>) {
   return (
     <FormControl
       isInvalid={

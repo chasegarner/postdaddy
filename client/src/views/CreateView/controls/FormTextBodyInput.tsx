@@ -6,16 +6,21 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { RedditPostValidationRules } from "../../../model/validation";
-import { FormikType } from "../shared";
+import { CreateStandalonePostState } from "../../../model/standalone";
+import { FormikProps } from "formik";
 
-interface Props {
-  formik: FormikType;
+type FormikWithTextField = Pick<CreateStandalonePostState, "text">;
+
+interface Props<T extends FormikWithTextField> {
+  formik: FormikProps<T>;
   validationRules: RedditPostValidationRules | undefined;
   reactive: boolean;
   mode: "label" | "placeholder";
 }
 
-export function FormTextBodyInput(props: Props) {
+export function FormTextBodyInput<T extends FormikWithTextField>(
+  props: Props<T>,
+) {
   const textMode = props.validationRules?.text_body_mode;
   const placeholderValue =
     textMode === undefined ? "Text" : placeholderValuesForTextMode[textMode];
