@@ -172,7 +172,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     managed.hasAccounts === false ||
     !managed.formik.isValid ||
     !managed.formik.dirty ||
-    (managed.validationRules === undefined && managed.guardrailsOff === false);
+    (managed.subreddit.validationRules === undefined &&
+      managed.subreddit.guardrailsOff === false);
   let actionButtonDisabledReason: string | undefined;
 
   if (managed.hasAccounts === false) {
@@ -196,9 +197,9 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     const success = await props.onSubmit({
       state: managed.formik.values,
       dynamicState: {
-        subredditDisplayName: managed.subredditDisplayName,
+        subredditDisplayName: managed.subreddit.displayName,
       },
-      validationRules: managed.validationRules,
+      validationRules: managed.subreddit.validationRules,
       bypassWarnings,
       retry,
     });
@@ -276,7 +277,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   };
 
   const submitPostAction = async () => {
-    if (managed.guardrailsOff) {
+    if (managed.subreddit.guardrailsOff) {
       showGuardrailsOffModal(() => submitPost(false));
     } else {
       await submitPost(false);
@@ -284,7 +285,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   };
 
   const submitPostAndCreateNewAction = async () => {
-    if (managed.guardrailsOff) {
+    if (managed.subreddit.guardrailsOff) {
       showGuardrailsOffModal(() => submitPostAndClearForm(false));
     } else {
       await submitPostAndClearForm(false);
@@ -292,7 +293,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   };
 
   const submitPostAndCreateDuplicateAction = async () => {
-    if (managed.guardrailsOff) {
+    if (managed.subreddit.guardrailsOff) {
       showGuardrailsOffModal(() => submitPostAndDuplicatePost(false));
     } else {
       await submitPostAndDuplicatePost(false);
@@ -300,7 +301,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   };
 
   const commonActionButtonProps = {
-    colorScheme: managed.guardrailsOff ? "yellow" : "blue",
+    colorScheme: managed.subreddit.guardrailsOff ? "yellow" : "blue",
     isDisabled: actionButtonDisabled,
     isLoading: submitting,
     onClick: submitPostAction,
@@ -389,8 +390,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           >
             <FormSubredditSelect
               formik={managed.formik}
-              subredditError={managed.subredditError}
-              subredditLoading={managed.subredditLoading}
+              subredditError={managed.subreddit.accessError}
+              subredditLoading={managed.subreddit.loading}
               mode="placeholder"
             />
             <Divider />
@@ -398,14 +399,14 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
               <FormPostTypeRadio
                 formik={managed.formik}
                 reactive
-                validationRules={managed.validationRules}
+                validationRules={managed.subreddit.validationRules}
                 fullWidth={true}
               />
             )}
             <FormTitleInput
               formik={managed.formik}
               overriddenLength={
-                managed.validationRules?.title_max_length ?? undefined
+                managed.subreddit.validationRules?.title_max_length ?? undefined
               }
               mode="placeholder"
             />
@@ -413,7 +414,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
               <FormTextBodyInput
                 formik={managed.formik}
                 reactive
-                validationRules={managed.validationRules}
+                validationRules={managed.subreddit.validationRules}
                 mode="placeholder"
               />
             </Flex>
@@ -426,23 +427,23 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             >
               <FormImageInput
                 formik={managed.formik}
-                validationRules={managed.validationRules}
-                selectedFile={managed.selectedFile}
-                setSelectedFile={managed.setSelectedFile}
+                validationRules={managed.subreddit.validationRules}
+                selectedFile={managed.media.file}
+                setSelectedFile={managed.media.setFile}
                 mode="placeholder"
               />
             </Flex>
             <FormPostFlair
               formik={managed.formik}
-              linkFlair={managed.linkFlair}
+              linkFlair={managed.subreddit.linkFlair}
               mode="placeholder"
-              subredditName={managed.subredditDisplayName}
+              subredditName={managed.subreddit.displayName}
             />
             <FormPostTags
               formik={managed.formik}
               reactive
-              validationRules={managed.validationRules}
-              nsfwLocked={managed.nsfwLocked}
+              validationRules={managed.subreddit.validationRules}
+              nsfwLocked={managed.media.nsfwLocked}
               mode="placeholder"
               stackProps={{
                 px: 1,

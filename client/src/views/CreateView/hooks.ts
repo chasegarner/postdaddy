@@ -9,6 +9,7 @@ import {
   createStandalonePostSchema,
   CreateStandalonePostSchema,
   CreateStandalonePostState,
+  FixedPostSchema,
 } from "../../model/standalone";
 import * as Yup from "yup";
 import {
@@ -29,20 +30,22 @@ import { ContentFile, getContentFile } from "../../api/content";
 
 interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
-  subredditLoading: boolean;
-  validationRules: RedditPostValidationRules | undefined;
-  timezone: string | undefined;
-  subredditError: SubredditAccessError | undefined;
-  use24HourTime: boolean;
-  linkFlair: LinkFlair[] | "error" | undefined;
-  guardrailsOff: boolean;
   hasAccounts: boolean;
-  selectedFile: ContentFile | "loading" | "unknown" | undefined;
-  setSelectedFile: (
-    file: ContentFile | "loading" | "unknown" | undefined,
-  ) => void;
-  nsfwLocked: boolean;
-  subredditDisplayName: string;
+  subreddit: {
+    loading: boolean;
+    accessError: SubredditAccessError | undefined;
+    validationRules: RedditPostValidationRules | undefined;
+    linkFlair: LinkFlair[] | "error" | undefined;
+    guardrailsOff: boolean;
+    displayName: string;
+  };
+  timezone: string | undefined;
+  use24HourTime: boolean;
+  media: {
+    file: ContentFile | "loading" | "unknown" | undefined;
+    setFile: (file: ContentFile | "loading" | "unknown" | undefined) => void;
+    nsfwLocked: boolean;
+  };
 }
 
 export type FormTouchType = "none" | "all" | "non-default";
@@ -69,19 +72,14 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   const [validationRules, setValidationRules] = React.useState<
     RedditPostValidationRules | undefined
   >(undefined);
-  const [selectedFile, setSelectedFile] = React.useState<
-    ContentFile | "loading" | "unknown" | undefined
-  >();
   const [linkFlair, setLinkFlair] = React.useState<
     LinkFlair[] | "error" | undefined
   >();
-  const [nsfwLocked, setNsfwLocked] = React.useState(false);
   const [subredditError, setSubredditError] = React.useState<
     SubredditAccessError | undefined
   >(undefined);
   const [subredditLoading, setSubredditLoading] = React.useState(false);
   const [subredditDisplayName, setSubredditDisplayName] = React.useState("");
-
   const [guardrailsOff, setGuardrailsOff] = React.useState(false);
 
   const { timezone, use24HourTime } = useDatePreferences();
@@ -107,23 +105,6 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   React.useEffect(() => {
     revalidateForm();
   }, [validationRules]);
-
-  const loadFile = async (fileId: string) => {
-    const [success, response] = await getContentFile(fileId);
-
-    if (success) {
-      setSelectedFile(response.file);
-    } else {
-      setSelectedFile("unknown");
-    }
-  };
-
-  React.useEffect(() => {
-    const selectedFileId = formik.values.fileId;
-    if (selectedFileId !== undefined && selectedFileId.trim() !== "") {
-      loadFile(selectedFileId);
-    }
-  }, []);
 
   function performAdditonalValidation(values: CreateStandalonePostState) {
     if (values.account.trim() !== "") {
@@ -157,6 +138,8 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
         : {},
     enableReinitialize: true,
   });
+
+  const mediaState = useManagedMedia(formik);
 
   async function onContextChange() {
     let account = formik.values.account;
@@ -275,6 +258,50 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     setSubredditError(undefined);
   }, [formik.values.stagedSubreddit]);
 
+  const state: ManagedEditorState<T> = {
+    formik,
+    hasAccounts: knownAccountNames.length > 0,
+    subreddit: {
+      loading: subredditLoading,
+      validationRules,
+      accessError: subredditError,
+      linkFlair,
+      guardrailsOff,
+      displayName: subredditDisplayName,
+    },
+    timezone,
+    use24HourTime,
+    media: mediaState,
+  };
+
+  return state;
+}
+
+function useManagedMedia<T extends FixedPostSchema>(
+  formik: ReturnType<typeof useFormik<Yup.InferType<T>>>,
+) {
+  const [selectedFile, setSelectedFile] = React.useState<
+    ContentFile | "loading" | "unknown" | undefined
+  >();
+  const [nsfwLocked, setNsfwLocked] = React.useState(false);
+
+  const loadFile = async (fileId: string) => {
+    const [success, response] = await getContentFile(fileId);
+
+    if (success) {
+      setSelectedFile(response.file);
+    } else {
+      setSelectedFile("unknown");
+    }
+  };
+
+  React.useEffect(() => {
+    const selectedFileId = formik.values.fileId;
+    if (selectedFileId !== undefined && selectedFileId.trim() !== "") {
+      loadFile(selectedFileId);
+    }
+  }, []);
+
   // Locks the NSFW option if media is classified as NSFW
   React.useEffect(() => {
     if (
@@ -295,23 +322,11 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     }
   }, [formik.values.type, selectedFile]);
 
-  const state: ManagedEditorState<T> = {
-    formik,
-    subredditLoading,
-    validationRules,
-    timezone,
-    subredditError,
-    use24HourTime,
-    linkFlair,
-    guardrailsOff,
-    hasAccounts: knownAccountNames.length > 0,
-    selectedFile,
-    setSelectedFile,
+  return {
+    file: selectedFile,
+    setFile: setSelectedFile,
     nsfwLocked,
-    subredditDisplayName,
   };
-
-  return state;
 }
 
 function updateFormWithNewRules(

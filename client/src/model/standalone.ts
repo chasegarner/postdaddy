@@ -523,6 +523,11 @@ function createAutodeletionKarmaThresholdShape() {
 }
 
 export function createFixedPostDataSchema(accounts: string[]) {
+  const titleMinLength = 1;
+  const titleMaxLength = 300;
+  const textMinLength = 0;
+  const textMaxLength = 40_000;
+
   return Yup.object().shape({
     type: Yup.string().oneOf(["text", "link", "media"]),
     account: Yup.string()
@@ -531,16 +536,6 @@ export function createFixedPostDataSchema(accounts: string[]) {
         "Account is not connected to PostDaddy. Select a connected account.",
       )
       .required("Select an account."),
-  });
-}
-
-export function createBaseCampaignSchema(accounts: string[]) {
-  const titleMinLength = 1;
-  const titleMaxLength = 300;
-  const textMinLength = 0;
-  const textMaxLength = 40_000;
-
-  return createFixedPostDataSchema(accounts).shape({
     title: Yup.string()
       .trim()
       .min(
@@ -552,6 +547,8 @@ export function createBaseCampaignSchema(accounts: string[]) {
         `Post titles cannot be longer than ${titleMaxLength} characters.`,
       )
       .required("Posts must have a title."),
+    // Text, link, and fileId are here instead of createBaseCampaignSchema purely for type inheritance
+    // to work properly with Yup-inferred Formik types
     text: Yup.string()
       .trim()
       .when("type", {
@@ -582,6 +579,11 @@ export function createBaseCampaignSchema(accounts: string[]) {
       then: (schema) =>
         schema.required("Content must be selected for a media post."),
     }),
+  });
+}
+
+export function createBaseCampaignSchema(accounts: string[]) {
+  return createFixedPostDataSchema(accounts).shape({
     nsfw: Yup.boolean().required(),
     spoilers: Yup.boolean().required(),
     originalContent: Yup.boolean().required(),
@@ -647,6 +649,10 @@ export const createStandalonePostSchema = (
     flairId: createFlairShape(rules, flair),
   });
 };
+
+export type FixedPostSchema = ReturnType<typeof createFixedPostDataSchema>;
+
+export interface FixedPostSchemaState extends Yup.InferType<FixedPostSchema> {}
 
 export type CreateStandalonePostSchema = ReturnType<
   typeof createStandalonePostSchema

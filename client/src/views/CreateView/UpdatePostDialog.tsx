@@ -108,16 +108,20 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
       isOpen={props.isOpen}
       modalProps={{ size: "3xl" }}
       okButtonAction={async () => {
-        if (managed.validationRules === undefined) {
+        if (managed.subreddit.validationRules === undefined) {
           return;
         }
-        await updatePost(managed.formik.values, managed.validationRules, flair);
+        await updatePost(
+          managed.formik.values,
+          managed.subreddit.validationRules,
+          flair,
+        );
       }}
       okButtonProps={{
         isDisabled:
           !managed.formik.isValid ||
           !managed.formik.dirty ||
-          managed.validationRules === undefined,
+          managed.subreddit.validationRules === undefined,
       }}
       okButtonTitle="Update Post"
       onClose={props.onClose}
@@ -136,21 +140,21 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
         <Stack p="4" spacing="4" borderRadius="lg" borderWidth="1px">
           <FormSubredditSelect
             formik={managed.formik}
-            subredditError={managed.subredditError}
-            subredditLoading={managed.subredditLoading}
+            subredditError={managed.subreddit.accessError}
+            subredditLoading={managed.subreddit.loading}
             mode="placeholder"
           />
           <Divider />
           <FormPostTypeRadio
             formik={managed.formik}
             reactive={false}
-            validationRules={managed.validationRules}
+            validationRules={managed.subreddit.validationRules}
             fullWidth={true}
           />
           <FormTitleInput
             formik={managed.formik}
             overriddenLength={
-              managed.validationRules?.title_max_length ?? undefined
+              managed.subreddit.validationRules?.title_max_length ?? undefined
             }
             mode="placeholder"
           />
@@ -158,7 +162,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
             <FormTextBodyInput
               formik={managed.formik}
               reactive={false}
-              validationRules={managed.validationRules}
+              validationRules={managed.subreddit.validationRules}
               mode="placeholder"
             />
           )}
@@ -168,24 +172,24 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           {managed.formik.values.type === "media" && (
             <FormImageInput
               formik={managed.formik}
-              validationRules={managed.validationRules}
-              selectedFile={managed.selectedFile}
-              setSelectedFile={managed.setSelectedFile}
+              validationRules={managed.subreddit.validationRules}
+              selectedFile={managed.media.file}
+              setSelectedFile={managed.media.setFile}
               mode="placeholder"
             />
           )}
           <FormPostFlair
             formik={managed.formik}
-            linkFlair={managed.linkFlair}
+            linkFlair={managed.subreddit.linkFlair}
             onSelect={(flair) => setFlair(flair ?? null)}
             mode="placeholder"
-            subredditName={managed.subredditDisplayName}
+            subredditName={managed.subreddit.displayName}
           />
           <FormPostTags
             formik={managed.formik}
             reactive={false}
-            validationRules={managed.validationRules}
-            nsfwLocked={managed.nsfwLocked}
+            validationRules={managed.subreddit.validationRules}
+            nsfwLocked={managed.media.nsfwLocked}
             mode={"placeholder"}
           />
           <Divider />
