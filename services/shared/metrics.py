@@ -68,6 +68,7 @@ class MetricConstants:
 
     EXTERNAL_DEPENDENCY: str = "ExternalDependency"
     DEPENDENCY_REDDIT: str = "Reddit"
+    DEPENDENCY_TIKTOK: str = "TikTok"
     DEPENDENCY_LEMONSQUEEZY: str = "LemonSqueezy"
     DEPENDENCY_ACTIVECAMPAIGN: str = "ActiveCampaign"
 

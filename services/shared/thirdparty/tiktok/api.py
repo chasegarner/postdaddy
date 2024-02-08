@@ -1,0 +1,165 @@
+import logging
+from typing import Any, Literal, TypedDict
+from urllib.parse import unquote
+
+import httpx
+
+from shared.metrics import MetricConstants, MetricsGenerator
+from shared.request import run_api_operation_with_metrics
+
+logger = logging.getLogger(__name__)
+
+
+class TikTokSecret(TypedDict):
+    key: str
+    secret: str
+
+
+class _TikTokAccessTokenResponseSuccess(TypedDict):
+    access_token: str
+    expires_in: int
+    open_id: str
+    refresh_expires_in: int
+    refresh_token: str
+    scope: str
+    token_type: Literal["Bearer"]
+
+
+class _TikTokAccessTokenResponseFailure(TypedDict):
+    error: str
+    error_description: str
+    log_id: str
+
+
+_TikTokAccessTokenResponse = (
+    _TikTokAccessTokenResponseSuccess | _TikTokAccessTokenResponseFailure
+)
+
+
+class _TikTokRevokeAuthorizationSuccess(TypedDict):
+    pass
+
+
+class _TikTokRevokeAuthorizationFailure(TypedDict):
+    error: str
+    error_description: str
+    log_id: str
+
+
+_TikTokRevokeAuthorization = (
+    _TikTokRevokeAuthorizationSuccess | _TikTokRevokeAuthorizationFailure
+)
+
+
+class TikTokAdapter:
+    def __init__(self, *, secret: TikTokSecret, metrics_generator: MetricsGenerator):
+        self._http_client = httpx.Client(timeout=5)
+        self._secret = secret
+        self._metrics_generator = metrics_generator
+
+    def get_authorization_data_using_code(self, code: str, redirect_uri: str):
+        request = httpx.Request(
+            "POST",
+            "https://open.tiktokapis.com/v2/oauth/token/",
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            data={
+                "client_key": self._secret["key"],
+                "client_secret": self._secret["secret"],
+                "code": unquote(code),
+                "grant_type": "authorization_code",
+                "redirect_uri": redirect_uri,
+            },
+        )
+
+        return self._get_authorization_data(request)
+
+    def get_authorization_data_using_refresh_token(self, refresh_token: str):
+        request = httpx.Request(
+            "POST",
+            "https://open.tiktokapis.com/v2/oauth/token/",
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            data={
+                "client_key": self._secret["key"],
+                "client_secret": self._secret["secret"],
+                "grant_type": "refresh_token",
+                "refresh_token": refresh_token,
+            },
+        )
+
+        return self._get_authorization_data(request)
+
+    def _get_authorization_data(self, request: httpx.Request):
+        response = self._make_api_call(
+            request, friendly_name="GetAuthorizationToken", endpoint="/v2/oauth/token"
+        )
+
+        try:
+            response_data: _TikTokAccessTokenResponse = response.json()
+        except ValueError as e:
+            raise JsonResponseError from e
+
+        if "error" in response_data:
+            raise TikTokAuthorizationResponseError(
+                response_data["error"], response_data.get("error_description")
+            )
+
+        return response_data
+
+    def revoke_authorization(self, access_token: str):
+        request = httpx.Request(
+            "POST",
+            "https://open.tiktokapis.com/v2/oauth/revoke/",
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            data={
+                "client_key": self._secret["key"],
+                "client_secret": self._secret["secret"],
+                "token": access_token,
+            },
+        )
+
+        response = self._make_api_call(
+            request, friendly_name="RevokeAuthorization", endpoint="/v2/oauth/revoke"
+        )
+
+        try:
+            response_data: _TikTokRevokeAuthorization = response.json()
+        except ValueError as e:
+            raise JsonResponseError from e
+
+        if "error" in response_data:
+            raise TikTokAuthorizationResponseError(
+                response_data["error"], response_data.get("error_description")
+            )
+
+        return response_data
+
+    def _make_api_call(
+        self, request: httpx.Request, *, friendly_name: str, endpoint: str
+    ):
+        return run_api_operation_with_metrics(
+            http_client=self._http_client,
+            metrics_generator=self._metrics_generator,
+            request=request,
+            dependency_name=MetricConstants.DEPENDENCY_TIKTOK,
+            api_method_name=friendly_name,
+            standardized_endpoint_name=endpoint,
+        )
+
+
+class JsonResponseError(Exception):
+    pass
+
+
+class TikTokAuthorizationResponseError(Exception):
+    def __init__(
+        self, error: str, error_description: str | None, *args: Any, **kwargs: Any
+    ):
+        super().__init__(*args, **kwargs)
+        self.error = error
+        self.error_description = error_description
