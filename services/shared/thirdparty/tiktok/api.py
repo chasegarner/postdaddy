@@ -25,15 +25,13 @@ class _TikTokAccessTokenResponseSuccess(TypedDict):
     token_type: Literal["Bearer"]
 
 
-class _TikTokAccessTokenResponseFailure(TypedDict):
+class _TikTokErrorObject(TypedDict):
     error: str
     error_description: str
     log_id: str
 
 
-_TikTokAccessTokenResponse = (
-    _TikTokAccessTokenResponseSuccess | _TikTokAccessTokenResponseFailure
-)
+_TikTokAccessTokenResponse = _TikTokAccessTokenResponseSuccess | _TikTokErrorObject
 
 
 class _TikTokRevokeAuthorizationSuccess(TypedDict):
@@ -49,6 +47,53 @@ class _TikTokRevokeAuthorizationFailure(TypedDict):
 _TikTokRevokeAuthorization = (
     _TikTokRevokeAuthorizationSuccess | _TikTokRevokeAuthorizationFailure
 )
+
+
+_UserInfoFields = Literal[
+    # user.info.basic
+    "open_id",
+    "union_id",
+    "avatar_url",
+    "avatar_url_100",
+    "avatar_large_url",
+    "display_name",
+    # user.info.profile
+    "bio_description",
+    "profile_deep_link",
+    "is_verified",
+    # user.info.stats
+    "follower_count",
+    "following_count",
+    "likes_count",
+    "video_count",
+]
+
+
+class _TikTokUserInfo(TypedDict, total=False):
+    open_id: str
+    union_id: str
+    avatar_url: str
+    avatar_url_100: str
+    avatar_large_url: str
+    display_name: str
+
+    bio_description: str
+    profile_deep_link: str
+    is_verified: bool
+
+    follower_count: int
+    following_count: int
+    likes_count: int
+    video_count: int
+
+
+class _TikTokUserInfoData(TypedDict):
+    user: _TikTokUserInfo
+
+
+class _TikTokGetUserInfoResponse(TypedDict):
+    data: _TikTokUserInfoData
+    error: _TikTokErrorObject
 
 
 class TikTokAdapter:
@@ -136,6 +181,29 @@ class TikTokAdapter:
             raise TikTokAuthorizationResponseError(
                 response_data["error"], response_data.get("error_description")
             )
+
+        return response_data
+
+    def get_user_info(self, access_token: str, fields: set[_UserInfoFields]):
+        request = httpx.Request(
+            "GET",
+            "https://open.tiktokapis.com/v2/user/info/",
+            headers={"Authorization": f"Bearer {access_token}"},
+            params={"fields": list(fields)},
+        )
+
+        response = self._make_api_call(
+            request, friendly_name="GetUserInfo", endpoint="/v2/user/info"
+        )
+
+        try:
+            response_data: _TikTokGetUserInfoResponse = response.json()
+        except ValueError as e:
+            raise JsonResponseError from e
+
+        if response_data["error"]["error"] != "ok":
+            # Log and raise
+            pass
 
         return response_data
 

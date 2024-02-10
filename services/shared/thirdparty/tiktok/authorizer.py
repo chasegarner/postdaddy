@@ -36,7 +36,7 @@ _TikTokAuthorizationResponse = (
 )
 
 
-class _TikTokAuthorizationRecord(TypedDict):
+class _TikTokTokensRecord(TypedDict):
     id: str
     sk: str  # Should be in format f"tokens_{service}_{username}
     username: str
@@ -51,6 +51,24 @@ class _TikTokAuthorizationRecord(TypedDict):
     directive: Literal[
         "tiktok_expiry_warning"
     ]  # TODO: Send an email when refresh_token is 1 month from expiration
+
+
+class _TikTokSettingsRecord(TypedDict):
+    id: str
+    sk: str
+
+
+class TikTokAccountInfoRecord(TypedDict):
+    service: Literal["tiktok"]
+    id: str
+    sk: str
+    username: str
+    avatar: str
+    url: str
+    ## DUNNO if I need all these
+    verified: bool
+    expired: bool
+    authorized: bool
 
 
 class TikTokAuthorizer:
