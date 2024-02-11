@@ -389,15 +389,6 @@ class RedgifsConnectionsAccessor:
         if not account_settings:
             raise AuthorizationNotFoundError(username)
 
-        # Currently handled at a higher level
-        # try:
-        #     connected_accounts: set[str] = account_settings["connected_reddit_accounts"]
-        # except KeyError:
-        #     connected_accounts = set()
-
-        # if len(connected_accounts) != 0:
-        #     raise AccountInUseError(username, connected_accounts)
-
         self._accounts_table_adapter.delete(
             _make_partition_key(principal),
             _make_attributes_sort_key(username),

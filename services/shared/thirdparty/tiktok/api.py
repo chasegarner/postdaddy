@@ -15,7 +15,13 @@ class TikTokSecret(TypedDict):
     secret: str
 
 
-class _TikTokAccessTokenResponseSuccess(TypedDict):
+class _TikTokEmptyErrorObject(TypedDict):
+    error: Literal["ok"]
+    error_description: Literal[""]
+    log_id: str
+
+
+class TikTokAccessTokenResponseSuccess(TypedDict):
     access_token: str
     expires_in: int
     open_id: str
@@ -31,7 +37,11 @@ class _TikTokErrorObject(TypedDict):
     log_id: str
 
 
-_TikTokAccessTokenResponse = _TikTokAccessTokenResponseSuccess | _TikTokErrorObject
+class _TikTokErrorResponse(TypedDict):
+    error: _TikTokErrorObject
+
+
+_TikTokAccessTokenResponse = TikTokAccessTokenResponseSuccess | _TikTokErrorObject
 
 
 class _TikTokRevokeAuthorizationSuccess(TypedDict):
@@ -69,7 +79,7 @@ _UserInfoFields = Literal[
 ]
 
 
-class _TikTokUserInfo(TypedDict, total=False):
+class TikTokUserInfo(TypedDict, total=False):
     open_id: str
     union_id: str
     avatar_url: str
@@ -88,12 +98,38 @@ class _TikTokUserInfo(TypedDict, total=False):
 
 
 class _TikTokUserInfoData(TypedDict):
-    user: _TikTokUserInfo
+    user: TikTokUserInfo
 
 
 class _TikTokGetUserInfoResponse(TypedDict):
     data: _TikTokUserInfoData
     error: _TikTokErrorObject
+
+
+_TikTokPrivacyLevelOption = Literal[
+    "PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"
+]
+
+
+class _TikTokCreatorInfo(TypedDict):
+    creator_avatar_url: str
+    creator_username: str
+    creator_nickname: str
+    privacy_level_options: list[_TikTokPrivacyLevelOption]
+    comment_disabled: bool
+    duet_disabled: bool
+    stitch_disabled: bool
+    max_video_post_duration: int
+
+
+class _TikTokQueryCreatorInfoResponseSuccess(TypedDict):
+    data: _TikTokCreatorInfo
+    error: _TikTokEmptyErrorObject
+
+
+_TikTokQueryCreatorInfoResponse = (
+    _TikTokQueryCreatorInfoResponseSuccess | _TikTokErrorResponse
+)
 
 
 class TikTokAdapter:
@@ -148,7 +184,7 @@ class TikTokAdapter:
             raise JsonResponseError from e
 
         if "error" in response_data:
-            raise TikTokAuthorizationResponseError(
+            raise TikTokResponseError(
                 response_data["error"], response_data.get("error_description")
             )
 
@@ -178,7 +214,7 @@ class TikTokAdapter:
             raise JsonResponseError from e
 
         if "error" in response_data:
-            raise TikTokAuthorizationResponseError(
+            raise TikTokResponseError(
                 response_data["error"], response_data.get("error_description")
             )
 
@@ -202,8 +238,43 @@ class TikTokAdapter:
             raise JsonResponseError from e
 
         if response_data["error"]["error"] != "ok":
-            # Log and raise
-            pass
+            error_data = response_data["error"]
+            logger.error(
+                "Failed to get user info for TikTok account; error: %s", error_data
+            )
+            raise TikTokResponseError(
+                error_data["error"], error_data["error_description"]
+            )
+
+        return response_data
+
+    def query_creator_info(self, access_token: str):
+        request = httpx.Request(
+            "POST",
+            "https://open.tiktokapis.com/v2/post/publish/creator_info/query/",
+            headers={
+                "Authorization": access_token,
+                "Content-Type": "Content-Type: application/json; charset=UTF-8",
+            },
+        )
+
+        response = self._make_api_call(
+            request,
+            friendly_name="QueryCreatorInfo",
+            endpoint="/v2/post/publish/creator_info/query",
+        )
+
+        try:
+            response_data: _TikTokQueryCreatorInfoResponse = response.json()
+        except ValueError as e:
+            raise JsonResponseError from e
+
+        if "data" not in response_data:
+            error_data = response_data["error"]
+            logger.error("Failed to query TikTok creator info; error: %s", error_data)
+            raise TikTokResponseError(
+                error_data["error"], error_data["error_description"]
+            )
 
         return response_data
 
@@ -224,7 +295,7 @@ class JsonResponseError(Exception):
     pass
 
 
-class TikTokAuthorizationResponseError(Exception):
+class TikTokResponseError(Exception):
     def __init__(
         self, error: str, error_description: str | None, *args: Any, **kwargs: Any
     ):
