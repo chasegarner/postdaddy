@@ -196,6 +196,12 @@ class Router:
         if is_cors_request(event):
             return respond(HTTPStatus.OK)
 
+        logger.info(
+            "Received %s request to %s",
+            event["requestContext"]["http"]["method"],
+            event["rawPath"],
+        )
+
         try:
             context = build_request_context(event, is_dev_stage=self._is_dev)
         except ErrorResponse as e:
@@ -422,7 +428,11 @@ def build_request_context(event: LambdaApiGatewayEvent, *, is_dev_stage: bool):
         raw_body = "{}"
     if event["isBase64Encoded"]:
         body = base64.b64decode(raw_body).decode("utf-8")
-        body = _get_main_file_content(body)
+        try:
+            body = _get_main_file_content(body)
+        except ValueError:
+            logger.exception("Failed to read base64 payload")
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
         is_body_form_data = True
     else:
         body = json.loads(raw_body)
@@ -517,7 +527,7 @@ def _get_main_file_content(body: str):
             last_line = line_number
 
     if first_line is None or last_line is None:
-        error_message = "Did not expect this type of post body input"
+        error_message = f"Did not expect this type of post body input; body: {body}"
         raise ValueError(error_message)
 
     body_content = content[first_line:last_line]
