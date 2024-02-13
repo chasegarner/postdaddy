@@ -1,13 +1,13 @@
 import React from "react";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
-import DialogBox from "../../../components/DialogBox";
+import { ManagableDialogProps } from "../../../../components/ActionDialog";
+import DialogBox from "../../../../components/DialogBox";
 import { Checkbox, Stack, Text, useToast } from "@chakra-ui/react";
-import { deleteAllScheduledPosts } from "../../../api/post";
+import { deleteAllScheduledPosts } from "../../../../api/post";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../../context/NotificationContext";
+} from "../../../../context/NotificationContext";
 
 interface OwnProps {}
 

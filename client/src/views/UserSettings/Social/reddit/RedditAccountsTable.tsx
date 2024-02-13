@@ -1,0 +1,340 @@
+import React from "react";
+import { useIsDesktop } from "../../../../hooks/desktop";
+import {
+  hasUserMaxxedRedditConnections,
+  useApplicationContext,
+} from "../../../../context/UserInfoContext";
+import { useActionModal } from "../../../../components/ActionDialog";
+import {
+  Avatar,
+  Box,
+  Button,
+  ButtonGroup,
+  HStack,
+  IconButton,
+  Menu,
+  MenuButton,
+  MenuDivider,
+  MenuItem,
+  MenuList,
+  Skeleton,
+  Stack,
+  Text,
+  Tooltip,
+  useBreakpointValue,
+  useColorModeValue,
+  useToast,
+} from "@chakra-ui/react";
+import RpTable, { Column } from "../../../../components/BaseTable";
+import { RedditAccount } from "../../../../model/app-context";
+import { AuthorizationError } from "../common";
+import { DateTime } from "luxon";
+import { FaEllipsisH, FaLink } from "react-icons/fa";
+import { UpdateRedditAccountSettingsModal } from "./UpdateRedditAccountSettingsModal";
+import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
+import { FiSettings, FiTrash2 } from "react-icons/fi";
+import { BsPlusLg } from "react-icons/bs";
+import { connectRedditAccount } from "../../../../api/reddit";
+import { showErrorNotification } from "../../../../context/NotificationContext";
+import { HelpPaths } from "../../../../routes";
+
+interface Props {
+  accounts: RedditAccount[] | undefined;
+  readOnly: boolean;
+}
+
+export function RedditAccountsTable(props: Props) {
+  const isDesktop = useIsDesktop();
+
+  const [connectAccountLoading, setConnectAccountLoading] =
+    React.useState(false);
+
+  const showRelinkModal = React.useCallback(
+    useRelinkAccountModal(setConnectAccountLoading),
+    [setConnectAccountLoading],
+  );
+
+  const appContext = useApplicationContext();
+  const timezone = appContext.user.settings.timezone ?? undefined;
+
+  const { pushModal } = useActionModal();
+
+  const {
+    numberOfConnectedRedditAccounts,
+    redditAccountConnectionLimit,
+    accountsMaxed,
+  } = hasUserMaxxedRedditConnections(appContext);
+
+  const toast = useToast();
+
+  const limits =
+    redditAccountConnectionLimit === null
+      ? ""
+      : ` (${numberOfConnectedRedditAccounts}/${redditAccountConnectionLimit})`;
+
+  function buildColumns(): Column<RedditAccount>[] {
+    const columns: Column<RedditAccount>[] = isDesktop
+      ? [
+          {
+            header: "Name",
+            transformer: (account) => (
+              <HStack spacing="3">
+                <Avatar
+                  boxSize="10"
+                  name={account.username}
+                  src={account.avatar}
+                />
+                <Stack spacing={0}>
+                  <Text fontWeight="medium">{account.username}</Text>
+                  <Text color="muted">{`u/${account.username}`}</Text>
+                  {account.linked === false && <AuthorizationError />}
+                </Stack>
+              </HStack>
+            ),
+          },
+          {
+            header: "Account Created",
+            transformer: (account) => {
+              const date = DateTime.fromISO(account.date_created)
+                .setZone(timezone)
+                .setLocale(navigator.language);
+              const durationAgo = date.toRelative();
+              return durationAgo === null
+                ? date.toLocaleString(DateTime.DATE_FULL)
+                : durationAgo;
+            },
+          },
+          {
+            header: "Total Karma",
+            transformer: (account) =>
+              `${(
+                account.comment_karma + account.link_karma
+              ).toLocaleString()}`,
+          },
+          // {
+          //   header: "Rating",
+          //   transformer: (account) => {
+          //     return (
+          //       <Badge size="sm" colorScheme={account.score}>
+          //         {account.score}
+          //       </Badge>
+          //     );
+          //   },
+          // },
+        ]
+      : [
+          {
+            header: "Account",
+            transformer: (account) => (
+              <HStack justify="space-between">
+                <HStack spacing="3">
+                  <Avatar
+                    boxSize="10"
+                    name={account.username}
+                    src={account.avatar}
+                  />
+                  <Stack spacing={0}>
+                    <Text fontWeight="medium">{account.username}</Text>
+                    <Text color="muted">
+                      {`Karma: ${(
+                        account.comment_karma + account.link_karma
+                      ).toLocaleString()}`}
+                    </Text>
+                    {account.linked === false && <AuthorizationError />}
+                  </Stack>
+                </HStack>
+                {!props.readOnly && (
+                  <Menu>
+                    <MenuButton
+                      aria-label={`Options for u/${account.username}`}
+                      as={IconButton}
+                      icon={<FaEllipsisH fontSize="1.25rem" />}
+                      variant="ghost"
+                    />
+                    <MenuList>
+                      <MenuItem
+                        onClick={() =>
+                          pushModal(UpdateRedditAccountSettingsModal, {
+                            account,
+                          })
+                        }
+                      >
+                        Account settings...
+                      </MenuItem>
+                      {account.linked === false && (
+                        <MenuItem
+                          onClick={() => showRelinkModal(account.username)}
+                        >
+                          Relink account...
+                        </MenuItem>
+                      )}
+                      <MenuDivider />
+                      <MenuItem
+                        onClick={() => {
+                          pushModal(DeleteRedditAccountModal, { account });
+                        }}
+                      >
+                        Disconnect account...
+                      </MenuItem>
+                    </MenuList>
+                  </Menu>
+                )}
+              </HStack>
+            ),
+          },
+        ];
+    if (isDesktop && !props.readOnly) {
+      columns.push({
+        header: "",
+        transformer: (account) => (
+          <HStack spacing="1">
+            <IconButton
+              aria-label={`Account settings for u/${account.username}`}
+              icon={<FiSettings fontSize="1.25rem" />}
+              onClick={() =>
+                pushModal(UpdateRedditAccountSettingsModal, { account })
+              }
+              variant="ghost"
+            />
+            {account.linked === false && (
+              <RelinkButton accountName={account.username} />
+            )}
+            <IconButton
+              aria-label="Delete account"
+              icon={<FiTrash2 fontSize="1.25rem" />}
+              onClick={() => {
+                pushModal(DeleteRedditAccountModal, { account });
+              }}
+              variant="ghost"
+            />
+          </HStack>
+        ),
+      });
+    }
+    return columns;
+  }
+
+  return (
+    <Box
+      bg="bg-surface"
+      borderRadius={useBreakpointValue(
+        { base: "none", md: "lg" },
+        { ssr: false },
+      )}
+      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+    >
+      <Skeleton isLoaded={props.accounts !== undefined}>
+        <Stack spacing="5">
+          <Box overflowX="auto">
+            <RpTable
+              columns={buildColumns()}
+              keyGetter={(row) => row.username}
+              loadingRowCount={3}
+              rows={props.accounts}
+            />
+          </Box>
+          {!props.readOnly && (
+            <Box pb="5" px={{ base: "4", md: "6" }}>
+              <HStack justify="space-between" spacing="3">
+                <ButtonGroup
+                  justifyContent="space-between"
+                  spacing="3"
+                  variant="secondary"
+                  width={{ base: "full", md: "auto" }}
+                >
+                  <Tooltip
+                    fontSize="sm"
+                    isDisabled={!accountsMaxed}
+                    label="Upgrade your plan to link more accounts."
+                    mt="1"
+                    shouldWrapChildren
+                  >
+                    <Button
+                      isDisabled={accountsMaxed}
+                      isLoading={connectAccountLoading}
+                      leftIcon={<BsPlusLg />}
+                      loadingText="Connecting to Reddit..."
+                      onClick={() =>
+                        addRedditAccount(setConnectAccountLoading, toast)
+                      }
+                      size="sm"
+                      variant="solid"
+                    >
+                      Connect Reddit Account{limits}
+                    </Button>
+                  </Tooltip>
+                </ButtonGroup>
+              </HStack>
+            </Box>
+          )}
+        </Stack>
+      </Skeleton>
+    </Box>
+  );
+}
+
+async function addRedditAccount(
+  setLoading: (loading: boolean) => void,
+  toast: ReturnType<typeof useToast>,
+) {
+  setLoading(true);
+  const [success, response] = await connectRedditAccount();
+
+  if (success) {
+    window.location.href = response.redirect_uri;
+  } else {
+    setLoading(false);
+    showErrorNotification(toast, "Could not connect Reddit account.", response);
+  }
+}
+
+function useRelinkAccountModal(setLoading: (value: boolean) => void) {
+  const toast = useToast();
+  const { showModal } = useActionModal();
+
+  return (accountName: string) =>
+    showModal({
+      title: "Relink Account",
+      children: (
+        <Stack>
+          <Text>
+            This will relink your deauthorized Reddit account to PostDaddy.
+          </Text>
+          <Text>
+            Ensure that you're logged into{" "}
+            <Text fontWeight={"semibold"} as="span">
+              u/{accountName}
+            </Text>{" "}
+            on Reddit.com in this browser, then click "Continue".
+          </Text>
+        </Stack>
+      ),
+      actionButtonText: "Continue",
+      action: (close, _setLoading) => {
+        close();
+        addRedditAccount(setLoading, toast);
+      },
+      tertiaryButton: {
+        title: "Help",
+        action: () =>
+          window.open(HelpPaths.RedditAccountDeauthorized, "_blank"),
+      },
+    });
+}
+
+function RelinkButton(props: { accountName: string }) {
+  const [loading, setLoading] = React.useState(false);
+  const showRelinkModal = React.useCallback(useRelinkAccountModal(setLoading), [
+    setLoading,
+  ]);
+  return (
+    <IconButton
+      aria-label="Relink"
+      icon={<FaLink />}
+      color="red.500"
+      isLoading={loading}
+      onClick={() => showRelinkModal(props.accountName)}
+      variant="ghost"
+    />
+  );
+}

@@ -9,24 +9,24 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { Card } from "../../components/Card";
-import { HeadingGroup } from "./HeadingGroup";
-import { useIsDesktop } from "../../hooks/desktop";
+import { Card } from "../../../components/Card";
+import { HeadingGroup } from "../HeadingGroup";
+import { useIsDesktop } from "../../../hooks/desktop";
 import {
   MarketingEmailType,
   subscribeUserToEmailType,
   unsubscribeUserFromEmailType,
-} from "../../api/user";
+} from "../../../api/user";
 import {
   reloadUserInfo,
   useApplicationContext,
   useUserInfo,
-} from "../../context/UserInfoContext";
+} from "../../../context/UserInfoContext";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../context/NotificationContext";
+} from "../../../context/NotificationContext";
 
 interface MarketingEmailData {
   title: string;

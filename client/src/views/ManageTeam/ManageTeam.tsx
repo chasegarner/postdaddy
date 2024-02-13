@@ -49,7 +49,7 @@ import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
 import { getActiveContextId, getActiveTeam } from "../../team";
 import { NotPermittedView } from "../../components/NotPermittedView";
-import { RedditAccountsTable } from "../UserSettings/ConnectedAccountSettings";
+import { RedditAccountsTable } from "../UserSettings/Social/ConnectedAccountSettings";
 import {
   ActionOption,
   ActionOptionStack,

@@ -1,29 +1,27 @@
 import { Center, Spinner, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import { ManagableDialogProps } from "../../components/ActionDialog";
-import DialogBox from "../../components/DialogBox";
+import { ManagableDialogProps } from "../../../../components/ActionDialog";
+import DialogBox from "../../../../components/DialogBox";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../context/NotificationContext";
-import { RedditAccount } from "../../model/app-context";
+} from "../../../../context/NotificationContext";
+import { TikTokAccount } from "../../../../model/app-context";
 import {
   reloadUserInfo,
   useContextDispatch,
-} from "../../context/UserInfoContext";
-import {
-  previewDeleteRedditAccount,
-  removeRedditAccount,
-} from "../../api/reddit";
+} from "../../../../context/UserInfoContext";
+import { previewDeleteRedditAccount } from "../../../../api/reddit";
+import { deleteTikTokAccount } from "../../../../api/tiktok";
 
 interface OwnProps {
-  account: RedditAccount;
+  account: TikTokAccount;
 }
 
 type Props = ManagableDialogProps & OwnProps;
 
-export function DeleteRedditAccountModal(props: Props) {
+export function DeleteTikTokAccountModal(props: Props) {
   const { account, onClose, isOpen, onCloseComplete } = props;
   const toast = useToast();
   const contextDispatch = useContextDispatch();
@@ -34,9 +32,7 @@ export function DeleteRedditAccountModal(props: Props) {
   >();
 
   async function getScheduledPostCount() {
-    const [success, response] = await previewDeleteRedditAccount(
-      account.username,
-    );
+    const [success, response] = await previewDeleteRedditAccount(account.name);
 
     if (success) {
       setScheduledPostCount(response.scheduled);
@@ -58,14 +54,14 @@ export function DeleteRedditAccountModal(props: Props) {
       }}
       okButtonAction={async () => {
         setDeleteLoading(true);
-        const [success, response] = await removeRedditAccount(account.username);
+        const [success, response] = await deleteTikTokAccount(account.id);
         setDeleteLoading(false);
         if (success) {
           reloadUserInfo(contextDispatch);
           showNotification(
             {
-              title: "Reddit Account Unlinked",
-              description: `Removed Reddit account "${account.username}" successfully.`,
+              title: "TikTok Account Unlinked",
+              description: `Removed TikTok account "${account.name}" successfully.`,
               type: NotificationType.Success,
               hasClose: true,
             },
@@ -75,7 +71,7 @@ export function DeleteRedditAccountModal(props: Props) {
         } else {
           showErrorNotification(
             toast,
-            "Failed to unlink Reddit account",
+            "Failed to unlink TikTok account",
             response,
           );
         }
@@ -84,10 +80,10 @@ export function DeleteRedditAccountModal(props: Props) {
         colorScheme: "red",
         isDisabled: scheduledPostCount === undefined,
       }}
-      okButtonTitle={`Disconnect "${account.username}"`}
+      okButtonTitle={`Disconnect "${account.name}"`}
       onClose={onClose}
       onCloseComplete={onCloseComplete}
-      title="Disconnect Reddit account?"
+      title="Disconnect TikTok account?"
     >
       {scheduledPostCount === undefined && (
         <Center>
@@ -97,9 +93,9 @@ export function DeleteRedditAccountModal(props: Props) {
       {scheduledPostCount !== undefined && (
         <Stack spacing={3}>
           <Text>
-            The connection to Reddit account{" "}
+            The connection to TikTok account{" "}
             <Text as="span" fontWeight="semibold">
-              {account.username}
+              {account.name}
             </Text>{" "}
             will be deleted.
           </Text>

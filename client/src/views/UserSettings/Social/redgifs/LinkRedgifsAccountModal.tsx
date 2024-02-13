@@ -1,5 +1,5 @@
 import React from "react";
-import { ManagableDialogProps } from "../../components/ActionDialog";
+import { ManagableDialogProps } from "../../../../components/ActionDialog";
 import {
   Button,
   Modal,
@@ -13,15 +13,15 @@ import {
   Text,
   useToast,
 } from "@chakra-ui/react";
-import { MultiSelectDropdown } from "../../components/filter/button/MultiSelectDropdown";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import { MultiSelectDropdown } from "../../../../components/filter/button/MultiSelectDropdown";
+import { useApplicationContext } from "../../../../context/UserInfoContext";
 import { useSearchParams } from "react-router-dom";
-import { linkRedgifsAccountToSocialAccounts } from "../../api/redgifs";
+import { linkRedgifsAccountToSocialAccounts } from "../../../../api/redgifs";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../context/NotificationContext";
+} from "../../../../context/NotificationContext";
 
 type OwnProps = {
   redgifsAccountName: string;

@@ -9,15 +9,15 @@ import {
   Tabs,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { PersonalDetails } from "./PersonalDetails";
-import { ConnectedAccountSettings } from "./ConnectedAccountSettings";
-import { AccountPreferences } from "./AccountPreferences";
+import { PersonalDetails } from "./Preferences/UserDetails/PersonalDetails";
+import { ConnectedAccountSettings } from "./Social/ConnectedAccountSettings";
+import { AccountPreferences } from "./Preferences/AccountPreferences";
 import { SubscriptionSettings } from "./SubscriptionSettings";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
-import { DangerZoneSettings } from "./Privacy/DangerZoneSettings";
+import { DangerZoneSettings } from "./Preferences/Privacy/DangerZoneSettings";
 import { setPageTitle } from "../../utilities/title";
-import { EmailPreferences } from "./EmailPreferences";
+import { EmailPreferences } from "./Preferences/EmailPreferences";
 
 const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,

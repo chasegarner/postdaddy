@@ -101,7 +101,7 @@ def check_for_pending_posts_before_removing_connection(
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
 
-    number_of_scheduled_posts = controller.get_scheduled_post_count_for_account(
+    number_of_scheduled_posts = controller.get_scheduled_post_count_for_reddit_account(
         principal, request["username"]
     )
     return success({"scheduled": number_of_scheduled_posts})

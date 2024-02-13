@@ -11,26 +11,26 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { updateSettings } from "../../api/settings";
-import { Card } from "../../components/Card";
+import { updateSettings } from "../../../api/settings";
+import { Card } from "../../../components/Card";
 import {
   showNotification,
   NotificationType,
-} from "../../context/NotificationContext";
+} from "../../../context/NotificationContext";
 import {
   useContextDispatch,
   useApplicationContext,
-} from "../../context/UserInfoContext";
+} from "../../../context/UserInfoContext";
 import {
   AllSettings,
   ContentSettings,
   TimeSettings,
-} from "../../model/app-context";
-import { HeadingGroup } from "./HeadingGroup";
+} from "../../../model/app-context";
+import { HeadingGroup } from "../HeadingGroup";
 import { getLoadStateReducer, Setting, State } from "./model";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "../../../hooks/desktop";
 import { useQueryClient } from "@tanstack/react-query";
-import { Query } from "../../query";
+import { Query } from "../../../query";
 
 function generateTimezones() {
   const svo: any = Intl.supportedValuesOf;

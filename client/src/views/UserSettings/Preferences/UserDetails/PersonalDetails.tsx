@@ -10,13 +10,13 @@ import {
   useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { useApplicationContext } from "../../context/UserInfoContext";
-import { Card } from "../../components/Card";
-import { HeadingGroup } from "./HeadingGroup";
+import { useApplicationContext } from "../../../../context/UserInfoContext";
+import { Card } from "../../../../components/Card";
+import { HeadingGroup } from "../../HeadingGroup";
 import { WarningTwoIcon } from "@chakra-ui/icons";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
-import { useIsDesktop } from "../../hooks/desktop";
-import { useActionModal } from "../../components/ActionDialog";
+import { useIsDesktop } from "../../../../hooks/desktop";
+import { useActionModal } from "../../../../components/ActionDialog";
 import { ChangeEmailDialog } from "./ChangeEmailDialog";
 import { ChangeNameDialog } from "./ChangeNameDialog";
 

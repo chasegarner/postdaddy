@@ -135,7 +135,7 @@ class TikTokAuthorizer:
         expected_redirect_uri = _make_redirect_url(self._api_endpoint)
 
         try:
-            auth_response = self._tiktok_adapter.get_authorization_data_using_code(
+            token_response = self._tiktok_adapter.get_authorization_data_using_code(
                 auth_response["code"], expected_redirect_uri
             )
         except TikTokResponseError as e:
@@ -150,7 +150,7 @@ class TikTokAuthorizer:
             error_message = "application_error"
             raise AuthorizationError(error_message) from e
 
-        return self._build_authorization(auth_response)
+        return self._build_authorization(token_response)
 
     def update_authorization_if_necessary(
         self, existing_authorization: _TikTokAuthorization

@@ -31,17 +31,25 @@ class TikTokAccessTokenResponseSuccess(TypedDict):
     token_type: Literal["Bearer"]
 
 
-class _TikTokErrorObject(TypedDict):
+class _TikTokAccessTokenResponseFailure(TypedDict):
     error: str
+    error_description: str
+    log_id: str
+
+
+_TikTokAccessTokenResponse = (
+    TikTokAccessTokenResponseSuccess | _TikTokAccessTokenResponseFailure
+)
+
+
+class _TikTokErrorObject(TypedDict):
+    code: str
     error_description: str
     log_id: str
 
 
 class _TikTokErrorResponse(TypedDict):
     error: _TikTokErrorObject
-
-
-_TikTokAccessTokenResponse = TikTokAccessTokenResponseSuccess | _TikTokErrorObject
 
 
 class _TikTokRevokeAuthorizationSuccess(TypedDict):
@@ -225,7 +233,7 @@ class TikTokAdapter:
             "GET",
             "https://open.tiktokapis.com/v2/user/info/",
             headers={"Authorization": f"Bearer {access_token}"},
-            params={"fields": list(fields)},
+            params={"fields": ",".join(list(fields))},
         )
 
         response = self._make_api_call(
@@ -237,13 +245,13 @@ class TikTokAdapter:
         except ValueError as e:
             raise JsonResponseError from e
 
-        if response_data["error"]["error"] != "ok":
+        if response_data["error"]["code"] != "ok":
             error_data = response_data["error"]
             logger.error(
                 "Failed to get user info for TikTok account; error: %s", error_data
             )
             raise TikTokResponseError(
-                error_data["error"], error_data["error_description"]
+                error_data["code"], error_data["error_description"]
             )
 
         return response_data
@@ -273,7 +281,7 @@ class TikTokAdapter:
             error_data = response_data["error"]
             logger.error("Failed to query TikTok creator info; error: %s", error_data)
             raise TikTokResponseError(
-                error_data["error"], error_data["error_description"]
+                error_data["code"], error_data["error_description"]
             )
 
         return response_data

@@ -17,15 +17,31 @@ export async function connectTikTokAccount(): AsyncApiResponse<ConnectTikTokAcco
   return makeApiResponse(response);
 }
 
+interface PreviewDeleteTikTokAccountResponse {
+  scheduled: number;
+}
+
+export async function previewDeleteRedditAccount(
+  id: string,
+): AsyncApiResponse<PreviewDeleteTikTokAccountResponse> {
+  const response = await runDeleteRequest(
+    getApiEndpoint("tiktok/account/preview"),
+    {
+      id,
+    },
+  );
+  return makeApiResponse(response);
+}
+
 interface DeleteTikTokAccountResponse extends GenericSuccessResponse {
   deleted: string;
 }
 
 export async function deleteTikTokAccount(
-  username: string,
+  id: string,
 ): AsyncApiResponse<DeleteTikTokAccountResponse> {
   const response = await runDeleteRequest(getApiEndpoint("tiktok/account"), {
-    username,
+    id,
   });
   return makeApiResponse(response);
 }

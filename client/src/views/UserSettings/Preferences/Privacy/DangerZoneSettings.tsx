@@ -3,10 +3,10 @@ import * as React from "react";
 import {
   ActionOptionStack,
   ActionOption,
-} from "../../../components/ActionOptionStack";
-import { Card } from "../../../components/Card";
-import { HeadingGroup } from "../HeadingGroup";
-import { useActionModal } from "../../../components/ActionDialog";
+} from "../../../../components/ActionOptionStack";
+import { Card } from "../../../../components/Card";
+import { HeadingGroup } from "../../HeadingGroup";
+import { useActionModal } from "../../../../components/ActionDialog";
 import { DeleteAllScheduledPostsModal } from "./DeleteAllScheduledPostsModal";
 
 export function buildOptions(

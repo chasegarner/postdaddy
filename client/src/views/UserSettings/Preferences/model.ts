@@ -1,4 +1,4 @@
-import { ApplicationContext } from "../../api/context";
+import { ApplicationContext } from "../../../api/context";
 
 interface BaseSetting<Model> {
   displayName: string;

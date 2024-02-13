@@ -1,7 +1,7 @@
 import React from "react";
-import { ManagableDialogProps } from "../../components/ActionDialog";
-import { RedditAccount } from "../../model/app-context";
-import DialogBox from "../../components/DialogBox";
+import { ManagableDialogProps } from "../../../../components/ActionDialog";
+import { RedditAccount } from "../../../../model/app-context";
+import DialogBox from "../../../../components/DialogBox";
 import {
   Center,
   Select,
@@ -10,15 +10,15 @@ import {
   Text,
   useToast,
 } from "@chakra-ui/react";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import { useApplicationContext } from "../../../../context/UserInfoContext";
 import {
   RedditAccountSettings,
   getRedditAccountSettings,
   linkRedgifsAccountToRedditAccount,
   unlinkRedgifsAccountFromRedditAccount,
-} from "../../api/reddit";
-import { showErrorNotification } from "../../context/NotificationContext";
-import { useIsDesktop } from "../../hooks/desktop";
+} from "../../../../api/reddit";
+import { showErrorNotification } from "../../../../context/NotificationContext";
+import { useIsDesktop } from "../../../../hooks/desktop";
 
 interface OwnProps {
   account: RedditAccount;

@@ -639,7 +639,7 @@ class Controller:
             error_message = "Posts are already being deleted"
             raise ConflictError(error_message)
 
-    def get_scheduled_post_count_for_account(
+    def get_scheduled_post_count_for_reddit_account(
         self, principal: Principal, account_name: str
     ):
         return self._account_filter_tracker.get_count_for_category(

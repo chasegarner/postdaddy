@@ -49,6 +49,21 @@ class _DeleteTikTokAccountConnectionRequest(TypedDict):
     id: str
 
 
+@router.authorized_route("/tiktok/account/preview", method=HttpMethod.DELETE)
+def check_for_pending_posts_before_deleting_connection(
+    context: RequestContext, _principal: Principal
+):
+    request = trycast(_DeleteTikTokAccountConnectionRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing id")
+
+    # TODO: Check for scheduled TikTok posts to warn user before disconnecting account
+    # number_of_scheduled_posts = controller.get_scheduled_post_count_for_tiktok_account(
+    #     principal, request["id"]
+    # )
+    return success({"scheduled": 0})
+
+
 @router.authorized_route("/tiktok/account", method=HttpMethod.DELETE)
 def delete_tiktok_account_connection(context: RequestContext, principal: Principal):
     if get_application_stage_name() == "prod":

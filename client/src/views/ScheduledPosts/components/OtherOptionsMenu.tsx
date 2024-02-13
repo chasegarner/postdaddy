@@ -15,7 +15,7 @@ import { useIsDesktop } from "../../../hooks/desktop";
 import { SortOrder } from "../PostTableView";
 import { FaEllipsis } from "react-icons/fa6";
 import { useActionModal } from "../../../components/ActionDialog";
-import { DeleteAllScheduledPostsModal } from "../../UserSettings/Privacy/DeleteAllScheduledPostsModal";
+import { DeleteAllScheduledPostsModal } from "../../UserSettings/Preferences/Privacy/DeleteAllScheduledPostsModal";
 
 export type ContentSortBy = "name" | "upload_date" | "last_posted";
 export type ContentSortOrder = "ascending" | "descending";
