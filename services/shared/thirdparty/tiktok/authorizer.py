@@ -4,7 +4,7 @@ import logging
 from time import time
 from typing import Any, Literal, TypedDict, cast
 
-from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import OauthAccountConnectionAdapter
 from shared.principal import Principal, SimplePrincipal
 from shared.tc import trycast
@@ -16,7 +16,6 @@ from shared.thirdparty.tiktok.api import (
     TikTokUserInfo,
 )
 
-# TODO: The lack of a "username" returned from the API may be an issue because I want to key by username. However, with TikTok, usernames can change too, so I really need a UUID from TikTok for keying purposes (ie: unique identification).
 # TODO: Update user info when updating access token in case a user changes their info
 
 
@@ -58,8 +57,8 @@ class _TikTokAuthorization(TypedDict):
 
 class _TikTokTokensRecord(_TikTokAuthorization):
     id: str
-    sk: str  # Should be in format f"tokens_{service}_{username}
-    username: str
+    sk: str
+    open_id: str
     service: Literal["tiktok"]
     directive: Literal[
         "tiktok_expiry_warning"
@@ -75,10 +74,21 @@ class TikTokAccountInfoRecord(TypedDict):
     service: Literal["tiktok"]
     id: str
     sk: str
-    username: str
+    open_id: str
+    display_name: str
     avatar: str
     url: str
     ## DUNNO if I need all these
+    verified: bool
+    expired: bool
+    authorized: bool
+
+
+class UserFacingTikTokAccountInfo(TypedDict):
+    id: str
+    name: str
+    avatar: str
+    url: str
     verified: bool
     expired: bool
     authorized: bool
@@ -152,7 +162,7 @@ class TikTokAuthorizer:
 
     def _rotate_tokens(
         self, existing_authorization: _TikTokAuthorization, *, always_rotate: bool
-    ):
+    ) -> _TikTokAuthorization:
         is_refresh_token_expired = time() >= (
             existing_authorization["refresh_token_expiry"] - _FIVE_MINUTES_IN_SECONDS
         )
@@ -257,16 +267,30 @@ class TikTokConnectionsAccessor:
         user_information = self._tiktok_adapter.get_user_info(
             authorization_data["access_token"],
             # {"avatar_url", "display_name", "is_verified", "profile_deep_link"},
-            {"avatar_url", "display_name"},
+            {
+                "open_id",
+                "avatar_url",
+                "display_name",
+                "profile_deep_link",
+                "is_verified",
+            },
         )
 
         if not user_information:
             error_message = "internal"
             raise AuthorizationError(error_message)
 
-        username = user_information["data"]["user"].get("display_name", "(unknown)")
+        open_id = user_information["data"]["user"].get("open_id")
 
-        existing_settings = self._get_account_settings(principal, username)
+        if open_id is None:
+            logger.critical(
+                "Could not find the user's open_id field in the TikTok getUserInfo response; response %s",
+                user_information,
+            )
+            error_message = "application_error"
+            raise AuthorizationError(error_message)
+
+        existing_settings = self._get_account_settings(principal, open_id)
 
         if not existing_settings and relink_only:
             error_message = "quota"
@@ -274,32 +298,79 @@ class TikTokConnectionsAccessor:
 
         self._write_user_info_to_accounts_table(
             principal,
+            open_id,
             user_information["data"]["user"],
         )
-        self._write_tokens_to_accounts_table(principal, authorization_data, username)
+        self._write_tokens_to_accounts_table(principal, authorization_data, open_id)
 
         if existing_settings is None:
-            self._write_default_settings_to_accounts_table(principal, username)
+            self._write_default_settings_to_accounts_table(principal, open_id)
 
-        return username
+        return open_id
 
-    def delete_connection(self, principal: SimplePrincipal, username: str):
-        # TODO: Revoke token with TikTok API
-        account_settings = self._get_account_settings(principal, username)
+    def get_connected_accounts(self, principal: SimplePrincipal):
+        account_records = self._accounts_table_adapter.query(
+            QueryArgsBuilder(partition_key=_make_partition_key(principal)).begins_with(
+                _SORT_KEY_NAME, _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX
+            )
+        )
+        raw_accounts = cast(
+            list[TikTokAccountInfoRecord], account_records.get("Items", [])
+        )
+        return [_make_user_facing_account_info(record) for record in raw_accounts]
 
-        if not account_settings:
-            raise AccountNotFoundError(username)
+    def delete_connection(self, principal: SimplePrincipal, open_id: str):
+        try:
+            access_token = self.get_access_token_for_account(principal, open_id)
+        except AuthorizationExpiredError:
+            pass
+        else:
+            self._tiktok_adapter.revoke_authorization(access_token)
 
         self._accounts_table_adapter.delete(
             _make_partition_key(principal),
-            _make_attributes_sort_key(username),
+            _make_attributes_sort_key(open_id),
         )
         self._accounts_table_adapter.delete(
-            _make_partition_key(principal), _make_tokens_sort_key(username)
+            _make_partition_key(principal), _make_tokens_sort_key(open_id)
         )
         self._accounts_table_adapter.delete(
-            _make_partition_key(principal), _make_settings_sort_key(username)
+            _make_partition_key(principal), _make_settings_sort_key(open_id)
         )
+
+    def get_access_token_for_account(self, principal: SimplePrincipal, open_id: str):
+        connection = self._get_account_connection(principal, open_id)
+
+        if connection is None:
+            raise AccountNotFoundError(open_id)
+
+        if connection["expired"] or not connection["authorized"]:
+            raise AuthorizationExpiredError(open_id)
+
+        updated_authorization = self._authorizer.update_authorization_if_necessary(
+            connection
+        )
+
+        if updated_authorization is not connection:
+            self._write_tokens_to_accounts_table(
+                principal, updated_authorization, connection["open_id"]
+            )
+            self._update_expiration_status_on_info_record(
+                principal,
+                open_id,
+                expired=updated_authorization["expired"],
+                authorized=updated_authorization["authorized"],
+            )
+            if (
+                updated_authorization["expired"]
+                or not updated_authorization["authorized"]
+            ):
+                raise AuthorizationExpiredError(open_id)
+            authorization = updated_authorization
+        else:
+            authorization = connection
+
+        return authorization["access_token"]
 
     def _get_principal_from_state_id(self, state: str):
         if not self._account_connection_adapter:
@@ -312,35 +383,36 @@ class TikTokConnectionsAccessor:
             raise AuthorizationError(error_message)
         return principal
 
-    def _get_info_for_account(self, principal: SimplePrincipal, username: str):
+    def _get_info_for_account(self, principal: SimplePrincipal, open_id: str):
         connection = self._accounts_table_adapter.read(
-            _make_partition_key(principal), _make_attributes_sort_key(username)
+            _make_partition_key(principal), _make_attributes_sort_key(open_id)
         )
         return cast(TikTokAccountInfoRecord | None, connection)
 
-    def _get_account_connection(self, principal: SimplePrincipal, username: str):
+    def _get_account_connection(self, principal: SimplePrincipal, open_id: str):
         connection = self._accounts_table_adapter.read(
-            _make_partition_key(principal), _make_tokens_sort_key(username)
+            _make_partition_key(principal), _make_tokens_sort_key(open_id)
         )
         return cast(_TikTokTokensRecord | None, connection)
 
-    def _get_account_settings(self, principal: SimplePrincipal, username: str):
+    def _get_account_settings(self, principal: SimplePrincipal, open_id: str):
         connection = self._accounts_table_adapter.read(
-            _make_partition_key(principal), _make_settings_sort_key(username)
+            _make_partition_key(principal), _make_settings_sort_key(open_id)
         )
         return cast(_TikTokSettingsRecord | None, connection)
 
     def _write_user_info_to_accounts_table(
         self,
         principal: SimplePrincipal,
+        open_id: str,
         user_info: TikTokUserInfo,
     ):
-        username = user_info.get("display_name", "(unknown)")
         user_record: TikTokAccountInfoRecord = {
             "service": "tiktok",
             _PARTITION_KEY_NAME: _make_partition_key_string(principal),
-            _SORT_KEY_NAME: _make_attributes_sort_key_string(username),
-            "username": username,
+            _SORT_KEY_NAME: _make_attributes_sort_key_string(open_id),
+            "open_id": open_id,
+            "display_name": user_info.get("display_name", ""),
             "avatar": user_info.get("avatar_url", ""),
             "url": user_info.get("profile_deep_link", ""),
             "verified": user_info.get("is_verified", False),
@@ -352,14 +424,14 @@ class TikTokConnectionsAccessor:
     def _update_expiration_status_on_info_record(
         self,
         principal: SimplePrincipal,
-        username: str,
+        open_id: str,
         *,
         expired: bool,
         authorized: bool,
     ):
         self._accounts_table_adapter.update(
             _make_partition_key(principal),
-            _make_attributes_sort_key(username),
+            _make_attributes_sort_key(open_id),
             {"expired": expired, "authorized": authorized},
         )
 
@@ -367,12 +439,12 @@ class TikTokConnectionsAccessor:
         self,
         principal: SimplePrincipal,
         authorization: _TikTokAuthorization,
-        username: str,
+        open_id: str,
     ):
         token_record: _TikTokTokensRecord = {
             _PARTITION_KEY_NAME: _make_partition_key_string(principal),
-            _SORT_KEY_NAME: _make_tokens_sort_key_string(username),
-            "username": username,
+            _SORT_KEY_NAME: _make_tokens_sort_key_string(open_id),
+            "open_id": open_id,
             "access_token": authorization["access_token"],
             "access_token_expiry": authorization["access_token_expiry"],
             "refresh_token": authorization["refresh_token"],
@@ -387,11 +459,11 @@ class TikTokConnectionsAccessor:
         self._accounts_table_adapter.write(token_record)
 
     def _write_default_settings_to_accounts_table(
-        self, principal: SimplePrincipal, username: str
+        self, principal: SimplePrincipal, open_id: str
     ):
         settings_record: _TikTokSettingsRecord = {
             _PARTITION_KEY_NAME: _make_partition_key_string(principal),
-            _SORT_KEY_NAME: _make_settings_sort_key_string(username),
+            _SORT_KEY_NAME: _make_settings_sort_key_string(open_id),
         }
         self._accounts_table_adapter.write(settings_record)
 
@@ -404,28 +476,41 @@ def _make_partition_key_string(principal: SimplePrincipal):
     return principal.entity_id
 
 
-def _make_tokens_sort_key(username: str) -> DynamoKey:
-    return {"name": _SORT_KEY_NAME, "value": _make_tokens_sort_key_string(username)}
+def _make_tokens_sort_key(open_id: str) -> DynamoKey:
+    return {"name": _SORT_KEY_NAME, "value": _make_tokens_sort_key_string(open_id)}
 
 
-def _make_tokens_sort_key_string(username: str):
-    return f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{username.lower()}"
+def _make_tokens_sort_key_string(open_id: str):
+    return f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{open_id.lower()}"
 
 
-def _make_attributes_sort_key(username: str) -> DynamoKey:
-    return {"name": _SORT_KEY_NAME, "value": _make_attributes_sort_key_string(username)}
+def _make_attributes_sort_key(open_id: str) -> DynamoKey:
+    return {"name": _SORT_KEY_NAME, "value": _make_attributes_sort_key_string(open_id)}
 
 
-def _make_attributes_sort_key_string(username: str):
-    return f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{username.lower()}"
+def _make_attributes_sort_key_string(open_id: str):
+    return f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{open_id.lower()}"
 
 
-def _make_settings_sort_key(username: str) -> DynamoKey:
-    return {"name": _SORT_KEY_NAME, "value": _make_settings_sort_key_string(username)}
+def _make_settings_sort_key(open_id: str) -> DynamoKey:
+    return {"name": _SORT_KEY_NAME, "value": _make_settings_sort_key_string(open_id)}
 
 
-def _make_settings_sort_key_string(username: str):
-    return f"{_ACCOUNT_SETTINGS_SORT_KEY_PREFIX}{username.lower()}"
+def _make_settings_sort_key_string(open_id: str):
+    return f"{_ACCOUNT_SETTINGS_SORT_KEY_PREFIX}{open_id.lower()}"
+
+
+def _make_user_facing_account_info(record: TikTokAccountInfoRecord):
+    account_info: UserFacingTikTokAccountInfo = {
+        "id": record["open_id"],
+        "name": record["display_name"],
+        "avatar": record["avatar"],
+        "url": record["url"],
+        "verified": record["verified"],
+        "expired": record["expired"],
+        "authorized": record["authorized"],
+    }
+    return account_info
 
 
 class AuthorizationError(Exception):
@@ -435,11 +520,20 @@ class AuthorizationError(Exception):
 
 
 class AccountNotFoundError(Exception):
-    def __init__(self, username: str, *args: Any, **kwargs: Any):
+    def __init__(self, open_id: str, *args: Any, **kwargs: Any):
         super().__init__(
-            f"Cannot find TikTok account with the username {username}", *args, **kwargs
+            f"Cannot find TikTok account with the open_id {open_id}", *args, **kwargs
         )
-        self.username = username
+        self.open_id = open_id
+
+
+class AuthorizationExpiredError(Exception):
+    def __init__(self, open_id: str, *args: Any, **kwargs: Any):
+        super().__init__(
+            f"Authorization for RedGIFs account with id {open_id} is expired or deauthorized",
+            *args,
+            **kwargs,
+        )
 
 
 class ReauthorizationError(Exception):

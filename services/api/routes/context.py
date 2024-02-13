@@ -12,6 +12,7 @@ from api.router import (
     user_operations_controller,
 )
 from shared.date import now
+from shared.environment import get_application_stage_name
 from shared.flags import UserFlag
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
@@ -24,6 +25,8 @@ logger = logging.getLogger(__name__)
 @router.authorized_route("/context", method=HttpMethod.GET)
 def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     user = principal.user
+    # TODO: Combine all of these "get_connected_x_accounts" calls into a single
+    # database call to reduce the amount of time making individual db calls
     reddit_accounts = controller.get_connected_reddit_accounts(principal)
     redgifs_accounts = controller.get_connected_redgifs_accounts(principal)
     # associations = controller.get_memberships_and_invites(
@@ -117,6 +120,12 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
         body["user"]["spoofed"] = True
     if user.admin:
         body["user"]["admin"] = True
+
+    if get_application_stage_name() != "prod":
+        body["experiments"] = ["tiktok"]
+        tiktok_accounts = controller.get_connected_tiktok_accounts(principal)
+        body["context"]["tiktok"] = {"accounts": tiktok_accounts}
+
     return respond(
         HTTPStatus.OK,
         body=body,

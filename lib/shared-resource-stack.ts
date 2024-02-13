@@ -61,6 +61,7 @@ export class SharedResourceStack extends Stack {
   encKeySecret: ISecret;
   crispSecret: ISecret;
   redgifsSecret: ISecret;
+  tiktokSecret: ISecret;
   imgvaultSecret: ISecret;
   activeCampaignSecret: ISecret;
   maxmindSecret: ISecret;
@@ -417,6 +418,12 @@ export class SharedResourceStack extends Stack {
       this,
       "RedgifsKeys",
       "RedgifsKeys",
+    );
+
+    this.tiktokSecret = Secret.fromSecretNameV2(
+      this,
+      "TikTokKeys",
+      "TikTokKeys",
     );
 
     this.imgvaultSecret = Secret.fromSecretNameV2(

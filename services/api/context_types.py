@@ -4,6 +4,7 @@ from shared.reddit.authorization import RedditAccountInfo
 from shared.settings import UserSettings
 from shared.subscription import ExternalSubscriptionStatus, SubscriptionTerms
 from shared.thirdparty.redgifs.authorizer import UserFacingRedgifAccountInfo
+from shared.thirdparty.tiktok.authorizer import UserFacingTikTokAccountInfo
 
 
 class _MonthlyPostStats(TypedDict):
@@ -20,9 +21,14 @@ class _RedgifsAppContext(TypedDict):
     accounts: list[UserFacingRedgifAccountInfo]
 
 
+class _TikTokAppContext(TypedDict):
+    accounts: list[UserFacingTikTokAccountInfo]
+
+
 class _AppContext(TypedDict):
     reddit: _RedditAppContext
     redgifs: NotRequired[_RedgifsAppContext]
+    tiktok: NotRequired[_TikTokAppContext]
 
 
 class _ChatInfo(TypedDict):
@@ -95,3 +101,4 @@ class ApplicationContextResponse(TypedDict):
     context: _AppContext
     subscription: _Subscription
     flags: NotRequired[list[str]]
+    experiments: NotRequired[list[str]]

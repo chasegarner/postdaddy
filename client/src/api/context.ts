@@ -4,6 +4,7 @@ import {
   RedditAccount,
   RedgifsAccount,
   Team,
+  TikTokAccount,
 } from "../model/app-context";
 import { PaymentPeriod } from "../model/subscriptions";
 import { runGetRequest } from "../client";
@@ -59,6 +60,9 @@ interface InnerContext {
   redgifs?: {
     accounts: RedgifsAccount[];
   };
+  tiktok?: {
+    accounts: TikTokAccount[];
+  };
 }
 
 interface SubscriptionTerms {
@@ -113,6 +117,7 @@ export interface ApplicationContext {
   context: InnerContext;
   subscription: SubscriptionInfo;
   flags?: string[];
+  experiments?: string[];
 }
 
 export async function getApplicationContext(): AsyncApiResponse<ApplicationContext> {

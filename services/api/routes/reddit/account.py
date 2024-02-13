@@ -117,12 +117,6 @@ def delete_reddit_account_connection(context: RequestContext, principal: Princip
     return success({"deleted": request["username"]})
 
 
-@router.authorized_route("/reddit/context/accounts", method=HttpMethod.GET)
-def get_available_reddit_accounts(_context: RequestContext, principal: Principal):
-    accounts = controller.get_connected_reddit_accounts(principal)
-    return respond(HTTPStatus.OK, body=accounts)
-
-
 class _LinkRedgifsToRedditAccountRequest(TypedDict):
     reddit: str
     redgifs: str

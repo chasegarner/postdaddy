@@ -52,6 +52,7 @@ from shared.thirdparty.imgvault import authorizer as imgvault_authorizer
 from shared.thirdparty.imgvault.api import ImgvaultKey
 from shared.thirdparty.imgvault.uploader import DeletionInfo
 from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
+from shared.thirdparty.tiktok import authorizer as tiktok_authorizer
 from shared.types import SimpleDateRange
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
@@ -79,6 +80,7 @@ class Controller:
         account_filter_tracker: CategoryFilterTracker,
         subreddit_filter_tracker: CategoryFilterTracker,
         redgifs_connections_accessor: redgifs_authorizer.RedgifsConnectionsAccessor,
+        tiktok_connections_accessor: tiktok_authorizer.TikTokConnectionsAccessor,
         imgur_uploader: UploadHandler[None, str],
         redgifs_uploader_builder: Callable[[str], UploadHandler[str, str]],
         imgvault_connections_accessor: imgvault_authorizer.ImgvaultConnectionsAccessor,
@@ -100,6 +102,7 @@ class Controller:
         self._account_filter_tracker = account_filter_tracker
         self._subreddit_filter_tracker = subreddit_filter_tracker
         self._redgifs_connections_accessor = redgifs_connections_accessor
+        self._tiktok_connections_accessor = tiktok_connections_accessor
         self._imgur_uploader = imgur_uploader
         self._imgvault_connections_accessor = imgvault_connections_accessor
         self._redgifs_uploader_builder = redgifs_uploader_builder
@@ -264,7 +267,7 @@ class Controller:
         self,
         principal: Principal,
         limits_config: LimitsConfig,
-        service_name: Literal["reddit", "redgifs"],
+        service_name: Literal["reddit", "redgifs", "tiktok"],
     ):
         subscription = self.subscription(principal)
         account_limit = self.get_subscription_limits(principal, subscription)[
@@ -373,7 +376,7 @@ class Controller:
                 principal
             )
         except InitiateConnectionError:
-            error_message = "Error initiating Reddit account connection"
+            error_message = "Error initiating RedGIFs account connection"
             raise PreconditionError(error_message)
         return url
 
@@ -403,6 +406,36 @@ class Controller:
             self._unlink_reddit_account_from_redgifs(principal, reddit_username)
 
         return self._redgifs_connections_accessor.delete_connection(principal, username)
+
+    def initiate_connect_tiktok_account(self, principal: Principal):
+        try:
+            url = self._tiktok_connections_accessor.initiate_account_connection(
+                principal
+            )
+        except Exception:
+            error_message = "Error initiating TikTok account connection"
+            raise PreconditionError(error_message)
+        return url
+
+    def connect_tiktok_account(
+        self, response: Mapping[str, str], limits_config: LimitsConfig
+    ):
+        (
+            principal,
+            authorization,
+        ) = self._tiktok_connections_accessor.build_authorization(response)
+        relink_only = not self.can_link_new_social_account(
+            principal, limits_config, "tiktok"
+        )
+        return self._tiktok_connections_accessor.complete_connection(
+            principal, authorization, relink_only=relink_only
+        )
+
+    def get_connected_tiktok_accounts(self, principal: Principal):
+        return self._tiktok_connections_accessor.get_connected_accounts(principal)
+
+    def delete_tiktok_account_connection(self, principal: Principal, open_id: str):
+        return self._tiktok_connections_accessor.delete_connection(principal, open_id)
 
     def get_scheduled_post_count_with_period(
         self,

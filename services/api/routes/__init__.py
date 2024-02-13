@@ -15,3 +15,4 @@ from .reddit import indexing  # type: ignore
 from .reddit import posts  # type: ignore
 from .reddit import subreddits  # type: ignore
 from .redgifs import account as rg_account  # type: ignore
+from .tiktok import account as tiktok_account  # type: ignore

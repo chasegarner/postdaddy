@@ -89,6 +89,20 @@ export function ConnectedAccountSettings(props: StackProps) {
           readOnly={teamSelected}
         />
       </Stack>
+      {appContext.experiments?.includes("tiktok") && (
+        <Stack as="section" spacing="6" {...props}>
+          <HeadingGroup
+            description={
+              teamSelected
+                ? undefined
+                : "Schedule videos and photos to TikTok. Go to TikTok.com and sign into the account you want to link, then return to this page to link the account."
+            }
+            size="xs"
+            title="TikTok Accounts"
+          />
+          <Text>TikTok accounts will appear here...</Text>
+        </Stack>
+      )}
     </Stack>
   );
 }

@@ -79,6 +79,11 @@ from shared.thirdparty.redgifs.authorizer import (
     RedgifsSecret,
 )
 from shared.thirdparty.redgifs.uploader import RedgifsUploader
+from shared.thirdparty.tiktok.api import TikTokAdapter, TikTokSecret
+from shared.thirdparty.tiktok.authorizer import (
+    TikTokAuthorizer,
+    TikTokConnectionsAccessor,
+)
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
 from shared.user import NativeUserManager, UserManager
@@ -112,6 +117,7 @@ _FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
 _CRISP_SECRET_NAME = require("CRISP_SECRET_NAME")
 _DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 _REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
+_TIKTOK_SECRET_NAME = require("TIKTOK_SECRET_NAME")
 _IMGVAULT_SECRET_NAME = require("IMGVAULT_SECRET_NAME")
 _IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 _THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require(
@@ -135,6 +141,7 @@ _enc_key = _app_secrets["key"].encode("ascii")
 _hmac_secret = _app_secrets["hmac"]
 crisp_key = get_secret(_CRISP_SECRET_NAME)["key"]
 _redgifs_secret = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
+_tiktok_secret = get_typed_secret(_TIKTOK_SECRET_NAME, TikTokSecret)
 _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
 _event_manager = EventManager(_event_queue, DynamoAdapter(_EVENT_TABLE_NAME))
 _post_table_adapter = DynamoAdapter(_POST_TABLE_NAME)
@@ -167,6 +174,17 @@ _redgifs_connections_accessor = RedgifsConnectionsAccessor(
     authorizer=RedgifsAuthorizer(
         redgifs_secret=_redgifs_secret, own_base_api_endpoint=_BASE_API_ENDPOINT
     ),
+)
+_tiktok_adapter = TikTokAdapter(secret=_tiktok_secret, metrics_generator=use_metrics)
+_tiktok_connections_accessor = TikTokConnectionsAccessor(
+    social_accounts_table_adapter=_social_accounts_table_adapter,
+    tiktok_adapter=_tiktok_adapter,
+    authorizer=TikTokAuthorizer(
+        tiktok_adapter=_tiktok_adapter,
+        secret=_tiktok_secret,
+        own_base_api_endpoint=_BASE_API_ENDPOINT,
+    ),
+    account_connection_adapter=_oauth_account_connection_adapter,
 )
 _imgvault_secret = get_typed_secret(_IMGVAULT_SECRET_NAME, ImgvaultSecret)
 _imgvault_connecitons_accessor = ImgvaultConnectionsAccessor(
@@ -350,6 +368,7 @@ def _build_controller():
         account_filter_tracker=_reddit_account_filter_tracker,
         subreddit_filter_tracker=_subreddit_filter_tracker,
         redgifs_connections_accessor=_redgifs_connections_accessor,
+        tiktok_connections_accessor=_tiktok_connections_accessor,
         imgur_uploader=_imgur_uploader,
         redgifs_uploader_builder=_redgifs_uploader_builder,
         imgvault_connections_accessor=_imgvault_connecitons_accessor,

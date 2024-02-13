@@ -51,6 +51,16 @@ export interface RedgifsAccount {
   authorized: boolean;
 }
 
+export interface TikTokAccount {
+  id: string;
+  name: string;
+  avatar: string;
+  url: string;
+  verified: boolean;
+  expired: boolean;
+  authorized: boolean;
+}
+
 export type ViewMode = "list" | "calendar";
 
 export interface Settings {

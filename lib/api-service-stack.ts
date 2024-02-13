@@ -63,6 +63,7 @@ interface Props extends StackProps {
   authorizerServiceStack: AuthorizerServiceStack;
   fireDateIndexName: string;
   redgifsSecret: ISecret;
+  tiktokSecret: ISecret;
   thirdPartyUploadTrackerTable: ITable;
   imgvaultSecret: ISecret;
   operationLockTable: ITable;
@@ -125,6 +126,7 @@ export class ApiServiceStack extends Stack {
         CRISP_SECRET_NAME: props.crispSecret.secretName,
         IMGVAULT_SECRET_NAME: props.imgvaultSecret.secretName,
         REDGIFS_SECRET_NAME: props.redgifsSecret.secretName,
+        TIKTOK_SECRET_NAME: props.tiktokSecret.secretName,
         LEMONSQUEEZY_SECRET_NAME: props.lemonsqueezySecret.secretName,
         DATE_INDEX_NAME: props.fireDateIndexName,
         THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME:
@@ -255,6 +257,15 @@ export class ApiServiceStack extends Stack {
     });
 
     props.api.addRoutes({
+      path: "/tiktok/interactive/accept-connection",
+      methods: [HttpMethod.GET],
+      integration: lambdaIntegration,
+      authorizer: props.authorizerServiceStack.makeOriginAuthorizer(
+        "MainApiTikTokResponseAuthorizer",
+      ),
+    });
+
+    props.api.addRoutes({
       path: "/public/subscription/{proxy+}",
       integration: lambdaIntegration,
       methods: [HttpMethod.GET],
@@ -358,6 +369,7 @@ export class ApiServiceStack extends Stack {
     props.ucSecret.grantRead(lambda);
     props.crispSecret.grantRead(lambda);
     props.redgifsSecret.grantRead(lambda);
+    props.tiktokSecret.grantRead(lambda);
     props.imgvaultSecret.grantRead(lambda);
     props.lemonsqueezySecret.grantRead(lambda);
 

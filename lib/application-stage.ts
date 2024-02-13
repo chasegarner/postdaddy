@@ -362,6 +362,7 @@ export class ApplicationStage extends Stage {
       authorizerServiceStack,
       fireDateIndexName: sharedResourceStack.fireDateIndexName,
       redgifsSecret: sharedResourceStack.redgifsSecret,
+      tiktokSecret: sharedResourceStack.tiktokSecret,
       imgvaultSecret: sharedResourceStack.imgvaultSecret,
       thirdPartyUploadTrackerTable:
         sharedResourceStack.thirdPartyUploadTrackerTable,

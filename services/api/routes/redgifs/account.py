@@ -56,12 +56,6 @@ def delete_redgifs_account_connection(context: RequestContext, principal: Princi
     return success({"deleted": request["username"]})
 
 
-@router.authorized_route("/redgifs/accounts", method=HttpMethod.GET)
-def get_available_reddit_accounts(_context: RequestContext, principal: Principal):
-    accounts = controller.get_connected_redgifs_accounts(principal)
-    return success({"accounts": accounts})
-
-
 class _GetRedgifsAccountSettingsRequest(TypedDict):
     redgifs: str
 
