@@ -60,7 +60,7 @@ class _TikTokTokensRecord(_TikTokAuthorization):
     id: str
     sk: str  # Should be in format f"tokens_{service}_{username}
     username: str
-    service: str
+    service: Literal["tiktok"]
     directive: Literal[
         "tiktok_expiry_warning"
     ]  # TODO: Send an email when refresh_token is 1 month from expiration
@@ -380,7 +380,7 @@ class TikTokConnectionsAccessor:
             "scope": authorization["scope"],
             "authorized": authorization["authorized"],
             "expired": authorization["expired"],
-            "service": "redgifs",
+            "service": "tiktok",
             "directive": "tiktok_expiry_warning",
         }
 
