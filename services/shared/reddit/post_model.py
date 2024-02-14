@@ -182,11 +182,6 @@ class UserVisibleRedditPostContent(
     comments: list[Comment]
 
 
-class _RedditPostSchedulingParameters(TypedDict):
-    deletion_options: RedditDeletionOptions | None
-    scheduled_date: str
-
-
 RedditThirdPartyUploadProvider = Literal["imgur", "redgifs", "imgvault"]
 
 
@@ -251,8 +246,10 @@ class _DraftPostBase(_RedditPostMetadataBase, DraftPostMixin):
     pass
 
 
-class _UserEditableRedditPostFields(_RedditPostSchedulingParameters):
+class _UserEditableRedditPostFields(TypedDict):
     content: _RedditPostContent
+    deletion_options: RedditDeletionOptions | None
+    scheduled_date: str
 
 
 class CompletedRedditPost(_CompletedPostBase, _UserEditableRedditPostFields):

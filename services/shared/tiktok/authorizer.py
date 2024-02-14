@@ -8,7 +8,7 @@ from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import OauthAccountConnectionAdapter
 from shared.principal import Principal, SimplePrincipal
 from shared.tc import trycast
-from shared.thirdparty.tiktok.api import (
+from shared.tiktok.api import (
     TikTokAccessTokenResponseSuccess,
     TikTokAdapter,
     TikTokResponseError,

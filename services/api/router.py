@@ -79,11 +79,8 @@ from shared.thirdparty.redgifs.authorizer import (
     RedgifsSecret,
 )
 from shared.thirdparty.redgifs.uploader import RedgifsUploader
-from shared.thirdparty.tiktok.api import TikTokAdapter, TikTokSecret
-from shared.thirdparty.tiktok.authorizer import (
-    TikTokAuthorizer,
-    TikTokConnectionsAccessor,
-)
+from shared.tiktok.api import TikTokAdapter, TikTokSecret
+from shared.tiktok.authorizer import TikTokAuthorizer, TikTokConnectionsAccessor
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
 from shared.user import NativeUserManager, UserManager

@@ -4,7 +4,7 @@ from shared.reddit.authorization import RedditAccountInfo
 from shared.settings import UserSettings
 from shared.subscription import ExternalSubscriptionStatus, SubscriptionTerms
 from shared.thirdparty.redgifs.authorizer import UserFacingRedgifAccountInfo
-from shared.thirdparty.tiktok.authorizer import UserFacingTikTokAccountInfo
+from shared.tiktok.authorizer import UserFacingTikTokAccountInfo
 
 
 class _MonthlyPostStats(TypedDict):

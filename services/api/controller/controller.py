@@ -52,7 +52,7 @@ from shared.thirdparty.imgvault import authorizer as imgvault_authorizer
 from shared.thirdparty.imgvault.api import ImgvaultKey
 from shared.thirdparty.imgvault.uploader import DeletionInfo
 from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
-from shared.thirdparty.tiktok import authorizer as tiktok_authorizer
+from shared.tiktok import authorizer as tiktok_authorizer
 from shared.types import SimpleDateRange
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
