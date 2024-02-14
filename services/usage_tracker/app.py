@@ -17,8 +17,9 @@ from shared.event_manager import EventManager
 from shared.events.computed_usage import UpdateEntityStartDateEvent
 from shared.events.model import EventType
 from shared.importer import ImportSessionRecord
-from shared.post_model import DynamoStandalonePost, LifecycleStatus
+from shared.post_model import LifecycleStatus
 from shared.reddit.authorization import RawRedditAccountInfoRow
+from shared.reddit.post_model import RedditPost
 from shared.sqs import SqsAdapter
 from shared.subscription import RawSubscriptionRow
 from shared.thirdparty.redgifs.authorizer import RawRedgifsUserInfoRecord
@@ -81,8 +82,8 @@ class PostHandler(TableEventHandler):
             raise PreconditionError(error_message)
 
         if (
-            previous_item["status"] != LifecycleStatus.COMPLETED
-            and updated_item["status"] == LifecycleStatus.SCHEDULED
+            previous_item["lifecycle"] != LifecycleStatus.COMPLETED
+            and updated_item["lifecycle"] == LifecycleStatus.SCHEDULED
         ):
             self._usage_manager.update_scheduled_post(
                 updated_item["entity_id"],
@@ -90,8 +91,8 @@ class PostHandler(TableEventHandler):
                 updated_item["scheduled_date"],
             )
         elif (
-            previous_item["status"] != LifecycleStatus.COMPLETED
-            and updated_item["status"] == LifecycleStatus.COMPLETED
+            previous_item["lifecycle"] != LifecycleStatus.COMPLETED
+            and updated_item["lifecycle"] == LifecycleStatus.COMPLETED
         ):
             self._usage_manager.record_post(
                 updated_item["entity_id"], updated_item["scheduled_date"]
@@ -109,7 +110,7 @@ class PostHandler(TableEventHandler):
         )
 
     def _cast(self, item: dict[str, Any]):
-        return cast(DynamoStandalonePost, item)
+        return cast(RedditPost, item)
 
 
 class SocialAccountHandler(TableEventHandler):

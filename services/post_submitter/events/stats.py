@@ -7,7 +7,7 @@ from asyncprawcore import exceptions as pc_exceptions
 from post_submitter.context import SubmissionContext
 from post_submitter.events.common import load_submission
 from post_submitter.model import UpdateStatsPayload
-from shared.analytics import DeletionCause, PostStats
+from shared.analytics import PostStats, RedditDeletionCause
 
 _KNOWN_ERROR_CODES = frozenset([503])
 
@@ -62,9 +62,9 @@ async def update_post_stats(
                 body["entity_id"],
                 body["sort_key"],
                 body["post_sort_key"],
-                DeletionCause.DELETED_ON_REDDIT
+                RedditDeletionCause.DELETED_ON_REDDIT
                 if submission.removed_by_category == "deleted"
-                else DeletionCause.REMOVED_ON_REDDIT,
+                else RedditDeletionCause.REMOVED_ON_REDDIT,
             )
             deleted = True
         elif body["deleted"]:

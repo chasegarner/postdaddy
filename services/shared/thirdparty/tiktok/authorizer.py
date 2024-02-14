@@ -325,6 +325,7 @@ class TikTokConnectionsAccessor:
         except AuthorizationExpiredError:
             pass
         else:
+            # TODO: This might fail if a user already revoked in TikTok's privacy settings
             self._tiktok_adapter.revoke_authorization(access_token)
 
         self._accounts_table_adapter.delete(

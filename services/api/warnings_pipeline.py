@@ -3,17 +3,17 @@ import logging
 from typing import Literal, TypedDict
 
 from shared.content.filesystem import ContentFilesystem, FileRecord
-from shared.post_model import (
-    CreatePostRequest,
-    RedditMediaUploadDestination,
-    UserVisiblePost,
-)
 from shared.principal import Principal
 from shared.reddit.authorization import (
     NonExistentConnectionError,
     RedditConnectionsAccessor,
 )
 from shared.reddit.file_metadata import RedditMetadataManager
+from shared.reddit.post_model import (
+    CreateRedditPostRequest,
+    RedditMediaUploadDestination,
+    UserVisibleRedditPost,
+)
 from shared.scheduler import PostScheduler
 from shared.subscription import Subscription
 
@@ -54,8 +54,8 @@ class ContentPreviouslyUsedStrategy:
         self,
         principal: Principal,
         *,
-        new_post: CreatePostRequest,
-        existing_post: UserVisiblePost | None,
+        new_post: CreateRedditPostRequest,
+        existing_post: UserVisibleRedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
@@ -96,8 +96,8 @@ class ContentPreviouslyPostedToSubredditStrategy:
         self,
         principal: Principal,
         *,
-        new_post: CreatePostRequest,
-        existing_post: UserVisiblePost | None,
+        new_post: CreateRedditPostRequest,
+        existing_post: UserVisibleRedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
@@ -133,8 +133,8 @@ class VideoTooLongForRedgifsStrategy:
         self,
         principal: Principal,
         *,
-        new_post: CreatePostRequest,
-        existing_post: UserVisiblePost | None,
+        new_post: CreateRedditPostRequest,
+        existing_post: UserVisibleRedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
@@ -169,8 +169,8 @@ class NoRedgifsAccountLinkedToRedditAccountStrategy:
         self,
         principal: Principal,
         *,
-        new_post: CreatePostRequest,
-        existing_post: UserVisiblePost | None,
+        new_post: CreateRedditPostRequest,
+        existing_post: UserVisibleRedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
@@ -212,8 +212,8 @@ class PostScheduledWithin24HoursInTheSameSubredditStrategy:
         self,
         principal: Principal,
         *,
-        new_post: CreatePostRequest,
-        existing_post: UserVisiblePost | None,
+        new_post: CreateRedditPostRequest,
+        existing_post: UserVisibleRedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
@@ -256,8 +256,8 @@ class PostWarningsPipeline:
         self,
         principal: Principal,
         *,
-        new_post: CreatePostRequest,
-        existing_post: UserVisiblePost | None = None,
+        new_post: CreateRedditPostRequest,
+        existing_post: UserVisibleRedditPost | None = None,
         subscription: Subscription | None,
         media_destination: RedditMediaUploadDestination | None,
     ):
@@ -286,8 +286,8 @@ class PostWarningsPipeline:
 
 
 def _is_file_the_same(
-    new_post: CreatePostRequest,
-    existing_post: UserVisiblePost | None,
+    new_post: CreateRedditPostRequest,
+    existing_post: UserVisibleRedditPost | None,
 ):
     if (
         existing_post is not None

@@ -13,8 +13,8 @@ from shared.date import (
     now,
 )
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.post_model import DeletionCause, RedditPostAnalyticsRow
 from shared.principal import Principal, SimplePrincipal, UserIdPrincipal
+from shared.reddit.post_model import RedditDeletionCause, RedditPostAnalytics
 from shared.scheduler import PostScheduler
 
 _PARTITION_KEY_NAME = "entity_id"
@@ -74,7 +74,7 @@ class AnalyticsManager:
             principal, post_details.posted_date, post_id
         )
         current_date = get_iso_time_string()
-        analytics_row: RedditPostAnalyticsRow = {
+        analytics_row: RedditPostAnalytics = {
             _PARTITION_KEY_NAME: principal.entity_id,
             _SORT_KEY_NAME: sort_key,
             "composite_key": f"analytics_{post_composite_key}",
@@ -186,7 +186,11 @@ class AnalyticsManager:
         )
 
     def mark_as_deleted(
-        self, entity_id: str, sort_key: str, post_sort_key: str, reason: DeletionCause
+        self,
+        entity_id: str,
+        sort_key: str,
+        post_sort_key: str,
+        reason: RedditDeletionCause,
     ):
         self._adapter.update(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
@@ -304,7 +308,7 @@ class AnalyticsManager:
             include_deleted=include_deleted,
         ).begins_with(_SORT_KEY_NAME, f"analytics_{principal.context_id}_")
         results = self._adapter.query_all(args)
-        return cast(list[RedditPostAnalyticsRow], results)
+        return cast(list[RedditPostAnalytics], results)
 
     def _get_post_stats_for_date_range(
         self,
@@ -314,7 +318,7 @@ class AnalyticsManager:
         accounts: list[str],
         subreddits: list[str],
         include_deleted: bool,
-    ) -> list[RedditPostAnalyticsRow]:
+    ) -> list[RedditPostAnalytics]:
         args = _make_query_args_builder(
             principal,
             accounts=accounts,
@@ -326,7 +330,7 @@ class AnalyticsManager:
             f"analytics_{principal.context_id}_",
         )
         results = self._adapter.query_all_parallel(args, task_name="GetPostAnalytics")
-        return cast(list[RedditPostAnalyticsRow], results)
+        return cast(list[RedditPostAnalytics], results)
 
 
 def _make_query_args_builder(

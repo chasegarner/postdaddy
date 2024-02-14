@@ -27,18 +27,18 @@ from shared.alerts import send_alarm, send_alert
 from shared.analytics import PostDetails
 from shared.date import get_iso_time_string_from_epoch
 from shared.metrics import MetricConstants, use_async_metrics
-from shared.post_model import (
-    Comment,
-    DynamoStandalonePost,
-    LifecycleStatus,
-    PostCaveats,
-    PostContentUploadInfo,
-    RedditMediaUploadDestination,
-    SubmitPostFailureCode,
-)
+from shared.post_model import LifecycleStatus
 from shared.principal import SimplePrincipal, UserIdPrincipal
 from shared.reddit.authorization import RedditAccountSettings
 from shared.reddit.destination import determine_reddit_media_upload_service
+from shared.reddit.post_model import (
+    Comment,
+    RedditMediaUploadDestination,
+    RedditPost,
+    RedditPostCaveats,
+    RedditPostContentUploadInfo,
+    SubmitPostFailureCode,
+)
 
 _RETRYABLE_REDDIT_ERRORS = {"RATELIMIT", "SUBREDDIT_RATELIMIT"}
 
@@ -194,7 +194,7 @@ async def post_to_reddit(
 
     subreddit = subreddit_result["subreddit"]
 
-    caveats: list[PostCaveats] = []
+    caveats: list[RedditPostCaveats] = []
 
     try:
         submission_arguments, upload_info = await _prepare_post_for_praw(
@@ -406,7 +406,7 @@ async def _post_comments_on_post(
 async def _write_post_analytics_row(
     context: SubmissionContext,
     principal: UserIdPrincipal,
-    post: DynamoStandalonePost,
+    post: RedditPost,
     post_details: PostDetails,
 ):
     async with use_async_metrics() as analytics_write_metrics:
@@ -445,7 +445,7 @@ async def _write_post_analytics_row(
 async def _write_post_deletion_row_if_necessary(
     context: SubmissionContext,
     entity_id: str,
-    post: DynamoStandalonePost,
+    post: RedditPost,
     analytics_sort_key: str,
     reddit_submission_id: str,
     post_date: str,
@@ -513,11 +513,11 @@ def _generate_video_thumbnail(video_file_path: pathlib.Path):
 
 
 async def _prepare_post_for_praw(
-    dynamo_formatted_post: DynamoStandalonePost,
+    dynamo_formatted_post: RedditPost,
     subreddit: praw_models.Subreddit,
     context: SubmissionContext,
     reddit_account_settings: RedditAccountSettings,
-    caveats: list[PostCaveats],
+    caveats: list[RedditPostCaveats],
     *,
     is_user_paid: bool,
 ):
@@ -527,7 +527,7 @@ async def _prepare_post_for_praw(
         "spoiler": dynamo_formatted_post["content"]["spoilers"],
         "send_replies": dynamo_formatted_post["content"]["send_replies_to_inbox"],
     }
-    third_party_post_info: PostContentUploadInfo | None = None
+    third_party_post_info: RedditPostContentUploadInfo | None = None
 
     if flair_id := dynamo_formatted_post["content"].get("flair"):
         if await _does_flair_exist(
@@ -749,7 +749,7 @@ def cancel_post(
 
 
 def send_post_failed_alarm(
-    post: DynamoStandalonePost,
+    post: RedditPost,
     exception: Exception,
     *,
     alarm: bool = True,

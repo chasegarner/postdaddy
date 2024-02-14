@@ -7,22 +7,22 @@ from shared.config import BusinessLimits, PersonalLimits
 from shared.content.filesystem import ContentFilesystem, FileRecord, UploadcareUrlGetter
 from shared.date import is_in_future_with_minute_offset_iso_as_local
 from shared.error import ValidationError
-from shared.post_model import (
-    AllComputedRequestInfo,
-    AllCsvValidatedPostStub,
-    AllValidationMediaFileInfo,
-    ComputedPostRequestInfoForScheduler,
-    CreatePostRequest,
-    CsvCreatePostRequest,
-    CsvValidatedPostStub,
-    DisplayCsvValidatedPostStub,
-    UserVisibleComputedPostRequestInfo,
-)
 from shared.principal import Principal
 from shared.reddit import authorization as reddit_authorization
 from shared.reddit.accessor import RedditConnectionsAccessor
 from shared.reddit.client import RedditSecret
 from shared.reddit.destination import determine_reddit_media_upload_service
+from shared.reddit.post_model import (
+    AllComputedRedditPostRequestInfo,
+    AllCsvValidatedRedditPostStub,
+    AllValidationMediaFileInfo,
+    ComputedRedditPostRequestInfoForScheduler,
+    CreateRedditPostRequest,
+    CsvCreateRedditPostRequest,
+    CsvValidatedRedditPostStub,
+    DisplayCsvValidatedRedditPostStub,
+    UserVisibleComputedRedditPostRequestInfo,
+)
 from shared.reddit.validator import ContentValidator
 from shared.subscription import Subscription
 from shared.usage import UsageLimitTracker, UsageManager
@@ -34,12 +34,12 @@ _media_url_resolver = UploadcareUrlGetter()
 
 class _ValidationSuccess(TypedDict):
     status: Literal["success"]
-    computed_post_info: AllComputedRequestInfo
+    computed_post_info: AllComputedRedditPostRequestInfo
 
 
 class _ValidationFailure(TypedDict):
     status: Literal["failure"]
-    computed_post_info: AllComputedRequestInfo | None
+    computed_post_info: AllComputedRedditPostRequestInfo | None
     errors: dict[str, list[str]]
 
 
@@ -120,7 +120,7 @@ class RedditValidationPipeline:
     def validate_single_post(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
     ):
         validation_result = self._validate_common(principal, post_request)
 
@@ -134,7 +134,7 @@ class RedditValidationPipeline:
     def validate_single_post_for_display(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
     ):
         validation_result = self._validate_common(principal, post_request)
 
@@ -146,13 +146,13 @@ class RedditValidationPipeline:
         )
 
     def validate_single_post_without_guardrails(
-        self, principal: Principal, post_request: CreatePostRequest
+        self, principal: Principal, post_request: CreateRedditPostRequest
     ):
         errors: dict[str, list[str]] = {}
 
         media_info, errors = self._validate_file(principal, post_request, errors)
 
-        post_info: ComputedPostRequestInfoForScheduler = {
+        post_info: ComputedRedditPostRequestInfoForScheduler = {
             "subreddit_display_name": post_request["content"]["subreddit"],
             "subreddit_media_destination": None,
         }
@@ -165,7 +165,7 @@ class RedditValidationPipeline:
     def _validate_common(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
         *,
         use_best_time: bool = False,
         target_timezone: str | None = None,
@@ -314,7 +314,7 @@ class RedditValidationPipeline:
         else:
             media_destination = None
 
-        post_info: AllComputedRequestInfo = {
+        post_info: AllComputedRedditPostRequestInfo = {
             "subreddit_display_name": post_data.subreddit_name,
             "subreddit_media_destination": media_destination,
         }
@@ -346,7 +346,7 @@ class RedditValidationPipeline:
     def _validate_file(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
         errors: dict[str, list[str]],
         file_cache: dict[str, AllValidationMediaFileInfo | None] | None = None,
     ):
@@ -373,10 +373,10 @@ class RedditValidationPipeline:
     def validate_csv_posts(
         self,
         principal: Principal,
-        entries: list[CsvCreatePostRequest],
+        entries: list[CsvCreateRedditPostRequest],
         import_id: str,
         target_timezone: str,
-    ) -> Generator[CsvValidatedPostStub, None, None]:
+    ) -> Generator[CsvValidatedRedditPostStub, None, None]:
         for entry in self._validate_csv_posts(
             principal, entries, import_id, target_timezone
         ):
@@ -391,10 +391,10 @@ class RedditValidationPipeline:
     def validate_csv_posts_for_display(
         self,
         principal: Principal,
-        entries: list[CsvCreatePostRequest],
+        entries: list[CsvCreateRedditPostRequest],
         import_id: str,
         target_timezone: str,
-    ) -> Generator[DisplayCsvValidatedPostStub, None, None]:
+    ) -> Generator[DisplayCsvValidatedRedditPostStub, None, None]:
         for entry in self._validate_csv_posts(
             principal, entries, import_id, target_timezone
         ):
@@ -412,12 +412,14 @@ class RedditValidationPipeline:
     def _validate_csv_posts(
         self,
         principal: Principal,
-        entries: list[CsvCreatePostRequest],
+        entries: list[CsvCreateRedditPostRequest],
         import_id: str,
         target_timezone: str,
-    ) -> Generator[AllCsvValidatedPostStub, None, None]:
+    ) -> Generator[AllCsvValidatedRedditPostStub, None, None]:
         logger.debug("Loading cached subreddit rules for import ID %s", import_id)
-        self._content_validator.preload_rules(cast(list[CreatePostRequest], entries))
+        self._content_validator.preload_rules(
+            cast(list[CreateRedditPostRequest], entries)
+        )
         logger.debug(
             "Finished loading cached subreddit rules for import ID %s", import_id
         )
@@ -501,9 +503,9 @@ def _extend_errors(
 
 
 def _make_post_request_info_for_scheduler(
-    all_info: AllComputedRequestInfo,
-) -> ComputedPostRequestInfoForScheduler:
-    post_info: ComputedPostRequestInfoForScheduler = {
+    all_info: AllComputedRedditPostRequestInfo,
+) -> ComputedRedditPostRequestInfoForScheduler:
+    post_info: ComputedRedditPostRequestInfoForScheduler = {
         "subreddit_display_name": all_info["subreddit_display_name"],
         "subreddit_media_destination": all_info["subreddit_media_destination"],
     }
@@ -518,9 +520,9 @@ def _make_post_request_info_for_scheduler(
 
 
 def _make_post_request_info_for_display(
-    all_info: AllComputedRequestInfo,
-) -> UserVisibleComputedPostRequestInfo:
-    post_info: UserVisibleComputedPostRequestInfo = {
+    all_info: AllComputedRedditPostRequestInfo,
+) -> UserVisibleComputedRedditPostRequestInfo:
+    post_info: UserVisibleComputedRedditPostRequestInfo = {
         "subreddit_display_name": all_info["subreddit_display_name"]
     }
 

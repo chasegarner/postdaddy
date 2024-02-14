@@ -5,8 +5,8 @@ import asyncpraw
 from post_submitter.context import SubmissionContext
 from post_submitter.events.common import delete_submission, load_submission
 from post_submitter.model import ConditionalDeletePostPayload
-from shared.analytics import DeletionCause
-from shared.post_model import AutomatedDeletionFailureCode
+from shared.analytics import RedditDeletionCause
+from shared.reddit.post_model import AutomatedDeletionFailureCode
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +60,7 @@ async def delete_if_necessary(
             body["entity_id"],
             body["analytics_sort_key"],
             body["post_sort_key"],
-            DeletionCause.DELETED_BY_AUTODELETE,
+            RedditDeletionCause.DELETED_BY_AUTODELETE,
         )
     else:
         logger.info("Delete condition not met for post id %s", body["reddit_id"])

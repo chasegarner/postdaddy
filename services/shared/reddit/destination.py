@@ -1,7 +1,7 @@
 from typing import Literal
 
 from shared.content.filesystem import ContentClassification
-from shared.post_model import RedditMediaUploadDestination
+from shared.reddit.post_model import RedditMediaUploadDestination
 
 
 # If you make changes to this function, changes must also be made in "FormImageInput.tsx"

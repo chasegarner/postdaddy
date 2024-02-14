@@ -27,30 +27,29 @@ from shared.error import (
     InvalidInputError,
     PreconditionError,
 )
-from shared.post_model import (
-    AutoPostDeletionInfo,
+from shared.post_model import LifecycleStatus, PostStatus
+from shared.principal import Principal, SimplePrincipal
+from shared.reddit.post_model import (
     CancelPostFailureCode,
-    CompletedDynamoStandalonePost,
-    CompletedUserVisiblePost,
-    ComputedPostRequestInfoForScheduler,
-    CreatePostRequest,
-    DraftDynamoStandalonePost,
-    DynamoPostDeletion,
-    DynamoStandalonePost,
-    LifecycleStatus,
+    CompletedRedditPost,
+    CompletedUserVisibleRedditPost,
+    ComputedRedditPostRequestInfoForScheduler,
+    CreateRedditPostRequest,
+    DraftRedditPost,
     OptionalRedditSummarizedPostAnalytics,
-    PostCaveats,
-    PostContentUploadInfo,
-    PostStatus,
-    RawPostContent,
+    RawRedditPostContent,
+    RedditAutoPostDeletionInfo,
+    RedditPost,
+    RedditPostCaveats,
+    RedditPostContentUploadInfo,
+    RedditPostDeletion,
     RedditRowTypes,
     RedditSummarizedPostAnalytics,
-    ScheduledDynamoStandalonePost,
+    ScheduledRedditPost,
     SubmitPostFailureCode,
-    UserVisiblePost,
-    UserVisiblePostContent,
+    UserVisibleRedditPost,
+    UserVisibleRedditPostContent,
 )
-from shared.principal import Principal, SimplePrincipal
 from shared.types import SimpleDateRange
 from shared.util import make_short_uuid
 
@@ -63,7 +62,7 @@ _media_url_resolver = UploadcareUrlGetter()
 
 
 class AllPosts(TypedDict):
-    posts: list[UserVisiblePost]
+    posts: list[UserVisibleRedditPost]
     next_args: QueryOpArgs | None
 
 
@@ -80,7 +79,7 @@ class PostScheduler:
         self,
         principal: Principal,
         post_requests: Iterable[
-            tuple[CreatePostRequest, ComputedPostRequestInfoForScheduler]
+            tuple[CreateRedditPostRequest, ComputedRedditPostRequestInfoForScheduler]
         ],
         *,
         drafts: bool,
@@ -97,7 +96,7 @@ class PostScheduler:
     def update_post_as_user(
         self,
         principal: Principal,
-        post: tuple[CreatePostRequest, ComputedPostRequestInfoForScheduler],
+        post: tuple[CreateRedditPostRequest, ComputedRedditPostRequestInfoForScheduler],
         user_visible_post_id: str,
         *,
         draft: bool,
@@ -149,9 +148,7 @@ class PostScheduler:
         merged_post = self._update_post_internal(existing_post, updated_content)
         return _make_user_visible_post(merged_post)
 
-    def _update_post_internal(
-        self, post: DynamoStandalonePost, values_to_update: dict[str, Any]
-    ):
+    def _update_post_internal(self, post: RedditPost, values_to_update: dict[str, Any]):
         try:
             self._engine.update(
                 {"name": _PARTITION_KEY_NAME, "value": post[_PARTITION_KEY_NAME]},
@@ -163,8 +160,8 @@ class PostScheduler:
             error_message = "Can't apply changes; post not found"
             raise ConflictError(error_message) from e
 
-        updated_content = cast(DynamoStandalonePost, values_to_update)
-        return cast(DynamoStandalonePost, {**post, **updated_content})
+        updated_content = cast(RedditPost, values_to_update)
+        return cast(RedditPost, {**post, **updated_content})
 
     def get_post(self, principal: SimplePrincipal, user_visible_post_id: str):
         sort_key = _decode_post_id(user_visible_post_id)
@@ -180,14 +177,14 @@ class PostScheduler:
             _make_standalone_post_partition_key(principal),
             {"name": _SORT_KEY_NAME, "value": sort_key},
         )
-        return cast(DynamoStandalonePost | None, post)
+        return cast(RedditPost | None, post)
 
     def get_raw_post_with_entity_id(self, entity_id: str, sort_key: str):
         post = self._engine.read(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": sort_key},
         )
-        return cast(DynamoStandalonePost | None, post)
+        return cast(RedditPost | None, post)
 
     def _get_and_update_post_status(
         self,
@@ -207,7 +204,7 @@ class PostScheduler:
 
     def _update_post_status(
         self,
-        post: DynamoStandalonePost,
+        post: RedditPost,
         lifecycle_status: LifecycleStatus,
         post_status: PostStatus,
         additional_values: dict[str, Any],
@@ -331,7 +328,7 @@ class PostScheduler:
         )
         posts = self._build_posts(
             cast(
-                list[DynamoStandalonePost],
+                list[RedditPost],
                 results,
             ),
         )
@@ -348,7 +345,7 @@ class PostScheduler:
             raise PreconditionError(error_message)
         all_posts = list(self._engine.query_all(query))
         posts = self._build_posts(
-            cast(list[DynamoStandalonePost], all_posts),
+            cast(list[RedditPost], all_posts),
         )
         rv: AllPosts = {
             "posts": posts,
@@ -391,7 +388,7 @@ class PostScheduler:
                 query_args_builder.begins_with("composite_key", composite_key_prefix)
             )
         )
-        return cast(list[ScheduledDynamoStandalonePost], result)
+        return cast(list[ScheduledRedditPost], result)
 
     def get_scheduled_posts_for_account_and_subreddit_in_bidirectional_24_hour_window(
         self,
@@ -437,17 +434,17 @@ class PostScheduler:
                 )
             )
         )
-        return cast(list[ScheduledDynamoStandalonePost], result)
+        return cast(list[ScheduledRedditPost], result)
 
     def _build_posts(
         self,
-        raw_rows: list[DynamoStandalonePost],
+        raw_rows: list[RedditPost],
     ):
         return list(self._build_posts_impl(raw_rows))
 
     def _build_posts_impl(
         self,
-        raw_rows: list[DynamoStandalonePost],
+        raw_rows: list[RedditPost],
     ):
         for row in raw_rows:
             if row["lifecycle"] == LifecycleStatus.COMPLETED:
@@ -509,14 +506,12 @@ class PostScheduler:
             ]
         )
 
-    def mark_post_as_pending(self, post: DynamoStandalonePost):
+    def mark_post_as_pending(self, post: RedditPost):
         return self._update_post_status(
             post, LifecycleStatus.SCHEDULED, PostStatus.PENDING, {}
         )
 
-    def mark_post_as_canceled(
-        self, post: DynamoStandalonePost, reason: CancelPostFailureCode
-    ):
+    def mark_post_as_canceled(self, post: RedditPost, reason: CancelPostFailureCode):
         return self._update_post_status(
             post,
             LifecycleStatus.ATTENTION,
@@ -526,10 +521,10 @@ class PostScheduler:
 
     def mark_post_as_succeeded(
         self,
-        post: DynamoStandalonePost,
+        post: RedditPost,
         posted_date: str,
         url: str,
-        upload: PostContentUploadInfo | None,
+        upload: RedditPostContentUploadInfo | None,
     ):
         default_analytics_values: RedditSummarizedPostAnalytics = {
             "score": 0,
@@ -552,9 +547,7 @@ class PostScheduler:
             },
         )
 
-    def attach_post_caveats(
-        self, post: DynamoStandalonePost, caveats: list[PostCaveats]
-    ):
+    def attach_post_caveats(self, post: RedditPost, caveats: list[RedditPostCaveats]):
         self._update_post_internal(post, {"caveats": caveats})
 
     def update_post_analytics(
@@ -571,7 +564,7 @@ class PostScheduler:
         )
 
     def mark_post_as_failed(
-        self, post: DynamoStandalonePost, reasons: list[SubmitPostFailureCode]
+        self, post: RedditPost, reasons: list[SubmitPostFailureCode]
     ):
         return self._update_post_status(
             post,
@@ -580,9 +573,7 @@ class PostScheduler:
             {"failure_codes": reasons},
         )
 
-    def unsafe_mark_post_as_failed(
-        self, post: DynamoStandalonePost, reasons: list[str]
-    ):
+    def unsafe_mark_post_as_failed(self, post: RedditPost, reasons: list[str]):
         return self._update_post_status(
             post,
             LifecycleStatus.ATTENTION,
@@ -611,6 +602,9 @@ class PostScheduler:
         post = self.get_raw_post(principal, sort_key)
 
         if not post:
+            return None
+
+        if post["lifecycle"] != LifecycleStatus.COMPLETED:
             return None
 
         upload_data = post["upload"]
@@ -655,7 +649,7 @@ class PostScheduler:
             posted_date, offset_in_seconds=(interval_in_hours * 60 * 60)
         )
 
-        deletion: DynamoPostDeletion = {
+        deletion: RedditPostDeletion = {
             _PARTITION_KEY_NAME: entity_id,
             _SORT_KEY_NAME: f"deletion_{post_sort_key.split('_')[-1]}",
             "post_sort_key": post_sort_key,
@@ -672,7 +666,7 @@ class PostScheduler:
         }
         self._engine.write(deletion)
 
-        post_autodelete_info: AutoPostDeletionInfo = {
+        post_autodelete_info: RedditAutoPostDeletionInfo = {
             "canceled": False,
             "fire_date": fire_date,
         }
@@ -702,13 +696,13 @@ class PostScheduler:
 
 def _create_post_from_request(
     principal: Principal,
-    request: CreatePostRequest,
-    computed_data: ComputedPostRequestInfoForScheduler,
+    request: CreateRedditPostRequest,
+    computed_data: ComputedRedditPostRequestInfoForScheduler,
     *,
     draft: bool,
     from_csv: bool,
     existing_post_id: str | None = None,
-) -> ScheduledDynamoStandalonePost | DraftDynamoStandalonePost:
+) -> ScheduledRedditPost | DraftRedditPost:
     post_type = "standalone"
     secondary_post_type = "post"
 
@@ -719,7 +713,7 @@ def _create_post_from_request(
     inner_content = request["content"]
 
     if link := inner_content.get("link"):
-        content: RawPostContent = {"type": "link", "link": link}
+        content: RawRedditPostContent = {"type": "link", "link": link}
     elif inner_content.get("file_id") and (
         media_info := computed_data.get("media_file_info")
     ):
@@ -737,7 +731,7 @@ def _create_post_from_request(
         flair_id = None
 
     if draft:
-        dict_version: DraftDynamoStandalonePost | ScheduledDynamoStandalonePost = {
+        dict_version: DraftRedditPost | ScheduledRedditPost = {
             _PARTITION_KEY_NAME: _make_standalone_post_partition_key_value(principal),
             _SORT_KEY_NAME: f"{post_type}_{post_id}",
             "composite_key": f"{secondary_post_type}_{LifecycleStatus.DRAFT}_{principal.context_id}_{current_date}_{post_id}",
@@ -772,7 +766,6 @@ def _create_post_from_request(
             },
             "from_csv": from_csv,
             "caveats": [],
-            "upload": None,
         }
         if deletion_options is not None:
             dict_version["deletion_options"] = {
@@ -780,7 +773,7 @@ def _create_post_from_request(
                 "interval_in_hours": deletion_options["interval_in_hours"],
             }
     else:
-        dict_version: DraftDynamoStandalonePost | ScheduledDynamoStandalonePost = {
+        dict_version: DraftRedditPost | ScheduledRedditPost = {
             _PARTITION_KEY_NAME: _make_standalone_post_partition_key_value(principal),
             _SORT_KEY_NAME: f"{post_type}_{post_id}",
             "composite_key": f"{secondary_post_type}_{LifecycleStatus.SCHEDULED}_{principal.context_id}_{scheduled_date}_{post_id}",
@@ -816,7 +809,6 @@ def _create_post_from_request(
             },
             "from_csv": from_csv,
             "caveats": [],
-            "upload": None,
         }
         if deletion_options is not None:
             dict_version["deletion_options"] = {
@@ -826,7 +818,7 @@ def _create_post_from_request(
     return dict_version
 
 
-def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
+def _make_user_visible_post(post: RedditPost) -> UserVisibleRedditPost:
     user_visible_post_content = _make_user_visible_post_content(post)
     if post["lifecycle"] == LifecycleStatus.SCHEDULED:
         return {
@@ -871,11 +863,9 @@ def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
 
 
 def _make_user_visible_completed_post(
-    post: CompletedDynamoStandalonePost,
-) -> CompletedUserVisiblePost:
+    post: CompletedRedditPost,
+) -> CompletedUserVisibleRedditPost:
     post_id = _encode_post_id(post)
-    if post["status"] != LifecycleStatus.COMPLETED:
-        logger.error("Post %s should be completed, but it's not", post_id)
     return {
         "id": post_id,
         "content": _make_user_visible_post_content(post),
@@ -898,7 +888,7 @@ def _make_user_visible_completed_post(
     }
 
 
-def _encode_post_id(post: DynamoStandalonePost):
+def _encode_post_id(post: RedditPost):
     prefix = _TYPE_TO_ENCODING_PREFIX[post["type"]]
     return f"{prefix}{post['id']}"
 
@@ -916,7 +906,7 @@ _ENCODING_PREFIX_TO_TYPE = {
 }
 
 
-def _make_user_visible_post_content(post: DynamoStandalonePost):
+def _make_user_visible_post_content(post: RedditPost):
     # TODO: This is dangerous because it overrides type-checking
     post_content = post["content"]
     if post_content["body"]["type"] == "media":
@@ -939,7 +929,7 @@ def _make_user_visible_post_content(post: DynamoStandalonePost):
         }
     else:
         user_visible_post_content = post_content
-    return cast(UserVisiblePostContent, user_visible_post_content)
+    return cast(UserVisibleRedditPostContent, user_visible_post_content)
 
 
 def _make_standalone_post_partition_key(principal: SimplePrincipal) -> DynamoKey:

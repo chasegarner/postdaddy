@@ -16,7 +16,7 @@ from marshmallow import (
 from api.date_query import resolve_date_from_query
 from shared.date import convert_friendly_interval_to_hours, get_iso_time_string
 from shared.error import PreconditionError, ValidationError
-from shared.post_model import CsvCreatePostRequest, RedditDeletionOptions
+from shared.reddit.post_model import CsvCreateRedditPostRequest, RedditDeletionOptions
 from shared.routing import RequestContext
 
 from . import normalize_csv, shared as shared_fields
@@ -308,7 +308,7 @@ def _validate_import_csv_data(
 
 def _validate_csv_row(
     index: int, row: dict[str, str], schema: _CsvEntrySchema
-) -> CsvCreatePostRequest:
+) -> CsvCreateRedditPostRequest:
     try:
         casted_row = cast(
             CsvEntry,
@@ -331,14 +331,14 @@ def _validate_csv_row(
 
 def _build_stub(
     row: CsvEntry, index: int, errors: dict[str, list[str]] | None = None
-) -> CsvCreatePostRequest:
+) -> CsvCreateRedditPostRequest:
     comment_body = row.get("comment")
     if row["scheduled_date"].endswith("_best"):
         row["scheduled_date"] = row["scheduled_date"].removesuffix("_best")
         use_best = True
     else:
         use_best = False
-    request: CsvCreatePostRequest = {
+    request: CsvCreateRedditPostRequest = {
         "deletion_options": None,
         "account": row["account"],
         "scheduled_date": row["scheduled_date"],

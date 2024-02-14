@@ -5,8 +5,9 @@ from unittest.mock import MagicMock
 import pytest
 
 from shared.dynamo import DynamoAdapter
+from shared.post_model import LifecycleStatus
 from shared.principal import SimplePrincipal
-from shared.reddit.filter_tracker import CategoryFilterTracker, LifecycleStatus
+from shared.reddit.filter_tracker import CategoryFilterTracker
 
 
 @pytest.fixture

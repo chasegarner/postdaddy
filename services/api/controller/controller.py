@@ -26,12 +26,7 @@ from shared.error import (
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
 from shared.pagination import CursorManager
-from shared.post_model import (
-    CreatePostRequest,
-    CsvCreatePostRequest,
-    LifecycleStatus,
-    ThirdPartyUploadProvider,
-)
+from shared.post_model import LifecycleStatus
 from shared.principal import Principal
 from shared.reddit.authorization import (
     InitiateConnectionError,
@@ -43,6 +38,11 @@ from shared.reddit.authorization import (
 from shared.reddit.client import RedditSecret
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.filter_tracker import CategoryFilterTracker
+from shared.reddit.post_model import (
+    CreateRedditPostRequest,
+    CsvCreateRedditPostRequest,
+    RedditThirdPartyUploadProvider,
+)
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 from shared.scheduler import PostScheduler
@@ -150,7 +150,7 @@ class Controller:
     def schedule_standalone_post(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
         *,
         use_guardrails: bool = True,
         bypass_warnings: bool = False,
@@ -166,7 +166,7 @@ class Controller:
     def schedule_draft_post(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
     ):
         return self._reddit_scheduler.create_draft_post(
             principal,
@@ -177,7 +177,7 @@ class Controller:
     def edit_standalone_post(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
         existing_post_id: str,
         *,
         use_guardrails: bool = True,
@@ -195,7 +195,7 @@ class Controller:
     def edit_draft_post(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
         existing_post_id: str,
     ):
         return self._reddit_scheduler.edit_draft_post(
@@ -531,7 +531,7 @@ class Controller:
         principal: Principal,
         import_id: str,
         csv_filename: str,
-        entries: list[CsvCreatePostRequest],
+        entries: list[CsvCreateRedditPostRequest],
     ):
         self._reddit_scheduler.import_posts(
             principal,
@@ -588,7 +588,7 @@ class Controller:
         principal: Principal,
         import_session_id: str,
         index: int,
-        post: CreatePostRequest,
+        post: CreateRedditPostRequest,
     ):
         return self._reddit_scheduler.update_imported_post(
             principal, import_session_id, index, post
@@ -650,7 +650,7 @@ class Controller:
         self,
         principal: Principal,
         username: str | None,
-        service: ThirdPartyUploadProvider,
+        service: RedditThirdPartyUploadProvider,
         url: str,
         containing_post_id: str,
     ):
@@ -682,7 +682,7 @@ class Controller:
         self,
         principal: Principal,
         username: str | None,
-        service: ThirdPartyUploadProvider,
+        service: RedditThirdPartyUploadProvider,
         url: str,
         containing_post_id: str,
     ):

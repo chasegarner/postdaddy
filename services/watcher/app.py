@@ -25,7 +25,7 @@ from shared.events.reddit import (
     RedditPostDeletedEvent,
     RedditPostUpdatedEvent,
 )
-from shared.post_model import DynamoStandalonePost
+from shared.reddit.post_model import RedditPost
 from shared.sqs import SqsAdapter
 from shared.types import LambdaContext
 
@@ -121,10 +121,10 @@ class PostHandler(TableEventHandler):
         )
 
     def _cast(self, item: dict[str, Any]):
-        return cast(DynamoStandalonePost, item)
+        return cast(RedditPost, item)
 
 
-def _get_file_id(post: DynamoStandalonePost):
+def _get_file_id(post: RedditPost):
     media_info = post["content"]["body"].get("info")
     if media_info:
         return media_info["file_id"]

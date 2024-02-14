@@ -5,11 +5,12 @@ import boto3
 from mypy_boto3_sqs import SQSClient
 
 from shared.alerts import send_alarm
-from shared.analytics import RedditPostAnalyticsRow
+from shared.analytics import RedditPostAnalytics
 from shared.date import get_datetime_from_iso_string
 from shared.dynamo import DynamoItemType
-from shared.post_model import DynamoPostDeletion, DynamoStandalonePost, LifecycleStatus
+from shared.post_model import LifecycleStatus
 from shared.reddit.authorization import ReadOnlyRedditConnectionsAccessor
+from shared.reddit.post_model import RedditPost, RedditPostDeletion
 from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
@@ -74,7 +75,7 @@ class PostEnqueuer:
         return last_key
 
     def _enqueue_scheduled_post(
-        self, item: DynamoStandalonePost, accounts_posting_in_timeslot: set[str]
+        self, item: RedditPost, accounts_posting_in_timeslot: set[str]
     ):
         entity_account_key = (
             f"{item['entity_id']}:reddit:{item['content']['account']}".lower()
@@ -137,11 +138,11 @@ class PostEnqueuer:
 
         self._enqueue_post(item)
 
-    def _enqueue_post(self, item: DynamoStandalonePost):
+    def _enqueue_post(self, item: RedditPost):
         self._scheduler.mark_post_as_pending(item)
         self._enqueue_item(item)
 
-    def _enqueue_item(self, post_item: DynamoStandalonePost):
+    def _enqueue_item(self, post_item: RedditPost):
         message = _encode_v0_message(post_item)
         self._sqs_adapter.send_message(
             QueueUrl=self._queue_url,
@@ -155,7 +156,7 @@ class PostEnqueuer:
             },
         )
 
-    def _enqueue_post_deletion(self, deletion_item: DynamoPostDeletion):
+    def _enqueue_post_deletion(self, deletion_item: RedditPostDeletion):
         message: ConditionalDeletePostPayload = {
             "event_type": "deletion",
             _ENTITY_ID_LITERAL: deletion_item[_ENTITY_ID_LITERAL],
@@ -177,7 +178,7 @@ class PostEnqueuer:
             },
         )
 
-    def _enqueue_stats_update(self, update_row: RedditPostAnalyticsRow):
+    def _enqueue_stats_update(self, update_row: RedditPostAnalytics):
         message: UpdateStatsPayload = {
             "event_type": "update-stats",
             _ENTITY_ID_LITERAL: update_row[_ENTITY_ID_LITERAL],
@@ -203,7 +204,7 @@ class PostEnqueuer:
 
 
 def _encode_v0_message(
-    dynamo_formatted_post: DynamoStandalonePost,
+    dynamo_formatted_post: RedditPost,
 ) -> NewPostPayload:
     return {
         "event_type": "post",

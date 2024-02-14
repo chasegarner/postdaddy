@@ -7,8 +7,8 @@ from shared.date import get_iso_time_string
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import EqExpression
 from shared.error import ConflictError, PreconditionError
-from shared.post_model import CreatePostRequest, CsvCreatePostRequest
 from shared.principal import Principal, SimplePrincipal
+from shared.reddit.post_model import CreateRedditPostRequest, CsvCreateRedditPostRequest
 
 _PARTITION_KEY_NAME = "principal_id"
 _SORT_KEY_NAME = "session_key"
@@ -43,7 +43,7 @@ class _UserVisibleSessionRecord(TypedDict):
     last_modified: str
 
 
-class CsvCreatePostRequestWithKeys(_ImportTableKeys, CsvCreatePostRequest):
+class _CsvCreateRedditPostRequestWithKeys(_ImportTableKeys, CsvCreateRedditPostRequest):
     # session_key: post_<file-checksum>_<post-id>
     pass
 
@@ -94,7 +94,7 @@ class RedditPostImporter:
 
     def _get_imported_posts_from_session(
         self, principal: SimplePrincipal, import_session_id: str
-    ) -> list[CsvCreatePostRequestWithKeys]:
+    ) -> list[_CsvCreateRedditPostRequestWithKeys]:
         session_info = self._get_session_record(principal, import_session_id)
         if not session_info:
             return []
@@ -107,7 +107,7 @@ class RedditPostImporter:
             self._handle.query_all_parallel(query, task_name="GetImportedPosts")
         )
         logger.warning("Got %d posts", len(posts))
-        return cast(list[CsvCreatePostRequestWithKeys], posts)
+        return cast(list[_CsvCreateRedditPostRequestWithKeys], posts)
 
     def get_pending_post(
         self, principal: Principal, import_session_id: str, index: int
@@ -116,7 +116,7 @@ class RedditPostImporter:
             _build_principal_id_key(principal),
             _build_pending_post_key(import_session_id, index),
         )
-        result = cast(CsvCreatePostRequestWithKeys, result)
+        result = cast(_CsvCreateRedditPostRequestWithKeys, result)
         return _remove_table_keys_from_post_stubs([result])[0]
 
     def get_pending_posts(
@@ -136,7 +136,7 @@ class RedditPostImporter:
                 for index in set(indices)
             ]
         )
-        results = cast(list[CsvCreatePostRequestWithKeys], results)
+        results = cast(list[_CsvCreateRedditPostRequestWithKeys], results)
         return _remove_table_keys_from_post_stubs(results)
 
     def write_pending_posts(
@@ -144,7 +144,7 @@ class RedditPostImporter:
         principal: Principal,
         import_session_id: str,
         csv_filename: str,
-        posts: list[CsvCreatePostRequest],
+        posts: list[CsvCreateRedditPostRequest],
         filenames_to_file_ids_map: dict[str, str | None],
     ):
         # In-place modification
@@ -169,7 +169,7 @@ class RedditPostImporter:
         temp_posts = _add_table_keys_to_post_stubs(principal, import_session_id, posts)
         self._write_pending_posts(temp_posts)
 
-    def _write_pending_posts(self, posts: list[CsvCreatePostRequestWithKeys]):
+    def _write_pending_posts(self, posts: list[_CsvCreateRedditPostRequestWithKeys]):
         casted_posts = cast(list[dict[str, Any]], posts)
         self._handle.batch_write(casted_posts)
 
@@ -268,7 +268,7 @@ class RedditPostImporter:
         self,
         principal: Principal,
         import_session_id: str,
-        posts: Iterable[CsvCreatePostRequest],
+        posts: Iterable[CsvCreateRedditPostRequest],
     ):
         posts_with_keys = _add_table_keys_to_post_stubs(
             principal, import_session_id, posts
@@ -284,7 +284,7 @@ class RedditPostImporter:
         principal: Principal,
         import_session_id: str,
         index: int,
-        new_post: CreatePostRequest,
+        new_post: CreateRedditPostRequest,
     ):
         try:
             self._handle.update_if(
@@ -323,24 +323,26 @@ class RedditPostImporter:
 def _add_table_keys_to_post_stubs(
     principal: Principal,
     import_session_id: str,
-    posts: Iterable[CsvCreatePostRequest],
-) -> list[CsvCreatePostRequestWithKeys]:
+    posts: Iterable[CsvCreateRedditPostRequest],
+) -> list[_CsvCreateRedditPostRequestWithKeys]:
     for post in posts:
-        post_with_keys = cast(CsvCreatePostRequestWithKeys, post)
+        post_with_keys = cast(_CsvCreateRedditPostRequestWithKeys, post)
         post_with_keys[_PARTITION_KEY_NAME] = _build_principal_id_string(principal)
         post_with_keys[_SORT_KEY_NAME] = _build_pending_post_string(
             import_session_id, int(post["csv_index"])
         )
-    return cast(list[CsvCreatePostRequestWithKeys], posts)
+    return cast(list[_CsvCreateRedditPostRequestWithKeys], posts)
 
 
-def _remove_table_keys_from_post_stubs(posts: Iterable[CsvCreatePostRequestWithKeys]):
+def _remove_table_keys_from_post_stubs(
+    posts: Iterable[_CsvCreateRedditPostRequestWithKeys],
+):
     casted_posts = cast(list[dict[str, Any]], posts)
     for post in casted_posts:
         del post[_SORT_KEY_NAME]
         del post[_PARTITION_KEY_NAME]
 
-    return cast(list[CsvCreatePostRequest], casted_posts)
+    return cast(list[CsvCreateRedditPostRequest], casted_posts)
 
 
 def _build_principal_id_key(principal: SimplePrincipal) -> DynamoKey:

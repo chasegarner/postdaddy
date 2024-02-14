@@ -12,14 +12,14 @@ from shared.dynamo import QueryOpArgs
 from shared.error import InvalidInputError
 from shared.importer import RedditPostImporter
 from shared.pagination import CursorManager
-from shared.post_model import (
-    ComputedPostRequestInfoForScheduler,
-    CreatePostRequest,
-    CsvCreatePostRequest,
-    LifecycleStatus,
-    UserVisiblePost,
-)
+from shared.post_model import LifecycleStatus
 from shared.principal import Principal
+from shared.reddit.post_model import (
+    ComputedRedditPostRequestInfoForScheduler,
+    CreateRedditPostRequest,
+    CsvCreateRedditPostRequest,
+    UserVisibleRedditPost,
+)
 from shared.scheduler import PostScheduler
 from shared.subscription import Subscription, SubscriptionManager
 from shared.types import SimpleDateRange
@@ -63,7 +63,7 @@ class RedditHighLevelScheduler:
     def schedule_standalone_post(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
         post_limits_getter: Callable[
             [Principal, Subscription | None],
             PersonalLimits | BusinessLimits,
@@ -103,7 +103,7 @@ class RedditHighLevelScheduler:
     def create_draft_post(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
     ):
         computed_info = self.validator.validate_single_post_without_guardrails(
             principal, post_request
@@ -115,7 +115,7 @@ class RedditHighLevelScheduler:
     def edit_standalone_post(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
         existing_post_id: str,
         post_limits_getter: Callable[
             [Principal, Subscription | None],
@@ -164,7 +164,7 @@ class RedditHighLevelScheduler:
     def edit_draft_post(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
+        post_request: CreateRedditPostRequest,
         existing_post_id: str,
     ):
         computed_info = self.validator.validate_single_post_without_guardrails(
@@ -235,7 +235,7 @@ class RedditHighLevelScheduler:
         principal: Principal,
         import_id: str,
         csv_filename: str,
-        entries: list[CsvCreatePostRequest],
+        entries: list[CsvCreateRedditPostRequest],
     ):
         filenames_to_file_ids_map = self.content_manager.get_file_ids_from_filenames(
             principal.id,
@@ -294,7 +294,7 @@ class RedditHighLevelScheduler:
         principal: Principal,
         import_session_id: str,
         index: int,
-        post: CreatePostRequest,
+        post: CreateRedditPostRequest,
     ):
         display_data = self.validator.validate_single_post_for_display(principal, post)
         self.importer.update_post(
@@ -327,7 +327,7 @@ class RedditHighLevelScheduler:
     ):
         accepted: list[int] = []
         to_schedule: list[
-            tuple[CsvCreatePostRequest, ComputedPostRequestInfoForScheduler]
+            tuple[CsvCreateRedditPostRequest, ComputedRedditPostRequestInfoForScheduler]
         ] = []
 
         subscription = self.subscription_manager.get_subscription(principal.entity_id)
@@ -406,8 +406,8 @@ class RedditHighLevelScheduler:
     def _validate_timeslot_availability_for_account(
         self,
         principal: Principal,
-        post_request: CreatePostRequest,
-        existing_post: UserVisiblePost | None,
+        post_request: CreateRedditPostRequest,
+        existing_post: UserVisibleRedditPost | None,
     ):
         matching_posts = self.scheduler.get_scheduled_posts_for_account_and_timeslot(
             principal, post_request["account"], post_request["scheduled_date"]

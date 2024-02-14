@@ -8,11 +8,11 @@ from indexing.handlers.subreddits.handler import (
     GroupedSubredditData,
     SubredditMetadataHandler,
 )
-from shared.post_model import CreatePostRequest
 from shared.reddit import flair as flair_lib
 from shared.reddit.authorization import AuthorizedRedditSession
 from shared.reddit.client import RedditClient
 from shared.reddit.flair import UserVisibleLinkFlair, get_flair_for_subreddit
+from shared.reddit.post_model import CreateRedditPostRequest
 from shared.reddit.rules import provide_rules_using_subreddit
 from shared.reddit.validator_model import (
     SubredditErrorCode,
@@ -56,7 +56,7 @@ class ContentValidator:
         self._known_flair_per_user: dict[str, list[UserVisibleLinkFlair]] = {}
         # self._known_best_times: ...
 
-    def preload_rules(self, posts: list[CreatePostRequest]):
+    def preload_rules(self, posts: list[CreateRedditPostRequest]):
         cached_rules = self._rules_handler.batch_get_metadata(
             [
                 post["content"]["subreddit"]
@@ -70,7 +70,7 @@ class ContentValidator:
 
     def validate_post(
         self,
-        post: CreatePostRequest,
+        post: CreateRedditPostRequest,
         session: AuthorizedRedditSession,
     ):
         subreddit_name = post["content"]["subreddit"]
@@ -166,7 +166,7 @@ class ContentValidator:
 
     def _validate_post(
         self,
-        post: CreatePostRequest,
+        post: CreateRedditPostRequest,
         subreddit_name: str,
         subreddit_rules: SubredditSpecificRules,
         subreddit_flair: list[UserVisibleLinkFlair] | None,
@@ -220,7 +220,7 @@ class ContentValidator:
     # Used by the CSV upload validation process
     def _validate_post_flair(
         self,
-        post: CreatePostRequest,
+        post: CreateRedditPostRequest,
         subreddit_flair: list[UserVisibleLinkFlair] | None,
     ) -> _MatchedFlair | None:
         flair_to_find = post["content"]["flair"]
@@ -407,7 +407,7 @@ def _validate_media(subreddit_name: str, rules: SubredditSpecificRules):
 
 
 def _validate_metadata(
-    post: CreatePostRequest,
+    post: CreateRedditPostRequest,
     subreddit_name: str,
     rules: SubredditSpecificRules,
     flair: list[UserVisibleLinkFlair] | None,

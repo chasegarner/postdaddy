@@ -2,14 +2,14 @@ from http import HTTPStatus
 from typing import NotRequired, TypedDict
 
 from api.router import controller, router
-from shared.post_model import ThirdPartyUploadProvider
 from shared.principal import Principal
+from shared.reddit.post_model import RedditThirdPartyUploadProvider
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.tc import trycast
 
 
 class _DeleteUploadedContentRequest(TypedDict):
-    service: ThirdPartyUploadProvider
+    service: RedditThirdPartyUploadProvider
     url: str
     post: str
     username: NotRequired[str]

@@ -14,13 +14,16 @@ from marshmallow import (
 
 from shared.date import get_iso_time_string
 from shared.error import ValidationError
-from shared.post_model import CreatePostRequest, UpdatePendingImportRequest
+from shared.reddit.post_model import (
+    CreateRedditPostRequest,
+    UpdatePendingRedditImportRequest,
+)
 from shared.routing import RequestContext
 
 from . import shared as shared_fields
 
 
-class InnerStandalonePostRequestSchema(Schema):
+class _CreateRedditPostRequestContentSchema(Schema):
     title = shared_fields.title_field()
     text = shared_fields.text_content_field()
     link = shared_fields.link_field()
@@ -68,10 +71,10 @@ class _DeletionOptionsSchema(Schema):
     karma_threshold = shared_fields.deletion_karma_threshold_field()
 
 
-class _CreateStandalonePostRequestSchema(Schema):
+class _CreateRedditPostRequestSchema(Schema):
     account = shared_fields.reddit_account_field()
     scheduled_date = fields.DateTime(required=True)
-    content = fields.Nested(InnerStandalonePostRequestSchema, required=True)
+    content = fields.Nested(_CreateRedditPostRequestContentSchema, required=True)
     deletion_options = fields.Nested(_DeletionOptionsSchema, required=False)
     bypass_warnings = shared_fields.generic_boolean_field(required=False)
     guardrails = shared_fields.generic_boolean_field(required=False)
@@ -91,8 +94,8 @@ class _CreateStandalonePostRequestSchema(Schema):
         return data
 
 
-class _UpdatePendingPostRequestSchema(Schema):
-    post = fields.Nested(_CreateStandalonePostRequestSchema, required=True)
+class _UpdatePendingRedditPostRequestSchema(Schema):
+    post = fields.Nested(_CreateRedditPostRequestSchema, required=True)
     import_id = fields.String(required=True)
     index = fields.Integer(required=True)
 
@@ -101,7 +104,8 @@ class _UpdatePendingPostRequestSchema(Schema):
 def validate_standalone_post_request(context: RequestContext):
     try:
         validated_body = cast(
-            CreatePostRequest, _CreateStandalonePostRequestSchema().load(context.body)
+            CreateRedditPostRequest,
+            _CreateRedditPostRequestSchema().load(context.body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore
@@ -112,8 +116,8 @@ def validate_standalone_post_request(context: RequestContext):
 def validate_update_pending_post_request(context: RequestContext):
     try:
         validated_body = cast(
-            UpdatePendingImportRequest,
-            _UpdatePendingPostRequestSchema().load(context.body),
+            UpdatePendingRedditImportRequest,
+            _UpdatePendingRedditPostRequestSchema().load(context.body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore
