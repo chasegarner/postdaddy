@@ -4,7 +4,6 @@ import logging
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from api.high_level_scheduler import RedditHighLevelScheduler
 from api.validate import LimitChecker, RedditValidationPipeline
 from api.warnings_pipeline import PostWarningsPipeline
 from shared.analytics import AnalyticsManager
@@ -39,6 +38,7 @@ from shared.reddit.authorization import (
 from shared.reddit.client import RedditSecret
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.filter_tracker import CategoryFilterTracker
+from shared.reddit.high_level_scheduler import RedditHighLevelScheduler
 from shared.reddit.post_model import (
     CreateRedditPostRequest,
     CsvCreateRedditPostRequest,

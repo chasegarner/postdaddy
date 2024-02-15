@@ -135,9 +135,6 @@ class RedditHighLevelScheduler:
         if not existing_post:
             error_message = "Post with update request does not exist"
             raise InvalidInputError(error_message)
-        if existing_post["service"] != "reddit":
-            error_message = "Existing post is not a Reddit post"
-            raise InvalidInputError(error_message)
         subscription = self.subscription_manager.get_subscription(principal.entity_id)
         self.limit_checker.validate_can_edit_post(
             principal,
@@ -173,11 +170,7 @@ class RedditHighLevelScheduler:
             principal, post_request
         )
         existing_post = self.scheduler.get_raw_post(principal, existing_post_id)
-        if (
-            not existing_post
-            or existing_post["service"] != "reddit"
-            or existing_post["lifecycle"] != LifecycleStatus.DRAFT
-        ):
+        if not existing_post or existing_post["lifecycle"] != LifecycleStatus.DRAFT:
             error_message = "Draft post does not exist"
             raise InvalidInputError(error_message)
         return self.scheduler.update_post_as_user(

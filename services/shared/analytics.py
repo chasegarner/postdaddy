@@ -1,5 +1,7 @@
 # TODO: This class should be updated to compute analytics based on the service type
 # It should also use service-specific post schedulers rather than the base scheduler
+# So basically, this should be given a similar treatment to PostScheduler where the
+# variations are just wrapper classes around this one that performs the base operations.
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo

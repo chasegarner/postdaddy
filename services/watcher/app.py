@@ -1,6 +1,7 @@
 import logging
 from typing import Any, cast
 
+from shared.all_posts import AllPostsType
 from shared.content.filesystem import RawFileRecord
 from shared.dynamo import DynamoAdapter
 from shared.dynamo_stream import (
@@ -25,6 +26,8 @@ from shared.events.reddit import (
     RedditPostDeletedEvent,
     RedditPostUpdatedEvent,
 )
+
+# TODO
 from shared.reddit.post_model import RedditPost
 from shared.sqs import SqsAdapter
 from shared.types import LambdaContext
@@ -54,74 +57,80 @@ class PostHandler(TableEventHandler):
     def handle_insert(self, record: DynamoRecordInfo):
         new_item = self._cast(get_new_image(record))
         principal_id = f"{new_item['entity_id']}_{new_item['context_id']}"
-        payload: RedditPostCreatedEvent = {
-            "event_type": EventType.REDDIT_POST_CREATED,
-            "payload": {
-                "new_info": {
-                    "scheduled_date": new_item["scheduled_date"],
-                    "subreddit": new_item["content"]["subreddit"],
-                    "account": new_item["content"]["account"],
-                    "post_id": new_item["id"],
-                    "file_id": _get_file_id(new_item),
-                    "lifecycle": new_item["lifecycle"],
-                }
-            },
-        }
-        self._event_manager.run_event(
-            principal_id, payload, retry_config={"max_retries": 3}
-        )
+        # TODO
+        if new_item["service"] == "reddit":
+            payload: RedditPostCreatedEvent = {
+                "event_type": EventType.REDDIT_POST_CREATED,
+                "payload": {
+                    "new_info": {
+                        "scheduled_date": new_item["scheduled_date"],
+                        "subreddit": new_item["content"]["subreddit"],
+                        "account": new_item["content"]["account"],
+                        "post_id": new_item["id"],
+                        "file_id": _get_file_id(new_item),
+                        "lifecycle": new_item["lifecycle"],
+                    }
+                },
+            }
+            self._event_manager.run_event(
+                principal_id, payload, retry_config={"max_retries": 3}
+            )
 
     def handle_modify(self, record: DynamoRecordInfo):
         new_item = self._cast(get_new_image(record))
         old_item = self._cast(get_old_image(record))
         principal_id = f"{new_item['entity_id']}_{new_item['context_id']}"
-        payload: RedditPostUpdatedEvent = {
-            "event_type": EventType.REDDIT_POST_UPDATED,
-            "payload": {
-                "new_info": {
-                    "scheduled_date": new_item["scheduled_date"],
-                    "subreddit": new_item["content"]["subreddit"],
-                    "account": new_item["content"]["account"],
-                    "post_id": new_item["id"],
-                    "file_id": _get_file_id(new_item),
-                    "lifecycle": new_item["lifecycle"],
+        # TODO
+        if new_item["service"] == "reddit" and old_item["service"] == "reddit":
+            payload: RedditPostUpdatedEvent = {
+                "event_type": EventType.REDDIT_POST_UPDATED,
+                "payload": {
+                    "new_info": {
+                        "scheduled_date": new_item["scheduled_date"],
+                        "subreddit": new_item["content"]["subreddit"],
+                        "account": new_item["content"]["account"],
+                        "post_id": new_item["id"],
+                        "file_id": _get_file_id(new_item),
+                        "lifecycle": new_item["lifecycle"],
+                    },
+                    "old_info": {
+                        "scheduled_date": old_item["scheduled_date"],
+                        "subreddit": old_item["content"]["subreddit"],
+                        "account": old_item["content"]["account"],
+                        "post_id": old_item["id"],
+                        "file_id": _get_file_id(old_item),
+                        "lifecycle": old_item["lifecycle"],
+                    },
                 },
-                "old_info": {
-                    "scheduled_date": old_item["scheduled_date"],
-                    "subreddit": old_item["content"]["subreddit"],
-                    "account": old_item["content"]["account"],
-                    "post_id": old_item["id"],
-                    "file_id": _get_file_id(old_item),
-                    "lifecycle": old_item["lifecycle"],
-                },
-            },
-        }
-        self._event_manager.run_event(
-            principal_id, payload, retry_config={"max_retries": 3}
-        )
+            }
+            self._event_manager.run_event(
+                principal_id, payload, retry_config={"max_retries": 3}
+            )
 
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = self._cast(get_old_image(record))
         principal_id = f"{old_item['entity_id']}_{old_item['context_id']}"
-        payload: RedditPostDeletedEvent = {
-            "event_type": EventType.REDDIT_POST_DELETED,
-            "payload": {
-                "old_info": {
-                    "scheduled_date": old_item["scheduled_date"],
-                    "subreddit": old_item["content"]["subreddit"],
-                    "account": old_item["content"]["account"],
-                    "post_id": old_item["id"],
-                    "file_id": _get_file_id(old_item),
-                    "lifecycle": old_item["lifecycle"],
-                }
-            },
-        }
-        self._event_manager.run_event(
-            principal_id, payload, retry_config={"max_retries": 3}
-        )
+        # TODO
+        if old_item["service"] == "reddit":
+            payload: RedditPostDeletedEvent = {
+                "event_type": EventType.REDDIT_POST_DELETED,
+                "payload": {
+                    "old_info": {
+                        "scheduled_date": old_item["scheduled_date"],
+                        "subreddit": old_item["content"]["subreddit"],
+                        "account": old_item["content"]["account"],
+                        "post_id": old_item["id"],
+                        "file_id": _get_file_id(old_item),
+                        "lifecycle": old_item["lifecycle"],
+                    }
+                },
+            }
+            self._event_manager.run_event(
+                principal_id, payload, retry_config={"max_retries": 3}
+            )
 
     def _cast(self, item: dict[str, Any]):
-        return cast(RedditPost, item)
+        return cast(AllPostsType, item)
 
 
 def _get_file_id(post: RedditPost):

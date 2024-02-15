@@ -1,6 +1,7 @@
 import logging
 from typing import Any, cast
 
+from shared.all_posts import AllPostsType
 from shared.content.filesystem import RawFileRecord
 from shared.dynamo import DynamoAdapter
 from shared.dynamo_stream import (
@@ -19,7 +20,6 @@ from shared.events.model import EventType
 from shared.importer import ImportSessionRecord
 from shared.post_model import LifecycleStatus
 from shared.reddit.authorization import RawRedditAccountInfoRow
-from shared.reddit.post_model import RedditPost
 from shared.sqs import SqsAdapter
 from shared.subscription import RawSubscriptionRow
 from shared.thirdparty.redgifs.authorizer import RawRedgifsUserInfoRecord
@@ -110,7 +110,7 @@ class PostHandler(TableEventHandler):
         )
 
     def _cast(self, item: dict[str, Any]):
-        return cast(RedditPost, item)
+        return cast(AllPostsType, item)
 
 
 class SocialAccountHandler(TableEventHandler):

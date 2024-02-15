@@ -24,7 +24,7 @@ _IMPORT_SESSION_COLUMN_NAME = "open_sessions"
 _IMPORT_SESSION_SORT_KEY_VALUE = "import_post_session"
 _ACTIVE_CONNECTIONS_COLUMN_NAME = "active_connections"
 _START_DATE_SORT_KEY_VALUE = "start_date"
-_AGGREGATABLE_ACCOUNT_TYPES = frozenset(["reddit"])
+_AGGREGATABLE_ACCOUNT_TYPES = frozenset(["reddit", "tiktok"])
 
 
 class _FileQuotaInfo(TypedDict):

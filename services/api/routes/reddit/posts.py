@@ -3,12 +3,15 @@ import logging
 from typing import TypedDict
 
 from api.controller.controller import Controller
-from api.high_level_scheduler import PostWarnings, TimeslotInUseForAccountError
 from api.request import create_standalone_post, get_posts_request
 from api.router import controller, router
 from shared.dynamo import LogicError
 from shared.post_model import LifecycleStatus
 from shared.principal import Principal
+from shared.reddit.high_level_scheduler import (
+    PostWarnings,
+    TimeslotInUseForAccountError,
+)
 from shared.routing import (
     ErrorResponse,
     HttpMethod,

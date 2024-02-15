@@ -146,9 +146,13 @@ class RedditScheduler:
         return result
 
     def get_raw_post_with_entity_id(self, entity_id: str, sort_key: str):
-        return self._base_post_scheduler.get_raw_post_with_entity_id(
+        result = self._base_post_scheduler.get_raw_post_with_entity_id(
             entity_id, sort_key
         )
+        if result is not None and result["service"] != "reddit":
+            error_message = "Existing post is not a Reddit post"
+            raise InvalidInputError(error_message)
+        return result
 
     def get_posts(
         self,

@@ -410,8 +410,6 @@ def _send_account_deauthorized_email(
         )
         if not post:
             return
-        if post["service"] != "reddit":
-            return
         template: EmailTemplate = {
             "type": "reddit-account-deauthorized-on-post-attempt",
             "reddit_account_name": event_body["account"],
@@ -424,8 +422,6 @@ def _send_account_deauthorized_email(
         )
         if not post:
             return
-        if post["service"] != "reddit":
-            return
         template: EmailTemplate = {
             "type": "reddit-account-deauthorized-on-deletion-attempt",
             "reddit_account_name": event_body["account"],
@@ -437,8 +433,6 @@ def _send_account_deauthorized_email(
             event_body["entity_id"], event_body["post_sort_key"]
         )
         if not post:
-            return
-        if post["service"] != "reddit":
             return
         template: EmailTemplate = {
             "type": "reddit-account-deauthorized-on-analytics-update-attempt",
