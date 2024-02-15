@@ -1,3 +1,6 @@
+# TODO: This class should be updated to compute analytics based on the service type
+# It should also use service-specific post schedulers rather than the base scheduler
+
 from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal

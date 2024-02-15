@@ -273,14 +273,14 @@ RedditPost = (
 )
 
 
-class _RedditPostDeletionInfo(TypedDict):
+class RedditPostDeletionParameters(TypedDict):
     reddit_id: str
     karma_threshold: int | None
     account: str
 
 
 class RedditPostDeletion(DeletionMetadataBase):
-    deletion: _RedditPostDeletionInfo
+    deletion: RedditPostDeletionParameters
     service: Literal["reddit"]
 
 
@@ -362,13 +362,6 @@ class RedditPostAnalytics(AnalyticsMetadataBase):
 
 
 RedditRowTypes = RedditPostAnalytics | RedditPost | RedditPostDeletion
-
-
-CancelPostFailureCode = Literal[
-    "PD_MORE_THAN_ONE_POST_IN_TIMESLOT",
-    "PD_POST_LIMIT_EXCEEDED",
-    "PD_SOCIAL_ACCOUNT_LIMIT_EXCEEDED",
-]
 
 
 SubmitPostFailureCode = Literal[

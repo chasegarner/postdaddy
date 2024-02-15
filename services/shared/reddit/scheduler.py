@@ -2,7 +2,12 @@ from collections.abc import Iterable
 from datetime import timedelta
 from typing import Any, Literal, cast
 
-from shared.date import get_datetime_from_iso_string, get_iso_time_string, now
+from shared.date import (
+    compute_rounded_date_with_offset_iso,
+    get_datetime_from_iso_string,
+    get_iso_time_string,
+    now,
+)
 from shared.dynamo import QueryArgsBuilder
 from shared.dynamo_expression import (
     AndExpression,
@@ -17,9 +22,16 @@ from shared.reddit.post_model import (
     ComputedRedditPostRequestInfoForScheduler,
     CreateRedditPostRequest,
     DraftRedditPost,
+    OptionalRedditSummarizedPostAnalytics,
     RawRedditPostContent,
+    RedditAutoPostDeletionInfo,
     RedditPost,
+    RedditPostCaveats,
+    RedditPostContentUploadInfo,
+    RedditPostDeletionParameters,
+    RedditSummarizedPostAnalytics,
     ScheduledRedditPost,
+    SubmitPostFailureCode,
 )
 from shared.scheduling.scheduler import PostScheduler
 from shared.scheduling.shared import (
@@ -109,6 +121,14 @@ class RedditScheduler:
 
         return reddit_transformer.make_user_visible_post(merged_post)
 
+    def update_post_analytics(
+        self,
+        entity_id: str,
+        sort_key: str,
+        analytics: OptionalRedditSummarizedPostAnalytics,
+    ):
+        self._base_post_scheduler.update_post_analytics(entity_id, sort_key, analytics)
+
     def get_post(self, principal: Principal, user_visible_post_id: str):
         result = self._base_post_scheduler.get_post(principal, user_visible_post_id)
         if result is None:
@@ -124,6 +144,11 @@ class RedditScheduler:
         if result is None or result["service"] != "reddit":
             return None
         return result
+
+    def get_raw_post_with_entity_id(self, entity_id: str, sort_key: str):
+        return self._base_post_scheduler.get_raw_post_with_entity_id(
+            entity_id, sort_key
+        )
 
     def get_posts(
         self,
@@ -171,6 +196,102 @@ class RedditScheduler:
     def delete_post(self, principal: Principal, post_id: str):
         self._base_post_scheduler.delete_post(principal, post_id)
 
+    def attach_post_caveats(self, post: RedditPost, caveats: list[RedditPostCaveats]):
+        self._base_post_scheduler.attach_post_caveats(post, caveats)
+
+    def schedule_post_deletion(
+        self,
+        entity_id: str,
+        *,
+        post_sort_key: str,
+        post_composite_key: str,
+        analytics_sort_key: str,
+        account: str,
+        reddit_id: str,
+        posted_date: str,
+        interval_in_hours: int,
+        karma_threshold: int | None,
+    ):
+        fire_date = compute_rounded_date_with_offset_iso(
+            posted_date, offset_in_seconds=(interval_in_hours * 60 * 60)
+        )
+
+        deletion_parameters: RedditPostDeletionParameters = {
+            "reddit_id": reddit_id,
+            "karma_threshold": karma_threshold,
+            "account": account,
+        }
+
+        post_appended_deletion_info: RedditAutoPostDeletionInfo = {
+            "canceled": False,
+            "fire_date": fire_date,
+        }
+
+        return self._base_post_scheduler.schedule_post_deletion(
+            entity_id,
+            post_sort_key=post_sort_key,
+            post_composite_key=post_composite_key,
+            analytics_sort_key=analytics_sort_key,
+            fire_date=fire_date,
+            service="reddit",
+            deletion_parameters=deletion_parameters,
+            post_appended_deletion_info=post_appended_deletion_info,
+        )
+
+    def mark_post_as_succeeded(
+        self,
+        post: RedditPost,
+        posted_date: str,
+        url: str,
+        upload: RedditPostContentUploadInfo | None,
+    ):
+        default_analytics_values: RedditSummarizedPostAnalytics = {
+            "score": 0,
+            "comment_count": 0,
+            "last_refreshed": "never",
+            "times_refreshed": 0,
+            "deleted": False,
+            "deletion_cause": None,
+        }
+        result = self._base_post_scheduler.mark_post_as_succeeded(
+            post,
+            posted_date,
+            url,
+            {
+                "upload": upload,
+                "analytics": default_analytics_values,
+            },
+        )
+        if result["service"] != "reddit":
+            error_message = "There's no way this isn't a Reddit post"
+            raise PreconditionError(error_message)
+        return result
+
+    def mark_post_as_failed(
+        self, post: RedditPost, reasons: list[SubmitPostFailureCode]
+    ):
+        return self._base_post_scheduler.mark_post_as_failed(post, reasons)
+
+    def unsafe_mark_post_as_failed(self, post: RedditPost, reasons: list[str]):
+        return self._base_post_scheduler.unsafe_mark_post_as_failed(post, reasons)
+
+    def mark_post_id_as_failed(
+        self,
+        principal: SimplePrincipal,
+        sort_key: str,
+        reasons: list[SubmitPostFailureCode],
+    ):
+        return self._base_post_scheduler.mark_post_id_as_failed(
+            principal, sort_key, reasons
+        )
+
+    def reschedule_post(
+        self, principal: SimplePrincipal, sort_key: str, retry_interval_in_seconds: int
+    ):
+        return self._base_post_scheduler.reschedule_post(
+            principal, sort_key, retry_interval_in_seconds
+        )
+
     def mark_upload_as_deleted(
         self, principal: SimplePrincipal, user_visible_post_id: str
     ):
@@ -194,6 +315,51 @@ class RedditScheduler:
         return self._base_post_scheduler.update_post(
             post, {"upload": {**upload_data, "deleted": True}}
         )
+
+    def mark_delete_as_failed(self, entity_id: str, post_sort_key: str):
+        return self._base_post_scheduler.mark_delete_as_failed(entity_id, post_sort_key)
+
+    def get_scheduled_posts_for_account_and_subreddit_in_bidirectional_24_hour_window(
+        self,
+        principal: Principal,
+        account_name: str,
+        subreddit: str,
+        iso_timestamp: str,
+    ):
+        scheduled_date = get_datetime_from_iso_string(iso_timestamp)
+
+        lower_bound = get_iso_time_string(
+            scheduled_date + timedelta(hours=-24, seconds=1)
+        )
+        upper_bound = get_iso_time_string(
+            scheduled_date + timedelta(hours=24, seconds=-1)
+        )
+
+        minimum_sort_key = (
+            f"post_{LifecycleStatus.SCHEDULED}_{principal.context_id}_{lower_bound}"
+        )
+        maximum_sort_key = (
+            f"post_{LifecycleStatus.SCHEDULED}_{principal.context_id}_{upper_bound}"
+        )
+
+        query_args_builder = QueryArgsBuilder(
+            partition_key=make_standalone_post_partition_key(principal),
+            index_name="GroupLookupIndex",
+            filter=AndExpression(
+                [
+                    EqExpression("content.normalized_account", account_name.lower()),
+                    EqExpression("content.normalized_subreddit", subreddit.lower()),
+                ]
+            ),
+        )
+        result = list(
+            self._base_post_scheduler.query_raw_posts(
+                query_args_builder.between(
+                    "composite_key", minimum_sort_key, maximum_sort_key
+                )
+            )
+        )
+        return cast(list[ScheduledRedditPost], result)
 
     def get_scheduled_posts_for_account_and_timeslot(
         self, principal: Principal, account_name: str, iso_timestamp: str

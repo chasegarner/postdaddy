@@ -128,11 +128,6 @@ async def post_to_reddit(
         )
         return
 
-    # This is here to satisfy the type-checker. There should be no point that this service
-    # ever gets invoked with another post type.
-    if post["service"] != "reddit":
-        return
-
     if post["lifecycle"] != LifecycleStatus.SCHEDULED:
         # This should never happen since this is the only service that modifies a post's lifecycle.
         # There's also a guard in the PostLoaderService that prevents these posts from being loaded.
@@ -334,10 +329,6 @@ async def post_to_reddit(
         upload_info,
     )
 
-    # TODO: Replace these checks with RedditPostScheduler class usage
-    if post["service"] != "reddit":
-        raise ValueError
-
     if (comments := post["content"]["comments"]) and (
         isinstance(submission, FallbackSubmission)
         or not await _post_comments_on_post(
@@ -477,14 +468,16 @@ async def _write_post_deletion_row_if_necessary(
         try:
             context.scheduler.schedule_post_deletion(
                 post["entity_id"],
-                post["sort_key"],
-                post["composite_key"],
-                analytics_sort_key,
-                post["content"]["account"],
-                reddit_submission_id,
-                post_date,
-                int(post["deletion_options"]["interval_in_hours"]),
-                None if karma_threshold is None else int(karma_threshold),
+                post_sort_key=post["sort_key"],
+                post_composite_key=post["composite_key"],
+                analytics_sort_key=analytics_sort_key,
+                account=post["content"]["account"],
+                reddit_id=reddit_submission_id,
+                posted_date=post_date,
+                interval_in_hours=int(post["deletion_options"]["interval_in_hours"]),
+                karma_threshold=None
+                if karma_threshold is None
+                else int(karma_threshold),
             )
         except Exception:
             logger.exception(

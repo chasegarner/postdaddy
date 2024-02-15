@@ -1,14 +1,18 @@
 from collections.abc import Iterable, Sequence
-from datetime import timedelta
 import logging
 from typing import Any, Literal, TypedDict, cast
 
-from shared.all_posts import AllPostRowTypes, AllPostsType, AllUserVisiblePostType
+from shared.all_posts import (
+    AllDeletionParameterTypes,
+    AllPostAnalyticsPayloadTypes,
+    AllPostAppendedDeletionInfoTypes,
+    AllPostRowTypes,
+    AllPostsType,
+    AllUserVisiblePostType,
+)
 from shared.date import (
     compute_rounded_date_with_offset,
-    compute_rounded_date_with_offset_iso,
     get_datetime_from_iso_string,
-    get_iso_time_string,
     now,
 )
 from shared.dynamo import (
@@ -26,20 +30,13 @@ from shared.dynamo_expression import (
     NeExpression,
 )
 from shared.error import ConflictError, DisallowedOperationError, PreconditionError
-from shared.post_model import LifecycleStatus, PostStatus
-from shared.principal import Principal, SimplePrincipal
-from shared.reddit.post_model import (
+from shared.post_model import (
     CancelPostFailureCode,
-    OptionalRedditSummarizedPostAnalytics,
-    RedditAutoPostDeletionInfo,
-    RedditPost,
-    RedditPostCaveats,
-    RedditPostContentUploadInfo,
-    RedditPostDeletion,
-    RedditSummarizedPostAnalytics,
-    ScheduledRedditPost,
-    SubmitPostFailureCode,
+    DeletionMetadataBase,
+    LifecycleStatus,
+    PostStatus,
 )
+from shared.principal import SimplePrincipal
 from shared.scheduling.shared import (
     PARTITION_KEY_NAME,
     SORT_KEY_NAME,
@@ -286,48 +283,6 @@ class PostScheduler:
             "LastEvaluatedKey"
         )
 
-    def get_scheduled_posts_for_account_and_subreddit_in_bidirectional_24_hour_window(
-        self,
-        principal: Principal,
-        account_name: str,
-        subreddit: str,
-        iso_timestamp: str,
-    ):
-        scheduled_date = get_datetime_from_iso_string(iso_timestamp)
-
-        lower_bound = get_iso_time_string(
-            scheduled_date + timedelta(hours=-24, seconds=1)
-        )
-        upper_bound = get_iso_time_string(
-            scheduled_date + timedelta(hours=24, seconds=-1)
-        )
-
-        minimum_sort_key = (
-            f"post_{LifecycleStatus.SCHEDULED}_{principal.context_id}_{lower_bound}"
-        )
-        maximum_sort_key = (
-            f"post_{LifecycleStatus.SCHEDULED}_{principal.context_id}_{upper_bound}"
-        )
-
-        query_args_builder = QueryArgsBuilder(
-            partition_key=make_standalone_post_partition_key(principal),
-            index_name="GroupLookupIndex",
-            filter=AndExpression(
-                [
-                    EqExpression("content.normalized_account", account_name.lower()),
-                    EqExpression("content.normalized_subreddit", subreddit.lower()),
-                ]
-            ),
-        )
-        result = list(
-            self._engine.query_all(
-                query_args_builder.between(
-                    "composite_key", minimum_sort_key, maximum_sort_key
-                )
-            )
-        )
-        return cast(list[ScheduledRedditPost], result)
-
     def _build_posts(
         self,
         raw_rows: list[AllPostsType],
@@ -408,40 +363,26 @@ class PostScheduler:
 
     def mark_post_as_succeeded(
         self,
-        post: RedditPost,
+        post: AllPostsType,
         posted_date: str,
         url: str,
-        upload: RedditPostContentUploadInfo | None,
+        additional_keys: dict[str, Any],
     ):
-        default_analytics_values: RedditSummarizedPostAnalytics = {
-            "score": 0,
-            "comment_count": 0,
-            "last_refreshed": "never",
-            "times_refreshed": 0,
-            "deleted": False,
-            "deletion_cause": None,
-        }
         return self._update_post_status(
             post,
             LifecycleStatus.COMPLETED,
             PostStatus.COMPLETED,
-            {
-                "posted_date": posted_date,
-                "url": url,
-                "caveats": [],
-                "upload": upload,
-                "analytics": default_analytics_values,
-            },
+            {"posted_date": posted_date, "url": url, "caveats": [], **additional_keys},
         )
 
-    def attach_post_caveats(self, post: RedditPost, caveats: list[RedditPostCaveats]):
+    def attach_post_caveats(self, post: AllPostsType, caveats: Sequence[str]):
         self.update_post(post, {"caveats": caveats})
 
     def update_post_analytics(
         self,
         entity_id: str,
         sort_key: str,
-        analytics: OptionalRedditSummarizedPostAnalytics,
+        analytics: AllPostAnalyticsPayloadTypes,
     ):
         self._engine.update(
             {"name": PARTITION_KEY_NAME, "value": entity_id},
@@ -450,9 +391,7 @@ class PostScheduler:
             merge_maps=True,
         )
 
-    def mark_post_as_failed(
-        self, post: AllPostsType, reasons: list[SubmitPostFailureCode]
-    ):
+    def mark_post_as_failed(self, post: AllPostsType, reasons: Sequence[str]):
         return self._update_post_status(
             post,
             LifecycleStatus.ATTENTION,
@@ -472,7 +411,7 @@ class PostScheduler:
         self,
         principal: SimplePrincipal,
         sort_key: str,
-        reasons: list[SubmitPostFailureCode],
+        reasons: Sequence[str],
     ):
         return self._get_and_update_post_status(
             principal,
@@ -502,20 +441,16 @@ class PostScheduler:
     def schedule_post_deletion(
         self,
         entity_id: str,
+        *,
         post_sort_key: str,
         post_composite_key: str,
         analytics_sort_key: str,
-        account: str,
-        reddit_id: str,
-        posted_date: str,
-        interval_in_hours: int,
-        karma_threshold: int | None,
+        fire_date: str,
+        service: str,
+        deletion_parameters: AllDeletionParameterTypes,
+        post_appended_deletion_info: AllPostAppendedDeletionInfoTypes,
     ):
-        fire_date = compute_rounded_date_with_offset_iso(
-            posted_date, offset_in_seconds=(interval_in_hours * 60 * 60)
-        )
-
-        deletion: RedditPostDeletion = {
+        deletion_metadata_base: DeletionMetadataBase = {
             PARTITION_KEY_NAME: entity_id,
             SORT_KEY_NAME: f"deletion_{post_sort_key.split('_')[-1]}",
             "post_sort_key": post_sort_key,
@@ -523,24 +458,19 @@ class PostScheduler:
             "composite_key": f"deletion_{post_composite_key}",
             "fire_date": fire_date,
             "type": "deletion",
-            "service": "reddit",
-            "deletion": {
-                "reddit_id": reddit_id,
-                "karma_threshold": karma_threshold,
-                "account": account,
-            },
+        }
+
+        deletion = {
+            **deletion_metadata_base,
+            "service": service,
+            "deletion": deletion_parameters,
         }
         self._engine.write(deletion)
-
-        post_autodelete_info: RedditAutoPostDeletionInfo = {
-            "canceled": False,
-            "fire_date": fire_date,
-        }
 
         self._engine.update(
             {"name": PARTITION_KEY_NAME, "value": entity_id},
             {"name": SORT_KEY_NAME, "value": post_sort_key},
-            {"autodelete": post_autodelete_info},
+            {"autodelete": post_appended_deletion_info},
         )
 
     def mark_delete_as_failed(self, entity_id: str, post_sort_key: str):

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from shared.analytics import AnalyticsManager
 from shared.content.filesystem import ContentFilesystem
 from shared.dynamo import DynamoAdapter
-from shared.scheduling.scheduler import PostScheduler
+from shared.reddit.scheduler import RedditScheduler
 from shared.subscription import SubscriptionManager
 from shared.thirdparty.imgvault.api import ImgvaultKey
 from shared.thirdparty.imgvault.authorizer import ImgvaultConnectionsAccessor
@@ -15,7 +15,7 @@ from shared.uploads import UploadHandler
 
 @dataclass(frozen=True)
 class SubmissionContext:
-    scheduler: PostScheduler
+    scheduler: RedditScheduler
     filesystem: ContentFilesystem
     imgur_uploader: UploadHandler[None, str]
     analytics: AnalyticsManager

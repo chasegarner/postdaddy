@@ -88,3 +88,10 @@ class DeletionMetadataBase(TypedDict):
     analytics_sort_key: str
     fire_date: str
     type: Literal["deletion"]
+
+
+CancelPostFailureCode = Literal[
+    "PD_MORE_THAN_ONE_POST_IN_TIMESLOT",
+    "PD_POST_LIMIT_EXCEEDED",
+    "PD_SOCIAL_ACCOUNT_LIMIT_EXCEEDED",
+]

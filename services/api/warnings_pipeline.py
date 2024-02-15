@@ -14,7 +14,7 @@ from shared.reddit.post_model import (
     RedditMediaUploadDestination,
     RedditPost,
 )
-from shared.scheduling.scheduler import PostScheduler
+from shared.reddit.scheduler import RedditScheduler
 from shared.subscription import Subscription
 
 logger = logging.getLogger(__name__)
@@ -206,7 +206,7 @@ class NoRedgifsAccountLinkedToRedditAccountStrategy:
 
 @dataclass(frozen=True)
 class PostScheduledWithin24HoursInTheSameSubredditStrategy:
-    post_scheduler: PostScheduler
+    post_scheduler: RedditScheduler
 
     def check(
         self,
@@ -240,7 +240,7 @@ class PostWarningsPipeline:
         *,
         content_filesystem: ContentFilesystem,
         reddit_connections_accessor: RedditConnectionsAccessor,
-        reddit_post_scheduler: PostScheduler,
+        reddit_post_scheduler: RedditScheduler,
         reddit_metadata_manager: RedditMetadataManager,
     ):
         self._content_filesystem = content_filesystem

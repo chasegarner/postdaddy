@@ -92,6 +92,7 @@ class Controller:
         cursor_manager: CursorManager,
         content_deleter: ContentDeleter,
     ):
+        reddit_scheduler = RedditScheduler(post_scheduler)
         self._reddit_connections_accessor = reddit_connections_accessor
         self._subscription_manager = subscription_manager
         self._usage_manager = usage_manager
@@ -112,7 +113,7 @@ class Controller:
         self._cursor_manager = cursor_manager
         self._content_deleter = content_deleter
         self._reddit_scheduler = RedditHighLevelScheduler(
-            RedditScheduler(post_scheduler),
+            reddit_scheduler,
             validation_pipeline,
             importer,
             LimitChecker(usage_manager),
@@ -120,7 +121,7 @@ class Controller:
             PostWarningsPipeline(
                 content_filesystem=content_manager,
                 reddit_connections_accessor=self._reddit_connections_accessor,
-                reddit_post_scheduler=post_scheduler,
+                reddit_post_scheduler=reddit_scheduler,
                 reddit_metadata_manager=reddit_metadata_manager,
             ),
             subscription_manager,

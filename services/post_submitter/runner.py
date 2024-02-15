@@ -26,6 +26,7 @@ from shared.reddit.authorization import (
     RedditConnectionsAccessor,
 )
 from shared.reddit.client import RedditClient, RedditSecret
+from shared.reddit.scheduler import RedditScheduler
 from shared.scheduling.scheduler import PostScheduler
 from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
@@ -144,7 +145,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     failures: list[str] = []
 
     context = SubmissionContext(
-        _scheduler,
+        RedditScheduler(_scheduler),
         _content_filesystem,
         _imgur_uploader,
         _analytics_manager,
