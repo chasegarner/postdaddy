@@ -11,7 +11,7 @@ from shared.dynamo import DynamoItemType
 from shared.post_model import LifecycleStatus
 from shared.reddit.authorization import ReadOnlyRedditConnectionsAccessor
 from shared.reddit.post_model import RedditPost, RedditPostDeletion
-from shared.scheduler import PostScheduler
+from shared.scheduling.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
 from shared.user import NativeUserManager
@@ -62,15 +62,18 @@ class PostEnqueuer:
         logger.warning("%s item(s) found", len(items))
 
         for item in items:
-            if item["type"] == "standalone":
-                self._enqueue_scheduled_post(item, accounts_posting_in_timeslot)
-            elif item["type"] == "deletion":
-                logger.warning("Encountered a post deletion item")
-                self._enqueue_post_deletion(item)
-            elif item["type"] == "analytics":
-                self._enqueue_stats_update(item)
+            if item["service"] == "reddit":
+                if item["type"] == "standalone":
+                    self._enqueue_scheduled_post(item, accounts_posting_in_timeslot)
+                elif item["type"] == "deletion":
+                    logger.warning("Encountered a post deletion item")
+                    self._enqueue_post_deletion(item)
+                elif item["type"] == "analytics":
+                    self._enqueue_stats_update(item)
+                else:
+                    logger.error("Unrecognized event type")
             else:
-                logger.error("Unrecognized event type")
+                logger.error("Post service %s is not supported yet", item["service"])
 
         return last_key
 

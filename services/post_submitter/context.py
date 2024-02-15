@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from shared.analytics import AnalyticsManager
 from shared.content.filesystem import ContentFilesystem
 from shared.dynamo import DynamoAdapter
-from shared.scheduler import PostScheduler
+from shared.scheduling.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.thirdparty.imgvault.api import ImgvaultKey
 from shared.thirdparty.imgvault.authorizer import ImgvaultConnectionsAccessor

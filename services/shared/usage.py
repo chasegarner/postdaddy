@@ -8,7 +8,7 @@ from shared.alerts import send_alert
 from shared.date import get_datetime_from_iso_string, get_iso_time_string
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.principal import SimplePrincipal
-from shared.scheduler import PostScheduler
+from shared.scheduling.scheduler import PostScheduler
 
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "usage_type"

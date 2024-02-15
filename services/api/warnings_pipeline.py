@@ -12,9 +12,9 @@ from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.post_model import (
     CreateRedditPostRequest,
     RedditMediaUploadDestination,
-    UserVisibleRedditPost,
+    RedditPost,
 )
-from shared.scheduler import PostScheduler
+from shared.scheduling.scheduler import PostScheduler
 from shared.subscription import Subscription
 
 logger = logging.getLogger(__name__)
@@ -55,7 +55,7 @@ class ContentPreviouslyUsedStrategy:
         principal: Principal,
         *,
         new_post: CreateRedditPostRequest,
-        existing_post: UserVisibleRedditPost | None,
+        existing_post: RedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
@@ -97,7 +97,7 @@ class ContentPreviouslyPostedToSubredditStrategy:
         principal: Principal,
         *,
         new_post: CreateRedditPostRequest,
-        existing_post: UserVisibleRedditPost | None,
+        existing_post: RedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
@@ -134,7 +134,7 @@ class VideoTooLongForRedgifsStrategy:
         principal: Principal,
         *,
         new_post: CreateRedditPostRequest,
-        existing_post: UserVisibleRedditPost | None,
+        existing_post: RedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
@@ -170,7 +170,7 @@ class NoRedgifsAccountLinkedToRedditAccountStrategy:
         principal: Principal,
         *,
         new_post: CreateRedditPostRequest,
-        existing_post: UserVisibleRedditPost | None,
+        existing_post: RedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
@@ -213,7 +213,7 @@ class PostScheduledWithin24HoursInTheSameSubredditStrategy:
         principal: Principal,
         *,
         new_post: CreateRedditPostRequest,
-        existing_post: UserVisibleRedditPost | None,
+        existing_post: RedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
@@ -257,7 +257,7 @@ class PostWarningsPipeline:
         principal: Principal,
         *,
         new_post: CreateRedditPostRequest,
-        existing_post: UserVisibleRedditPost | None = None,
+        existing_post: RedditPost | None = None,
         subscription: Subscription | None,
         media_destination: RedditMediaUploadDestination | None,
     ):
@@ -287,7 +287,7 @@ class PostWarningsPipeline:
 
 def _is_file_the_same(
     new_post: CreateRedditPostRequest,
-    existing_post: UserVisibleRedditPost | None,
+    existing_post: RedditPost | None,
 ):
     if (
         existing_post is not None

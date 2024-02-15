@@ -128,6 +128,11 @@ async def post_to_reddit(
         )
         return
 
+    # This is here to satisfy the type-checker. There should be no point that this service
+    # ever gets invoked with another post type.
+    if post["service"] != "reddit":
+        return
+
     if post["lifecycle"] != LifecycleStatus.SCHEDULED:
         # This should never happen since this is the only service that modifies a post's lifecycle.
         # There's also a guard in the PostLoaderService that prevents these posts from being loaded.
@@ -328,6 +333,10 @@ async def post_to_reddit(
         submission.permalink,
         upload_info,
     )
+
+    # TODO: Replace these checks with RedditPostScheduler class usage
+    if post["service"] != "reddit":
+        raise ValueError
 
     if (comments := post["content"]["comments"]) and (
         isinstance(submission, FallbackSubmission)

@@ -60,7 +60,7 @@ from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 from shared.routing import ErrorResponse, PrincipalRouter, RequestContext
-from shared.scheduler import PostScheduler
+from shared.scheduling.scheduler import PostScheduler
 from shared.secret import get_secret, get_typed_secret
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter

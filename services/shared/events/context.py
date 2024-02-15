@@ -24,7 +24,7 @@ from shared.metrics import use_metrics
 from shared.reddit.authorization import RedditConnectionsAccessor
 from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
-from shared.scheduler import PostScheduler
+from shared.scheduling.scheduler import PostScheduler
 from shared.teams import TeamManager
 from shared.thirdparty.redgifs.authorizer import (
     RedgifsAuthorizer,

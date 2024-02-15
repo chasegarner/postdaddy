@@ -12,7 +12,7 @@ from shared.deletion import (
 from shared.dynamo import DynamoAdapter
 from shared.environment import require
 from shared.principal import SimplePrincipal
-from shared.scheduler import PostScheduler
+from shared.scheduling.scheduler import PostScheduler
 from shared.sqs import SqsAdapter
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.types import LambdaContext, LambdaSqsEvent

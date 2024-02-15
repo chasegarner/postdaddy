@@ -15,7 +15,7 @@ from shared.date import (
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.principal import Principal, SimplePrincipal, UserIdPrincipal
 from shared.reddit.post_model import RedditDeletionCause, RedditPostAnalytics
-from shared.scheduler import PostScheduler
+from shared.scheduling.scheduler import PostScheduler
 
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sort_key"

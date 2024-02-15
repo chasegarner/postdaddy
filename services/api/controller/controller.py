@@ -16,6 +16,7 @@ from shared.date import (
     get_iso_time_string,
 )
 from shared.deletion import ContentDeleter, EventAlreadyRunningError
+from shared.dynamo import QueryOpArgs
 from shared.error import (
     ConflictError,
     PermissionsError,
@@ -43,9 +44,10 @@ from shared.reddit.post_model import (
     CsvCreateRedditPostRequest,
     RedditThirdPartyUploadProvider,
 )
+from shared.reddit.scheduler import RedditScheduler
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
-from shared.scheduler import PostScheduler
+from shared.scheduling.scheduler import PostScheduler
 from shared.subscription import Subscription, SubscriptionManager
 from shared.teams import Permission, require
 from shared.thirdparty.imgvault import authorizer as imgvault_authorizer
@@ -110,7 +112,7 @@ class Controller:
         self._cursor_manager = cursor_manager
         self._content_deleter = content_deleter
         self._reddit_scheduler = RedditHighLevelScheduler(
-            post_scheduler,
+            RedditScheduler(post_scheduler),
             validation_pipeline,
             importer,
             LimitChecker(usage_manager),
@@ -124,6 +126,7 @@ class Controller:
             subscription_manager,
             content_manager,
         )
+        self._base_post_scheduler = post_scheduler
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -237,10 +240,18 @@ class Controller:
         )
 
     def get_all_posts_subsequent(self, principal: Principal, cursor: str):
-        return self._reddit_scheduler.get_all_posts_subsequent(principal, cursor)
+        args = self._cursor_manager.decrypt_cursor(cursor, QueryOpArgs)
+        posts = self._base_post_scheduler.get_posts_subsequent_page(principal, args)
+
+        return {
+            "posts": posts["posts"],
+            "cursor": self._cursor_manager.encrypt_cursor(posts["next_args"])
+            if posts["next_args"] is not None
+            else None,
+        }
 
     def get_failed_post_count(self, principal: Principal):
-        return self._reddit_scheduler.get_failed_post_count(principal)
+        return self._base_post_scheduler.get_failure_count(principal)
 
     def get_post_analytics(
         self,

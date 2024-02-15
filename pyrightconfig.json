@@ -1,8 +1,17 @@
 {
-  "include": ["services"],
-  "exclude": ["services/.tox", "services/.venv"],
-  "ignore": ["scripts/index_backfill/scrape_redditlist.py"],
+  "include": [
+    "services"
+  ],
+  "exclude": [
+    "services/.tox",
+    "services/.venv"
+  ],
+  "ignore": [
+    "scripts/index_backfill/scrape_redditlist.py"
+  ],
   "reportMissingTypeStubs": false,
   "reportUnnecessaryTypeIgnoreComment": true,
-  "reportUnnecessaryCast": true
+  "reportUnnecessaryCast": true,
+  "venvPath": "./services",
+  "venv": ".venv"
 }

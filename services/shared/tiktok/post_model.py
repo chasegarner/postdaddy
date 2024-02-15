@@ -5,7 +5,9 @@ from shared.post_model import (
     AttentionPostMixin,
     CompletedPostMixin,
     DraftPostMixin,
+    LifecycleStatus,
     PostMetadataBase,
+    PostStatus,
     ScheduledPostMixin,
 )
 
@@ -69,3 +71,58 @@ class TikTokAttentionPost(_TikTokAttentionPostMetadata, _TikTokUserEditablePostF
 TikTokPost = (
     TikTokDraftPost | TikTokScheduledPost | TikTokCompletedPost | TikTokAttentionPost
 )
+
+
+class _TikTokUserVisiblePostContent(TypedDict):
+    title: str
+
+
+class _TikTokUserVisiblePostBase(TypedDict):
+    service: Literal["tiktok"]
+    id: str
+    content: _TikTokUserVisiblePostContent
+    date_created: str
+    date_updated: str
+    date_scheduled: str
+    account: str
+    # created_by: str
+    # last_updated_by: str
+
+
+class _TikTokUserVisibleScheduledPost(_TikTokUserVisiblePostBase):
+    status: Literal[PostStatus.SCHEDULED, PostStatus.RESCHEDULED, PostStatus.PENDING]
+    lifecycle: Literal[LifecycleStatus.SCHEDULED]
+
+
+class _TikTokUserVisibleDraftPost(_TikTokUserVisiblePostBase):
+    status: Literal["draft"]
+    lifecycle: Literal[LifecycleStatus.DRAFT]
+
+
+class _TikTokUserVisibleCompletedPost(_TikTokUserVisiblePostBase):
+    date_posted: str
+    lifecycle: Literal[LifecycleStatus.COMPLETED]
+    status: Literal[PostStatus.COMPLETED]
+    link: str
+    caveats: list[str]
+    likes: int | Decimal
+    comments: int | Decimal
+    last_refreshed: str
+
+
+class _TikTokUserVisibleAttentionPost(_TikTokUserVisiblePostBase):
+    lifecycle: Literal[LifecycleStatus.ATTENTION]
+    status: Literal[PostStatus.CANCELED, PostStatus.FAILED]
+    date_attempted: str
+    failure_codes: list[str]
+
+
+TikTokUserVisiblePost = (
+    _TikTokUserVisibleScheduledPost
+    | _TikTokUserVisibleDraftPost
+    | _TikTokUserVisibleCompletedPost
+    | _TikTokUserVisibleAttentionPost
+)
+
+
+TikTokRowTypes = TikTokPost

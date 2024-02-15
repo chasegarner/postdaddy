@@ -26,7 +26,7 @@ from shared.reddit.authorization import (
     RedditConnectionsAccessor,
 )
 from shared.reddit.client import RedditClient, RedditSecret
-from shared.scheduler import PostScheduler
+from shared.scheduling.scheduler import PostScheduler
 from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
@@ -409,6 +409,8 @@ def _send_account_deauthorized_email(
         )
         if not post:
             return
+        if post["service"] != "reddit":
+            return
         template: EmailTemplate = {
             "type": "reddit-account-deauthorized-on-post-attempt",
             "reddit_account_name": event_body["account"],
@@ -421,6 +423,8 @@ def _send_account_deauthorized_email(
         )
         if not post:
             return
+        if post["service"] != "reddit":
+            return
         template: EmailTemplate = {
             "type": "reddit-account-deauthorized-on-deletion-attempt",
             "reddit_account_name": event_body["account"],
@@ -432,6 +436,8 @@ def _send_account_deauthorized_email(
             event_body["entity_id"], event_body["post_sort_key"]
         )
         if not post:
+            return
+        if post["service"] != "reddit":
             return
         template: EmailTemplate = {
             "type": "reddit-account-deauthorized-on-analytics-update-attempt",

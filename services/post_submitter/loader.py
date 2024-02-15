@@ -4,7 +4,7 @@ from shared.config import ConfigGetter
 from shared.dynamo import DynamoAdapter
 from shared.environment import get_application_stage_name, require
 from shared.reddit.authorization import ReadOnlyRedditConnectionsAccessor
-from shared.scheduler import PostScheduler
+from shared.scheduling.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.types import (
     LambdaContext,

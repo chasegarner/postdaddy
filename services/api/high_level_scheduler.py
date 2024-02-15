@@ -8,7 +8,6 @@ from api.warnings_pipeline import PostWarningsPipeline
 from shared.config import BusinessLimits, PersonalLimits
 from shared.content.filesystem import ContentFilesystem
 from shared.date import get_datetime_from_iso_string, get_iso_time_string
-from shared.dynamo import QueryOpArgs
 from shared.error import InvalidInputError
 from shared.importer import RedditPostImporter
 from shared.pagination import CursorManager
@@ -18,9 +17,9 @@ from shared.reddit.post_model import (
     ComputedRedditPostRequestInfoForScheduler,
     CreateRedditPostRequest,
     CsvCreateRedditPostRequest,
-    UserVisibleRedditPost,
+    RedditPost,
 )
-from shared.scheduler import PostScheduler
+from shared.reddit.scheduler import RedditScheduler
 from shared.subscription import Subscription, SubscriptionManager
 from shared.types import SimpleDateRange
 from shared.usage import LimitExceededError
@@ -51,7 +50,7 @@ class PostWarnings(Exception):
 
 @dataclass(frozen=True)
 class RedditHighLevelScheduler:
-    scheduler: PostScheduler
+    scheduler: RedditScheduler
     validator: RedditValidationPipeline
     importer: RedditPostImporter
     limit_checker: LimitChecker
@@ -132,14 +131,17 @@ class RedditHighLevelScheduler:
             computed_info = self.validator.validate_single_post_without_guardrails(
                 principal, post_request
             )
-        existing_post = self.scheduler.get_post(principal, existing_post_id)
+        existing_post = self.scheduler.get_raw_post(principal, existing_post_id)
         if not existing_post:
             error_message = "Post with update request does not exist"
+            raise InvalidInputError(error_message)
+        if existing_post["service"] != "reddit":
+            error_message = "Existing post is not a Reddit post"
             raise InvalidInputError(error_message)
         subscription = self.subscription_manager.get_subscription(principal.entity_id)
         self.limit_checker.validate_can_edit_post(
             principal,
-            existing_post["date_scheduled"],
+            existing_post["scheduled_date"],
             post_request["scheduled_date"],
             subscription,
             post_limits_getter,
@@ -158,7 +160,7 @@ class RedditHighLevelScheduler:
         ):
             raise PostWarnings(cast(dict[str, Any], warnings))
         return self.scheduler.update_post_as_user(
-            principal, (post_request, computed_info), existing_post_id, draft=False
+            principal, (post_request, computed_info), existing_post, draft=False
         )
 
     def edit_draft_post(
@@ -170,12 +172,16 @@ class RedditHighLevelScheduler:
         computed_info = self.validator.validate_single_post_without_guardrails(
             principal, post_request
         )
-        existing_post = self.scheduler.get_post(principal, existing_post_id)
-        if not existing_post or existing_post["lifecycle"] != LifecycleStatus.DRAFT:
+        existing_post = self.scheduler.get_raw_post(principal, existing_post_id)
+        if (
+            not existing_post
+            or existing_post["service"] != "reddit"
+            or existing_post["lifecycle"] != LifecycleStatus.DRAFT
+        ):
             error_message = "Draft post does not exist"
             raise InvalidInputError(error_message)
         return self.scheduler.update_post_as_user(
-            principal, (post_request, computed_info), existing_post_id, draft=True
+            principal, (post_request, computed_info), existing_post, draft=True
         )
 
     def delete_post(self, principal: Principal, post_id: str):
@@ -215,20 +221,6 @@ class RedditHighLevelScheduler:
             if posts["next_args"] is not None
             else None,
         }
-
-    def get_all_posts_subsequent(self, principal: Principal, cursor: str):
-        args = self.cursor_manager.decrypt_cursor(cursor, QueryOpArgs)
-        posts = self.scheduler.get_posts_subsequent_page(principal, args)
-
-        return {
-            "posts": posts["posts"],
-            "cursor": self.cursor_manager.encrypt_cursor(posts["next_args"])
-            if posts["next_args"] is not None
-            else None,
-        }
-
-    def get_failed_post_count(self, principal: Principal):
-        return self.scheduler.get_failure_count(principal)
 
     def import_posts(
         self,
@@ -407,15 +399,16 @@ class RedditHighLevelScheduler:
         self,
         principal: Principal,
         post_request: CreateRedditPostRequest,
-        existing_post: UserVisibleRedditPost | None,
+        existing_post: RedditPost | None,
     ):
         matching_posts = self.scheduler.get_scheduled_posts_for_account_and_timeslot(
             principal, post_request["account"], post_request["scheduled_date"]
         )
         if (
             existing_post
-            and existing_post["account"].lower() == post_request["account"].lower()
-            and existing_post["date_scheduled"] == post_request["scheduled_date"]
+            and existing_post["content"]["account"].lower()
+            == post_request["account"].lower()
+            and existing_post["scheduled_date"] == post_request["scheduled_date"]
         ):
             compare_value = 1
         else:

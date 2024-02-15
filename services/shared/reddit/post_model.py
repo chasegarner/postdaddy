@@ -285,6 +285,7 @@ class RedditPostDeletion(DeletionMetadataBase):
 
 
 class UserVisibleRedditPostBase(TypedDict):
+    service: Literal["reddit"]
     id: str
     content: UserVisibleRedditPostContent
     date_created: str
