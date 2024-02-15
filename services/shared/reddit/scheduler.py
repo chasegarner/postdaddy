@@ -138,12 +138,17 @@ class RedditScheduler:
             raise InvalidInputError(error_message)
         return result
 
-    def get_raw_post(self, principal: SimplePrincipal, user_visible_post_id: str):
-        sort_key = decode_post_id(user_visible_post_id)
+    def get_raw_post_with_sort_key(self, principal: SimplePrincipal, sort_key: str):
         result = self._base_post_scheduler.get_raw_post(principal, sort_key)
         if result is None or result["service"] != "reddit":
             return None
         return result
+
+    def get_raw_post_with_encoded_id(
+        self, principal: SimplePrincipal, user_visible_post_id: str
+    ):
+        sort_key = decode_post_id(user_visible_post_id)
+        return self.get_raw_post_with_sort_key(principal, sort_key)
 
     def get_raw_post_with_entity_id(self, entity_id: str, sort_key: str):
         result = self._base_post_scheduler.get_raw_post_with_entity_id(
@@ -299,8 +304,7 @@ class RedditScheduler:
     def mark_upload_as_deleted(
         self, principal: SimplePrincipal, user_visible_post_id: str
     ):
-        sort_key = decode_post_id(user_visible_post_id)
-        post = self.get_raw_post(principal, sort_key)
+        post = self.get_raw_post_with_encoded_id(principal, user_visible_post_id)
 
         if not post:
             return None

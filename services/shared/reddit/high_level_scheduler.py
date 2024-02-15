@@ -115,7 +115,7 @@ class RedditHighLevelScheduler:
         self,
         principal: Principal,
         post_request: CreateRedditPostRequest,
-        existing_post_id: str,
+        user_visible_existing_post_id: str,
         post_limits_getter: Callable[
             [Principal, Subscription | None],
             PersonalLimits | BusinessLimits,
@@ -131,7 +131,9 @@ class RedditHighLevelScheduler:
             computed_info = self.validator.validate_single_post_without_guardrails(
                 principal, post_request
             )
-        existing_post = self.scheduler.get_raw_post(principal, existing_post_id)
+        existing_post = self.scheduler.get_raw_post_with_encoded_id(
+            principal, user_visible_existing_post_id
+        )
         if not existing_post:
             error_message = "Post with update request does not exist"
             raise InvalidInputError(error_message)
@@ -164,12 +166,14 @@ class RedditHighLevelScheduler:
         self,
         principal: Principal,
         post_request: CreateRedditPostRequest,
-        existing_post_id: str,
+        user_visible_existing_post_id: str,
     ):
         computed_info = self.validator.validate_single_post_without_guardrails(
             principal, post_request
         )
-        existing_post = self.scheduler.get_raw_post(principal, existing_post_id)
+        existing_post = self.scheduler.get_raw_post_with_encoded_id(
+            principal, user_visible_existing_post_id
+        )
         if not existing_post or existing_post["lifecycle"] != LifecycleStatus.DRAFT:
             error_message = "Draft post does not exist"
             raise InvalidInputError(error_message)
@@ -385,8 +389,12 @@ class RedditHighLevelScheduler:
         dt = dt.replace(tzinfo=ZoneInfo(target_timezone)).astimezone(ZoneInfo("UTC"))
         return get_iso_time_string(dt)
 
-    def mark_upload_as_deleted(self, principal: Principal, containing_post_id: str):
-        self.scheduler.mark_upload_as_deleted(principal, containing_post_id)
+    def mark_upload_as_deleted(
+        self, principal: Principal, containing_user_visible_post_id: str
+    ):
+        self.scheduler.mark_upload_as_deleted(
+            principal, containing_user_visible_post_id
+        )
 
     def _validate_timeslot_availability_for_account(
         self,

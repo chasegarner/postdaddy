@@ -226,7 +226,7 @@ class PostScheduledWithin24HoursInTheSameSubredditStrategy:
         )
 
         if existing_post:
-            posts = [post for post in posts if f"s{post['id']}" != existing_post["id"]]
+            posts = [post for post in posts if post["id"] != existing_post["id"]]
 
         if len(posts) < 1:
             return None

@@ -106,7 +106,7 @@ async def post_to_reddit(
     is_user_paid: bool,
 ):
     principal = UserIdPrincipal(body["entity_id"], body["context_id"], body["user_id"])
-    post = context.scheduler.get_raw_post(principal, body["sort_key"])
+    post = context.scheduler.get_raw_post_with_sort_key(principal, body["sort_key"])
 
     if not post:
         # The only time this should happen is if a user deletes a post between the time it is
