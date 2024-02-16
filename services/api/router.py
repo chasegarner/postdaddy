@@ -225,7 +225,7 @@ _subreddit_rules_handler = SubredditMetadataHandler(
         _service_token_getter.get_latest_token, "indexing"
     ),
 )
-_analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME), _post_scheduler)
+_analytics_manager = AnalyticsManager(_post_table_adapter, _post_scheduler)
 _subreddit_table_adapter = DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME)
 _subreddit_manager = SubredditManager(
     _subreddit_table_adapter, _subreddit_rules_handler

@@ -345,7 +345,7 @@ RedditPostCaveats = Literal[
 ]
 
 
-class _RedditPostAnalytics(TypedDict):
+class _RedditInnerPostAnalytics(TypedDict):
     account: str
     subreddit: str
     post_title: str
@@ -356,9 +356,15 @@ class _RedditPostAnalytics(TypedDict):
     url: str
 
 
+class RedditInnerMutablePostAnalytics(TypedDict, total=False):
+    score: int | Decimal
+    comment_count: int | Decimal
+    deletion_cause: RedditDeletionCause | None
+
+
 class RedditPostAnalytics(AnalyticsMetadataBase):
     service: Literal["reddit"]
-    analytics: _RedditPostAnalytics
+    analytics: _RedditInnerPostAnalytics
 
 
 RedditRowTypes = RedditPostAnalytics | RedditPost | RedditPostDeletion

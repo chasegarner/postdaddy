@@ -19,7 +19,11 @@ from shared.date import (
 )
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.principal import Principal, SimplePrincipal, UserIdPrincipal
-from shared.reddit.post_model import RedditDeletionCause, RedditPostAnalytics
+from shared.reddit.post_model import (
+    RedditDeletionCause,
+    RedditInnerMutablePostAnalytics,
+    RedditPostAnalytics,
+)
 from shared.scheduling.scheduler import PostScheduler
 
 _PARTITION_KEY_NAME = "entity_id"
@@ -140,16 +144,20 @@ class AnalyticsManager:
         else:
             date_arg = {}
         current_date = get_iso_time_string()
+        updates: RedditInnerMutablePostAnalytics = {
+            "comment_count": post_stats.comment_count,
+            "score": post_stats.score,
+        }
         self._adapter.update(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": sort_key},
             {
-                "score": post_stats.score,
-                "comment_count": post_stats.comment_count,
+                "analytics": updates,
                 "last_refreshed": current_date,
                 "times_refreshed": current_times_refreshed + 1,
                 **date_arg,
             },
+            merge_maps=True,
         )
         self._post_scheduler.update_post_analytics(
             entity_id,
@@ -197,13 +205,14 @@ class AnalyticsManager:
         post_sort_key: str,
         reason: RedditDeletionCause,
     ):
+        updates: RedditInnerMutablePostAnalytics = {"deletion_cause": reason}
         self._adapter.update(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": sort_key},
             {
-                "deleted": True,
-                "deletion_cause": reason,
+                "analytics": updates,
             },
+            merge_maps=True,
         )
         self._post_scheduler.update_post_analytics(
             entity_id, post_sort_key, {"deleted": True, "deletion_cause": reason}
@@ -350,7 +359,7 @@ def _make_query_args_builder(
         analytics_filters.append(
             dynamo_expression.OrExpression(
                 [
-                    dynamo_expression.EqExpression("account", account)
+                    dynamo_expression.EqExpression("analytics.account", account)
                     for account in accounts
                 ]
             )
@@ -359,7 +368,7 @@ def _make_query_args_builder(
         analytics_filters.append(
             dynamo_expression.OrExpression(
                 [
-                    dynamo_expression.EqExpression("subreddit", subreddit)
+                    dynamo_expression.EqExpression("analytics.subreddit", subreddit)
                     for subreddit in subreddits
                 ]
             )

@@ -127,7 +127,9 @@ class RedditScheduler:
         sort_key: str,
         analytics: OptionalRedditSummarizedPostAnalytics,
     ):
-        self._base_post_scheduler.update_post_analytics(entity_id, sort_key, analytics)
+        return self._base_post_scheduler.update_post_analytics(
+            entity_id, sort_key, analytics
+        )
 
     def get_post(self, principal: Principal, user_visible_post_id: str):
         result = self._base_post_scheduler.get_post(principal, user_visible_post_id)
