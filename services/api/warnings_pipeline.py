@@ -20,6 +20,11 @@ from shared.subscription import Subscription
 logger = logging.getLogger(__name__)
 
 
+class BulkPost(TypedDict):
+    subreddit: str
+    scheduled_date: str
+
+
 class _ContentPreviouslyUsedWarning(TypedDict):
     type: Literal["global-content-previously-used"]
     filename: str | None
@@ -44,6 +49,15 @@ class _NoRedgifsAccountLinkedToRedditAccountWarning(TypedDict):
 
 class _PostScheduledWithin24HoursInTheSameSubredditWarning(TypedDict):
     type: Literal["post-scheduled-within-24-hours-in-the-same-subreddit"]
+
+
+PostWarning = (
+    _ContentPreviouslyUsedWarning
+    | _ContentPreviouslyScheduledToSubredditWarning
+    | _VideoTooLongForRedgifsWarning
+    | _NoRedgifsAccountLinkedToRedditAccountWarning
+    | _PostScheduledWithin24HoursInTheSameSubredditWarning
+)
 
 
 class NewPostWarningInfo(TypedDict):
@@ -335,6 +349,57 @@ class PostWarningsPipeline:
             )
             if result is not None
         ]
+
+    def run_bulk(
+        self,
+        principal: Principal,
+        *,
+        account: str | None,
+        file_id: str | None,
+        new_posts: list[BulkPost],
+        subscription: Subscription | None,
+        session: AuthorizedRedditSession,
+    ):
+        if file_id is not None:
+            file_info = self._content_filesystem.get_file_info(principal.id, file_id)
+        else:
+            file_info = None
+
+        results: dict[str, list[PostWarning]] = {}
+
+        for post in new_posts:
+            full_post_info: NewPostWarningInfo = {
+                "account": account,
+                "file_id": file_id,
+                "scheduled_date": post["scheduled_date"],
+                "subreddit": post["subreddit"],
+            }
+
+            media_destination = self._get_subreddit_media_destination(
+                full_post_info,
+                file_info,
+                session,
+            )
+
+            result = [
+                result
+                for result in (
+                    strategy.check(
+                        principal,
+                        new_post=full_post_info,
+                        existing_post=None,
+                        subscription=subscription,
+                        new_file_info=file_info,
+                        media_destination=media_destination,
+                    )
+                    for strategy in self._strategies
+                )
+                if result is not None
+            ]
+
+            results[post["subreddit"].lower()] = result
+
+        return results
 
     def _get_subreddit_media_destination(
         self,

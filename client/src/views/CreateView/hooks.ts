@@ -159,6 +159,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
         ? undefined
         : formik.values.subreddit,
     scheduledDate: makeDateOrUndefined(formik.values, timezone),
+    existingPostId: formik.values.existingPostId,
   });
 
   async function onContextChange() {
@@ -427,6 +428,7 @@ function markNonDefaultsAsTouched(
     addComment: true,
     comment: initialState.comment !== undefined && initialState.comment !== "",
     flairId: initialState.flairId !== undefined,
+    existingPostId: false,
   };
 }
 

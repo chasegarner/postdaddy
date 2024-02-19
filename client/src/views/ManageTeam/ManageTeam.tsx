@@ -49,7 +49,6 @@ import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
 import { getActiveContextId, getActiveTeam } from "../../team";
 import { NotPermittedView } from "../../components/NotPermittedView";
-import { RedditAccountsTable } from "../UserSettings/Social/ConnectedAccountSettings";
 import {
   ActionOption,
   ActionOptionStack,
@@ -67,6 +66,7 @@ import {
 import { Team } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
 import { setPageTitle } from "../../utilities/title";
+import { RedditAccountsTable } from "../UserSettings/Social/reddit/RedditAccountsTable";
 
 export function ManageTeam() {
   const appContext = useApplicationContext();

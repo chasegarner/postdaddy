@@ -647,6 +647,7 @@ export const createStandalonePostSchema = (
       createPostDeletionKarmaThresholdEnabledShape(),
     autodeletionKarmaThreshold: createAutodeletionKarmaThresholdShape(),
     flairId: createFlairShape(rules, flair),
+    existingPostId: Yup.string(),
   });
 };
 

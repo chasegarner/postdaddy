@@ -140,6 +140,7 @@ export function EditPostView() {
         addComment: hasComment,
         comment: commentBody,
         flairId: existingPost.content.flair ?? undefined,
+        existingPostId: existingPost.id,
       }}
       onSubmit={async ({
         state,

@@ -5,7 +5,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from api.validate import LimitChecker, RedditValidationPipeline
-from api.warnings_pipeline import PostWarningsPipeline
+from api.warnings_pipeline import BulkPost, PostWarningsPipeline
 from shared.analytics import AnalyticsManager
 from shared.config import LimitsConfig
 from shared.content.filesystem import ContentFilesystem
@@ -857,24 +857,17 @@ class Controller:
             principal.entity_id, reddit_settings["username"]
         )
 
-    def get_reddit_post_warnings(
+    def get_reddit_post_warnings_for_single_post(
         self,
         principal: Principal,
+        *,
         subreddit: str,
         account: str | None,
         scheduled_date: str | None,
         file_id: str | None,
         existing_user_visible_post_id: str | None,
     ):
-        if account:
-            session = self._get_reddit_session(principal, account)
-        else:
-            session = self._get_non_specific_reddit_session(principal)
-            if not session:
-                error_message = (
-                    "You must connect at least one Reddit account to do this"
-                )
-                raise PermissionsError(error_message)
+        session = self._get_session_for_warnings(principal, account)
         return self._reddit_scheduler.get_post_warnings(
             principal,
             session=session,
@@ -884,3 +877,32 @@ class Controller:
             file_id=file_id,
             user_visible_existing_post_id=existing_user_visible_post_id,
         )
+
+    def get_reddit_post_warnings_for_bulk_posts(
+        self,
+        principal: Principal,
+        *,
+        account: str | None,
+        file_id: str | None,
+        posts: list[BulkPost],
+    ):
+        session = self._get_session_for_warnings(principal, account)
+        return self._reddit_scheduler.get_bulk_post_warnings(
+            principal,
+            session=session,
+            account=account,
+            file_id=file_id,
+            posts=posts,
+        )
+
+    def _get_session_for_warnings(self, principal: Principal, account: str | None):
+        if account:
+            session = self._get_reddit_session(principal, account)
+        else:
+            session = self._get_non_specific_reddit_session(principal)
+            if not session:
+                error_message = (
+                    "You must connect at least one Reddit account to do this"
+                )
+                raise PermissionsError(error_message)
+        return session

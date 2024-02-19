@@ -1,4 +1,4 @@
-import { runGetRequest } from "../client";
+import { runGetRequest, runPostRequest } from "../client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -50,6 +50,15 @@ export type WarningContextFields = {
   subreddit: string | undefined;
   fileId: string | undefined;
   scheduledDate: string | undefined;
+  existingPostId: string | undefined;
+};
+
+type GetRedditPostWarningsRequest = {
+  account: string | undefined;
+  subreddit: string | undefined;
+  file_id: string | undefined;
+  scheduled_date: string | undefined;
+  existing_post_id: string | undefined;
 };
 
 type GetRedditPostWarningsResponse = GenericSuccessResponse & {
@@ -59,9 +68,55 @@ type GetRedditPostWarningsResponse = GenericSuccessResponse & {
 export async function getRedditPostWarnings(
   fields: WarningContextFields,
 ): AsyncApiResponse<GetRedditPostWarningsResponse> {
+  const requestData: GetRedditPostWarningsRequest = {
+    account: fields.account,
+    file_id: fields.fileId,
+    scheduled_date: fields.scheduledDate,
+    subreddit: fields.subreddit,
+    existing_post_id: fields.existingPostId,
+  };
   const response = await runGetRequest(
     getApiEndpoint("reddit/warnings"),
-    fields as any,
+    requestData,
+  );
+  return makeApiResponse(response);
+}
+
+export type BulkWarningContextFields = {
+  account: string | undefined;
+  fileId: string | undefined;
+  posts: {
+    subreddit: string | undefined;
+    scheduledDate: string | undefined;
+  }[];
+};
+
+type BulkRedditPostWarningsRequest = {
+  account: string | undefined;
+  file_id: string | undefined;
+  posts: {
+    subreddit: string | undefined;
+    scheduled_date: string | undefined;
+  }[];
+};
+
+type GetBulkRedditPostWarningsResponse = GenericSuccessResponse & {
+  warnings: Record<string, PostWarning[]>;
+};
+
+export async function getBulkRedditPostWarnings(
+  fields: BulkWarningContextFields,
+): AsyncApiResponse<GetBulkRedditPostWarningsResponse> {
+  const requestData: BulkRedditPostWarningsRequest = {
+    account: fields.account,
+    file_id: fields.fileId,
+    posts: fields.posts.map((post) => {
+      return { subreddit: post.subreddit, scheduled_date: post.scheduledDate };
+    }),
+  };
+  const response = await runPostRequest(
+    getApiEndpoint("reddit/warnings/bulk"),
+    requestData,
   );
   return makeApiResponse(response);
 }

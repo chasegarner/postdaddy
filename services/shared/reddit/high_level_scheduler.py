@@ -4,7 +4,7 @@ from typing import Any, Literal, TypedDict, cast
 from zoneinfo import ZoneInfo
 
 from api.validate import LimitChecker, RedditValidationPipeline
-from api.warnings_pipeline import NewPostWarningInfo, PostWarningsPipeline
+from api.warnings_pipeline import BulkPost, NewPostWarningInfo, PostWarningsPipeline
 from shared.config import BusinessLimits, PersonalLimits
 from shared.content.filesystem import ContentFilesystem
 from shared.date import get_datetime_from_iso_string, get_iso_time_string
@@ -466,6 +466,26 @@ class RedditHighLevelScheduler:
             principal,
             new_post=new_post_warning_info,
             existing_post=existing_post,
+            subscription=subscription,
+            session=session,
+        )
+
+    def get_bulk_post_warnings(
+        self,
+        principal: Principal,
+        *,
+        session: AuthorizedRedditSession,
+        posts: list[BulkPost],
+        account: str | None,
+        file_id: str | None,
+    ):
+        subscription = self.subscription_manager.get_subscription(principal.entity_id)
+
+        return self.warning_pipeline.run_bulk(
+            principal,
+            account=account,
+            file_id=file_id,
+            new_posts=posts,
             subscription=subscription,
             session=session,
         )

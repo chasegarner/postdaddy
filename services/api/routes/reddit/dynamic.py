@@ -3,6 +3,7 @@ from http import HTTPStatus
 from typing import Any, NotRequired, TypedDict
 
 from api.router import controller, router
+from api.warnings_pipeline import BulkPost
 from shared.principal import Principal
 from shared.routing import (
     ErrorResponse,
@@ -63,9 +64,9 @@ def _get_params(context: RequestContext):
 class _GetWarningsForPostRequest(TypedDict):
     account: NotRequired[str]
     subreddit: str
-    fileId: NotRequired[str]
-    existingPostId: NotRequired[str]
-    scheduledDate: NotRequired[str]
+    file_id: NotRequired[str]
+    existing_post_id: NotRequired[str]
+    scheduled_date: NotRequired[str]
 
 
 @router.authorized_route("/reddit/warnings", method=HttpMethod.GET)
@@ -73,13 +74,36 @@ def get_warnings_for_post(context: RequestContext, principal: Principal):
     request = trycast(_GetWarningsForPostRequest, context.query_params)
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
-    warnings = controller.get_reddit_post_warnings(
+    warnings = controller.get_reddit_post_warnings_for_single_post(
         principal,
-        request["subreddit"],
-        request.get("account"),
-        request.get("scheduledDate"),
-        request.get("fileId"),
-        request.get("existingPostId"),
+        subreddit=request["subreddit"],
+        account=request.get("account"),
+        scheduled_date=request.get("scheduled_date"),
+        file_id=request.get("file_id"),
+        existing_user_visible_post_id=request.get("existing_post_id"),
+    )
+
+    return success({"warnings": warnings})
+
+
+class _GetWarningsForBulkPost(TypedDict):
+    account: NotRequired[str]
+    file_id: NotRequired[str]
+    posts: list[BulkPost]
+
+
+# As an optimization, this should only get called from the frontend if account or file_id changes
+# Otherwise, use the primary endpoint to update warnings for an individual post
+@router.authorized_route("/reddit/warnings/bulk", method=HttpMethod.POST)
+def get_warnings_for_bulk_post(context: RequestContext, principal: Principal):
+    request = trycast(_GetWarningsForBulkPost, context.body)
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
+    warnings = controller.get_reddit_post_warnings_for_bulk_posts(
+        principal,
+        account=request.get("account"),
+        file_id=request.get("file_id"),
+        posts=request["posts"],
     )
 
     return success({"warnings": warnings})
