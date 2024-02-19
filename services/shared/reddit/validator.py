@@ -15,19 +15,13 @@ from shared.reddit.flair import UserVisibleLinkFlair, get_flair_for_subreddit
 from shared.reddit.post_model import CreateRedditPostRequest
 from shared.reddit.rules import provide_rules_using_subreddit
 from shared.reddit.validator_model import (
+    SubredditContentRules,
     SubredditErrorCode,
     SubredditMetadata,
     SubredditSpecificRules,
 )
 
 logger = logging.getLogger(__name__)
-
-
-class SubredditContentRules(TypedDict):
-    nsfw: bool
-    allows_images: bool
-    allow_videos: bool
-    allows_gifs: bool
 
 
 @dataclass
@@ -43,7 +37,7 @@ class _MatchedFlair(TypedDict):
     flair: UserVisibleLinkFlair | None
 
 
-class ContentValidator:
+class RedditContentValidator:
     def __init__(
         self,
         reddit_client: RedditClient,

@@ -1,20 +1,20 @@
 from dataclasses import dataclass
 import logging
-from typing import Literal, TypedDict
+from typing import Literal, TypedDict, cast
 
 from shared.content.filesystem import ContentFilesystem, FileRecord
 from shared.principal import Principal
 from shared.reddit.authorization import (
+    AuthorizedRedditSession,
     NonExistentConnectionError,
     RedditConnectionsAccessor,
 )
+from shared.reddit.destination import determine_reddit_media_upload_service
 from shared.reddit.file_metadata import RedditMetadataManager
-from shared.reddit.post_model import (
-    CreateRedditPostRequest,
-    RedditMediaUploadDestination,
-    RedditPost,
-)
+from shared.reddit.post_model import RedditMediaUploadDestination, RedditPost
 from shared.reddit.scheduler import RedditScheduler
+from shared.reddit.validator import RedditContentValidator
+from shared.reddit.validator_model import SubredditContentRules, SubredditSpecificRules
 from shared.subscription import Subscription
 
 logger = logging.getLogger(__name__)
@@ -46,6 +46,13 @@ class _PostScheduledWithin24HoursInTheSameSubredditWarning(TypedDict):
     type: Literal["post-scheduled-within-24-hours-in-the-same-subreddit"]
 
 
+class NewPostWarningInfo(TypedDict):
+    subreddit: str
+    account: str | None
+    file_id: str | None
+    scheduled_date: str | None
+
+
 @dataclass(frozen=True)
 class ContentPreviouslyUsedStrategy:
     reddit_metadata_manager: RedditMetadataManager
@@ -54,7 +61,7 @@ class ContentPreviouslyUsedStrategy:
         self,
         principal: Principal,
         *,
-        new_post: CreateRedditPostRequest,
+        new_post: NewPostWarningInfo,
         existing_post: RedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
@@ -66,7 +73,7 @@ class ContentPreviouslyUsedStrategy:
             return None
 
         # This rule only applies to media posts.
-        if (file_id := new_post["content"].get("file_id")) is None:
+        if (file_id := new_post["file_id"]) is None:
             return None
 
         is_same_file = _is_file_the_same(new_post, existing_post)
@@ -96,21 +103,21 @@ class ContentPreviouslyPostedToSubredditStrategy:
         self,
         principal: Principal,
         *,
-        new_post: CreateRedditPostRequest,
+        new_post: NewPostWarningInfo,
         existing_post: RedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
     ) -> _ContentPreviouslyScheduledToSubredditWarning | None:
         # This rule only applies to media posts.
-        if (file_id := new_post["content"].get("file_id")) is None:
+        if (file_id := new_post["file_id"]) is None:
             return None
 
         is_same_file = _is_file_the_same(new_post, existing_post)
 
         matching_posts_for_subreddit = (
             self.reddit_metadata_manager.get_all_file_post_instances_for_subreddit(
-                principal.id, file_id, new_post["content"]["subreddit"]
+                principal.id, file_id, new_post["subreddit"]
             )
         )
 
@@ -133,7 +140,7 @@ class VideoTooLongForRedgifsStrategy:
         self,
         principal: Principal,
         *,
-        new_post: CreateRedditPostRequest,
+        new_post: NewPostWarningInfo,
         existing_post: RedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
@@ -169,13 +176,16 @@ class NoRedgifsAccountLinkedToRedditAccountStrategy:
         self,
         principal: Principal,
         *,
-        new_post: CreateRedditPostRequest,
+        new_post: NewPostWarningInfo,
         existing_post: RedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
     ) -> _NoRedgifsAccountLinkedToRedditAccountWarning | None:
         if new_file_info is None:
+            return None
+
+        if new_post["account"] is None:
             return None
 
         if media_destination != RedditMediaUploadDestination.REDGIFS:
@@ -212,16 +222,18 @@ class PostScheduledWithin24HoursInTheSameSubredditStrategy:
         self,
         principal: Principal,
         *,
-        new_post: CreateRedditPostRequest,
+        new_post: NewPostWarningInfo,
         existing_post: RedditPost | None,
         subscription: Subscription | None,
         new_file_info: FileRecord | None,
         media_destination: RedditMediaUploadDestination | None,
     ) -> _PostScheduledWithin24HoursInTheSameSubredditWarning | None:
+        if new_post["account"] is None or new_post["scheduled_date"] is None:
+            return None
         posts = self.post_scheduler.get_scheduled_posts_for_account_and_subreddit_in_bidirectional_24_hour_window(
             principal,
             new_post["account"],
-            new_post["content"]["subreddit"],
+            new_post["subreddit"],
             new_post["scheduled_date"],
         )
 
@@ -242,8 +254,10 @@ class PostWarningsPipeline:
         reddit_connections_accessor: RedditConnectionsAccessor,
         reddit_post_scheduler: RedditScheduler,
         reddit_metadata_manager: RedditMetadataManager,
+        reddit_validator: RedditContentValidator,
     ):
         self._content_filesystem = content_filesystem
+        self._reddit_validator = reddit_validator
         self._strategies = [
             ContentPreviouslyUsedStrategy(reddit_metadata_manager),
             ContentPreviouslyPostedToSubredditStrategy(reddit_metadata_manager),
@@ -252,18 +266,18 @@ class PostWarningsPipeline:
             PostScheduledWithin24HoursInTheSameSubredditStrategy(reddit_post_scheduler),
         ]
 
-    def run(
+    def run_after_validation(
         self,
         principal: Principal,
         *,
-        new_post: CreateRedditPostRequest,
+        new_post: NewPostWarningInfo,
         existing_post: RedditPost | None = None,
         subscription: Subscription | None,
         media_destination: RedditMediaUploadDestination | None,
     ):
         # We retrieve the file data here to avoid re-requesting it in different
         # warning strategies.
-        if (file_id := new_post["content"].get("file_id")) is not None:
+        if (file_id := new_post["file_id"]) is not None:
             file_info = self._content_filesystem.get_file_info(principal.id, file_id)
         else:
             file_info = None
@@ -284,16 +298,88 @@ class PostWarningsPipeline:
             if result is not None
         ]
 
+    def run(
+        self,
+        principal: Principal,
+        *,
+        new_post: NewPostWarningInfo,
+        existing_post: RedditPost | None = None,
+        subscription: Subscription | None,
+        session: AuthorizedRedditSession,
+    ):
+        # We retrieve the file data here to avoid re-requesting it in different
+        # warning strategies.
+        if (file_id := new_post["file_id"]) is not None:
+            file_info = self._content_filesystem.get_file_info(principal.id, file_id)
+        else:
+            file_info = None
+
+        media_destination = self._get_subreddit_media_destination(
+            new_post,
+            file_info,
+            session,
+        )
+
+        return [
+            result
+            for result in (
+                strategy.check(
+                    principal,
+                    new_post=new_post,
+                    existing_post=existing_post,
+                    subscription=subscription,
+                    new_file_info=file_info,
+                    media_destination=media_destination,
+                )
+                for strategy in self._strategies
+            )
+            if result is not None
+        ]
+
+    def _get_subreddit_media_destination(
+        self,
+        post: NewPostWarningInfo,
+        file_record: FileRecord | None,
+        session: AuthorizedRedditSession,
+    ):
+        if file_record is None:
+            return None
+
+        fetched_metadata = self._reddit_validator.provide_metadata(
+            post["subreddit"], session
+        )
+
+        if fetched_metadata["code"] is not None:
+            return None
+
+        subreddit_rules = cast(SubredditSpecificRules, fetched_metadata["rules"])
+
+        subreddit_content_rules: SubredditContentRules = {
+            "nsfw": subreddit_rules["nsfw"],
+            "allows_images": subreddit_rules["images_enabled"],
+            "allow_videos": subreddit_rules["videos_enabled"],
+            "allows_gifs": subreddit_rules["gifs_enabled"],
+        }
+
+        return determine_reddit_media_upload_service(
+            file_record["type"],
+            file_record["classification"],
+            subreddit_nsfw=subreddit_content_rules["nsfw"],
+            subreddit_allows_images=subreddit_content_rules["allows_images"],
+            subreddit_allows_gifs=subreddit_content_rules["allows_gifs"],
+            subreddit_allows_videos=subreddit_content_rules["allow_videos"],
+        )
+
 
 def _is_file_the_same(
-    new_post: CreateRedditPostRequest,
+    new_post: NewPostWarningInfo,
     existing_post: RedditPost | None,
 ):
     if (
         existing_post is not None
         and existing_post["content"]["body"]["type"] == "media"
     ):
-        new_file_id = new_post["content"].get("file_id")
+        new_file_id = new_post["file_id"]
         old_file_id = existing_post["content"]["body"]["info"]["file_id"]
         if new_file_id is not None and new_file_id == old_file_id:
             return True

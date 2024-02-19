@@ -4,7 +4,7 @@ from typing import Any, Literal, TypedDict, cast
 from zoneinfo import ZoneInfo
 
 from api.validate import LimitChecker, RedditValidationPipeline
-from api.warnings_pipeline import PostWarningsPipeline
+from api.warnings_pipeline import NewPostWarningInfo, PostWarningsPipeline
 from shared.config import BusinessLimits, PersonalLimits
 from shared.content.filesystem import ContentFilesystem
 from shared.date import get_datetime_from_iso_string, get_iso_time_string
@@ -13,6 +13,7 @@ from shared.importer import RedditPostImporter
 from shared.pagination import CursorManager
 from shared.post_model import LifecycleStatus
 from shared.principal import Principal
+from shared.reddit.authorization import AuthorizedRedditSession
 from shared.reddit.post_model import (
     ComputedRedditPostRequestInfoForScheduler,
     CreateRedditPostRequest,
@@ -85,10 +86,18 @@ class RedditHighLevelScheduler:
             post_limits_getter,
         )
         self._validate_timeslot_availability_for_account(principal, post_request, None)
+
+        new_post_warning_info: NewPostWarningInfo = {
+            "account": post_request["account"],
+            "file_id": post_request["content"].get("file_id"),
+            "scheduled_date": post_request["scheduled_date"],
+            "subreddit": post_request["content"]["subreddit"],
+        }
+
         if not bypass_warnings and (
-            warnings := self.warning_pipeline.run(
+            warnings := self.warning_pipeline.run_after_validation(
                 principal,
-                new_post=post_request,
+                new_post=new_post_warning_info,
                 existing_post=None,
                 subscription=subscription,
                 media_destination=computed_info["subreddit_media_destination"],
@@ -148,10 +157,18 @@ class RedditHighLevelScheduler:
         self._validate_timeslot_availability_for_account(
             principal, post_request, existing_post
         )
+
+        new_post_warning_info: NewPostWarningInfo = {
+            "account": post_request["account"],
+            "file_id": post_request["content"].get("file_id"),
+            "scheduled_date": post_request["scheduled_date"],
+            "subreddit": post_request["content"]["subreddit"],
+        }
+
         if not bypass_warnings and (
-            warnings := self.warning_pipeline.run(
+            warnings := self.warning_pipeline.run_after_validation(
                 principal,
-                new_post=post_request,
+                new_post=new_post_warning_info,
                 existing_post=existing_post,
                 subscription=subscription,
                 media_destination=computed_info["subreddit_media_destination"],
@@ -418,6 +435,40 @@ class RedditHighLevelScheduler:
             raise TimeslotInUseForAccountError(
                 post_request["account"], matching_post_count
             )
+
+    def get_post_warnings(
+        self,
+        principal: Principal,
+        *,
+        session: AuthorizedRedditSession,
+        subreddit: str,
+        account: str | None,
+        scheduled_date: str | None,
+        file_id: str | None,
+        user_visible_existing_post_id: str | None,
+    ):
+        subscription = self.subscription_manager.get_subscription(principal.entity_id)
+        if user_visible_existing_post_id is not None:
+            existing_post = self.scheduler.get_raw_post_with_encoded_id(
+                principal, user_visible_existing_post_id
+            )
+        else:
+            existing_post = None
+
+        new_post_warning_info: NewPostWarningInfo = {
+            "account": account,
+            "file_id": file_id,
+            "scheduled_date": scheduled_date,
+            "subreddit": subreddit,
+        }
+
+        self.warning_pipeline.run(
+            principal,
+            new_post=new_post_warning_info,
+            existing_post=existing_post,
+            subscription=subscription,
+            session=session,
+        )
 
 
 class TimeslotInUseForAccountError(Exception):

@@ -58,7 +58,7 @@ from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
-from shared.reddit.validator import ContentValidator
+from shared.reddit.validator import RedditContentValidator
 from shared.routing import ErrorResponse, PrincipalRouter, RequestContext
 from shared.scheduling.scheduler import PostScheduler
 from shared.secret import get_secret, get_typed_secret
@@ -241,7 +241,7 @@ _content_manager = ContentFilesystem(
     _content_dynamo_adapter, _tag_manager, _event_manager
 )
 _reddit_metadata_manager = RedditMetadataManager(_content_manager)
-_content_validator = ContentValidator(_reddit_client, _subreddit_rules_handler)
+_content_validator = RedditContentValidator(_reddit_client, _subreddit_rules_handler)
 _subreddit_posts_handler = SubredditPostsHandler(
     _indexing_table_adapter,
     _indexing_sqs_adapter,

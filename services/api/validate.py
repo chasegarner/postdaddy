@@ -23,7 +23,7 @@ from shared.reddit.post_model import (
     DisplayCsvValidatedRedditPostStub,
     UserVisibleComputedRedditPostRequestInfo,
 )
-from shared.reddit.validator import ContentValidator
+from shared.reddit.validator import RedditContentValidator
 from shared.subscription import Subscription
 from shared.usage import UsageLimitTracker, UsageManager
 
@@ -105,7 +105,7 @@ def _make_media_info(file_record: FileRecord) -> AllValidationMediaFileInfo:
 class RedditValidationPipeline:
     def __init__(
         self,
-        content_validator: ContentValidator,
+        content_validator: RedditContentValidator,
         file_validator: FileValidator,
         reddit_secret: RedditSecret,
         reddit_accessor: RedditConnectionsAccessor,

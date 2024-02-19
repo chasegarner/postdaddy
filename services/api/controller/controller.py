@@ -46,7 +46,7 @@ from shared.reddit.post_model import (
 )
 from shared.reddit.scheduler import RedditScheduler
 from shared.reddit.subreddits import SubredditManager
-from shared.reddit.validator import ContentValidator
+from shared.reddit.validator import RedditContentValidator
 from shared.scheduling.scheduler import PostScheduler
 from shared.subscription import Subscription, SubscriptionManager
 from shared.teams import Permission, require
@@ -77,7 +77,7 @@ class Controller:
         subreddit_manager: SubredditManager,
         content_manager: ContentFilesystem,
         reddit_metadata_manager: RedditMetadataManager,
-        content_validator: ContentValidator,
+        content_validator: RedditContentValidator,
         validation_pipeline: RedditValidationPipeline,
         account_filter_tracker: CategoryFilterTracker,
         subreddit_filter_tracker: CategoryFilterTracker,
@@ -123,6 +123,7 @@ class Controller:
                 reddit_connections_accessor=self._reddit_connections_accessor,
                 reddit_post_scheduler=reddit_scheduler,
                 reddit_metadata_manager=reddit_metadata_manager,
+                reddit_validator=content_validator,
             ),
             subscription_manager,
             content_manager,
@@ -854,4 +855,32 @@ class Controller:
 
         self._reddit_connections_accessor.clear_linked_redgifs_account(
             principal.entity_id, reddit_settings["username"]
+        )
+
+    def get_reddit_post_warnings(
+        self,
+        principal: Principal,
+        subreddit: str,
+        account: str | None,
+        scheduled_date: str | None,
+        file_id: str | None,
+        existing_user_visible_post_id: str | None,
+    ):
+        if account:
+            session = self._get_reddit_session(principal, account)
+        else:
+            session = self._get_non_specific_reddit_session(principal)
+            if not session:
+                error_message = (
+                    "You must connect at least one Reddit account to do this"
+                )
+                raise PermissionsError(error_message)
+        return self._reddit_scheduler.get_post_warnings(
+            principal,
+            session=session,
+            subreddit=subreddit,
+            account=account,
+            scheduled_date=scheduled_date,
+            file_id=file_id,
+            user_visible_existing_post_id=existing_user_visible_post_id,
         )

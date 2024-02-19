@@ -192,3 +192,10 @@ class AboutSubreddit(TypedDict):
     whitelist_status: None
     wiki_enabled: None
     wls: None
+
+
+class SubredditContentRules(TypedDict):
+    nsfw: bool
+    allows_images: bool
+    allow_videos: bool
+    allows_gifs: bool
