@@ -134,7 +134,7 @@ export function buildCreatePostRequestFromFormState(
   };
 }
 
-function makeDateFromData(
+export function makeDateFromData(
   day: Date,
   hour: number,
   minute: number,

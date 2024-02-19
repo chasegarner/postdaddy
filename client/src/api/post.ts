@@ -19,45 +19,7 @@ import {
 import { makeVeryShortFormatDate } from "../utilities/date";
 import { ApplicationContext } from "./context";
 import { TypedApiErrorType } from "./error";
-
-export type ContentUsedWarning = {
-  type: "global-content-previously-used";
-  filename: string | null;
-  post_count: number;
-};
-
-export type ContentPreviouslyScheduledToSubredditWarning = {
-  type: "content-previously-scheduled-to-same-subreddit";
-  filename: string | null;
-};
-
-export type VideoTooLongForRedgifsWarning = {
-  type: "video-too-long-for-redgifs";
-  filename: string;
-  duration: number;
-};
-
-export type NoRedgifsAccountLinkedToRedditAccountWarning = {
-  type: "no-redgifs-account-linked-to-reddit-account";
-  filename: string;
-};
-
-export type PostScheduledWithin24HoursInTheSameSubredditWarning = {
-  type: "post-scheduled-within-24-hours-in-the-same-subreddit";
-};
-
-export type PostWarning =
-  | ContentUsedWarning
-  | ContentPreviouslyScheduledToSubredditWarning
-  | VideoTooLongForRedgifsWarning
-  | NoRedgifsAccountLinkedToRedditAccountWarning
-  | PostScheduledWithin24HoursInTheSameSubredditWarning;
-
-export type PostWarnings = {
-  status: "partial";
-  type: "warnings";
-  warnings: PostWarning[];
-};
+import { PostWarnings } from "./warnings";
 
 export type TypedApiErrorOrWarningType = TypedApiErrorType | PostWarnings;
 

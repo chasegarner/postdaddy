@@ -15,7 +15,7 @@ import { useIsDesktop } from "../../../hooks/desktop";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
 import { FaExternalLinkAlt } from "react-icons/fa";
 import { Paths } from "../../../routes";
-import { ContentUsedWarning } from "../../../api/post";
+import { ContentUsedWarning } from "../../../api/warnings";
 import { FiEdit } from "react-icons/fi";
 
 type OwnProps = {

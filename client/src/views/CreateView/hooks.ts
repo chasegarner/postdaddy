@@ -27,6 +27,12 @@ import {
 } from "../../context/NotificationContext";
 import { useToast } from "@chakra-ui/react";
 import { ContentFile, getContentFile } from "../../api/content";
+import {
+  PostWarning,
+  WarningContextFields,
+  getRedditPostWarnings,
+} from "../../api/warnings";
+import { makeDateFromData } from "./shared";
 
 interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
@@ -45,6 +51,10 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
     file: ContentFile | "loading" | "unknown" | undefined;
     setFile: (file: ContentFile | "loading" | "unknown" | undefined) => void;
     nsfwLocked: boolean;
+  };
+  warnings: {
+    warnings: PostWarning[] | "error";
+    warningsLoading: boolean;
   };
 }
 
@@ -140,6 +150,16 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   });
 
   const mediaState = useManagedMedia(formik);
+  const postWarningsData = useEditorWarnings({
+    account:
+      formik.values.account.trim() === "" ? undefined : formik.values.account,
+    fileId: formik.values.fileId,
+    subreddit:
+      formik.values.subreddit.trim() === ""
+        ? undefined
+        : formik.values.subreddit,
+    scheduledDate: makeDateOrUndefined(formik.values, timezone),
+  });
 
   async function onContextChange() {
     let account = formik.values.account;
@@ -272,6 +292,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     timezone,
     use24HourTime,
     media: mediaState,
+    warnings: postWarningsData,
   };
 
   return state;
@@ -407,4 +428,45 @@ function markNonDefaultsAsTouched(
     comment: initialState.comment !== undefined && initialState.comment !== "",
     flairId: initialState.flairId !== undefined,
   };
+}
+
+function useEditorWarnings(fields: WarningContextFields) {
+  const { account, subreddit, fileId, scheduledDate } = fields;
+
+  const [warningsLoading, setWarningsLoading] = React.useState(false);
+  const [warnings, setWarnings] = React.useState<PostWarning[] | "error">([]);
+
+  async function loadPostWarnings() {
+    setWarningsLoading(true);
+    const [success, response] = await getRedditPostWarnings(fields);
+    if (success) {
+      setWarnings(response.warnings);
+    } else {
+      setWarnings("error");
+    }
+    setWarningsLoading(false);
+  }
+
+  React.useEffect(() => {
+    if (subreddit === undefined) {
+      setWarnings([]);
+      return;
+    }
+    loadPostWarnings();
+  }, [account, subreddit, fileId, scheduledDate]);
+
+  return {
+    warnings,
+    warningsLoading,
+  };
+}
+
+function makeDateOrUndefined(
+  state: CreateStandalonePostState,
+  timezone: string | undefined,
+) {
+  if (state.hour === undefined || state.minute === undefined) {
+    return undefined;
+  }
+  return makeDateFromData(state.day, state.hour, state.minute, timezone);
 }

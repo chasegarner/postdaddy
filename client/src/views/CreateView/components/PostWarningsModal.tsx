@@ -22,7 +22,7 @@ import {
   PostScheduledWithin24HoursInTheSameSubredditWarning,
   PostWarning,
   VideoTooLongForRedgifsWarning,
-} from "../../../api/post";
+} from "../../../api/warnings";
 import { HelpPaths } from "../../../routes";
 import { FiEdit } from "react-icons/fi";
 

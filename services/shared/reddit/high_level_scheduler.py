@@ -462,7 +462,7 @@ class RedditHighLevelScheduler:
             "subreddit": subreddit,
         }
 
-        self.warning_pipeline.run(
+        return self.warning_pipeline.run(
             principal,
             new_post=new_post_warning_info,
             existing_post=existing_post,
