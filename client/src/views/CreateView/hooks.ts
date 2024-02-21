@@ -52,10 +52,10 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
     setFile: (file: ContentFile | "loading" | "unknown" | undefined) => void;
     nsfwLocked: boolean;
   };
-  warnings: {
-    warnings: PostWarning[] | "error";
-    warningsLoading: boolean;
-  };
+  // warnings: {
+  //   warnings: PostWarning[] | "error";
+  //   warningsLoading: boolean;
+  // };
 }
 
 export type FormTouchType = "none" | "all" | "non-default";
@@ -150,17 +150,17 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   });
 
   const mediaState = useManagedMedia(formik);
-  const postWarningsData = useEditorWarnings({
-    account:
-      formik.values.account.trim() === "" ? undefined : formik.values.account,
-    fileId: formik.values.fileId,
-    subreddit:
-      formik.values.subreddit.trim() === ""
-        ? undefined
-        : formik.values.subreddit,
-    scheduledDate: makeDateOrUndefined(formik.values, timezone),
-    existingPostId: formik.values.existingPostId,
-  });
+  // const postWarningsData = useEditorWarnings({
+  //   account:
+  //     formik.values.account.trim() === "" ? undefined : formik.values.account,
+  //   fileId: formik.values.fileId,
+  //   subreddit:
+  //     formik.values.subreddit.trim() === ""
+  //       ? undefined
+  //       : formik.values.subreddit,
+  //   scheduledDate: makeDateOrUndefined(formik.values, timezone),
+  //   existingPostId: formik.values.existingPostId,
+  // });
 
   async function onContextChange() {
     let account = formik.values.account;
@@ -293,7 +293,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     timezone,
     use24HourTime,
     media: mediaState,
-    warnings: postWarningsData,
+    // warnings: postWarningsData,
   };
 
   return state;
@@ -450,7 +450,7 @@ function useEditorWarnings(fields: WarningContextFields) {
   }
 
   React.useEffect(() => {
-    if (subreddit === undefined) {
+    if (subreddit === undefined || account === undefined) {
       setWarnings([]);
       return;
     }

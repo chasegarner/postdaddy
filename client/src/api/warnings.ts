@@ -6,28 +6,33 @@ import {
   makeApiResponse,
 } from "./base";
 
+// fileId
 export type ContentUsedWarning = {
   type: "global-content-previously-used";
   filename: string | null;
   post_count: number;
 };
 
+// fileId
 export type ContentPreviouslyScheduledToSubredditWarning = {
   type: "content-previously-scheduled-to-same-subreddit";
   filename: string | null;
 };
 
+// fileId
 export type VideoTooLongForRedgifsWarning = {
   type: "video-too-long-for-redgifs";
   filename: string;
   duration: number;
 };
 
+// fileId
 export type NoRedgifsAccountLinkedToRedditAccountWarning = {
   type: "no-redgifs-account-linked-to-reddit-account";
   filename: string;
 };
 
+// date
 export type PostScheduledWithin24HoursInTheSameSubredditWarning = {
   type: "post-scheduled-within-24-hours-in-the-same-subreddit";
 };

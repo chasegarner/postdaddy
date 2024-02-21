@@ -70,7 +70,7 @@ _ALLOWED_MIME_TYPES = frozenset(
         # TODO (PD-24): Add WebM support (and other common formats)
         # "video/webm",
         "video/mp4",
-        # "video/quicktime",
+        "video/quicktime",
     ]
 )
 _FIFTEEN_MINUTES_IN_MILLISECONDS = 900000
