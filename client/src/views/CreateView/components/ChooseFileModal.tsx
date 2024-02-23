@@ -112,7 +112,7 @@ export function ChooseFileModal(props: Props) {
 
 interface FileViewProps {
   onSelect: (file: ContentFile, uuid: string) => void;
-  onUploadClick: () => void;
+  onUploadClick?: () => void;
   onClose: () => void;
 }
 
@@ -242,14 +242,7 @@ export function SelectOnlyChooseFileModal(props: SelectOnlyProps) {
         <ModalHeader userSelect="none">Choose File</ModalHeader>
         <ModalCloseButton />
         <ModalBody>
-          <FileView
-            onClose={props.onClose}
-            onSelect={props.onSelect}
-            onUploadClick={() => {
-              props.onClose();
-              navigateToFileUpload();
-            }}
-          />
+          <FileView onClose={props.onClose} onSelect={props.onSelect} />
         </ModalBody>
         <ModalFooter />
       </ModalContent>

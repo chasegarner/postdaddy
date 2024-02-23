@@ -1,5 +1,5 @@
+import "react-day-picker/dist/style.css";
 import React, { ChangeEventHandler, useRef, useState } from "react";
-
 import FocusTrap from "focus-trap-react";
 import { DayPicker } from "react-day-picker";
 import { usePopper } from "react-popper";

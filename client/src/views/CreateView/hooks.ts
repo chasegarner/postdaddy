@@ -1,5 +1,4 @@
 import React from "react";
-import "react-day-picker/dist/style.css";
 import { useFormik } from "formik";
 import {
   useApplicationContext,

@@ -50,7 +50,7 @@ interface Props {
   lastColumnControls?: (file: ContentFile, index: number) => React.ReactNode;
   hideColumns?: HideColumns;
   filenameTruncateLength?: number;
-  onUploadClick: () => void;
+  onUploadClick?: () => void;
   selectedFiles: ContentFile[];
   setSelectedFiles?: (index: ContentFile[]) => void;
   clearFilters?: () => void;

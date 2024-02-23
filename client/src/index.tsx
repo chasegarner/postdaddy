@@ -1,10 +1,10 @@
+import "./styles/globals.css";
 import React from "react";
 import { createRoot } from "react-dom/client";
 // import reportWebVitals from "./reportWebVitals";
 import { RouterProvider } from "react-router-dom";
 import { AwsRum, AwsRumConfig } from "aws-rum-web";
 import { router } from "./router";
-import "./styles/globals.css";
 
 window.APP_NAME = "PostDaddy";
 window.MAIN_ENDPOINT_BASE = "web.null";

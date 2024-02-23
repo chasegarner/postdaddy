@@ -17,7 +17,6 @@ import {
   unstable_useBlocker as useBlocker,
   useNavigate,
 } from "react-router-dom";
-import "react-day-picker/dist/style.css";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import {
   CreateStandalonePostSchema,

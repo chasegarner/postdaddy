@@ -4,7 +4,7 @@ import { FiUpload } from "react-icons/fi";
 import { useIsDesktop } from "../../hooks/desktop";
 
 interface Props {
-  onUploadClick: () => void;
+  onUploadClick?: () => void;
   onClearFilters?: () => void;
 }
 
@@ -31,14 +31,16 @@ export function NoFilesView(props: Props) {
         </Text>
       </Stack>
       <HStack pt="2">
-        <Button
-          colorScheme="blue"
-          leftIcon={<FiUpload />}
-          onClick={onUploadClick}
-          size={isDesktop ? "md" : "sm"}
-        >
-          Upload Files
-        </Button>
+        {onUploadClick && (
+          <Button
+            colorScheme="blue"
+            leftIcon={<FiUpload />}
+            onClick={onUploadClick}
+            size={isDesktop ? "md" : "sm"}
+          >
+            Upload Files
+          </Button>
+        )}
         {onClearFilters && (
           <Button size={isDesktop ? "md" : "sm"} onClick={onClearFilters}>
             Clear Filters
