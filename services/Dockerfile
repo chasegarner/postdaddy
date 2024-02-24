@@ -30,7 +30,7 @@ COPY setup.py .
 RUN pip install pdm
 COPY pyproject.toml .
 COPY pdm.lock .
-RUN pdm export --format requirements > requirements.txt
+RUN pdm export --without-hashes --format requirements > requirements.txt
 # COPY requirements.txt  .
 RUN pip3 install -r requirements.txt --target "${LAMBDA_TASK_ROOT}"
 

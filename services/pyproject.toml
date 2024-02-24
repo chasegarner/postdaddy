@@ -168,7 +168,6 @@ dependencies = [
     "trycast",
     "types-cachetools",
     "types-boto3>=1.0.2",
-    "pydantic[email]==2.6.1",
 ]
 requires-python = "==3.12.*"
 readme = "README.md"
