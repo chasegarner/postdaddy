@@ -105,7 +105,7 @@ class RedditHighLevelScheduler:
         ):
             raise PostWarnings(cast(dict[str, Any], warnings))
         return self.scheduler.schedule_posts(
-            principal, [(post_request, computed_info)], drafts=False
+            principal, [(post_request, computed_info)], drafts=False, from_csv=False
         )
 
     def create_draft_post(
@@ -117,7 +117,7 @@ class RedditHighLevelScheduler:
             principal, post_request
         )
         return self.scheduler.schedule_posts(
-            principal, [(post_request, computed_info)], drafts=True
+            principal, [(post_request, computed_info)], drafts=True, from_csv=False
         )
 
     def edit_standalone_post(
@@ -387,7 +387,9 @@ class RedditHighLevelScheduler:
             self.importer.mark_post_as_scheduled(principal, import_id, csv_index)
             accepted.append(csv_index)
 
-        self.scheduler.schedule_posts(principal, to_schedule, drafts=False)
+        self.scheduler.schedule_posts(
+            principal, to_schedule, drafts=False, from_csv=True
+        )
         self.importer.update_and_schedule_posts(
             principal,
             import_id,

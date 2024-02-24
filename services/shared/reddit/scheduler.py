@@ -58,10 +58,11 @@ class RedditScheduler:
         ],
         *,
         drafts: bool,
+        from_csv: bool,
     ):
         complete_posts = [
             _create_post_from_request(
-                principal, post_request, computed_data, from_csv=False, draft=drafts
+                principal, post_request, computed_data, from_csv=from_csv, draft=drafts
             )
             for post_request, computed_data in post_requests
         ]
@@ -81,7 +82,7 @@ class RedditScheduler:
             principal,
             post_request,
             computed_data,
-            from_csv=False,
+            from_csv=previous_version["from_csv"],
             existing_post_id=existing_post_id,
             draft=draft,
         )
