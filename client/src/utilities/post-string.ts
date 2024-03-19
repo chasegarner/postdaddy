@@ -56,6 +56,7 @@ const knownErrorCodes = [
   "REDDIT_SUBREDDIT_NO_ACCESS",
   "REDDIT_SUBREDDIT_NOEXIST",
   "REDDIT_SUBREDDIT_NOTALLOWED",
+  "REDDIT_SUBREDDIT_NOTALLOWED_BANNED",
   "REDDIT_SUBREDDIT_OUTBOUND_MENTIONS_DISALLOWED",
   "REDDIT_SUBREDDIT_REQUIRED",
   "REDDIT_TOO_LONG",
@@ -148,6 +149,7 @@ const errorStringsEnUs: Record<ErrorCode, string> = {
   REDDIT_SUBREDDIT_NOEXIST: "Subreddit r/%s does not exist",
   REDDIT_SUBREDDIT_NOTALLOWED:
     "User %s is not allowed to post to subreddit r/%s; it may be restricted or private",
+  REDDIT_SUBREDDIT_NOTALLOWED_BANNED: "User %s is banned from r/%s",
   REDDIT_SUBREDDIT_OUTBOUND_MENTIONS_DISALLOWED:
     "Not allowed to link to other subreddits in r/%s",
   REDDIT_SUBREDDIT_REQUIRED: "Subreddit not specified in post",
@@ -236,6 +238,7 @@ const stringToFormatFunction: Record<
   REDDIT_SUBREDDIT_NO_ACCESS: formatUserSubreddit,
   REDDIT_SUBREDDIT_NOEXIST: formatSubreddit,
   REDDIT_SUBREDDIT_NOTALLOWED: formatUserSubreddit,
+  REDDIT_SUBREDDIT_NOTALLOWED_BANNED: formatUserSubreddit,
   REDDIT_SUBREDDIT_OUTBOUND_MENTIONS_DISALLOWED: formatSubreddit,
   REDDIT_SUBREDDIT_REQUIRED: noFormat,
   REDDIT_TOO_LONG: noFormat,
