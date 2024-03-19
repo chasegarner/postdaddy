@@ -73,7 +73,8 @@ export class RedditIndexingServiceStack extends Stack {
         AWS_EMF_SERVICE_NAME: "IndexingService",
       },
       timeout: Duration.seconds(90),
-      reservedConcurrentExecutions: 10,
+      // This is just a good guess, feel free to adjust or remove the limit if/when throttles get hit
+      reservedConcurrentExecutions: 100,
       logFormat: "JSON",
     });
     new LogGroup(this, "IndexingLambdaLogGroup", {
