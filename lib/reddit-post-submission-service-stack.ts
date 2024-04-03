@@ -278,7 +278,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       threshold: 1,
       evaluationPeriods: 1,
       treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    }).addAlarmAction(alertAction);
 
     // GetPostFlair - When a subreddit flair is loaded to attempt to match a flair ID
 
