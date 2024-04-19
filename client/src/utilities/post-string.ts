@@ -250,6 +250,10 @@ const stringToFormatFunction: Record<
 
 const errorCodeToHelpPage: Partial<Record<ErrorCode, HelpPaths>> = {
   PD_REDDIT_ACCOUNT_SUSPENDED: HelpPaths.RedditAccountSuspended,
+  REDDIT_BANNED_FROM_SUBREDDIT: HelpPaths.RedditBannedFromSubreddit,
+  REDDIT_SUBREDDIT_NOTALLOWED: HelpPaths.RedditSubredditRestrictedOrPrivate,
+  REDDIT_SUBREDDIT_NOTALLOWED_BANNED: HelpPaths.RedditBannedFromSubreddit,
+  PD_APPLICATION_ERROR: HelpPaths.RedditApplicationError,
 };
 
 export function getFailedPostErrorData(

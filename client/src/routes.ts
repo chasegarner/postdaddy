@@ -31,4 +31,7 @@ export enum HelpPaths {
   RedditAccountSuspended = "https://help.postdaddy.com/troubleshooting/reddit/suspended-account/",
   RedditPostGuidelines = "https://help.postdaddy.com/guides/posting/reddit/guidelines/",
   ContentManagerRedditHosts = "https://help.postdaddy.com/guides/content-manager/reddit/media-hosts/",
+  RedditBannedFromSubreddit = "https://help.postdaddy.com/post-errors/reddit/user-banned-from-subreddit",
+  RedditSubredditRestrictedOrPrivate = "https://help.postdaddy.com/post-errors/reddit/subreddit-restricted-or-private",
+  RedditApplicationError = "https://help.postdaddy.com/post-errors/reddit/application-error",
 }
