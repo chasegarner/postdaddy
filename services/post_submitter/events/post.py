@@ -276,7 +276,7 @@ async def post_to_reddit(
             return
         elif post_submission_result["code"] == "transient_failure":
             logger.error(
-                "Got a 5xx response from Reddit, rescheduling to run in 5 minutes; id: %s",
+                "Hit a transient failure from Reddit, rescheduling to run in 5 minutes; id: %s",
                 post["id"],
             )
             context.scheduler.reschedule_post(

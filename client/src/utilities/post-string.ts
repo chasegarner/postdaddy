@@ -68,7 +68,8 @@ const knownErrorCodes = [
 type ErrorCode = (typeof knownErrorCodes)[number];
 
 const errorStringsEnUs: Record<ErrorCode, string> = {
-  PD_APPLICATION_ERROR: "Failed to submit the post; application error",
+  PD_APPLICATION_ERROR:
+    "PostDaddy failed to submit the post; support has been notified; please reschedule the post",
   PD_IMGVAULT_UPLOAD_FAILURE: "Failed to upload media to imgvau.lt",
   PD_MEDIA_MISSING:
     "Media was removed from PostDaddy before the post was submitted",

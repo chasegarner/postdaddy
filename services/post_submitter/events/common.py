@@ -277,6 +277,10 @@ async def _submit_image_post(
             prawcore_exceptions.AsyncPrawcoreException,
         ) as err:
             return await _handle_default_praw_exception(metrics_operation, err)
+        except TypeError:
+            # Workaround for when PRAW receives a bad response from a media upload attempt (in models/reddit/subreddit:_parse_xml_response)
+            # TypeError: "a bytes-like object is required, not 'method'"
+            return {"type": "error", "code": "transient_failure"}
         except Exception as err:
             return _handle_default_non_praw_exception(metrics_operation, err)
         else:
@@ -304,6 +308,10 @@ async def _submit_video_post(
             prawcore_exceptions.AsyncPrawcoreException,
         ) as err:
             return await _handle_default_praw_exception(metrics_operation, err)
+        except TypeError:
+            # Workaround for when PRAW receives a bad response from a media upload attempt (in models/reddit/subreddit:_parse_xml_response)
+            # TypeError: "a bytes-like object is required, not 'method'"
+            return {"type": "error", "code": "transient_failure"}
         except Exception as err:
             return _handle_default_non_praw_exception(metrics_operation, err)
         else:
