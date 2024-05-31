@@ -72,3 +72,6 @@ const normalizedTitle =
 
 <script src="@/scripts/utm.ts"></script>
 {IS_PROD && <GoogleTagManager />}
+
+{IS_PROD && <script is:inline>window.lemonSqueezyAffiliateConfig = { store: "postdaddy" };</script>
+<script is:inline src="https://lmsqueezy.com/affiliate.js" defer></script>}
