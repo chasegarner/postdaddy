@@ -98,3 +98,56 @@ def revoke_complimentary_subscription_offer(
     )
 
     return success()
+
+
+class _GrantSubscriptionPricingTierLock(TypedDict):
+    email: str
+    tier: str
+
+
+@router.authorized_route(
+    "/admin/subscription/tier", method=HttpMethod.PUT, authorizer=is_admin
+)
+def grant_pricing_tier_lock(
+    context: RequestContext, _principal: AuthenticatedPrincipal
+):
+    request = trycast(_GrantSubscriptionPricingTierLock, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
+
+    if (grantee_email_address := request["email"].strip()) == "":
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
+
+    if (tier := request["tier"].strip()) == "":
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Tier required")
+
+    admin_controller.admin_lock_user_to_pricing_tier(
+        grantee_email_address,
+        tier,
+    )
+
+    return success()
+
+
+class _RevokeSubscriptionPricingTierLock(TypedDict):
+    email: str
+
+
+@router.authorized_route(
+    "/admin/subscription/tier", method=HttpMethod.DELETE, authorizer=is_admin
+)
+def revoke_subscription_tier_lock(
+    context: RequestContext, _principal: AuthenticatedPrincipal
+):
+    request = trycast(_RevokeSubscriptionPricingTierLock, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid revoke request")
+
+    if (revokee_email_address := request["email"].strip()) == "":
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
+
+    admin_controller.admin_remove_user_from_pricing_tier_lock(
+        revokee_email_address,
+    )
+
+    return success()

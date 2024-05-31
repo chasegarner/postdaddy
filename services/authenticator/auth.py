@@ -291,9 +291,11 @@ def _get_tokens_from_response(
     try:
         return Tokens(
             result["AccessToken"],
-            existing_refresh_token
-            if existing_refresh_token
-            else result["RefreshToken"],
+            (
+                existing_refresh_token
+                if existing_refresh_token
+                else result["RefreshToken"]
+            ),
         )
     except KeyError:
         error_message = f"Failed to auth, tokens not in response: {result}"

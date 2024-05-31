@@ -476,9 +476,9 @@ async def _write_post_deletion_row_if_necessary(
                 reddit_id=reddit_submission_id,
                 posted_date=post_date,
                 interval_in_hours=int(post["deletion_options"]["interval_in_hours"]),
-                karma_threshold=None
-                if karma_threshold is None
-                else int(karma_threshold),
+                karma_threshold=(
+                    None if karma_threshold is None else int(karma_threshold)
+                ),
             )
         except Exception:
             logger.exception(
@@ -647,9 +647,11 @@ async def _prepare_post_for_praw(
                 post_content = {
                     **base_post_content,
                     "video_path": str(file_path),
-                    "thumbnail_path": str(_DEFAULT_VIDEO_THUMBNAIL_PATH)
-                    if thumbnail_path is None
-                    else str(thumbnail_path),
+                    "thumbnail_path": (
+                        str(_DEFAULT_VIDEO_THUMBNAIL_PATH)
+                        if thumbnail_path is None
+                        else str(thumbnail_path)
+                    ),
                     "videogif": False,
                 }
     elif inner_content["type"] == "text":

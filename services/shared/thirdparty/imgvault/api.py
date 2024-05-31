@@ -63,7 +63,12 @@ class _InnerFailedFileInfo(TypedDict):
 
 class _GetFileInfoSuccessResponse(TypedDict):
     status: Literal["success"]
-    file: _InnerCompleteFileInfo | _InnerDeletedFileInfo | _InnerFailedFileInfo | _InnerWaitingFileInfo
+    file: (
+        _InnerCompleteFileInfo
+        | _InnerDeletedFileInfo
+        | _InnerFailedFileInfo
+        | _InnerWaitingFileInfo
+    )
 
 
 class _DeleteFileResponse(TypedDict):

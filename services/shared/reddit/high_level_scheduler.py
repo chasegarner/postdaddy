@@ -231,9 +231,11 @@ class RedditHighLevelScheduler:
 
         return {
             "posts": posts["posts"],
-            "cursor": self.cursor_manager.encrypt_cursor(posts["next_args"])
-            if posts["next_args"] is not None
-            else None,
+            "cursor": (
+                self.cursor_manager.encrypt_cursor(posts["next_args"])
+                if posts["next_args"] is not None
+                else None
+            ),
         }
 
     def import_posts(

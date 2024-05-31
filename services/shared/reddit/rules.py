@@ -117,9 +117,11 @@ def _build_attributes(data: AboutSubreddit) -> SubredditAttributes:
         "nsfw": data["over18"],
         "title": data["title"],
         "description": data["public_description"],
-        "icon_url": data["community_icon"].split("?", maxsplit=1)[0]
-        if data["community_icon"] != ""
-        else data["icon_img"],
+        "icon_url": (
+            data["community_icon"].split("?", maxsplit=1)[0]
+            if data["community_icon"] != ""
+            else data["icon_img"]
+        ),
         "subscriber_count": data["subscribers"],
         "created_date": get_iso_time_string_from_epoch(data["created_utc"]),
     }

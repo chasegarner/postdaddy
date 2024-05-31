@@ -85,6 +85,12 @@ class RawComplimentarySubscriptionRow(TypedDict):
     period: SubscriptionPeriod
 
 
+class RawSubscriptionTierLockRow(TypedDict):
+    id: str
+    sk: Literal["tier_lock"]
+    tier: str
+
+
 @dataclass(frozen=True)
 class Subscription:
     owner: str
@@ -246,11 +252,11 @@ class SubscriptionManager:
             pricing_tier=pricing_tier,
             comp=subscription_row["comp"],
             _external_status=subscription_row["external_status"],
-            downgrade_event_lookup_key=subscription_row["pending_downgrade"][
-                "event_lookup_key"
-            ]
-            if subscription_row["pending_downgrade"] is not None
-            else None,
+            downgrade_event_lookup_key=(
+                subscription_row["pending_downgrade"]["event_lookup_key"]
+                if subscription_row["pending_downgrade"] is not None
+                else None
+            ),
             status=subscription_row["external_status"],
         )
 
@@ -429,6 +435,30 @@ class SubscriptionManager:
         self._data_handle.delete(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": _COMPLIMENTARY_SUBSCRIPTION_KEY},
+        )
+
+    def get_subscription_tier_lock(self, entity_id: str):
+        tier_lock_record = cast(
+            RawSubscriptionTierLockRow | None,
+            self._data_handle.read(
+                {"name": "id", "value": entity_id}, {"name": "sk", "value": "tier_lock"}
+            ),
+        )
+        if tier_lock_record:
+            return tier_lock_record["tier"]
+        return None
+
+    def lock_user_to_subscription_tier(self, entity_id: str, tier: str):
+        tier_lock_record: RawSubscriptionTierLockRow = {
+            "id": entity_id,
+            "sk": "tier_lock",
+            "tier": tier,
+        }
+        self._data_handle.write(tier_lock_record)
+
+    def revoke_subscription_tier_lock(self, entity_id: str):
+        self._data_handle.delete(
+            {"name": "id", "value": entity_id}, {"name": "sk", "value": "tier_lock"}
         )
 
     def _compute_next_from_pending_update(

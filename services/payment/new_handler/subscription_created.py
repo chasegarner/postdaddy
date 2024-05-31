@@ -79,9 +79,11 @@ def _provision_subscription(
     event: SubscriptionCreatedEvent = {
         "event_type": EventType.SUBSCRIPTION_CREATED,
         "payload": {
-            "new_tier": MarketingTier.PERSONAL
-            if subscription_metadata["category"] == "personal"
-            else MarketingTier.ENTERPRISE,
+            "new_tier": (
+                MarketingTier.PERSONAL
+                if subscription_metadata["category"] == "personal"
+                else MarketingTier.ENTERPRISE
+            ),
             "plan": price_data_for_variant["plan"],
             "period": price_data_for_variant["period"],
             "category": subscription_metadata["category"],

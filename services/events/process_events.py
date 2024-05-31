@@ -59,12 +59,16 @@ def _run_event(
 
                 event_info = EventInfo(
                     is_retryable=_is_event_retryable(event),
-                    current_attempt=int(event["retry_data"]["current_retries"])
-                    if event["retry_data"] is not None
-                    else 0,
-                    max_attempts=int(event["retry_data"]["max_retries"])
-                    if event["retry_data"] is not None
-                    else 1,
+                    current_attempt=(
+                        int(event["retry_data"]["current_retries"])
+                        if event["retry_data"] is not None
+                        else 0
+                    ),
+                    max_attempts=(
+                        int(event["retry_data"]["max_retries"])
+                        if event["retry_data"] is not None
+                        else 1
+                    ),
                 )
 
                 try:

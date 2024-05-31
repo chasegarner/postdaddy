@@ -62,9 +62,11 @@ async def update_post_stats(
                 body["entity_id"],
                 body["sort_key"],
                 body["post_sort_key"],
-                RedditDeletionCause.DELETED_ON_REDDIT
-                if submission.removed_by_category == "deleted"
-                else RedditDeletionCause.REMOVED_ON_REDDIT,
+                (
+                    RedditDeletionCause.DELETED_ON_REDDIT
+                    if submission.removed_by_category == "deleted"
+                    else RedditDeletionCause.REMOVED_ON_REDDIT
+                ),
             )
             deleted = True
         elif body["deleted"]:

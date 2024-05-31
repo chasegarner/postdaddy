@@ -108,9 +108,11 @@ class AutocompleteDataBuilderTask(
     def write_index(self, adapter: DynamoAdapter, run_info: AutocompleteInfo):
         metadata_row: AutocompleteDataRow = {
             "id": self._partition_key,
-            "sort_key": _AUTOCOMPLETE_NSFW_SORT_KEY
-            if self._nsfw
-            else _AUTOCOMPLETE_SFW_SORT_KEY,
+            "sort_key": (
+                _AUTOCOMPLETE_NSFW_SORT_KEY
+                if self._nsfw
+                else _AUTOCOMPLETE_SFW_SORT_KEY
+            ),
             "last_updated": get_iso_time_string(),
             "results": self._items,
             "index_version": 1,
@@ -234,9 +236,9 @@ class SubredditAutocompleteHandler:
             {"name": "id", "value": _make_autocomplete_partition_key(query)},
             {
                 "name": "sort_key",
-                "value": _AUTOCOMPLETE_NSFW_SORT_KEY
-                if nsfw
-                else _AUTOCOMPLETE_SFW_SORT_KEY,
+                "value": (
+                    _AUTOCOMPLETE_NSFW_SORT_KEY if nsfw else _AUTOCOMPLETE_SFW_SORT_KEY
+                ),
             },
         )
         return cast(AutocompleteDataRow | None, result)

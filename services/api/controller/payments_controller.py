@@ -55,11 +55,28 @@ class PaymentsController:
         self._get_app_config = app_config_getter
         self._domain_name = domain_name
 
-    def get_subscription_prices_and_features(self):
+    def get_subscription_prices_and_features(self, principal: Principal | None):
         app_config = self._get_app_config()
-        price_data = self._pricing_manager.get_public_plan_user_facing_price_data(
-            app_config["pricing"], category="personal"
-        )
+
+        if (
+            principal is not None
+            and (
+                tier := self._subscription_manager.get_subscription_tier_lock(
+                    principal.entity_id
+                )
+            )
+            is not None
+        ):
+            try:
+                price_data = self._pricing_manager.get_tier_locked_price_data(
+                    app_config["pricing"], pricing_tier=tier
+                )
+            except Exception:
+                raise SubscriptionLockedTierError
+        else:
+            price_data = self._pricing_manager.get_public_plan_user_facing_price_data(
+                app_config["pricing"], category="personal"
+            )
         all_plan_features = {
             plan_type: plan_features
             for plan_type, plan_features in app_config["limits"]["personal"].items()
@@ -102,12 +119,27 @@ class PaymentsController:
         if existing_subscription is not None:
             raise SubscriptionExistsError
 
-        current_variant_id = self._pricing_manager.get_current_variant_id(
-            app_config["pricing"],
-            pricing_category="personal",
-            subscription_plan=plan_name,
-            period=billing_period,
-        )
+        if (
+            tier := self._subscription_manager.get_subscription_tier_lock(
+                principal.entity_id
+            )
+        ) is not None:
+            current_variant_id = self._pricing_manager.get_locked_tier_variant_id(
+                app_config["pricing"],
+                pricing_category="personal",
+                subscription_plan=plan_name,
+                tier=tier,
+                period=billing_period,
+            )
+            if current_variant_id is None:
+                raise SubscriptionLockedTierError
+        else:
+            current_variant_id = self._pricing_manager.get_current_variant_id(
+                app_config["pricing"],
+                pricing_category="personal",
+                subscription_plan=plan_name,
+                period=billing_period,
+            )
 
         checkout_url = self._lemonsqueezy_adapter.create_checkout_for_subscription_variant(
             entity_id=principal.entity_id,
@@ -416,9 +448,9 @@ class PaymentsController:
                     "updated": False,
                     "preview": True,
                     "type": "downgrade",
-                    "effective_date": None
-                    if immediate_change
-                    else existing_subscription.billing_date,
+                    "effective_date": (
+                        None if immediate_change else existing_subscription.billing_date
+                    ),
                     "total": {
                         "amount": price["amount"],
                         "currency": price["currency"],
@@ -531,4 +563,8 @@ class SubscriptionUpdateInProgressError(SubscriptionError):
 
 
 class SubscriptionReferenceOutOfDateError(SubscriptionError):
+    pass
+
+
+class SubscriptionLockedTierError(SubscriptionError):
     pass

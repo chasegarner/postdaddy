@@ -110,13 +110,15 @@ class EventManager:
             "event_type": event["event_type"],
             "uuid": internal_uuid,
             "payload": event["payload"],
-            "retry_data": {
-                "current_retries": 0,
-                "max_retries": retry_config["max_retries"],
-                "strategy": retry_config["strategy"],
-            }
-            if retry_config is not None
-            else None,
+            "retry_data": (
+                {
+                    "current_retries": 0,
+                    "max_retries": retry_config["max_retries"],
+                    "strategy": retry_config["strategy"],
+                }
+                if retry_config is not None
+                else None
+            ),
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
             "enqueue_lock": 0,
@@ -151,13 +153,15 @@ class EventManager:
             "event_type": event["event_type"],
             "uuid": internal_uuid,
             "payload": event["payload"],
-            "retry_data": {
-                "current_retries": 0,
-                "max_retries": retry_config["max_retries"],
-                "strategy": retry_config["strategy"],
-            }
-            if retry_config is not None
-            else None,
+            "retry_data": (
+                {
+                    "current_retries": 0,
+                    "max_retries": retry_config["max_retries"],
+                    "strategy": retry_config["strategy"],
+                }
+                if retry_config is not None
+                else None
+            ),
             "disabled": False,
             "status": ScheduledEventStatus.SCHEDULED,
             "runtime": None,
@@ -453,13 +457,15 @@ def _make_raw_event(
         "event_type": event["event_type"],
         "payload": event["payload"],
         "uuid": make_short_uuid(),
-        "retry_data": {
-            "current_retries": 0,
-            "max_retries": retry_config["max_retries"],
-            # "delay_in_seconds": retry_config.get("delay_in_seconds"),
-        }
-        if retry_config is not None
-        else None,
+        "retry_data": (
+            {
+                "current_retries": 0,
+                "max_retries": retry_config["max_retries"],
+                # "delay_in_seconds": retry_config.get("delay_in_seconds"),
+            }
+            if retry_config is not None
+            else None
+        ),
     }
     return raw_event
 

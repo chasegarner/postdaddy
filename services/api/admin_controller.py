@@ -134,6 +134,29 @@ class AdminController:
             user.id,
         )
 
+    def admin_lock_user_to_pricing_tier(self, grantee_email_address: str, tier: str):
+        user = self._user_manager.get_user_by_email_address(grantee_email_address)
+
+        if not user:
+            error_message = f'No user with email address "{grantee_email_address}"'
+            raise ResourceNotFoundError(error_message)
+
+        # TODO: Validate pricing tier instead of freeform input
+        if tier != "introductory":
+            error_message = "Invalid pricing tier"
+            raise RuntimeError(error_message)
+
+        self._subscription_manager.lock_user_to_subscription_tier(user.id, tier)
+
+    def admin_remove_user_from_pricing_tier_lock(self, revokee_email_address: str):
+        user = self._user_manager.get_user_by_email_address(revokee_email_address)
+
+        if not user:
+            error_message = f'No user with email address "{revokee_email_address}"'
+            raise ResourceNotFoundError(error_message)
+
+        self._subscription_manager.revoke_subscription_tier_lock(user.id)
+
 
 class UserNotFoundError(Exception):
     pass

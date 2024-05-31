@@ -109,18 +109,20 @@ class FilesController:
             sort_by=sort_by,
             ascending=ascending,
             filters=filters,
-            metadata_filters={subreddit_metadata_key: filter_function}
-            if filter_function
-            else None,
+            metadata_filters=(
+                {subreddit_metadata_key: filter_function} if filter_function else None
+            ),
         )
 
         cursor = {"query": files_data["next_args"], "sr": subreddit_filter}
 
         return {
             "files": files_data["files"],
-            "cursor": self._cursor_manager.encrypt_cursor(cursor)
-            if files_data["next_args"] is not None
-            else None,
+            "cursor": (
+                self._cursor_manager.encrypt_cursor(cursor)
+                if files_data["next_args"] is not None
+                else None
+            ),
         }
 
     def get_all_files_subsequent(
@@ -138,9 +140,11 @@ class FilesController:
 
         return {
             "files": files_data["files"],
-            "cursor": self._cursor_manager.encrypt_cursor(next_cursor)
-            if files_data["next_args"] is not None
-            else None,
+            "cursor": (
+                self._cursor_manager.encrypt_cursor(next_cursor)
+                if files_data["next_args"] is not None
+                else None
+            ),
         }
 
     def get_single_file(self, principal: Principal, file_id: str):

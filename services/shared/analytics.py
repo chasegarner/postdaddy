@@ -378,9 +378,11 @@ def _make_query_args_builder(
 
     return QueryArgsBuilder(
         {"name": _PARTITION_KEY_NAME, "value": principal.entity_id},
-        filter=dynamo_expression.AndExpression(analytics_filters)
-        if analytics_filters
-        else None,
+        filter=(
+            dynamo_expression.AndExpression(analytics_filters)
+            if analytics_filters
+            else None
+        ),
     )
 
 

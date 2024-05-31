@@ -29,7 +29,9 @@ class ImportSessionRecord(_ImportTableKeys):
     filename: str
     uploaded_by: str
     last_edited_by: str | None
-    last_modified: str  # This isn't optional because open import sessions are sorted by this field
+    last_modified: (
+        str  # This isn't optional because open import sessions are sorted by this field
+    )
     post_count: int | Decimal
     type: Literal["session"]
 

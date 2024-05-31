@@ -247,9 +247,11 @@ class Controller:
 
         return {
             "posts": posts["posts"],
-            "cursor": self._cursor_manager.encrypt_cursor(posts["next_args"])
-            if posts["next_args"] is not None
-            else None,
+            "cursor": (
+                self._cursor_manager.encrypt_cursor(posts["next_args"])
+                if posts["next_args"] is not None
+                else None
+            ),
         }
 
     def get_failed_post_count(self, principal: Principal):

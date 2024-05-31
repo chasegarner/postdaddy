@@ -116,6 +116,62 @@ class PricingManager:
             }
         return ret
 
+    def get_tier_locked_price_data(
+        self,
+        pricing_config: PricingConfig,
+        *,
+        pricing_tier: str,
+    ):
+        tier, locked_variant_id_to_price = self._get_prices_for_tier(
+            pricing_config, "personal", pricing_tier
+        )
+        locked_prices = tier["prices"]
+
+        regular_variant_id_to_price = self._get_default_prices(
+            pricing_config, "personal"
+        )
+        regular_prices = pricing_config["personal"]["prices"]["default"]
+
+        personal_plan_types = get_buyable_plan_types(pricing_config, "personal")
+
+        ret: UserFacingPrices = {
+            "prices": {
+                "annual": {
+                    plan_type: regular_variant_id_to_price[
+                        regular_prices["annual"][plan_type][self._stage]
+                    ]
+                    for plan_type in personal_plan_types
+                },
+                "monthly": {
+                    plan_type: regular_variant_id_to_price[
+                        regular_prices["monthly"][plan_type][self._stage]
+                    ]
+                    for plan_type in personal_plan_types
+                },
+            },
+            "sale": {
+                "info": {
+                    "title": "Special Pricing Unlocked",
+                    "description": f"Your account is entitled to lifetime {tier['name']} pricing!",
+                },
+                "prices": {
+                    "annual": {
+                        plan_type: locked_variant_id_to_price[
+                            locked_prices["annual"][plan_type][self._stage]
+                        ]
+                        for plan_type in personal_plan_types
+                    },
+                    "monthly": {
+                        plan_type: locked_variant_id_to_price[
+                            locked_prices["monthly"][plan_type][self._stage]
+                        ]
+                        for plan_type in personal_plan_types
+                    },
+                },
+            },
+        }
+        return ret
+
     def get_personal_user_upgrade_pricing(
         self,
         pricing_config: PricingConfig,
@@ -272,8 +328,9 @@ class PricingManager:
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
-        tier: str
-        | None,  # Required only for signature compatibility with get_price_for_product_type_and_tier
+        tier: (
+            str | None
+        ),  # Required only for signature compatibility with get_price_for_product_type_and_tier
     ):
         if pricing_category == "business":
             raise NotImplementedError
@@ -324,6 +381,23 @@ class PricingManager:
         if sales_data := ids.get("sale_info"):
             return sales_data["sale_price_ids"][period][subscription_plan][self._stage]
         return ids["regular_price_keys"][period][subscription_plan][self._stage]
+
+    def get_locked_tier_variant_id(
+        self,
+        pricing_config: PricingConfig,
+        *,
+        pricing_category: PricingCategories,
+        period: PaymentPeriod,
+        subscription_plan: SubscriptionTypeLiteral,
+        tier: str,
+    ):
+        tiers = pricing_config["personal"]["prices"]["tiers"]
+        matched_tiers = [tier_data for tier_data in tiers if tier_data["name"] == tier]
+        if not matched_tiers:
+            return None
+        matched_tier = matched_tiers[0]
+
+        return matched_tier["prices"][period][subscription_plan][self._stage]
 
 
 def get_all_product_price_ids(

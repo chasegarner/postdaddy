@@ -271,7 +271,9 @@ class HighLevelLemonsqueezyAdapter:
         )
 
     def _write_cached_update_payment_method_url(self, subscription_id: str, url: str):
-        new_cached_update_payment_method_row: _LemonsqueezyCachedUpdatePaymentMethodRow = {
+        new_cached_update_payment_method_row: (
+            _LemonsqueezyCachedUpdatePaymentMethodRow
+        ) = {
             _PARTITION_KEY_NAME: subscription_id,
             _SORT_KEY_NAME: _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE,
             "url": url,

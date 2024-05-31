@@ -173,9 +173,9 @@ class RedgifsAuthorizer:
         token_response = get_tokens(
             {
                 "grant_type": grant_type,
-                "code"
-                if grant_type == "authorization_code"
-                else "refresh_token": code_or_refresh_token,
+                (
+                    "code" if grant_type == "authorization_code" else "refresh_token"
+                ): code_or_refresh_token,
                 "redirect_uri": _make_redirect_url(self._api_endpoint),
                 "client_id": self._secret["client_id"],
                 "client_secret": self._secret["client_secret"],

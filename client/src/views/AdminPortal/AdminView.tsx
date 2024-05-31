@@ -17,6 +17,8 @@ import { RevokeCompOfferView } from "./RevokeCompOfferView";
 import { setAdminPageTitle } from "../../utilities/title";
 import { UuidLookup } from "./components/UuidLookup";
 import { BanControl } from "./components/BanControl";
+import { LockSubscriptionPricingTierView } from "./LockSubscriptionPricingTierView";
+import { RevokeSubscriptionPricingTierView } from "./RevokeSubscriptionPricingTierView";
 
 export function AdminView() {
   const { user } = useApplicationContext();
@@ -39,7 +41,7 @@ export function _AdminView() {
         <TabList>
           <Tab>Users</Tab>
           <Tab>Service Config</Tab>
-          <Tab>Comps</Tab>
+          <Tab>Pricing/Comps</Tab>
         </TabList>
         <Divider mb={6} mt={5} />
         <TabPanels>
@@ -56,6 +58,8 @@ export function _AdminView() {
           </TabPanel>
           <TabPanel>
             <Stack spacing={10}>
+              <LockSubscriptionPricingTierView />
+              <RevokeSubscriptionPricingTierView />
               <GrantCompOfferView />
               <RevokeCompOfferView />
             </Stack>

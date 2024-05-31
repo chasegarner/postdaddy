@@ -8,6 +8,7 @@ from api.controller.payments_controller import (
     NoSubscriptionError,
     SubscriptionBillingDateReachedError,
     SubscriptionExistsError,
+    SubscriptionLockedTierError,
     SubscriptionReferenceOutOfDateError,
     SubscriptionUpdateInProgressError,
 )
@@ -28,11 +29,25 @@ logger = logging.getLogger(__name__)
 
 
 @router.route("/public/subscription/prices", method=HttpMethod.GET)
-def get_prices(_context: RequestContext):
+def get_public_prices(_context: RequestContext):
     (
         price_data,
         all_plan_features,
-    ) = payments_controller.get_subscription_prices_and_features()
+    ) = payments_controller.get_subscription_prices_and_features(None)
+    return success(
+        cast(
+            dict[str, Any],
+            {"subscriptions": {**price_data, "features": all_plan_features}},
+        )
+    )
+
+
+@router.authorized_route("/subscription/prices", method=HttpMethod.GET)
+def get_authorized_prices(_context: RequestContext, principal: Principal):
+    (
+        price_data,
+        all_plan_features,
+    ) = payments_controller.get_subscription_prices_and_features(principal)
     return success(
         cast(
             dict[str, Any],
@@ -80,6 +95,11 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
         )
     except SubscriptionExistsError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+    except SubscriptionLockedTierError:
+        raise ErrorResponse(
+            HTTPStatus.INTERNAL_SERVER_ERROR,
+            "Failed to create a checkout with your special pricing. Please contact support.",
+        )
 
     return success({"url": checkout_url})
 

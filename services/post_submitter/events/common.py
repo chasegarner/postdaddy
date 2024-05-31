@@ -322,8 +322,9 @@ async def _submit_video_post(
 
 async def _submit_text_post(
     subreddit: praw_models.Subreddit,
-    submission_arguments: PrawSubmitTextContentArguments
-    | PrawSubmitLinkContentArguments,
+    submission_arguments: (
+        PrawSubmitTextContentArguments | PrawSubmitLinkContentArguments
+    ),
     metric_properties: Mapping[str, str],
 ) -> _SubmissionResult:
     async with get_reddit_operation_metrics(
@@ -576,8 +577,9 @@ async def delete_submission(
 
 async def _handle_default_praw_exception(
     metrics_operation: MetricsOperation,
-    exception: praw_exceptions.AsyncPRAWException
-    | prawcore_exceptions.AsyncPrawcoreException,
+    exception: (
+        praw_exceptions.AsyncPRAWException | prawcore_exceptions.AsyncPrawcoreException
+    ),
 ) -> _Failure | _TransientFailure:
     metrics_operation.put_metric(exception.__class__.__name__, 1)
     logger.exception(_build_error_string(metrics_operation, exception))

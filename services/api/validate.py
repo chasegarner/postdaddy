@@ -169,8 +169,9 @@ class RedditValidationPipeline:
         *,
         use_best_time: bool = False,
         target_timezone: str | None = None,
-        sessions: dict[str, reddit_authorization.AuthorizedRedditSession | None]
-        | None = None,
+        sessions: (
+            dict[str, reddit_authorization.AuthorizedRedditSession | None] | None
+        ) = None,
         file_cache: dict[str, AllValidationMediaFileInfo | None] | None = None,
     ) -> ValidationResult:
         # Q: Why have the use_caches switch?

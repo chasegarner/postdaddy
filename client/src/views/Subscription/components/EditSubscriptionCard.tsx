@@ -190,7 +190,7 @@ export function EditSubscriptionCard(props: Props) {
           {subscriptionIsEnding &&
             subscription.current.pricing_tier !== undefined && (
               <Text color="red.500" fontWeight="medium">
-                If you resubscribe later, you&apos;ll lose your current pricing
+                If you resubscribe later, you may lose your current pricing
                 terms ({getPricingTierString(subscription.current.pricing_tier)}
                 ).
               </Text>

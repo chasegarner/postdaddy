@@ -5,6 +5,7 @@ import {
   Stack,
   Text,
   useColorModeValue,
+  useToast,
 } from "@chakra-ui/react";
 import React from "react";
 import { FaStar } from "react-icons/fa";
@@ -19,8 +20,10 @@ import { CommonFeaturesView } from "./components/CommonFeaturesView";
 import { useIsDesktop } from "../../hooks/desktop";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "../../components/Card";
+import { showErrorNotification } from "../../context/NotificationContext";
 
 export function PickSubscriptionView() {
+  const toast = useToast();
   const isDesktop = useIsDesktop();
 
   const { status, data: prices } = useQuery({
@@ -51,7 +54,8 @@ export function PickSubscriptionView() {
     return (
       <Card>
         <Text fontWeight={"medium"} color={"red"}>
-          Failed to load subscription price data. Please try again later.
+          Failed to load subscription price data. Please try again later. If the
+          issue persists, please contact support.
         </Text>
       </Card>
     );
@@ -93,6 +97,8 @@ export function PickSubscriptionView() {
           );
           if (success) {
             window.location.href = response.url;
+          } else {
+            showErrorNotification(toast, "Checkout Failed", response);
           }
         }}
       />

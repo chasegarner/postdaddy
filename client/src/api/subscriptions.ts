@@ -23,9 +23,7 @@ interface GetSubscriptionPricesResponse extends GenericSuccessResponse {
 }
 
 export async function getSubscriptionPrices(): AsyncApiResponse<GetSubscriptionPricesResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("public/subscription/prices"),
-  );
+  const response = await runGetRequest(getApiEndpoint("subscription/prices"));
   return makeApiResponse(response);
 }
 
@@ -254,6 +252,32 @@ export async function adminRevokeCompOffer(
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runDeleteRequest(
     getApiEndpoint("admin/subscription/comp"),
+    {
+      email,
+    },
+  );
+  return makeApiResponse(response);
+}
+
+export async function adminLockSubscriptionPricingTier(
+  email: string,
+  tier: string,
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("admin/subscription/tier"),
+    {
+      email,
+      tier,
+    },
+  );
+  return makeApiResponse(response);
+}
+
+export async function adminRevokeSubscriptionPricingTier(
+  email: string,
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runDeleteRequest(
+    getApiEndpoint("admin/subscription/tier"),
     {
       email,
     },

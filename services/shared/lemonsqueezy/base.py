@@ -125,9 +125,11 @@ class LemonsqueezyAdapter:
                         "custom": custom_metadata,
                     },
                     "product_options": {
-                        "enabled_variants": [variant_id]
-                        if enabled_variants is None
-                        else enabled_variants,
+                        "enabled_variants": (
+                            [variant_id]
+                            if enabled_variants is None
+                            else enabled_variants
+                        ),
                     },
                     "expires_at": get_iso_time_string_with_offset(timedelta(days=1)),
                 },

@@ -123,9 +123,9 @@ class QueryArgsBuilder:
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filter": build_expression(self.filter)
-            if self.filter is not None
-            else None,
+            "filter": (
+                build_expression(self.filter) if self.filter is not None else None
+            ),
             "ascending": self.ascending,
             "additional_attribute_names": {},
             "additional_attribute_values": {},
@@ -145,9 +145,9 @@ class QueryArgsBuilder:
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filter": build_expression(self.filter)
-            if self.filter is not None
-            else None,
+            "filter": (
+                build_expression(self.filter) if self.filter is not None else None
+            ),
             "ascending": self.ascending,
             "additional_attribute_names": {_sort_key_attribute_name: sort_key_name},
             "additional_attribute_values": additional_attribute_values,
@@ -169,9 +169,9 @@ class QueryArgsBuilder:
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filter": build_expression(self.filter)
-            if self.filter is not None
-            else None,
+            "filter": (
+                build_expression(self.filter) if self.filter is not None else None
+            ),
             "ascending": self.ascending,
             "additional_attribute_names": {_sort_key_attribute_name: sort_key_name},
             "additional_attribute_values": additional_attribute_values,
@@ -194,9 +194,9 @@ class QueryArgsBuilder:
             "partition_key": self.partition_key,
             "limit": self.limit,
             "index_name": self.index_name,
-            "filter": build_expression(self.filter)
-            if self.filter is not None
-            else None,
+            "filter": (
+                build_expression(self.filter) if self.filter is not None else None
+            ),
             "ascending": self.ascending,
             "additional_attribute_names": {_sort_key_attribute_name: sort_key_name},
             "additional_attribute_value_ranges": additional_attribute_values_list,
@@ -217,9 +217,9 @@ class QueryArgsBuilder:
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filter": build_expression(self.filter)
-            if self.filter is not None
-            else None,
+            "filter": (
+                build_expression(self.filter) if self.filter is not None else None
+            ),
             "ascending": self.ascending,
             "additional_attribute_names": {_sort_key_attribute_name: sort_key_name},
             "additional_attribute_values": additional_attribute_values,
@@ -246,9 +246,9 @@ class QueryArgsBuilder:
             "partition_key": self.partition_key,
             "limit": self.limit,
             "index_name": self.index_name,
-            "filter": build_expression(self.filter)
-            if self.filter is not None
-            else None,
+            "filter": (
+                build_expression(self.filter) if self.filter is not None else None
+            ),
             "ascending": self.ascending,
             "additional_attribute_names": {_sort_key_attribute_name: sort_key_name},
             "additional_attribute_value_ranges": additional_attribute_value_ranges,
@@ -407,8 +407,9 @@ class DynamoAdapter:
         page_size: int,
         *,
         key_names: set[str],
-        filter_func: Callable[[list[DynamoItemType]], list[DynamoItemType]]
-        | None = None,
+        filter_func: (
+            Callable[[list[DynamoItemType]], list[DynamoItemType]] | None
+        ) = None,
         consistent: bool = False,
     ):
         items_generator = self._items_generator(
@@ -667,12 +668,14 @@ class DynamoAdapter:
         partition_key_name = args["partition_key"]["name"]
         self.batch_delete(
             [
-                {
-                    partition_key_name: item[partition_key_name],
-                    sort_key_name: item[sort_key_name],
-                }
-                if sort_key_name
-                else {partition_key_name: item[partition_key_name]}
+                (
+                    {
+                        partition_key_name: item[partition_key_name],
+                        sort_key_name: item[sort_key_name],
+                    }
+                    if sort_key_name
+                    else {partition_key_name: item[partition_key_name]}
+                )
                 for item in items_to_delete
             ]
         )
