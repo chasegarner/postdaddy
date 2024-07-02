@@ -12,7 +12,8 @@ type AuthenticationErrorCode =
   | "PASSWORD_RESET_NOT_FOUND"
   | "SOCIAL_LOGIN_ERROR"
   | "FETCH"
-  | "UNKNOWN";
+  | "UNKNOWN"
+  | "TEMPORARY_SIGN_UP_ERROR";
 
 export const loginFailedMessagesEnUs: Record<AuthenticationErrorCode, string> =
   {
@@ -32,6 +33,8 @@ export const loginFailedMessagesEnUs: Record<AuthenticationErrorCode, string> =
     FETCH:
       "Could not connect to PostDaddy. Check your internet connection or try again later.",
     UNKNOWN: "Could not log in. Check your internet connection.",
+    TEMPORARY_SIGN_UP_ERROR:
+      "Could not process your sign up. Please wait 15 seconds, then try again.",
   };
 
 interface CodeAuthenticationError {

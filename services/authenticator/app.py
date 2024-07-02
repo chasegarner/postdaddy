@@ -14,6 +14,7 @@ from authenticator.auth import (
     AuthSpecificHighLevelCognitoClient,
     BadInputError,
     SimplePasswordError,
+    TransientSignUpError,
     UserBannedError,
     UsernameAlreadyExistsError,
     UserSignUpManager,
@@ -220,6 +221,10 @@ def sign_up(context: RequestContext):
     except ValidationLambdaError:
         # TODO: Metric for this and other known authenticator errors
         raise TextErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.SYSTEM_ERROR)
+    except TransientSignUpError:
+        raise ErrorResponse(
+            HTTPStatus.INTERNAL_SERVER_ERROR, ErrorCodes.TEMPORARY_SIGN_UP_ERROR
+        )
 
     email_client = EmailUpdater(
         _email_verification_table_adapter,

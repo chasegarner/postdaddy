@@ -81,6 +81,16 @@ class AuthSpecificHighLevelCognitoClient(HighLevelCognitoClient):
             self._client.exceptions.InvalidParameterException,
         ):
             raise BadInputError
+        except self._client.exceptions.UnexpectedLambdaException as e:
+            logger.exception("Encountered an unexpected exception during a sign up")
+            if "CodeArtifactUserPendingException" in e.response["message"]:
+                # This can occur when the PreSignUp lambda has been dormant for too long and the container is still
+                # spinning up when a sign up attempt occurs
+                logger.error(
+                    "Sign up failed because PreSignUp lambda is currently inactive; this is a transient state"
+                )
+                raise TransientSignUpError
+            raise
 
         self._client.admin_update_user_attributes(
             UserPoolId=self._pool_id,
@@ -355,4 +365,8 @@ class ValidationLambdaError(ExpectedError):
 
 
 class UserBannedError(ExpectedError):
+    pass
+
+
+class TransientSignUpError(ExpectedError):
     pass
