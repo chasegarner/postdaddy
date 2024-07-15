@@ -50,7 +50,7 @@ const faqs = [
       question:
         "Does PostDaddy have subscription plans for larger businesses and agencies?",
       answer:
-        "We intend to launch plans and features for businesses in 2024. Stay tuned!",
+        "We eventually intend to launch plans and features for enterprise. Stay tuned!",
     },
     {
       question: "How does PostDaddy store my payment information?",

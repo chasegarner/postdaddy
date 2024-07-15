@@ -19,13 +19,17 @@ import {
   showNotification,
   showErrorNotification,
 } from "../../context/NotificationContext";
-import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
+import {
+  useReloadApplicationState,
+  useUserInfo,
+} from "../../context/UserInfoContext";
 
 export function CompOfferSubscriptionView() {
   const isDesktop = useIsDesktop();
   const toast = useToast();
   const { showModal } = useActionModal();
   const userInfo = useUserInfo();
+  const reloadApplicationState = useReloadApplicationState();
 
   const [offerResponse, setOfferResoibse] = React.useState<
     GetComplimentarySubscriptionDetailsResponse | "error" | undefined
@@ -91,10 +95,7 @@ export function CompOfferSubscriptionView() {
                 await declineComplimentarySubscription();
 
               if (success) {
-                const [success, response] = await reloadUserInfo(
-                  userInfo.dispatch,
-                  true,
-                );
+                await reloadApplicationState({ reloadPage: true });
                 showNotification(
                   {
                     title: "Subscription offer declined",

@@ -8,10 +8,7 @@ import {
   showErrorNotification,
 } from "../../../../context/NotificationContext";
 import { RedgifsAccount } from "../../../../model/app-context";
-import {
-  reloadUserInfo,
-  useContextDispatch,
-} from "../../../../context/UserInfoContext";
+import { useReloadApplicationState } from "../../../../context/UserInfoContext";
 import {
   RedgifsAccountSettings,
   deleteRedgifsAccount,
@@ -28,7 +25,7 @@ type Props = ManagableDialogProps & OwnProps;
 export function DeleteRedgifsAccountModal(props: Props) {
   const { account, isOpen, onClose, onCloseComplete } = props;
   const toast = useToast();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   const [deleteLoading, setDeleteLoading] = React.useState(false);
 
@@ -66,7 +63,7 @@ export function DeleteRedgifsAccountModal(props: Props) {
         );
         setDeleteLoading(false);
         if (success) {
-          reloadUserInfo(contextDispatch);
+          await reloadApplicationState();
           showNotification(
             {
               title: "RedGIFs Account Unlinked",

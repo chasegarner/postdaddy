@@ -2,9 +2,8 @@ import { useInterval, useToast } from "@chakra-ui/react";
 import React from "react";
 import { confirmSubscription } from "../../api/subscriptions";
 import {
-  reloadUserInfo,
   useApplicationContext,
-  useContextDispatch,
+  useReloadApplicationState,
 } from "../../context/UserInfoContext";
 import { Navigate } from "react-router-dom";
 import { Paths } from "../../routes";
@@ -18,7 +17,7 @@ type SubscriptionState = "waiting" | "confirmed" | "not-confirmed" | "error";
 
 export function ConfirmSubscriptionView() {
   const { subscription } = useApplicationContext();
-  const dispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
   const toast = useToast();
 
   const [attempts, setAttempts] = React.useState(5);
@@ -32,7 +31,7 @@ export function ConfirmSubscriptionView() {
       const [success, response] = await confirmSubscription();
       if (success) {
         if (response.confirmed) {
-          await reloadUserInfo(dispatch, true);
+          await reloadApplicationState({ reloadPage: true });
           setSubscriptionState("confirmed");
         } else if (attempts <= 0) {
           setSubscriptionState("not-confirmed");

@@ -2,9 +2,8 @@ import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  reloadRedditPostContext,
   useApplicationContext,
-  useContextDispatch,
+  useReloadRedditPostContext,
 } from "../../context/UserInfoContext";
 import { nowWithTimezoneOffset } from "../../utilities/date";
 import { createPost, getInitialDate } from "./shared";
@@ -30,7 +29,7 @@ export function CreatePostView() {
   const appContext = useApplicationContext();
   const timezone = appContext.user.settings.timezone ?? undefined;
   const [searchParams, setSearchParams] = useSearchParams();
-  const contextDispatch = useContextDispatch();
+  const reloadRedditPostContext = useReloadRedditPostContext();
 
   const [initialState, setInitialState] = React.useState<
     CreateStandalonePostState | undefined
@@ -83,7 +82,7 @@ export function CreatePostView() {
   async function reloadPostContext() {
     // It takes post stats longer to become accurate since it's computed via DynamoDB stream listeners
     await sleep(3_000);
-    reloadRedditPostContext(contextDispatch);
+    await reloadRedditPostContext();
   }
 
   return (

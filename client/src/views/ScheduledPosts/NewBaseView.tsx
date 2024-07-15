@@ -39,9 +39,8 @@ import { SortMenu } from "./components/SortMenu";
 import { getRedditAccountFilters } from "../../api/reddit";
 import { Paths } from "../../routes";
 import {
-  reloadRedditPostContext,
   useApplicationContext,
-  useContextDispatch,
+  useReloadRedditPostContext,
 } from "../../context/UserInfoContext";
 import { useQueryClient } from "@tanstack/react-query";
 import { Query } from "../../query";
@@ -169,8 +168,7 @@ export function _BaseView(props: InnerProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
-  const appContext = useApplicationContext();
-  const contextDispatch = useContextDispatch();
+  const reloadRedditPostContext = useReloadRedditPostContext();
 
   const { showModal } = useActionModal();
 
@@ -314,8 +312,8 @@ export function _BaseView(props: InnerProps) {
     navigate(`/posts/create/?copy=${row["id"]}`, { replace: false });
   }
 
-  function reloadPostContext() {
-    reloadRedditPostContext(contextDispatch);
+  async function reloadPostContext() {
+    await reloadRedditPostContext();
   }
 
   function promptDeleteRow(row: PostRow) {

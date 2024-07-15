@@ -33,11 +33,10 @@ import {
   showErrorNotification,
 } from "../../context/NotificationContext";
 import {
-  useContextDispatch,
   hasPendingInvites,
-  reloadUserInfo,
   useApplicationContext,
   useDatePreferences,
+  useReloadApplicationState,
 } from "../../context/UserInfoContext";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
@@ -82,7 +81,7 @@ function TeamsTable() {
   const disclosure = useDisclosure();
 
   const appContext = useApplicationContext();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   const toast = useToast();
 
@@ -123,7 +122,7 @@ function TeamsTable() {
                       attemptSwitchTeam(
                         team.id,
                         team.contexts[0]?.id,
-                        contextDispatch,
+                        reloadApplicationState,
                       )
                     }
                   >
@@ -131,7 +130,7 @@ function TeamsTable() {
                   </MenuItem>
                 )}
                 {isActiveTeam && (
-                  <MenuItem onClick={() => unsetTeam(contextDispatch)}>
+                  <MenuItem onClick={() => unsetTeam(reloadApplicationState)}>
                     Return to personal account
                   </MenuItem>
                 )}
@@ -142,7 +141,7 @@ function TeamsTable() {
                       await attemptSwitchTeam(
                         team.id,
                         team.contexts[0]?.id,
-                        contextDispatch,
+                        reloadApplicationState,
                       );
                       navigate(Paths.ManageTeam);
                     }}
@@ -165,9 +164,9 @@ function TeamsTable() {
                           toast,
                         );
                         if (getActiveTeamId() === team.id) {
-                          unsetTeam(contextDispatch);
+                          unsetTeam(reloadApplicationState);
                         } else {
-                          reloadUserInfo(contextDispatch);
+                          await reloadApplicationState();
                         }
                       } else {
                         showErrorNotification(
@@ -224,9 +223,9 @@ function TeamsTable() {
             toast,
           );
           if (getActiveTeamId() === team.id) {
-            unsetTeam(contextDispatch);
+            unsetTeam(reloadApplicationState);
           } else {
-            reloadUserInfo(contextDispatch);
+            await reloadApplicationState();
           }
         } else {
           showErrorNotification(toast, "Could not delete team.", response);
@@ -302,7 +301,7 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
     validateOnMount: true,
   });
 
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   const [isLoading, setIsLoading] = React.useState(false);
   const initialFocusRef = React.useRef(null);
@@ -334,7 +333,7 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
             },
             toast,
           );
-          reloadUserInfo(contextDispatch);
+          await reloadApplicationState();
           formik.resetForm();
           props.onClose();
         } else {
@@ -402,7 +401,7 @@ function InvitesTable() {
   const disclosure = useDisclosure();
 
   const appContext = useApplicationContext();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
   const { timezone } = useDatePreferences();
 
   const toast = useToast();
@@ -425,7 +424,7 @@ function InvitesTable() {
     } else {
       showErrorNotification(toast, `Could not ${choice} invite.`, response);
     }
-    reloadUserInfo(contextDispatch);
+    await reloadApplicationState();
   }
 
   function buildColumns2(): Column<Invite>[] {
@@ -463,7 +462,7 @@ function InvitesTable() {
               icon={<FiCheck />}
               onClick={async () => {
                 await actOnInvite(invite, "accept");
-                reloadUserInfo(contextDispatch);
+                await reloadApplicationState();
               }}
               variant="ghost"
             />
@@ -473,7 +472,7 @@ function InvitesTable() {
               icon={<FiX />}
               onClick={async () => {
                 await actOnInvite(invite, "deny");
-                reloadUserInfo(contextDispatch);
+                await reloadApplicationState();
               }}
               variant="ghost"
             />

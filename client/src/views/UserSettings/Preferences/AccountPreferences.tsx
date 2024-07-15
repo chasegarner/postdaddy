@@ -18,8 +18,8 @@ import {
   NotificationType,
 } from "../../../context/NotificationContext";
 import {
-  useContextDispatch,
   useApplicationContext,
+  useReloadApplicationState,
 } from "../../../context/UserInfoContext";
 import {
   AllSettings,
@@ -199,7 +199,7 @@ function PreferencesCard(props: PreferencesCardProps) {
     defaultState,
   );
   const appContext = useApplicationContext();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
   const isDesktop = useIsDesktop();
   const toast = useToast();
 
@@ -251,7 +251,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                       {
                         [setting.internalName]: event.target.checked,
                       },
-                      contextDispatch,
+                      reloadApplicationState,
                     );
                     generateUpdateNotification(setting, result, toast);
                     setting.onChange?.();
@@ -286,7 +286,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                           setting.options[event.target.selectedIndex]?.value ??
                           null,
                       },
-                      contextDispatch,
+                      reloadApplicationState,
                     );
                     generateUpdateNotification(setting, result, toast);
                     setting.onChange?.();

@@ -1,4 +1,4 @@
-import { useContextDispatch, reloadUserInfo } from "../context/UserInfoContext";
+import { useReloadApplicationState } from "../context/UserInfoContext";
 import { AllSettings } from "../model/app-context";
 import { runPutRequest } from "../client";
 import {
@@ -17,11 +17,12 @@ async function updateSettingsRaw(
 
 export async function updateSettings(
   settings: Partial<AllSettings>,
-  dispatch: ReturnType<typeof useContextDispatch>,
+  reloadApplicationState: ReturnType<typeof useReloadApplicationState>,
 ): AsyncApiResponse<GenericSuccessResponse> {
   const [success, result, code] = await updateSettingsRaw(settings);
   if (success) {
-    await reloadUserInfo(dispatch);
+    // TODO: This probably a bug
+    await reloadApplicationState();
     return [true, result, code];
   }
   return [false, result, code];

@@ -7,9 +7,8 @@ import {
 } from "../../../../context/NotificationContext";
 import { updateEmailAddress } from "../../../../api/user";
 import {
-  reloadUserInfo,
   useApplicationContext,
-  useContextDispatch,
+  useReloadApplicationState,
 } from "../../../../context/UserInfoContext";
 import { ManagableDialogProps } from "../../../../components/ActionDialog";
 
@@ -17,7 +16,7 @@ type Props = ManagableDialogProps & {};
 
 export function ChangeEmailDialog(props: Props) {
   const { user } = useApplicationContext();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
   const toast = useToast();
 
   const [newEmailAddress, setNewEmailAddress] = React.useState("");
@@ -50,7 +49,7 @@ export function ChangeEmailDialog(props: Props) {
           },
         },
       );
-      reloadUserInfo(contextDispatch);
+      await reloadApplicationState();
       props.onClose();
     } else {
       showNotification(

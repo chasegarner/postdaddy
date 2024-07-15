@@ -41,9 +41,8 @@ import {
   showErrorNotification,
 } from "../../context/NotificationContext";
 import {
-  useContextDispatch,
-  reloadUserInfo,
   useApplicationContext,
+  useReloadApplicationState,
 } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
@@ -108,7 +107,7 @@ function TeamDetails(props: TeamDetailsProps) {
   const [updatedDescription, setUpdatedDescription] = React.useState(
     props.team.description,
   );
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   React.useEffect(() => {
     setPageTitle("Manage Team");
@@ -136,7 +135,7 @@ function TeamDetails(props: TeamDetailsProps) {
                     );
                     if (success) {
                       setUpdatedName(updatedName);
-                      await reloadUserInfo(contextDispatch);
+                      await reloadApplicationState();
                     } else {
                       showErrorNotification(
                         toast,
@@ -164,7 +163,7 @@ function TeamDetails(props: TeamDetailsProps) {
                       updatedDescription,
                     );
                     if (success) {
-                      await reloadUserInfo(contextDispatch);
+                      await reloadApplicationState();
                     } else {
                       showErrorNotification(
                         toast,
@@ -482,7 +481,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
   const context = getActiveContextId();
   const initialFocusRef = React.useRef(null);
   const toast = useToast();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   function updateEmails() {
     const email = formik.values.email.toLocaleLowerCase();
@@ -524,7 +523,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
             },
             toast,
           );
-          reloadUserInfo(contextDispatch);
+          await reloadApplicationState();
           formik.resetForm();
           setEmails([]);
           props.onSuccess();

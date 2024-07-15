@@ -11,7 +11,7 @@ import * as Yup from "yup";
 import { useFormik } from "formik";
 import { showErrorNotification } from "../context/NotificationContext";
 import { attemptSpoof } from "../team";
-import { useContextDispatch } from "../context/UserInfoContext";
+import { useReloadApplicationState } from "../context/UserInfoContext";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../routes";
 
@@ -25,7 +25,7 @@ export const SpooferSchema = Yup.object().shape({
 });
 
 export function Spoofer(props: Props) {
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
   const navigate = useNavigate();
   const toast = useToast();
   const formik = useFormik({
@@ -42,7 +42,7 @@ export function Spoofer(props: Props) {
     setIsLoading(true);
     const [success, response] = await attemptSpoof(
       formik.values.email,
-      contextDispatch,
+      reloadApplicationState,
     );
     setIsLoading(false);
     if (success) {

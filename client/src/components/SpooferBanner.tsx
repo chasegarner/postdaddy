@@ -12,9 +12,8 @@ import {
 import * as React from "react";
 import { FiInfo } from "react-icons/fi";
 import {
-  useContextDispatch,
-  reloadUserInfo,
   useApplicationContext,
+  useReloadApplicationState,
 } from "../context/UserInfoContext";
 import { clearAllSpoofing } from "../team";
 
@@ -26,13 +25,13 @@ export function SpooferBanner(props: Props) {
     { ssr: false },
   );
   const spoofedUser = useApplicationContext().user;
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   const [loading, setLoading] = React.useState(false);
 
   async function resetSpoof() {
     clearAllSpoofing();
-    await reloadUserInfo(contextDispatch, true);
+    await reloadApplicationState({ reloadPage: true });
   }
 
   const nameOfUser = spoofedUser.name;

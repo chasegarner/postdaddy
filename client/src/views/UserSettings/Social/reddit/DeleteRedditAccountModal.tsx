@@ -8,10 +8,7 @@ import {
   showErrorNotification,
 } from "../../../../context/NotificationContext";
 import { RedditAccount } from "../../../../model/app-context";
-import {
-  reloadUserInfo,
-  useContextDispatch,
-} from "../../../../context/UserInfoContext";
+import { useReloadApplicationState } from "../../../../context/UserInfoContext";
 import {
   previewDeleteRedditAccount,
   removeRedditAccount,
@@ -26,7 +23,7 @@ type Props = ManagableDialogProps & OwnProps;
 export function DeleteRedditAccountModal(props: Props) {
   const { account, onClose, isOpen, onCloseComplete } = props;
   const toast = useToast();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   const [deleteLoading, setDeleteLoading] = React.useState(false);
   const [scheduledPostCount, setScheduledPostCount] = React.useState<
@@ -61,7 +58,7 @@ export function DeleteRedditAccountModal(props: Props) {
         const [success, response] = await removeRedditAccount(account.username);
         setDeleteLoading(false);
         if (success) {
-          reloadUserInfo(contextDispatch);
+          await reloadApplicationState();
           showNotification(
             {
               title: "Reddit Account Unlinked",

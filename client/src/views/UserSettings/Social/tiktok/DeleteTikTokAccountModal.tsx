@@ -8,10 +8,7 @@ import {
   showErrorNotification,
 } from "../../../../context/NotificationContext";
 import { TikTokAccount } from "../../../../model/app-context";
-import {
-  reloadUserInfo,
-  useContextDispatch,
-} from "../../../../context/UserInfoContext";
+import { useReloadApplicationState } from "../../../../context/UserInfoContext";
 import { previewDeleteRedditAccount } from "../../../../api/reddit";
 import { deleteTikTokAccount } from "../../../../api/tiktok";
 
@@ -24,7 +21,7 @@ type Props = ManagableDialogProps & OwnProps;
 export function DeleteTikTokAccountModal(props: Props) {
   const { account, onClose, isOpen, onCloseComplete } = props;
   const toast = useToast();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   const [deleteLoading, setDeleteLoading] = React.useState(false);
   const [scheduledPostCount, setScheduledPostCount] = React.useState<
@@ -57,7 +54,7 @@ export function DeleteTikTokAccountModal(props: Props) {
         const [success, response] = await deleteTikTokAccount(account.id);
         setDeleteLoading(false);
         if (success) {
-          reloadUserInfo(contextDispatch);
+          await reloadApplicationState();
           showNotification(
             {
               title: "TikTok Account Unlinked",

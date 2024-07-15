@@ -3,10 +3,9 @@ import React from "react";
 import { useParams } from "react-router-dom";
 import { getPost } from "../../api/post";
 import {
-  useContextDispatch,
   useDatePreferences,
-  reloadRedditPostContext,
   useApplicationContext,
+  useReloadRedditPostContext,
 } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { editPost, splitDate } from "./shared";
@@ -33,7 +32,7 @@ export function EditPostView() {
 
   const { timezone } = useDatePreferences();
   const applicationContext = useApplicationContext();
-  const contextDispatch = useContextDispatch();
+  const reloadRedditPostContext = useReloadRedditPostContext();
 
   const { pushModal } = useActionModal();
 
@@ -101,7 +100,7 @@ export function EditPostView() {
   async function reloadPostContext() {
     // It takes post stats longer to become accurate since it's computed via DynamoDB stream listeners
     await sleep(3_000);
-    reloadRedditPostContext(contextDispatch);
+    await reloadRedditPostContext();
   }
 
   return (

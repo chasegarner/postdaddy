@@ -18,9 +18,8 @@ import {
   unsubscribeUserFromEmailType,
 } from "../../../api/user";
 import {
-  reloadUserInfo,
   useApplicationContext,
-  useUserInfo,
+  useReloadApplicationState,
 } from "../../../context/UserInfoContext";
 import {
   NotificationType,
@@ -75,7 +74,7 @@ function PreferencesCard() {
   const isDesktop = useIsDesktop();
   const toast = useToast();
 
-  const { dispatch } = useUserInfo();
+  const reloadApplicationState = useReloadApplicationState();
   const { user } = useApplicationContext();
 
   const [loadingStates, setLoadingStates] = React.useState<
@@ -85,10 +84,6 @@ function PreferencesCard() {
     product_updates: false,
     product_feedback: false,
   });
-
-  async function reloadState() {
-    await reloadUserInfo(dispatch);
-  }
 
   return (
     <Card>
@@ -129,7 +124,7 @@ function PreferencesCard() {
                       await unsubscribeUserFromEmailType(emailType.type);
 
                     if (success) {
-                      await reloadState();
+                      await reloadApplicationState();
                       showNotification(
                         {
                           title: "Unsubscribed Successfully",

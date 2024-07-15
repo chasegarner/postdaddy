@@ -14,10 +14,9 @@ import {
   showErrorNotification,
 } from "../../../context/NotificationContext";
 import {
-  reloadUserInfo,
   useApplicationContext,
-  useContextDispatch,
   useDatePreferences,
+  useReloadApplicationState,
 } from "../../../context/UserInfoContext";
 import { PaymentPeriod } from "../../../model/subscriptions";
 import { Paths } from "../../../routes";
@@ -41,7 +40,7 @@ export function ConfirmSubscriptionChangeModal(
 ) {
   const toast = useToast();
   const navigate = useNavigate();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   const appContext = useApplicationContext();
   const { timezone, use24HourTime } = useDatePreferences();
@@ -116,7 +115,7 @@ export function ConfirmSubscriptionChangeModal(
           }
 
           await sleep(8_000);
-          await reloadUserInfo(contextDispatch);
+          await reloadApplicationState();
           showNotification(
             {
               title: "Subscription Updated",

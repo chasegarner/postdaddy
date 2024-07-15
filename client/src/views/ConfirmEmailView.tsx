@@ -6,7 +6,7 @@ import {
   showNotification,
   NotificationType,
 } from "../context/NotificationContext";
-import { useContextDispatch, reloadUserInfo } from "../context/UserInfoContext";
+import { useReloadApplicationState } from "../context/UserInfoContext";
 import { LoadingView } from "./LoadingView";
 import { resetPageTitle } from "../utilities/title";
 
@@ -14,7 +14,7 @@ export function ConfirmEmailView() {
   const navigate = useNavigate();
   const toast = useToast();
   const [searchParams] = useSearchParams();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   React.useEffect(() => {
     resetPageTitle();
@@ -37,7 +37,7 @@ export function ConfirmEmailView() {
           },
           toast,
         );
-        reloadUserInfo(contextDispatch);
+        await reloadApplicationState();
       } else if (code === 403) {
         showNotification(
           {

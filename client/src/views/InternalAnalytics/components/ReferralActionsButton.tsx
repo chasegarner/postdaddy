@@ -12,7 +12,7 @@ import {
 import { FaEllipsisH } from "react-icons/fa";
 import {
   useApplicationContext,
-  useContextDispatch,
+  useReloadApplicationState,
 } from "../../../context/UserInfoContext";
 import { attemptSpoof } from "../../../team";
 import { useNavigate } from "react-router-dom";
@@ -26,14 +26,14 @@ type Props = {
 export function ReferralsActionButton(props: Props) {
   const { referral } = props;
   const { user } = useApplicationContext();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
   const navigate = useNavigate();
   const toast = useToast();
 
   async function spoofUser() {
     const [success, response] = await attemptSpoof(
       referral.email_address,
-      contextDispatch,
+      reloadApplicationState,
     );
     if (success) {
       navigate(Paths.ScheduledPosts);

@@ -1,8 +1,8 @@
 import * as React from "react";
 import { Outlet } from "react-router-dom";
 import {
-  reloadUserInfo,
   useLoggedIn,
+  useReloadApplicationState,
   useUserInfo,
 } from "./context/UserInfoContext";
 import { LoadingView } from "./views/LoadingView";
@@ -23,6 +23,7 @@ export function App() {
   const { loggedIn } = useLoggedIn();
 
   const userInfo = useUserInfo();
+  const reloadApplicationState = useReloadApplicationState();
   const { colorMode, toggleColorMode } = useColorMode();
   const queryClient = useQueryClient();
 
@@ -101,13 +102,13 @@ export function App() {
   }, [userInfo.state.context?.user.spoofed]);
 
   async function getContextOnInitialPageLoad() {
-    const [success, _response, code] = await reloadUserInfo(userInfo.dispatch);
+    const [success, _response, code] = await reloadApplicationState();
     if (!success) {
       if (code === 403) {
         return;
       }
       clearAllSpoofing();
-      const [success, response] = await reloadUserInfo(userInfo.dispatch);
+      const [success, response] = await reloadApplicationState();
       if (!success) {
         setProblem(response);
       }

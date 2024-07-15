@@ -22,10 +22,9 @@ import {
   showErrorNotification,
 } from "../../../context/NotificationContext";
 import {
-  useContextDispatch,
-  reloadUserInfo,
   useApplicationContext,
   useDatePreferences,
+  useReloadApplicationState,
 } from "../../../context/UserInfoContext";
 import { Paths } from "../../../routes";
 import { formatBillingDate } from "../../../utilities/date";
@@ -44,7 +43,7 @@ export function EditSubscriptionCard(props: Props) {
 
   const { timezone, use24HourTime } = useDatePreferences();
   const { subscription } = useApplicationContext();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   const [nextPayment, setNextPayment] = React.useState<
     GetNextPaymentResponse | "error" | undefined
@@ -102,7 +101,7 @@ export function EditSubscriptionCard(props: Props) {
             const [success, response] = await undoCancelSubscription();
             if (success) {
               await sleep(4000);
-              await reloadUserInfo(contextDispatch);
+              await reloadApplicationState();
               showNotification(
                 {
                   title: "Subscription resumed",

@@ -1,6 +1,6 @@
 import { Request } from "superagent";
 import { ApplicationContext } from "./api/context";
-import { useContextDispatch, reloadUserInfo } from "./context/UserInfoContext";
+import { useReloadApplicationState } from "./context/UserInfoContext";
 
 export function getActiveTeamId() {
   return localStorage.getItem("team") ?? undefined;
@@ -53,19 +53,20 @@ export function addSpoofHeadersToRequest(request: Request) {
 
 export async function attemptSpoof(
   spoofedEmail: string,
-  dispatch: ReturnType<typeof useContextDispatch>,
+  reloadApplicationState: ReturnType<typeof useReloadApplicationState>,
 ) {
   clearAllSpoofing();
   localStorage.setItem("spoofedEmail", spoofedEmail);
-  return await reloadUserInfo(dispatch, true, () =>
-    localStorage.removeItem("spoofedEmail"),
-  );
+  return await reloadApplicationState({
+    reloadPage: true,
+    onFail: () => localStorage.removeItem("spoofedEmail"),
+  });
 }
 
 export async function attemptSwitchTeam(
   teamId: string | undefined,
   contextId: string | undefined,
-  dispatch: ReturnType<typeof useContextDispatch>,
+  reloadApplicationState: ReturnType<typeof useReloadApplicationState>,
 ) {
   if (teamId === getActiveTeamId() && contextId === getActiveContextId()) {
     return;
@@ -77,14 +78,17 @@ export async function attemptSwitchTeam(
     localStorage.setItem("team", teamId);
     localStorage.setItem("context", contextId);
   }
-  return await reloadUserInfo(dispatch, true, () => {
-    localStorage.removeItem("team");
-    localStorage.removeItem("context");
+  return await reloadApplicationState({
+    reloadPage: true,
+    onFail: () => {
+      localStorage.removeItem("team");
+      localStorage.removeItem("context");
+    },
   });
 }
 
 export async function unsetTeam(
-  dispatch: ReturnType<typeof useContextDispatch>,
+  reloadApplicationState: ReturnType<typeof useReloadApplicationState>,
 ) {
-  await attemptSwitchTeam(undefined, undefined, dispatch);
+  await attemptSwitchTeam(undefined, undefined, reloadApplicationState);
 }

@@ -133,11 +133,6 @@ export function useApplicationContext() {
   return context;
 }
 
-export function useContextDispatch() {
-  const userInfo = useUserInfo();
-  return userInfo.dispatch;
-}
-
 export function useLoggedIn() {
   const userInfo = useUserInfo();
 
@@ -167,7 +162,18 @@ function useDatePreferences() {
   };
 }
 
-export async function reloadUserInfo(
+type ReloadUserContextParams = {
+  reloadPage?: boolean;
+  onFail?: () => void;
+};
+
+export function useReloadApplicationState() {
+  const { dispatch } = useUserInfo();
+  return async ({ reloadPage = false, onFail }: ReloadUserContextParams = {}) =>
+    await reloadApplicationState(dispatch, reloadPage, onFail);
+}
+
+async function reloadApplicationState(
   dispatch: Dispatch,
   reloadPage = false,
   onFail?: () => void,
@@ -200,7 +206,12 @@ export async function reloadUserInfo(
   return [true, response, code];
 }
 
-export async function reloadRedditPostContext(
+export function useReloadRedditPostContext() {
+  const { dispatch } = useUserInfo();
+  return async () => await reloadRedditPostContext(dispatch);
+}
+
+async function reloadRedditPostContext(
   dispatch: Dispatch,
 ): AsyncApiResponse<RedditPostContext> {
   const [success, response, code] = await getRedditPostContext();

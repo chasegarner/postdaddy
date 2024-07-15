@@ -8,9 +8,8 @@ import {
 } from "../../../../context/NotificationContext";
 import { updateUserName } from "../../../../api/user";
 import {
-  reloadUserInfo,
   useApplicationContext,
-  useContextDispatch,
+  useReloadApplicationState,
 } from "../../../../context/UserInfoContext";
 import { ManagableDialogProps } from "../../../../components/ActionDialog";
 
@@ -18,7 +17,7 @@ type Props = ManagableDialogProps & {};
 
 export function ChangeNameDialog(props: Props) {
   const { user } = useApplicationContext();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
   const toast = useToast();
 
   const [newName, setNewName] = React.useState(user.name);
@@ -42,7 +41,7 @@ export function ChangeNameDialog(props: Props) {
     } else {
       showErrorNotification(toast, "Name not updated.", response);
     }
-    reloadUserInfo(contextDispatch);
+    await reloadApplicationState();
     setAwaiting(false);
   }
 

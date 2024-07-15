@@ -18,7 +18,7 @@ import { updateSettings } from "../api/settings";
 import { showErrorNotification } from "../context/NotificationContext";
 import {
   useApplicationContext,
-  useContextDispatch,
+  useReloadApplicationState,
 } from "../context/UserInfoContext";
 import { AllSettings } from "../model/app-context";
 import { ManagableDialogProps } from "./ActionDialog";
@@ -53,7 +53,7 @@ export function SwitchColorModeModal(props: Props) {
   const toast = useToast();
 
   const settings = useApplicationContext().user.settings;
-  const dispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
 
   const initialMode = settings.color_mode;
 
@@ -66,7 +66,7 @@ export function SwitchColorModeModal(props: Props) {
 
     const [success, response] = await updateSettings(
       { color_mode: colorMode },
-      dispatch,
+      reloadApplicationState,
     );
 
     if (!success) {

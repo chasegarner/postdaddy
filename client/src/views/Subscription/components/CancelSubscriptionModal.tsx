@@ -2,7 +2,6 @@ import React from "react";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
 import DialogBox from "../../../components/DialogBox";
 import {
-  Divider,
   Grid,
   GridItem,
   Stack,
@@ -16,10 +15,7 @@ import {
   showErrorNotification,
 } from "../../../context/NotificationContext";
 import { ChurnCode, cancelSubscription } from "../../../api/subscriptions";
-import {
-  reloadUserInfo,
-  useContextDispatch,
-} from "../../../context/UserInfoContext";
+import { useReloadApplicationState } from "../../../context/UserInfoContext";
 import { RadioCard, RadioCardGroup } from "../../../components/RadioCardGroup";
 import { useIsDesktop } from "../../../hooks/desktop";
 import { sleep } from "../../../utilities/async";
@@ -40,7 +36,7 @@ export function CancelSubscriptionModal(props: Props) {
     onCloseComplete,
   } = props;
   const isDesktop = useIsDesktop();
-  const contextDispatch = useContextDispatch();
+  const reloadApplicationState = useReloadApplicationState();
   const toast = useToast();
 
   const [canceling, setCanceling] = React.useState(false);
@@ -65,7 +61,7 @@ export function CancelSubscriptionModal(props: Props) {
         );
         if (success) {
           await sleep(4000);
-          await reloadUserInfo(contextDispatch);
+          await reloadApplicationState();
           showNotification(
             {
               title: "Subscription canceled",
