@@ -14,6 +14,7 @@ import { OnboardingModal } from "./views/Onboarding/OnboardingModal";
 import { RedditMessageLoader } from "./components/RedditMessageLoader";
 import { SubscriptionConfettiView } from "./components/SubscriptionConfettiView";
 import { Crisp } from "crisp-sdk-web";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function App() {
   const [problem, setProblem] = React.useState<
@@ -23,6 +24,7 @@ export function App() {
 
   const userInfo = useUserInfo();
   const { colorMode, toggleColorMode } = useColorMode();
+  const queryClient = useQueryClient();
 
   const updateColorMode = React.useCallback(() => {
     const newMode = userInfo.state.context?.user.settings.color_mode;
@@ -90,6 +92,13 @@ export function App() {
       Crisp.chat.hide();
     }
   }, [userInfo.state.context?.user]);
+
+  React.useEffect(() => {
+    if (!userInfo.state.context) {
+      return;
+    }
+    queryClient.resetQueries();
+  }, [userInfo.state.context?.user.spoofed]);
 
   async function getContextOnInitialPageLoad() {
     const [success, _response, code] = await reloadUserInfo(userInfo.dispatch);
