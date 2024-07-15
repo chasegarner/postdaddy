@@ -6,10 +6,10 @@ import {
   NotificationType,
 } from "../context/NotificationContext";
 import Confetti from "react-confetti";
-import { useApplicationContext } from "../context/UserInfoContext";
+import { useApplicationData } from "../context/ApplicationStateContext";
 
 export function SubscriptionConfettiView() {
-  const { subscription } = useApplicationContext();
+  const { subscription } = useApplicationData();
   const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 

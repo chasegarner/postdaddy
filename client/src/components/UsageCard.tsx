@@ -12,34 +12,34 @@ import {
 import { DateTime } from "luxon";
 import React from "react";
 import { FileStats, getFileStats } from "../api/context";
-import { useApplicationContext } from "../context/UserInfoContext";
+import { useApplicationData } from "../context/ApplicationStateContext";
 import { makeVeryShortFormatDate } from "../utilities/date";
 import { Card } from "./Card";
 import { useIsDesktop } from "../hooks/desktop";
 import { formatBytes } from "../utilities/string";
 
 export function UsageCard() {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const isDesktop = useIsDesktop();
-  const scheduledPostCount = appContext.context.reddit.post_stats.scheduled;
-  const postLimit = appContext.subscription.limits.reddit.posts;
-  const linkedAccountCount = appContext.context.reddit.accounts.length;
-  const accountLimit = appContext.subscription.limits.reddit.accounts;
-  const storageBytes = appContext.subscription.limits.storage_bytes;
+  const scheduledPostCount = appData.context.reddit.post_stats.scheduled;
+  const postLimit = appData.subscription.limits.reddit.posts;
+  const linkedAccountCount = appData.context.reddit.accounts.length;
+  const accountLimit = appData.subscription.limits.reddit.accounts;
+  const storageBytes = appData.subscription.limits.storage_bytes;
   const startPeriod = makeVeryShortFormatDate(
-    appContext.subscription.usage_period.start,
-    appContext.user.settings.timezone ?? undefined,
+    appData.subscription.usage_period.start,
+    appData.user.settings.timezone ?? undefined,
     true,
   );
   const endPeriod = makeVeryShortFormatDate(
-    appContext.subscription.usage_period.end,
-    appContext.user.settings.timezone ?? undefined,
+    appData.subscription.usage_period.end,
+    appData.user.settings.timezone ?? undefined,
     true,
   );
   const resetAt = formatLimitsResetDate(
-    appContext.subscription.usage_period.end,
-    appContext.user.settings.timezone ?? undefined,
-    appContext.user.settings.use_24_hour_time,
+    appData.subscription.usage_period.end,
+    appData.user.settings.timezone ?? undefined,
+    appData.user.settings.use_24_hour_time,
   );
 
   const [fileStats, setFileStats] = React.useState<

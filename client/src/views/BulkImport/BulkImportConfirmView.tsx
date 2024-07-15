@@ -16,7 +16,7 @@ import { confirmPendingPosts } from "../../api/bulk";
 import { useActionModal } from "../../components/ActionDialog";
 import { RpTable } from "../../components/BaseTable";
 import { showErrorNotification } from "../../context/NotificationContext";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/ApplicationStateContext";
 import { ValidatedPostStub } from "../../model/posts";
 import {
   UpdatePostDialogContents,

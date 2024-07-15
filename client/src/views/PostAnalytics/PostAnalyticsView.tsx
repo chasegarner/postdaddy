@@ -12,9 +12,9 @@ import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
 import { Card } from "../../components/Card";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
 import {
-  useApplicationContext,
+  useApplicationData,
   useDatePreferences,
-} from "../../context/UserInfoContext";
+} from "../../context/ApplicationStateContext";
 import {
   DateRange,
   getOffsetDateRangeFromToday,
@@ -33,7 +33,7 @@ import { setPageTitle } from "../../utilities/title";
 
 export function PostAnalyticsView() {
   const { timezone } = useDatePreferences();
-  const { context } = useApplicationContext();
+  const { context } = useApplicationData();
   const isDesktop = useIsDesktop();
 
   const [allAnalytics, setAllAnalytics] = React.useState<

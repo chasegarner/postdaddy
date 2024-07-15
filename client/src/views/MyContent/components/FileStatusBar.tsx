@@ -7,7 +7,7 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FileStats } from "../../../api/context";
-import { useApplicationContext } from "../../../context/UserInfoContext";
+import { useApplicationData } from "../../../context/ApplicationStateContext";
 import { formatBytes } from "../../../utilities/string";
 
 interface AppContextFileStatusBarProps {
@@ -15,7 +15,7 @@ interface AppContextFileStatusBarProps {
 }
 
 export function AppContextFileStatusBar(props: AppContextFileStatusBarProps) {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
 
   const errorTextColor = useColorModeValue("red.300", "red.700");
 
@@ -50,7 +50,7 @@ export function AppContextFileStatusBar(props: AppContextFileStatusBarProps) {
 
   const fileCount = props.stats.count;
   const usedBytes = props.stats.size;
-  const storageBytes = appContext.subscription.limits.storage_bytes;
+  const storageBytes = appData.subscription.limits.storage_bytes;
 
   return (
     <FilesStatusBar

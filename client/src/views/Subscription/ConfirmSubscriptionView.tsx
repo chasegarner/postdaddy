@@ -2,9 +2,9 @@ import { useInterval, useToast } from "@chakra-ui/react";
 import React from "react";
 import { confirmSubscription } from "../../api/subscriptions";
 import {
-  useApplicationContext,
+  useApplicationData,
   useReloadApplicationState,
-} from "../../context/UserInfoContext";
+} from "../../context/ApplicationStateContext";
 import { Navigate } from "react-router-dom";
 import { Paths } from "../../routes";
 import { LoadingView } from "../LoadingView";
@@ -16,7 +16,7 @@ import {
 type SubscriptionState = "waiting" | "confirmed" | "not-confirmed" | "error";
 
 export function ConfirmSubscriptionView() {
-  const { subscription } = useApplicationContext();
+  const { subscription } = useApplicationData();
   const reloadApplicationState = useReloadApplicationState();
   const toast = useToast();
 

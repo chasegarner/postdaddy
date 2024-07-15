@@ -22,10 +22,10 @@ import {
   showErrorNotification,
 } from "../../../context/NotificationContext";
 import {
-  useApplicationContext,
+  useApplicationData,
   useDatePreferences,
   useReloadApplicationState,
-} from "../../../context/UserInfoContext";
+} from "../../../context/ApplicationStateContext";
 import { Paths } from "../../../routes";
 import { formatBillingDate } from "../../../utilities/date";
 import { getUserFacingPlanName, getPricingTierString } from "./common";
@@ -42,7 +42,7 @@ export function EditSubscriptionCard(props: Props) {
   const isDesktop = useIsDesktop();
 
   const { timezone, use24HourTime } = useDatePreferences();
-  const { subscription } = useApplicationContext();
+  const { subscription } = useApplicationData();
   const reloadApplicationState = useReloadApplicationState();
 
   const [nextPayment, setNextPayment] = React.useState<

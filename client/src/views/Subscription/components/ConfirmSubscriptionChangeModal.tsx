@@ -14,10 +14,10 @@ import {
   showErrorNotification,
 } from "../../../context/NotificationContext";
 import {
-  useApplicationContext,
+  useApplicationData,
   useDatePreferences,
   useReloadApplicationState,
-} from "../../../context/UserInfoContext";
+} from "../../../context/ApplicationStateContext";
 import { PaymentPeriod } from "../../../model/subscriptions";
 import { Paths } from "../../../routes";
 import { formatBillingDate } from "../../../utilities/date";
@@ -42,7 +42,7 @@ export function ConfirmSubscriptionChangeModal(
   const navigate = useNavigate();
   const reloadApplicationState = useReloadApplicationState();
 
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const { timezone, use24HourTime } = useDatePreferences();
 
   const [subscriptionPreview, setSubscriptionPreview] = React.useState<
@@ -56,14 +56,14 @@ export function ConfirmSubscriptionChangeModal(
   }, []);
 
   async function loadChangePreview() {
-    if (appContext.subscription.current === null) {
+    if (appData.subscription.current === null) {
       return;
     }
     const [success, response, code] = await previewChangeSubscription(
       props.newSubscription.plan,
       props.newSubscription.period,
-      appContext.subscription.current.plan.value,
-      appContext.subscription.current.period.value,
+      appData.subscription.current.plan.value,
+      appData.subscription.current.period.value,
     );
     if (success) {
       setSubscriptionPreview(response);
@@ -85,7 +85,7 @@ export function ConfirmSubscriptionChangeModal(
       isOpen={props.isOpen}
       modalProps={{ size: "2xl", initialFocusRef }}
       okButtonAction={async () => {
-        if (appContext.subscription.current === null) {
+        if (appData.subscription.current === null) {
           return;
         }
 
@@ -94,8 +94,8 @@ export function ConfirmSubscriptionChangeModal(
         const [success, response] = await changeSubscription(
           props.newSubscription.plan,
           props.newSubscription.period,
-          appContext.subscription.current.plan.value,
-          appContext.subscription.current.period.value,
+          appData.subscription.current.plan.value,
+          appData.subscription.current.period.value,
         );
 
         if (success) {

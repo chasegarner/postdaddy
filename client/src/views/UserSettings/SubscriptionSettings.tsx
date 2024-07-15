@@ -1,7 +1,7 @@
 import { Stack, StackProps, useToast } from "@chakra-ui/react";
 import * as React from "react";
 import { UsageCard } from "../../components/UsageCard";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import { useApplicationData } from "../../context/ApplicationStateContext";
 import { ManageSubscriptionsView } from "../Subscription/ManageSubscriptionsView";
 import { PickSubscriptionView } from "../Subscription/PickSubscriptionView";
 import { HeadingGroup } from "./HeadingGroup";
@@ -13,7 +13,7 @@ import {
 } from "../../context/NotificationContext";
 
 export function SubscriptionSettings(props: StackProps) {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
 
@@ -33,14 +33,11 @@ export function SubscriptionSettings(props: StackProps) {
     }
   }, []);
 
-  if (
-    appContext.subscription.current === null &&
-    appContext.subscription.comp
-  ) {
+  if (appData.subscription.current === null && appData.subscription.comp) {
     return <CompOfferSubscriptionView />;
   }
 
-  if (appContext.subscription.current === null) {
+  if (appData.subscription.current === null) {
     return <PickSubscriptionView />;
   }
   return (

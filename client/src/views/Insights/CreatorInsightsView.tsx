@@ -15,7 +15,7 @@ import React from "react";
 import { useSearchParams } from "react-router-dom";
 import { getCreatorData, GetCreatorInsightsResponse } from "../../api/creators";
 import { Card } from "../../components/Card";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/ApplicationStateContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { CreatorSelectionInput } from "./components/CreatorSelectionInput";

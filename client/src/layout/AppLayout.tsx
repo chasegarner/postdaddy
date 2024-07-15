@@ -5,7 +5,7 @@ import { Outlet } from "react-router-dom";
 import { Spoofer } from "../components/Spoofer";
 import { SpooferBanner } from "../components/SpooferBanner";
 import { VerifyEmailBanner } from "../components/VerifyEmailBanner";
-import { useApplicationContext } from "../context/UserInfoContext";
+import { useApplicationData } from "../context/ApplicationStateContext";
 import { Navbar } from "./Navbar";
 import { Sidebar } from "./Sidebar";
 import { Crisp } from "crisp-sdk-web";
@@ -13,7 +13,7 @@ import { useIsDesktop } from "../hooks/desktop";
 
 export function CondensedSidebarLayout() {
   const isDesktop = useIsDesktop();
-  const { user, subscription } = useApplicationContext();
+  const { user, subscription } = useApplicationData();
   const spoofDisclosure = useDisclosure();
 
   React.useEffect(() => {

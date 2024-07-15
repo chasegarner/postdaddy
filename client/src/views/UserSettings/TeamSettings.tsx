@@ -34,10 +34,10 @@ import {
 } from "../../context/NotificationContext";
 import {
   hasPendingInvites,
-  useApplicationContext,
+  useApplicationData,
   useDatePreferences,
   useReloadApplicationState,
-} from "../../context/UserInfoContext";
+} from "../../context/ApplicationStateContext";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
 import * as Yup from "yup";
@@ -57,8 +57,8 @@ import { Invite, Team } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
 
 export function TeamSettings(props: StackProps) {
-  const appContext = useApplicationContext();
-  const hasInvites = hasPendingInvites(appContext);
+  const appData = useApplicationData();
+  const hasInvites = hasPendingInvites(appData);
   return (
     <Stack as="section" spacing="6" {...props}>
       {hasInvites && (
@@ -80,7 +80,7 @@ export function TeamSettings(props: StackProps) {
 function TeamsTable() {
   const disclosure = useDisclosure();
 
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const reloadApplicationState = useReloadApplicationState();
 
   const toast = useToast();
@@ -246,14 +246,14 @@ function TeamsTable() {
         )}
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
       >
-        <Skeleton isLoaded={appContext.context.reddit.accounts !== undefined}>
+        <Skeleton isLoaded={appData.context.reddit.accounts !== undefined}>
           <Stack spacing="5">
             <Box overflowX="auto">
               <RpTable
                 columns={columns}
                 keyGetter={(row) => row.id}
                 loadingRowCount={3}
-                rows={appContext.user.teams}
+                rows={appData.user.teams}
               />
             </Box>
             <Box pb="5" px={{ base: "4", md: "6" }}>
@@ -400,7 +400,7 @@ const emptyTeamState: TeamState = {
 function InvitesTable() {
   const disclosure = useDisclosure();
 
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const reloadApplicationState = useReloadApplicationState();
   const { timezone } = useDatePreferences();
 
@@ -492,14 +492,14 @@ function InvitesTable() {
         )}
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
       >
-        <Skeleton isLoaded={appContext.context.reddit.accounts !== undefined}>
+        <Skeleton isLoaded={appData.context.reddit.accounts !== undefined}>
           <Stack spacing="5">
             <Box overflowX="auto">
               <RpTable
                 columns={buildColumns2()}
                 keyGetter={(row) => row.id}
                 loadingRowCount={3}
-                rows={appContext.user.invites}
+                rows={appData.user.invites}
               />
             </Box>
           </Stack>

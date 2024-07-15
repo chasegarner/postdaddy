@@ -17,9 +17,9 @@ import { FaCog, FaMoon, FaSun } from "react-icons/fa";
 import { updateSettings } from "../api/settings";
 import { showErrorNotification } from "../context/NotificationContext";
 import {
-  useApplicationContext,
+  useApplicationData,
   useReloadApplicationState,
-} from "../context/UserInfoContext";
+} from "../context/ApplicationStateContext";
 import { AllSettings } from "../model/app-context";
 import { ManagableDialogProps } from "./ActionDialog";
 import { RadioCard, RadioCardGroup } from "./RadioCardGroup";
@@ -52,7 +52,7 @@ const colorModeOptions = [
 export function SwitchColorModeModal(props: Props) {
   const toast = useToast();
 
-  const settings = useApplicationContext().user.settings;
+  const settings = useApplicationData().user.settings;
   const reloadApplicationState = useReloadApplicationState();
 
   const initialMode = settings.color_mode;

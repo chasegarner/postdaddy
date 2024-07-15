@@ -14,7 +14,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { MultiSelectDropdown } from "../../../../components/filter/button/MultiSelectDropdown";
-import { useApplicationContext } from "../../../../context/UserInfoContext";
+import { useApplicationData } from "../../../../context/ApplicationStateContext";
 import { useSearchParams } from "react-router-dom";
 import { linkRedgifsAccountToSocialAccounts } from "../../../../api/redgifs";
 import {
@@ -30,7 +30,7 @@ type OwnProps = {
 type Props = ManagableDialogProps & OwnProps;
 
 export function LinkRedgifsAccountModal(props: Props) {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const toast = useToast();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -38,7 +38,7 @@ export function LinkRedgifsAccountModal(props: Props) {
   const [loading, setLoading] = React.useState(false);
   const [selectedAccounts, setSelectedAccounts] = React.useState<string[]>([]);
 
-  const options = appContext.context.reddit.accounts.map((account) => {
+  const options = appData.context.reddit.accounts.map((account) => {
     return {
       displayName: account.username,
       value: account.username.toLowerCase(),

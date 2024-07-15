@@ -19,7 +19,7 @@ import { UserMenu } from "../components/UserMenu";
 import { NavbarUserButton } from "../components/NavbarUserButton";
 import { useActionModal } from "../components/ActionDialog";
 import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
-import { useApplicationContext } from "../context/UserInfoContext";
+import { useApplicationData } from "../context/ApplicationStateContext";
 import { FaMoon, FaSun } from "react-icons/fa";
 import { NavbarFrillWidget } from "../components/frill/NavbarFrillWidget";
 
@@ -29,14 +29,14 @@ interface Props {
 }
 
 export function Navbar(props: Props) {
-  const applicationContext = useApplicationContext();
+  const appData = useApplicationData();
   const { isOpen, onToggle, onClose } = useDisclosure();
   const { pushModal } = useActionModal();
   const colorMode = useColorMode();
   const backgroundColor = useColorModeValue("bg-accent", "blue.900");
   const highlightColor = useColorModeValue("blue.700", "gray.600");
 
-  const showBadge = applicationContext.context.reddit.post_stats.failed > 0;
+  const showBadge = appData.context.reddit.post_stats.failed > 0;
 
   return (
     <Flex

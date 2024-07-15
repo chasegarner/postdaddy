@@ -1,5 +1,5 @@
 import React from "react";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import { useApplicationData } from "../../context/ApplicationStateContext";
 import { UpgradeBanner } from "./UpgradeBanner";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
@@ -7,15 +7,15 @@ import { Paths } from "../../routes";
 type Props = {};
 
 export function ConnectedAccountsUpgradeBanner(props: Props) {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const navigate = useNavigate();
 
-  if (appContext.subscription.current !== null) {
+  if (appData.subscription.current !== null) {
     return null;
   }
 
-  const accountsConnected = appContext.context.reddit.accounts.length;
-  const connectedAccountLimit = appContext.subscription.limits.reddit.accounts;
+  const accountsConnected = appData.context.reddit.accounts.length;
+  const connectedAccountLimit = appData.subscription.limits.reddit.accounts;
 
   if (accountsConnected !== connectedAccountLimit) {
     return null;

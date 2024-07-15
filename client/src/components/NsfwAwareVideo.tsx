@@ -10,7 +10,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
-import { useApplicationContext } from "../context/UserInfoContext";
+import { useApplicationData } from "../context/ApplicationStateContext";
 import HoverVideoPlayer from "react-hover-video-player";
 import { FaExclamationTriangle, FaPlay } from "react-icons/fa";
 
@@ -21,7 +21,7 @@ interface Props {
 }
 
 export function NsfwAwareVideo(props: Props) {
-  const settings = useApplicationContext().user.settings;
+  const settings = useApplicationData().user.settings;
 
   const [show, setShow] = React.useState(!settings.censor_nsfw || !props.nsfw);
   const [hasError, setHasError] = React.useState(false);

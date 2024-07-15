@@ -11,9 +11,9 @@ import {
 } from "@chakra-ui/react";
 import { FaEllipsisH } from "react-icons/fa";
 import {
-  useApplicationContext,
+  useApplicationData,
   useReloadApplicationState,
-} from "../../../context/UserInfoContext";
+} from "../../../context/ApplicationStateContext";
 import { attemptSpoof } from "../../../team";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../../routes";
@@ -25,7 +25,7 @@ type Props = {
 
 export function ReferralsActionButton(props: Props) {
   const { referral } = props;
-  const { user } = useApplicationContext();
+  const { user } = useApplicationData();
   const reloadApplicationState = useReloadApplicationState();
   const navigate = useNavigate();
   const toast = useToast();

@@ -1,5 +1,5 @@
 import React from "react";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import { useApplicationData } from "../../context/ApplicationStateContext";
 import {
   Avatar,
   Flex,
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function AccountMenuButton(props: Props) {
-  const { user } = useApplicationContext();
+  const { user } = useApplicationData();
   const buttonProps = useMenuButton();
 
   const { accentColor } = props;

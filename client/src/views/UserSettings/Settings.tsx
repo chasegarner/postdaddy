@@ -38,7 +38,7 @@ function UserSettings() {
   const location = useLocation();
   const navigate = useNavigate();
   const [tabIndex, setTabIndex] = React.useState<number | undefined>();
-  // const inviteCount = getInviteCount(userInfo.state);
+  // const inviteCount = getInviteCount(applicationState);
 
   function handleTabChange(index: number) {
     if (index === 0) {

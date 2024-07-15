@@ -2,7 +2,7 @@ import { Button, Flex, Heading, HStack, Stack, Text } from "@chakra-ui/react";
 import * as React from "react";
 import { FaArrowLeft } from "react-icons/fa";
 import { SpooferBanner } from "../components/SpooferBanner";
-import { useApplicationContext } from "../context/UserInfoContext";
+import { useApplicationData } from "../context/ApplicationStateContext";
 import { Crisp } from "crisp-sdk-web";
 import { useIsDesktop } from "../hooks/desktop";
 
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function ProcessLayout(props: Props) {
-  const { user } = useApplicationContext();
+  const { user } = useApplicationData();
   const isDesktop = useIsDesktop();
 
   React.useEffect(() => {

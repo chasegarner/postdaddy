@@ -15,7 +15,7 @@ import {
   showErrorNotification,
 } from "../../../context/NotificationContext";
 import { ChurnCode, cancelSubscription } from "../../../api/subscriptions";
-import { useReloadApplicationState } from "../../../context/UserInfoContext";
+import { useReloadApplicationState } from "../../../context/ApplicationStateContext";
 import { RadioCard, RadioCardGroup } from "../../../components/RadioCardGroup";
 import { useIsDesktop } from "../../../hooks/desktop";
 import { sleep } from "../../../utilities/async";

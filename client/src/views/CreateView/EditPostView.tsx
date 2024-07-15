@@ -4,9 +4,9 @@ import { useParams } from "react-router-dom";
 import { getPost } from "../../api/post";
 import {
   useDatePreferences,
-  useApplicationContext,
+  useApplicationData,
   useReloadRedditPostContext,
-} from "../../context/UserInfoContext";
+} from "../../context/ApplicationStateContext";
 import { PostRow } from "../../model/posts";
 import { editPost, splitDate } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
@@ -31,7 +31,7 @@ export function EditPostView() {
   );
 
   const { timezone } = useDatePreferences();
-  const applicationContext = useApplicationContext();
+  const appData = useApplicationData();
   const reloadRedditPostContext = useReloadRedditPostContext();
 
   const { pushModal } = useActionModal();
@@ -179,7 +179,7 @@ export function EditPostView() {
         ) {
           showTypedErrorNotification(
             toast,
-            applicationContext,
+            appData,
             "Update Failed",
             response,
             {
@@ -211,7 +211,7 @@ export function EditPostView() {
         } else {
           showTypedErrorNotification(
             toast,
-            applicationContext,
+            appData,
             "Update Failed",
             response,
             {

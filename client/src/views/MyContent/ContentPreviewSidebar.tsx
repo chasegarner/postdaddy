@@ -24,7 +24,7 @@ import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
 import { FileDeleteModal } from "./components/FileDeleteModal";
 import { useActionModal } from "../../components/ActionDialog";
 import { makeShortFormatDate } from "../../utilities/date";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/ApplicationStateContext";
 import { FileContentClassificationInlineSelect } from "./components/FileContentClassificationInlineSelect";
 import { FileCommentEditable } from "./components/FileCommentEditable";
 import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiSelect";

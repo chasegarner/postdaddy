@@ -20,13 +20,13 @@ import {
   NotificationType,
   showErrorNotification,
 } from "../context/NotificationContext";
-import { useApplicationContext } from "../context/UserInfoContext";
+import { useApplicationData } from "../context/ApplicationStateContext";
 
 interface Props extends StackProps {}
 
 export function VerifyEmailBanner(props: Props) {
   const toast = useToast();
-  const { user } = useApplicationContext();
+  const { user } = useApplicationData();
 
   const [loading, setLoading] = React.useState(false);
   const [used, setUsed] = React.useState(false);

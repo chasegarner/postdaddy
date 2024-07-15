@@ -4,7 +4,7 @@ import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import { useMonthlyCalendar } from "@zach.codes/react-calendar";
 import { getMonthFormat } from "../../utilities/date";
 import { DateTime } from "luxon";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/ApplicationStateContext";
 
 export function CalendarToolbar() {
   const { locale, currentMonth, onCurrentMonthChange } = useMonthlyCalendar();

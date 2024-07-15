@@ -9,9 +9,9 @@ import * as React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   hasSubscription,
-  useApplicationContext,
+  useApplicationData,
   useLoggedIn,
-} from "../context/UserInfoContext";
+} from "../context/ApplicationStateContext";
 import { Paths } from "../routes";
 import { logout } from "../api/logout";
 import { useIsDesktop } from "../hooks/desktop";
@@ -26,7 +26,7 @@ interface Props {
 }
 
 export function UserMenu(props: Props) {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const isDesktop = useIsDesktop();
   const navigate = useNavigate();
   const { logoutUi } = useLoggedIn();
@@ -54,7 +54,7 @@ export function UserMenu(props: Props) {
           Connect social accounts
         </MenuItem>
         <MenuItem as={Link} to={Paths.Subscription}>
-          {hasSubscription(appContext) ? "Manage subscription" : "Upgrade plan"}
+          {hasSubscription(appData) ? "Manage subscription" : "Upgrade plan"}
         </MenuItem>
         {!isDesktop && (
           <>
@@ -65,7 +65,7 @@ export function UserMenu(props: Props) {
           </>
         )}
         <MenuDivider />
-        {appContext.user.admin && (
+        {appData.user.admin && (
           <>
             <MenuItem onClick={() => navigate(Paths.AdminPanel)}>
               Admin panel
@@ -78,7 +78,7 @@ export function UserMenu(props: Props) {
             </MenuItem>
           </>
         )}
-        {appContext.user.spoofer && (
+        {appData.user.spoofer && (
           <MenuItem
             command="⇧⌃P"
             onClick={() => {
@@ -88,7 +88,7 @@ export function UserMenu(props: Props) {
             Spoof account...
           </MenuItem>
         )}
-        {(appContext.user.admin || appContext.user.spoofer) && <MenuDivider />}
+        {(appData.user.admin || appData.user.spoofer) && <MenuDivider />}
         <MenuItem
           onClick={() => {
             logoutUi();

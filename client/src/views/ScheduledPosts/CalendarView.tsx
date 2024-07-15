@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { BaseView } from "./NewBaseView";
 import { CalendarMainView } from "./CalendarMainView";
 import { DateTime } from "luxon";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/ApplicationStateContext";
 import { getMonthDateRange } from "../../utilities/date";
 import { setPageTitle } from "../../utilities/title";
 

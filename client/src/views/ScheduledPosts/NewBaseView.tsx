@@ -39,9 +39,9 @@ import { SortMenu } from "./components/SortMenu";
 import { getRedditAccountFilters } from "../../api/reddit";
 import { Paths } from "../../routes";
 import {
-  useApplicationContext,
+  useApplicationData,
   useReloadRedditPostContext,
-} from "../../context/UserInfoContext";
+} from "../../context/ApplicationStateContext";
 import { useQueryClient } from "@tanstack/react-query";
 import { Query } from "../../query";
 import { sleep } from "../../utilities/async";
@@ -476,12 +476,12 @@ function setFiltersOpen(value: string) {
 }
 
 const FailedPostsTab = React.forwardRef((props: TabProps, ref: any) => {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const tabProps = useTab({ ...props, ref });
   const styles = useMultiStyleConfig("Tabs", tabProps);
   const badgeColor = useColorModeValue("red.500", "red.600");
 
-  const failedPostCount = appContext.context.reddit.post_stats.failed;
+  const failedPostCount = appData.context.reddit.post_stats.failed;
 
   return (
     <Button __css={styles["tab"]} {...tabProps}>

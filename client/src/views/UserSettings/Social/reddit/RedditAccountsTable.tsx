@@ -2,8 +2,8 @@ import React from "react";
 import { useIsDesktop } from "../../../../hooks/desktop";
 import {
   hasUserMaxxedRedditConnections,
-  useApplicationContext,
-} from "../../../../context/UserInfoContext";
+  useApplicationData,
+} from "../../../../context/ApplicationStateContext";
 import { useActionModal } from "../../../../components/ActionDialog";
 import {
   Avatar,
@@ -54,8 +54,8 @@ export function RedditAccountsTable(props: Props) {
     [setConnectAccountLoading],
   );
 
-  const appContext = useApplicationContext();
-  const timezone = appContext.user.settings.timezone ?? undefined;
+  const appData = useApplicationData();
+  const timezone = appData.user.settings.timezone ?? undefined;
 
   const { pushModal } = useActionModal();
 
@@ -63,7 +63,7 @@ export function RedditAccountsTable(props: Props) {
     numberOfConnectedRedditAccounts,
     redditAccountConnectionLimit,
     accountsMaxed,
-  } = hasUserMaxxedRedditConnections(appContext);
+  } = hasUserMaxxedRedditConnections(appData);
 
   const toast = useToast();
 

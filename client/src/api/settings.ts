@@ -1,4 +1,4 @@
-import { useReloadApplicationState } from "../context/UserInfoContext";
+import { useReloadApplicationState } from "../context/ApplicationStateContext";
 import { AllSettings } from "../model/app-context";
 import { runPutRequest } from "../client";
 import {

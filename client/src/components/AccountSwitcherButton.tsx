@@ -1,7 +1,7 @@
 import { Avatar, Box, Flex, HStack, useMenuButton } from "@chakra-ui/react";
 import * as React from "react";
 import { HiSelector } from "react-icons/hi";
-import { useApplicationContext } from "../context/UserInfoContext";
+import { useApplicationData } from "../context/ApplicationStateContext";
 import { Team } from "../model/app-context";
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
 }
 
 export function AccountSwitcherButton(props: Props) {
-  const { user } = useApplicationContext();
+  const { user } = useApplicationData();
   const buttonProps = useMenuButton();
   const hasEnteredName = user.name !== "";
   const nameOfUser = hasEnteredName ? user.name : user.email;

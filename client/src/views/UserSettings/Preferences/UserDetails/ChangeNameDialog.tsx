@@ -8,15 +8,15 @@ import {
 } from "../../../../context/NotificationContext";
 import { updateUserName } from "../../../../api/user";
 import {
-  useApplicationContext,
+  useApplicationData,
   useReloadApplicationState,
-} from "../../../../context/UserInfoContext";
+} from "../../../../context/ApplicationStateContext";
 import { ManagableDialogProps } from "../../../../components/ActionDialog";
 
 type Props = ManagableDialogProps & {};
 
 export function ChangeNameDialog(props: Props) {
-  const { user } = useApplicationContext();
+  const { user } = useApplicationData();
   const reloadApplicationState = useReloadApplicationState();
   const toast = useToast();
 

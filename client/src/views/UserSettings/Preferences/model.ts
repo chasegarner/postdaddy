@@ -1,4 +1,4 @@
-import { ApplicationContext } from "../../../api/context";
+import { ApplicationData } from "../../../api/context";
 
 interface BaseSetting<Model> {
   displayName: string;
@@ -11,7 +11,7 @@ interface SwitchSetting<Model> extends BaseSetting<Model> {
   type: "switch";
   defaultValue: boolean;
   stateAccessor?: (
-    state: ApplicationContext,
+    state: ApplicationData,
     internalName: string,
   ) => boolean | undefined;
   beta?: boolean;
@@ -23,7 +23,7 @@ interface SelectSetting<Model> extends BaseSetting<Model> {
   defaultValue: string | undefined;
   options: { label: string; value: string | undefined }[];
   stateAccessor?: (
-    state: ApplicationContext,
+    state: ApplicationData,
     internalName: string,
   ) => string | undefined;
   beta?: boolean;

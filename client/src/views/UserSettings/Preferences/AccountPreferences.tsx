@@ -18,9 +18,9 @@ import {
   NotificationType,
 } from "../../../context/NotificationContext";
 import {
-  useApplicationContext,
+  useApplicationData,
   useReloadApplicationState,
-} from "../../../context/UserInfoContext";
+} from "../../../context/ApplicationStateContext";
 import {
   AllSettings,
   ContentSettings,
@@ -198,7 +198,7 @@ function PreferencesCard(props: PreferencesCardProps) {
     getLoadStateReducer<AllSettings, string | boolean>(),
     defaultState,
   );
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const reloadApplicationState = useReloadApplicationState();
   const isDesktop = useIsDesktop();
   const toast = useToast();
@@ -234,10 +234,8 @@ function PreferencesCard(props: PreferencesCardProps) {
                 {state[setting.internalName].loading && <Spinner />}
                 <Switch
                   defaultChecked={
-                    setting.stateAccessor?.(appContext, setting.internalName) ??
-                    (appContext.user.settings[
-                      setting.internalName
-                    ] as boolean) ??
+                    setting.stateAccessor?.(appData, setting.internalName) ??
+                    (appData.user.settings[setting.internalName] as boolean) ??
                     setting.defaultValue
                   }
                   isDisabled={state[setting.internalName].loading}
@@ -297,10 +295,8 @@ function PreferencesCard(props: PreferencesCardProps) {
                   }}
                   value={
                     (state[setting.internalName].updatedValue as string) ??
-                    setting.stateAccessor?.(appContext, setting.internalName) ??
-                    (appContext.user.settings[
-                      setting.internalName
-                    ] as string) ??
+                    setting.stateAccessor?.(appData, setting.internalName) ??
+                    (appData.user.settings[setting.internalName] as string) ??
                     setting.defaultValue
                   }
                 >

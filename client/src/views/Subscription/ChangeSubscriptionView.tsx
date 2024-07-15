@@ -12,9 +12,9 @@ import { FaRegTimesCircle } from "react-icons/fa";
 import { getSubscriptionUpdatePrices } from "../../api/subscriptions";
 import { useActionModal } from "../../components/ActionDialog";
 import {
-  useApplicationContext,
+  useApplicationData,
   useDatePreferences,
-} from "../../context/UserInfoContext";
+} from "../../context/ApplicationStateContext";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { Paths } from "../../routes";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
@@ -26,7 +26,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "../../components/Card";
 
 export function ChangeSubscriptionView() {
-  const { subscription } = useApplicationContext();
+  const { subscription } = useApplicationData();
   const navigate = useNavigate();
   const { pushModal } = useActionModal();
 

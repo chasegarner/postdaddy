@@ -16,7 +16,7 @@ import {
   getApiEndpoint,
   makeApiResponse,
 } from "./base";
-import { ApplicationContext, Price } from "./context";
+import { ApplicationData, Price } from "./context";
 
 interface GetSubscriptionPricesResponse extends GenericSuccessResponse {
   subscriptions: SubscriptionPrices;
@@ -338,7 +338,7 @@ export interface SubscriptionStateOutOfDateError {
 }
 
 function buildChangesNotAllowedError(
-  _applicationContext: ApplicationContext,
+  _applicationContext: ApplicationData,
   _error: SubscriptionChangesNotAllowedError,
 ) {
   return "It is too close to the billing period to make changes to your subscription.";
@@ -351,7 +351,7 @@ export type SubscriptionErrorType =
   | SubscriptionStateOutOfDateError;
 export const subscriptionErrorStringBuilders: Record<
   SubscriptionErrorType["type"],
-  (applicationContext: ApplicationContext, error: any) => string
+  (applicationData: ApplicationData, error: any) => string
 > = {
   "no-subscription": () => "You don't have a PostDaddy subscription.",
   "subscription-changes-not-allowed": buildChangesNotAllowedError,

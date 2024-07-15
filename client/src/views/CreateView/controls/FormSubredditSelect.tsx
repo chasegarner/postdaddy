@@ -1,7 +1,7 @@
 import { FormControl, FormErrorMessage, FormLabel } from "@chakra-ui/react";
 import React from "react";
 import { SubredditAutoCompleteInput } from "../../../components/SubredditAutoCompleteDropdown";
-import { useApplicationContext } from "../../../context/UserInfoContext";
+import { useApplicationData } from "../../../context/ApplicationStateContext";
 import { SubredditAccessError } from "../../../model/validation";
 import { CreateStandalonePostState } from "../../../model/standalone";
 import { FormikProps } from "formik";
@@ -21,7 +21,7 @@ interface Props<T extends FormikWithSubredditFields> {
 export function FormSubredditSelect<T extends FormikWithSubredditFields>(
   props: Props<T>,
 ) {
-  const settings = useApplicationContext().user.settings;
+  const settings = useApplicationData().user.settings;
 
   return (
     <FormControl

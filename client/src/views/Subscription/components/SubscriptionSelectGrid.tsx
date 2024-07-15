@@ -8,7 +8,7 @@ import {
   getUserFacingPlanDescription,
   getUserFacingPlanName,
 } from "./common";
-import { useApplicationContext } from "../../../context/UserInfoContext";
+import { useApplicationData } from "../../../context/ApplicationStateContext";
 
 interface Props {
   prices: SubscriptionPrices;
@@ -34,7 +34,7 @@ export function SubscriptionSelectGrid(props: Props) {
     selected,
   } = props;
 
-  const { subscription } = useApplicationContext();
+  const { subscription } = useApplicationData();
 
   const [monthly, setMonthly] = React.useState(initialMonthly ?? true);
 

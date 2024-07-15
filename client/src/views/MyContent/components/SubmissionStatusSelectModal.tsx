@@ -17,7 +17,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { SubredditAutoCompleteInput } from "../../../components/SubredditAutoCompleteDropdown";
-import { useApplicationContext } from "../../../context/UserInfoContext";
+import { useApplicationData } from "../../../context/ApplicationStateContext";
 import { RedditSubmissionFilter } from "../../../hooks/files";
 import { useIsDesktop } from "../../../hooks/desktop";
 
@@ -32,7 +32,7 @@ type Status = "used" | "unused";
 type SubredditFilter = "any" | "selected";
 
 export function SubmissionStatusSelectModal(props: SelectOnlyProps) {
-  const { user } = useApplicationContext();
+  const { user } = useApplicationData();
   const isDesktop = useIsDesktop();
   const { onApply, onClose } = props;
 

@@ -4,8 +4,8 @@ import { useIsDesktop } from "../../../../hooks/desktop";
 import { useSearchParams } from "react-router-dom";
 import {
   hasUserMaxxedRedgifsConnections,
-  useApplicationContext,
-} from "../../../../context/UserInfoContext";
+  useApplicationData,
+} from "../../../../context/ApplicationStateContext";
 import { useActionModal } from "../../../../components/ActionDialog";
 import {
   Avatar,
@@ -47,7 +47,7 @@ export function RedgifsAccountsTable(props: RedgifsProps) {
   const [connectAccountLoading, setConnectAccountLoading] =
     React.useState(false);
 
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
 
   const { pushModal } = useActionModal();
 
@@ -70,7 +70,7 @@ export function RedgifsAccountsTable(props: RedgifsProps) {
     numberOfConnectedRedgifsAccounts,
     redgifsAccountConnectionLimit,
     accountsMaxed,
-  } = hasUserMaxxedRedgifsConnections(appContext);
+  } = hasUserMaxxedRedgifsConnections(appData);
 
   const limits =
     redgifsAccountConnectionLimit === null

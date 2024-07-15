@@ -22,7 +22,7 @@ import { ChangeSubscriptionView } from "./views/Subscription/ChangeSubscriptionV
 import { ChakraProvider, ColorModeScript, extendTheme } from "@chakra-ui/react";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { ApplicationErrorView } from "./views/Errors/ApplicationErrorView";
-import { UserInfoProvider } from "./context/UserInfoContext";
+import { ApplicationStateProvider } from "./context/ApplicationStateContext";
 import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provider";
 import App from "./App";
 import "@fontsource-variable/georama";
@@ -187,14 +187,14 @@ function TopLevelLayout() {
     <QueryClientProvider client={queryClient}>
       <ChakraProvider theme={theTheme}>
         <ErrorBoundary fallback={<ApplicationErrorView />}>
-          <UserInfoProvider>
+          <ApplicationStateProvider>
             <ActionStackProvider>
               <ColorModeScript initialColorMode={storedColorMode ?? "system"} />
               <AnimatePresence mode="wait">
                 <App />
               </AnimatePresence>
             </ActionStackProvider>
-          </UserInfoProvider>
+          </ApplicationStateProvider>
         </ErrorBoundary>
       </ChakraProvider>
     </QueryClientProvider>

@@ -2,7 +2,7 @@ import React from "react";
 import { TikTokAccount } from "../../../../model/app-context";
 import { useIsDesktop } from "../../../../hooks/desktop";
 import { useSearchParams } from "react-router-dom";
-import { useApplicationContext } from "../../../../context/UserInfoContext";
+import { useApplicationData } from "../../../../context/ApplicationStateContext";
 import { useActionModal } from "../../../../components/ActionDialog";
 import {
   Avatar,
@@ -39,7 +39,7 @@ export function TikTokAccountsTable(props: Props) {
   const [connectAccountLoading, setConnectAccountLoading] =
     React.useState(false);
 
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
 
   const { pushModal } = useActionModal();
 
@@ -47,7 +47,7 @@ export function TikTokAccountsTable(props: Props) {
 
   // TODO
   const numberOfConnectedAccounts =
-    appContext.context.tiktok?.accounts.length ?? 0;
+    appData.context.tiktok?.accounts.length ?? 0;
   const accountConnectionLimit = null;
   const accountsMaxxed = false;
 

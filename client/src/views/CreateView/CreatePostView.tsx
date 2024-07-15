@@ -2,9 +2,9 @@ import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  useApplicationContext,
+  useApplicationData,
   useReloadRedditPostContext,
-} from "../../context/UserInfoContext";
+} from "../../context/ApplicationStateContext";
 import { nowWithTimezoneOffset } from "../../utilities/date";
 import { createPost, getInitialDate } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
@@ -26,8 +26,8 @@ import { PostLoadError } from "./components/PostLoadError";
 import { PostLoadingSpinner } from "./components/PostLoadingSpinner";
 
 export function CreatePostView() {
-  const appContext = useApplicationContext();
-  const timezone = appContext.user.settings.timezone ?? undefined;
+  const appData = useApplicationData();
+  const timezone = appData.user.settings.timezone ?? undefined;
   const [searchParams, setSearchParams] = useSearchParams();
   const reloadRedditPostContext = useReloadRedditPostContext();
 
@@ -125,19 +125,13 @@ export function CreatePostView() {
           Array.isArray(response) ||
           !("type" in response)
         ) {
-          showTypedErrorNotification(
-            toast,
-            appContext,
-            "Post Failed",
-            response,
-            {
-              autoclose: false,
-              reference: {
-                id: "post-server-validation-failed",
-                mode: "update",
-              },
+          showTypedErrorNotification(toast, appData, "Post Failed", response, {
+            autoclose: false,
+            reference: {
+              id: "post-server-validation-failed",
+              mode: "update",
             },
-          );
+          });
         } else if (response.type == "post-limit-exceeded") {
           pushModal(OutOfPostsModal, {
             dateRange: response.error.date_range,
@@ -162,19 +156,13 @@ export function CreatePostView() {
             });
           }
         } else {
-          showTypedErrorNotification(
-            toast,
-            appContext,
-            "Post Failed",
-            response,
-            {
-              autoclose: false,
-              reference: {
-                id: "post-server-validation-failed",
-                mode: "update",
-              },
+          showTypedErrorNotification(toast, appData, "Post Failed", response, {
+            autoclose: false,
+            reference: {
+              id: "post-server-validation-failed",
+              mode: "update",
             },
-          );
+          });
         }
         return false;
       }}

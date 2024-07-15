@@ -1,9 +1,9 @@
 import { Avatar, Flex, useMenuButton } from "@chakra-ui/react";
 import * as React from "react";
-import { useApplicationContext } from "../context/UserInfoContext";
+import { useApplicationData } from "../context/ApplicationStateContext";
 
 export function NavbarUserButton() {
-  const { user } = useApplicationContext();
+  const { user } = useApplicationData();
   const buttonProps = useMenuButton();
   return (
     <Flex

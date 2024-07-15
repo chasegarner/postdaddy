@@ -4,8 +4,8 @@ import { FiSettings, FiTrendingUp } from "react-icons/fi";
 import { Paths } from "../routes";
 import {
   getInviteCount,
-  useApplicationContext,
-} from "../context/UserInfoContext";
+  useApplicationData,
+} from "../context/ApplicationStateContext";
 import {
   FaChartBar,
   FaImages,
@@ -31,11 +31,11 @@ interface Props {
 }
 
 export function Sidebar(props: Props) {
-  const appContext = useApplicationContext();
-  const inviteCount = getInviteCount(appContext);
+  const appData = useApplicationData();
+  const inviteCount = getInviteCount(appData);
   const colorMode = useColorMode();
 
-  const failedPostCount = appContext.context.reddit.post_stats.failed;
+  const failedPostCount = appData.context.reddit.post_stats.failed;
   const failedPostsBadge =
     failedPostCount > 0
       ? failedPostCount > 10
@@ -127,7 +127,7 @@ export function Sidebar(props: Props) {
         location={Paths.Settings}
         onClick={() => props.clickAction?.()}
       />
-      {/* {isTeamSelected() && isTeamAdmin(userInfo) && (
+      {/* {isTeamSelected() && isTeamAdmin(applicationData) && (
         <SidebarItem
           onClick={() => props.clickAction?.()}
           location={Paths.ManageTeam}

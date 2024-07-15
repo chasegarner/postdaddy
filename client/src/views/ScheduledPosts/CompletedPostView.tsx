@@ -2,16 +2,16 @@ import React from "react";
 import { BaseView } from "./NewBaseView";
 import { Button, HStack, IconButton, Stack, Tooltip } from "@chakra-ui/react";
 import { FiCopy, FiExternalLink } from "react-icons/fi";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import { useApplicationData } from "../../context/ApplicationStateContext";
 import { CompletedPostMenu } from "./components/CompletedPostMenu";
 import { PostGrid } from "./components/PostGrid";
 import { NoPostsView } from "./components/NoPostsView";
 import { setPageTitle } from "../../utilities/title";
 
 export function CompletedPostView() {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
 
-  const useOldReddit = appContext.user.settings.link_to_old_reddit;
+  const useOldReddit = appData.user.settings.link_to_old_reddit;
 
   React.useEffect(() => {
     setPageTitle("Published Posts");

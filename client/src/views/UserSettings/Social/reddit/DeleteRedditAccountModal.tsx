@@ -8,7 +8,7 @@ import {
   showErrorNotification,
 } from "../../../../context/NotificationContext";
 import { RedditAccount } from "../../../../model/app-context";
-import { useReloadApplicationState } from "../../../../context/UserInfoContext";
+import { useReloadApplicationState } from "../../../../context/ApplicationStateContext";
 import {
   previewDeleteRedditAccount,
   removeRedditAccount,

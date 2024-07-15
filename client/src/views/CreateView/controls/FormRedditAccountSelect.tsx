@@ -1,7 +1,7 @@
 import { FormControl, FormErrorMessage, FormLabel } from "@chakra-ui/react";
 import React from "react";
 import { RedditAccountSelect } from "../../../components/RedditSelect";
-import { useApplicationContext } from "../../../context/UserInfoContext";
+import { useApplicationData } from "../../../context/ApplicationStateContext";
 import { FormikProps } from "formik";
 import { CreateStandalonePostState } from "../../../model/standalone";
 
@@ -17,12 +17,12 @@ interface Props<T extends FormikWithAccountField> {
 export function FormRedditAccountSelect<T extends FormikWithAccountField>(
   props: Props<T>,
 ) {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
 
   const fieldValue = props.formik.values.account.trim();
   const accountIsConnected =
     fieldValue === "" ||
-    appContext.context.reddit.accounts.find(
+    appData.context.reddit.accounts.find(
       (item) => item.username.toLowerCase() === fieldValue?.toLowerCase(),
     );
 

@@ -17,7 +17,7 @@ import {
   makeApiResponse,
 } from "./base";
 import { makeVeryShortFormatDate } from "../utilities/date";
-import { ApplicationContext } from "./context";
+import { ApplicationData } from "./context";
 import { TypedApiErrorType } from "./error";
 import { PostWarnings } from "./warnings";
 
@@ -154,10 +154,10 @@ export interface TimeslotInUseForAccountError {
 }
 
 function buildSubscriptionPostLimitErrorString(
-  applicationContext: ApplicationContext,
+  applicationData: ApplicationData,
   error: SubscriptionPostLimitError,
 ) {
-  const timezone = applicationContext.user.settings.timezone ?? undefined;
+  const timezone = applicationData.user.settings.timezone ?? undefined;
   return `You've hit your post limit of ${error.error.limit.toLocaleString()} for the selected period (${makeVeryShortFormatDate(
     error.error.date_range.start,
     timezone,
@@ -170,7 +170,7 @@ function buildSubscriptionPostLimitErrorString(
 }
 
 function buildTimeslotInUseForAccountErrorString(
-  _applicationContext: ApplicationContext,
+  _applicationContext: ApplicationData,
   error: TimeslotInUseForAccountError,
 ) {
   return `You have already submitted a post in this timeslot with Reddit account u/${error.error.account}. Please select another date or time.`;
@@ -181,7 +181,7 @@ export type PostErrorType =
   | TimeslotInUseForAccountError;
 export const postErrorStringBuilders: Record<
   PostErrorType["type"],
-  (applicationContext: ApplicationContext, error: any) => string
+  (applicationData: ApplicationData, error: any) => string
 > = {
   "post-limit-exceeded": buildSubscriptionPostLimitErrorString,
   "timeslot-in-use-for-account": buildTimeslotInUseForAccountErrorString,

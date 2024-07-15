@@ -12,9 +12,9 @@ import {
 import * as React from "react";
 import { FiInfo } from "react-icons/fi";
 import {
-  useApplicationContext,
+  useApplicationData,
   useReloadApplicationState,
-} from "../context/UserInfoContext";
+} from "../context/ApplicationStateContext";
 import { clearAllSpoofing } from "../team";
 
 interface Props extends BoxProps {}
@@ -24,7 +24,7 @@ export function SpooferBanner(props: Props) {
     { base: true, md: false },
     { ssr: false },
   );
-  const spoofedUser = useApplicationContext().user;
+  const spoofedUser = useApplicationData().user;
   const reloadApplicationState = useReloadApplicationState();
 
   const [loading, setLoading] = React.useState(false);

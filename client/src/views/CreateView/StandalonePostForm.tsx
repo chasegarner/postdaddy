@@ -44,7 +44,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Query } from "../../query";
 import { SplitMenuButton } from "../../components/filter/button/SplitMenuButton";
 import { FiCopy, FiPlus } from "react-icons/fi";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/ApplicationStateContext";
 import { buildCleanFormState, getInitialDate } from "./shared";
 import { Crisp } from "crisp-sdk-web";
 import {

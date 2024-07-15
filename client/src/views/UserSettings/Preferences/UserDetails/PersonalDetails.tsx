@@ -10,7 +10,7 @@ import {
   useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { useApplicationContext } from "../../../../context/UserInfoContext";
+import { useApplicationData } from "../../../../context/ApplicationStateContext";
 import { Card } from "../../../../components/Card";
 import { HeadingGroup } from "../../HeadingGroup";
 import { WarningTwoIcon } from "@chakra-ui/icons";
@@ -34,7 +34,7 @@ export function PersonalDetails(props: StackProps) {
 }
 
 function EditUserForm() {
-  const { user } = useApplicationContext();
+  const { user } = useApplicationData();
   const isDesktop = useIsDesktop();
   const { pushModal } = useActionModal();
   const changePasswordDialogState = useDisclosure();

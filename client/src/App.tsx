@@ -1,10 +1,10 @@
 import * as React from "react";
 import { Outlet } from "react-router-dom";
 import {
+  useApplicationData,
   useLoggedIn,
   useReloadApplicationState,
-  useUserInfo,
-} from "./context/UserInfoContext";
+} from "./context/ApplicationStateContext";
 import { LoadingView } from "./views/LoadingView";
 import { useColorMode } from "@chakra-ui/react";
 import { clearAllSpoofing } from "./team";
@@ -22,86 +22,13 @@ export function App() {
   >();
   const { loggedIn } = useLoggedIn();
 
-  const userInfo = useUserInfo();
   const reloadApplicationState = useReloadApplicationState();
-  const { colorMode, toggleColorMode } = useColorMode();
-  const queryClient = useQueryClient();
-
-  const updateColorMode = React.useCallback(() => {
-    const newMode = userInfo.state.context?.user.settings.color_mode;
-    if (newMode === undefined) {
-      return;
-    }
-    if (newMode === "system") {
-      if (
-        window.matchMedia &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches
-      ) {
-        if (colorMode !== "dark") {
-          toggleColorMode();
-        }
-      } else if (colorMode !== "light") {
-        toggleColorMode();
-      }
-      localStorage.removeItem("chakra-ui-color-mode");
-      return;
-    }
-    if (colorMode !== newMode) {
-      toggleColorMode();
-    }
-  }, [
-    colorMode,
-    toggleColorMode,
-    userInfo.state.context?.user.settings.color_mode,
-  ]);
-
-  const handleColorSchemeChange = React.useCallback(
-    (_e: MediaQueryListEvent) => {
-      updateColorMode();
-    },
-    [updateColorMode],
-  );
 
   React.useEffect(() => {
-    getContextOnInitialPageLoad();
+    fetchInitialApplicationState();
   }, []);
 
-  React.useEffect(() => {
-    window
-      .matchMedia("(prefers-color-scheme: dark)")
-      .addEventListener("change", handleColorSchemeChange);
-    return () =>
-      window
-        .matchMedia("(prefers-color-scheme: dark)")
-        .removeEventListener("change", handleColorSchemeChange);
-  }, [handleColorSchemeChange]);
-
-  React.useEffect(() => {
-    updateColorMode();
-  }, [userInfo.state.context?.user.settings.color_mode]);
-
-  React.useEffect(() => {
-    if (userInfo.state.context && !userInfo.state.context.user.spoofed) {
-      Crisp.setTokenId(userInfo.state.context.user.chat.token);
-      Crisp.user.setEmail(
-        userInfo.state.context.user.email,
-        userInfo.state.context.user.chat.signature,
-      );
-      Crisp.load();
-      Crisp.setZIndex(1300);
-    } else {
-      Crisp.chat.hide();
-    }
-  }, [userInfo.state.context?.user]);
-
-  React.useEffect(() => {
-    if (!userInfo.state.context) {
-      return;
-    }
-    queryClient.resetQueries();
-  }, [userInfo.state.context?.user.spoofed]);
-
-  async function getContextOnInitialPageLoad() {
+  async function fetchInitialApplicationState() {
     const [success, _response, code] = await reloadApplicationState();
     if (!success) {
       if (code === 403) {
@@ -123,11 +50,77 @@ export function App() {
     return <LoadingView />;
   }
 
+  return <InnerApp />;
+}
+
+function InnerApp() {
+  const { user, flags } = useApplicationData();
+  const { colorMode, toggleColorMode } = useColorMode();
+  const queryClient = useQueryClient();
+
+  const updateColorMode = React.useCallback(() => {
+    const newMode = user.settings.color_mode;
+    if (newMode === undefined) {
+      return;
+    }
+    if (newMode === "system") {
+      if (
+        window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches
+      ) {
+        if (colorMode !== "dark") {
+          toggleColorMode();
+        }
+      } else if (colorMode !== "light") {
+        toggleColorMode();
+      }
+      localStorage.removeItem("chakra-ui-color-mode");
+      return;
+    }
+    if (colorMode !== newMode) {
+      toggleColorMode();
+    }
+  }, [colorMode, toggleColorMode, user.settings.color_mode]);
+
+  const handleColorSchemeChange = React.useCallback(
+    (_e: MediaQueryListEvent) => {
+      updateColorMode();
+    },
+    [updateColorMode],
+  );
+
+  React.useEffect(() => {
+    window
+      .matchMedia("(prefers-color-scheme: dark)")
+      .addEventListener("change", handleColorSchemeChange);
+    return () =>
+      window
+        .matchMedia("(prefers-color-scheme: dark)")
+        .removeEventListener("change", handleColorSchemeChange);
+  }, [handleColorSchemeChange]);
+
+  React.useEffect(() => {
+    updateColorMode();
+  }, [user.settings.color_mode]);
+
+  React.useEffect(() => {
+    if (!user.spoofed) {
+      Crisp.setTokenId(user.chat.token);
+      Crisp.user.setEmail(user.email, user.chat.signature);
+      Crisp.load();
+      Crisp.setZIndex(1300);
+    } else {
+      Crisp.chat.hide();
+    }
+  }, [user]);
+
+  React.useEffect(() => {
+    queryClient.resetQueries();
+  }, [user.spoofed]);
+
   return (
     <>
-      {userInfo.state.context?.flags?.includes("onboarding") && (
-        <OnboardingModal />
-      )}
+      {flags?.includes("onboarding") && <OnboardingModal />}
       <Outlet />
       <RedditMessageLoader />
       <SubscriptionConfettiView />

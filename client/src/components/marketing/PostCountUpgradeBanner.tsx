@@ -1,8 +1,8 @@
 import React from "react";
 import {
-  useApplicationContext,
+  useApplicationData,
   useDatePreferences,
-} from "../../context/UserInfoContext";
+} from "../../context/ApplicationStateContext";
 import { UpgradeBanner } from "./UpgradeBanner";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
@@ -11,16 +11,16 @@ import { makeShortFormatDate } from "../../utilities/date";
 type Props = {};
 
 export function PostCountUpgradeBanner(props: Props) {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const { timezone, use24HourTime } = useDatePreferences();
   const navigate = useNavigate();
 
-  const postCountInPeriod = appContext.context.reddit.post_stats.scheduled;
-  const postLimit = appContext.subscription.limits.reddit.posts;
+  const postCountInPeriod = appData.context.reddit.post_stats.scheduled;
+  const postLimit = appData.subscription.limits.reddit.posts;
   const remainingPosts =
     postLimit === null ? undefined : postLimit - postCountInPeriod;
 
-  const periodEnd = appContext.subscription.usage_period.end;
+  const periodEnd = appData.subscription.usage_period.end;
 
   if (remainingPosts === undefined) {
     return null;
@@ -33,7 +33,7 @@ export function PostCountUpgradeBanner(props: Props) {
     use24HourTime,
   );
 
-  if (appContext.subscription.current === null) {
+  if (appData.subscription.current === null) {
     return (
       <UpgradeBanner
         title="Schedule more posts!"

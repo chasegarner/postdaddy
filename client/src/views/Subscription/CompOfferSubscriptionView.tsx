@@ -19,16 +19,12 @@ import {
   showNotification,
   showErrorNotification,
 } from "../../context/NotificationContext";
-import {
-  useReloadApplicationState,
-  useUserInfo,
-} from "../../context/UserInfoContext";
+import { useReloadApplicationState } from "../../context/ApplicationStateContext";
 
 export function CompOfferSubscriptionView() {
   const isDesktop = useIsDesktop();
   const toast = useToast();
   const { showModal } = useActionModal();
-  const userInfo = useUserInfo();
   const reloadApplicationState = useReloadApplicationState();
 
   const [offerResponse, setOfferResoibse] = React.useState<

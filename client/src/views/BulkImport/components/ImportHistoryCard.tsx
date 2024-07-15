@@ -29,7 +29,7 @@ import { Paths } from "../../../routes";
 import { FaCheckCircle } from "react-icons/fa";
 import { useActionModal } from "../../../components/ActionDialog";
 import { DateTime } from "luxon";
-import { useDatePreferences } from "../../../context/UserInfoContext";
+import { useDatePreferences } from "../../../context/ApplicationStateContext";
 import { useIsDesktop } from "../../../hooks/desktop";
 import { truncateStringWithEllipsis } from "../../../utilities/string";
 

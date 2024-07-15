@@ -112,7 +112,7 @@ interface SubscriptionInfo {
   comp?: true;
 }
 
-export interface ApplicationContext {
+export interface ApplicationData {
   user: UserInformation;
   context: InnerContext;
   subscription: SubscriptionInfo;
@@ -120,7 +120,7 @@ export interface ApplicationContext {
   experiments?: string[];
 }
 
-export async function getApplicationContext(): AsyncApiResponse<ApplicationContext> {
+export async function getApplicationData(): AsyncApiResponse<ApplicationData> {
   const response = await runGetRequest(getApiEndpoint("context"));
   return makeApiResponse(response);
 }

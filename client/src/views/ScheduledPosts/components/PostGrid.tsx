@@ -17,7 +17,7 @@ import {
 import React from "react";
 import { PostRow, ScheduledPostRow } from "../../../model/posts";
 import { PostPreview } from "../PostPreview";
-import { useDatePreferences } from "../../../context/UserInfoContext";
+import { useDatePreferences } from "../../../context/ApplicationStateContext";
 import { DateTime } from "luxon";
 import { useIsDesktop } from "../../../hooks/desktop";
 import { getFailedPostErrorData } from "../../../utilities/post-string";

@@ -21,7 +21,7 @@ import {
 } from "@tanstack/react-table";
 import React from "react";
 import { ContentFile } from "../../api/content";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/ApplicationStateContext";
 import { ContentPreview, typeToContentType } from "../ContentPreview";
 import { TanChakraTable } from "../TanChakraTable";
 import { NoFilesView } from "./NoFilesView";

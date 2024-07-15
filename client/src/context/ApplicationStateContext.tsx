@@ -1,15 +1,15 @@
 import * as React from "react";
 import { AsyncApiResponse } from "../api/base";
 import {
-  ApplicationContext,
+  ApplicationData,
   RedditPostContext,
-  getApplicationContext,
+  getApplicationData,
   getRedditPostContext,
 } from "../api/context";
 
 interface LoadUserInfoAction {
   type: "load";
-  context: ApplicationContext;
+  context: ApplicationData;
 }
 
 interface ReloadRedditPostContextAction {
@@ -38,20 +38,20 @@ type Action =
 type Dispatch = (action: Action) => void;
 
 export interface ApplicationState {
-  context: ApplicationContext | undefined;
+  context: ApplicationData | undefined;
   activeTeam: string | undefined;
   loggedIn: boolean;
 }
 
-interface UserInfoProvider {
+type Props = {
   children: React.ReactNode;
-}
+};
 
-const UserInfoContext = React.createContext<
+const ApplicationStateContext = React.createContext<
   { state: ApplicationState; dispatch: Dispatch } | undefined
 >(undefined);
 
-function userInfoReducer(
+function applicationStateReducer(
   state: ApplicationState,
   action: Action,
 ): ApplicationState {
@@ -99,61 +99,63 @@ function userInfoReducer(
   }
 }
 
-function UserInfoProvider({ children }: UserInfoProvider) {
-  const [state, dispatch] = React.useReducer(userInfoReducer, {
+export function ApplicationStateProvider({ children }: Props) {
+  const [state, dispatch] = React.useReducer(applicationStateReducer, {
     activeTeam: undefined,
     context: undefined,
     loggedIn: false,
   });
   const value = React.useMemo(() => ({ state, dispatch }), [state, dispatch]);
   return (
-    <UserInfoContext.Provider value={value}>
+    <ApplicationStateContext.Provider value={value}>
       {children}
-    </UserInfoContext.Provider>
+    </ApplicationStateContext.Provider>
   );
 }
 
-function useUserInfo() {
-  const context = React.useContext(UserInfoContext);
+function useApplicationState() {
+  const context = React.useContext(ApplicationStateContext);
   if (context === undefined) {
-    throw new Error("useUserInfo must be used within a UserInfoProvider");
+    throw new Error(
+      "useApplicationState must be used within a ApplicationStateProvider",
+    );
   }
   return context;
 }
 
-export function useApplicationContext() {
-  const userInfo = useUserInfo();
+export function useApplicationData() {
+  const applicationState = useApplicationState();
 
-  const context = userInfo.state.context;
+  const context = applicationState.state.context;
 
   if (context === undefined) {
-    throw new Error("Context not yet initialized");
+    throw new Error("App context data not yet initialized");
   }
 
   return context;
 }
 
 export function useLoggedIn() {
-  const userInfo = useUserInfo();
+  const applicationState = useApplicationState();
 
   const logout = () => {
-    userInfo.dispatch({ type: "logout" });
+    applicationState.dispatch({ type: "logout" });
   };
 
   return {
-    loggedIn: userInfo.state.loggedIn,
+    loggedIn: applicationState.state.loggedIn,
     logoutUi: logout,
   };
 }
 
-function useDatePreferences() {
-  const userInfo = useUserInfo();
+export function useDatePreferences() {
+  const applicationState = useApplicationState();
 
-  if (!userInfo.state.context) {
+  if (!applicationState.state.context) {
     throw new Error("Settings not initialized yet");
   }
 
-  const settings = userInfo.state.context.user.settings;
+  const settings = applicationState.state.context.user.settings;
 
   return {
     timezone: settings.timezone ?? undefined,
@@ -168,7 +170,7 @@ type ReloadUserContextParams = {
 };
 
 export function useReloadApplicationState() {
-  const { dispatch } = useUserInfo();
+  const { dispatch } = useApplicationState();
   return async ({ reloadPage = false, onFail }: ReloadUserContextParams = {}) =>
     await reloadApplicationState(dispatch, reloadPage, onFail);
 }
@@ -177,14 +179,14 @@ async function reloadApplicationState(
   dispatch: Dispatch,
   reloadPage = false,
   onFail?: () => void,
-): AsyncApiResponse<ApplicationContext> {
+): AsyncApiResponse<ApplicationData> {
   if (reloadPage) {
     dispatch({
       type: "reload",
     });
   }
 
-  const [success, response, code] = await getApplicationContext();
+  const [success, response, code] = await getApplicationData();
 
   if (!success) {
     if (reloadPage) {
@@ -207,7 +209,7 @@ async function reloadApplicationState(
 }
 
 export function useReloadRedditPostContext() {
-  const { dispatch } = useUserInfo();
+  const { dispatch } = useApplicationState();
   return async () => await reloadRedditPostContext(dispatch);
 }
 
@@ -229,7 +231,7 @@ async function reloadRedditPostContext(
   return [true, response.post_stats, code];
 }
 
-export function hasUserMaxxedRedditConnections(context: ApplicationContext) {
+export function hasUserMaxxedRedditConnections(context: ApplicationData) {
   const numberOfConnectedRedditAccounts =
     context.context.reddit.accounts.length;
   const redditAccountConnectionLimit =
@@ -247,7 +249,7 @@ export function hasUserMaxxedRedditConnections(context: ApplicationContext) {
   };
 }
 
-export function hasUserMaxxedRedgifsConnections(context: ApplicationContext) {
+export function hasUserMaxxedRedgifsConnections(context: ApplicationData) {
   const numberOfConnectedRedgifsAccounts =
     context.context.redgifs?.accounts.length ?? 0;
   const redgifsAccountConnectionLimit =
@@ -265,28 +267,26 @@ export function hasUserMaxxedRedgifsConnections(context: ApplicationContext) {
   };
 }
 
-export function hasSubscription(context: ApplicationContext) {
+export function hasSubscription(context: ApplicationData) {
   return context.subscription.current !== null;
 }
 
-export function hasBestSubscription(context: ApplicationContext) {
+export function hasBestSubscription(context: ApplicationData) {
   return context.subscription.current?.capped === true;
 }
 
-export function hasUnlimitedPosts(context: ApplicationContext) {
+export function hasUnlimitedPosts(context: ApplicationData) {
   return context.subscription.limits.reddit.posts === null;
 }
 
-export function hasUnlimitedLinkedAccounts(context: ApplicationContext) {
+export function hasUnlimitedLinkedAccounts(context: ApplicationData) {
   return context.subscription.limits.reddit.accounts === null;
 }
 
-export function hasPendingInvites(context: ApplicationContext) {
+export function hasPendingInvites(context: ApplicationData) {
   return context.user.invites !== undefined && context.user.invites.length > 0;
 }
 
-export function getInviteCount(context: ApplicationContext) {
+export function getInviteCount(context: ApplicationData) {
   return context.user.invites === undefined ? 0 : context.user.invites.length;
 }
-
-export { UserInfoProvider, useUserInfo, useDatePreferences };

@@ -11,7 +11,7 @@ import * as Yup from "yup";
 import { useFormik } from "formik";
 import { showErrorNotification } from "../context/NotificationContext";
 import { attemptSpoof } from "../team";
-import { useReloadApplicationState } from "../context/UserInfoContext";
+import { useReloadApplicationState } from "../context/ApplicationStateContext";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../routes";
 

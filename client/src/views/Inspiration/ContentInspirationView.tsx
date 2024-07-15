@@ -21,7 +21,7 @@ import {
   unfavoriteSubreddit,
 } from "../../api/subreddits";
 import { showErrorNotification } from "../../context/NotificationContext";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import { useApplicationData } from "../../context/ApplicationStateContext";
 import { SubredditSelectionInput } from "../../components/subreddit/SubredditSelectionInput";
 import { ContentView } from "./ContentView";
 import { StarButton } from "./StarButton";
@@ -83,7 +83,7 @@ export function ContentInspirationView() {
 }
 
 function _ContentInspirationView(props: Props) {
-  const settings = useApplicationContext().user.settings;
+  const settings = useApplicationData().user.settings;
 
   const [userSubredditInfo, setUserSubredditInfo] = React.useState<
     GetUserSubredditInfoResponse | undefined
@@ -264,7 +264,7 @@ function LocalStateSubredditSelectionInput(
   props: LocalStateSubredditSelectionInputProps,
 ) {
   // This is split out as an optimization. The entire component won't have to re-render on the intermediate state change.
-  const settings = useApplicationContext().user.settings;
+  const settings = useApplicationData().user.settings;
 
   const [intermediateSubredditValue, setIntermediateSubredditValue] =
     React.useState(props.subreddit);

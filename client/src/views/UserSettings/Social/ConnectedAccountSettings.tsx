@@ -1,6 +1,6 @@
 import { Stack, StackProps } from "@chakra-ui/react";
 import * as React from "react";
-import { useApplicationContext } from "../../../context/UserInfoContext";
+import { useApplicationData } from "../../../context/ApplicationStateContext";
 import { HeadingGroup } from "../HeadingGroup";
 import { isTeamSelected } from "../../../team";
 import { ConnectedAccountsUpgradeBanner } from "../../../components/marketing/ConnectedAccountsUpgradeBanner";
@@ -9,7 +9,7 @@ import { RedditAccountsTable } from "./reddit/RedditAccountsTable";
 import { TikTokAccountsTable } from "./tiktok/TikTokAccountsTable";
 
 export function ConnectedAccountSettings(props: StackProps) {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const teamSelected = isTeamSelected();
   return (
     <Stack spacing="10">
@@ -25,7 +25,7 @@ export function ConnectedAccountSettings(props: StackProps) {
           title="Reddit Accounts"
         />
         <RedditAccountsTable
-          accounts={appContext.context.reddit.accounts}
+          accounts={appData.context.reddit.accounts}
           readOnly={teamSelected}
         />
       </Stack>
@@ -40,11 +40,11 @@ export function ConnectedAccountSettings(props: StackProps) {
           title="RedGIFs Accounts"
         />
         <RedgifsAccountsTable
-          accounts={appContext.context.redgifs?.accounts ?? []}
+          accounts={appData.context.redgifs?.accounts ?? []}
           readOnly={teamSelected}
         />
       </Stack>
-      {appContext.experiments?.includes("tiktok") && (
+      {appData.experiments?.includes("tiktok") && (
         <Stack as="section" spacing="6" {...props}>
           <HeadingGroup
             description={
@@ -56,7 +56,7 @@ export function ConnectedAccountSettings(props: StackProps) {
             title="TikTok Accounts"
           />
           <TikTokAccountsTable
-            accounts={appContext.context.tiktok?.accounts ?? []}
+            accounts={appData.context.tiktok?.accounts ?? []}
             readOnly={teamSelected}
           />
         </Stack>

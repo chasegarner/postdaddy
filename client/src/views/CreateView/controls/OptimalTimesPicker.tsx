@@ -22,7 +22,7 @@ import {
   CondensedBestTime,
   getSubredditBestTimes,
 } from "../../../api/subreddits";
-import { useDatePreferences } from "../../../context/UserInfoContext";
+import { useDatePreferences } from "../../../context/ApplicationStateContext";
 import { SubredditAccessError } from "../../../model/validation";
 
 interface Props {

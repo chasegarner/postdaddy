@@ -41,9 +41,9 @@ import {
   showErrorNotification,
 } from "../../context/NotificationContext";
 import {
-  useApplicationContext,
+  useApplicationData,
   useReloadApplicationState,
-} from "../../context/UserInfoContext";
+} from "../../context/ApplicationStateContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
 import { getActiveContextId, getActiveTeam } from "../../team";
@@ -68,8 +68,8 @@ import { setPageTitle } from "../../utilities/title";
 import { RedditAccountsTable } from "../UserSettings/Social/reddit/RedditAccountsTable";
 
 export function ManageTeam() {
-  const appContext = useApplicationContext();
-  const team = getActiveTeam(appContext);
+  const appData = useApplicationData();
+  const team = getActiveTeam(appData);
 
   if (!team) {
     return <Text>Unavailable.</Text>;
@@ -185,7 +185,7 @@ function TeamDetails(props: TeamDetailsProps) {
 }
 
 function TeamRedditAccounts() {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   return (
     <Stack as="section" spacing="6">
       <HeadingGroup
@@ -194,7 +194,7 @@ function TeamRedditAccounts() {
         title="Reddit Accounts"
       />
       <RedditAccountsTable
-        accounts={appContext.context.reddit.accounts}
+        accounts={appData.context.reddit.accounts}
         readOnly={false}
       />
     </Stack>

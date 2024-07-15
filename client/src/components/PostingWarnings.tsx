@@ -1,7 +1,7 @@
 import { Stack } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { useApplicationContext } from "../context/UserInfoContext";
+import { useApplicationData } from "../context/ApplicationStateContext";
 import { Paths } from "../routes";
 import { Banner } from "./Banner";
 
@@ -10,10 +10,10 @@ interface Props {
 }
 
 export function PostingWarnings(props: Props) {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const navigate = useNavigate();
 
-  const show = appContext.context.reddit.accounts.length === 0;
+  const show = appData.context.reddit.accounts.length === 0;
 
   if (!show) {
     return null;

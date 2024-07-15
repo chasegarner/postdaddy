@@ -24,7 +24,7 @@ import {
   GetSubredditInsightsSuccessResponse,
   GetSubredditMediaSuccessResponse,
 } from "../../api/subreddits";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import { useApplicationData } from "../../context/ApplicationStateContext";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { WordFrequencyChart } from "./components/WordFrequencyChart";
 import { generateSeries } from "./series";
@@ -92,8 +92,8 @@ interface InnerProps {
 }
 
 function _SubredditInsightsView(props: InnerProps) {
-  const appContext = useApplicationContext();
-  const settings = appContext.user.settings;
+  const appData = useApplicationData();
+  const settings = appData.user.settings;
   const isDesktop = useIsDesktop();
 
   const { subredditName, setSubredditName } = props;
@@ -204,7 +204,7 @@ interface InsightsViewProps {
 function InsightsView(props: InsightsViewProps) {
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
-  const settings = useApplicationContext().user.settings;
+  const settings = useApplicationData().user.settings;
   const firstDay = settings.first_day;
   const [tabIndex, setTabIndex] = React.useState(0);
   const {
@@ -442,7 +442,7 @@ function LocalStateSubredditSelectionInput(
   props: LocalStateSubredditSelectionInputProps,
 ) {
   // This is split out as an optimization. The entire component won't have to re-render on the intermediate state change.
-  const settings = useApplicationContext().user.settings;
+  const settings = useApplicationData().user.settings;
 
   const [intermediateSubredditValue, setIntermediateSubredditValue] =
     React.useState(props.subredditName);

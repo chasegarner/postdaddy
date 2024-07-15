@@ -21,7 +21,7 @@ import {
 } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../../routes";
-import { useApplicationContext } from "../../../context/UserInfoContext";
+import { useApplicationData } from "../../../context/ApplicationStateContext";
 
 const locationToButtonData: Partial<
   Record<Paths, { label: string; icon: React.ReactElement }>
@@ -41,11 +41,11 @@ const locationToButtonData: Partial<
 };
 
 export function SwitchViewLabel() {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const currentLocation = useLocation();
 
   const badgeColor = useColorModeValue("red.500", "red.600");
-  const failedPostCount = appContext.context.reddit.post_stats.failed;
+  const failedPostCount = appData.context.reddit.post_stats.failed;
   const failedPostLabel =
     failedPostCount > 0
       ? failedPostCount > 10

@@ -18,9 +18,9 @@ import {
   unsubscribeUserFromEmailType,
 } from "../../../api/user";
 import {
-  useApplicationContext,
+  useApplicationData,
   useReloadApplicationState,
-} from "../../../context/UserInfoContext";
+} from "../../../context/ApplicationStateContext";
 import {
   NotificationType,
   showNotification,
@@ -75,7 +75,7 @@ function PreferencesCard() {
   const toast = useToast();
 
   const reloadApplicationState = useReloadApplicationState();
-  const { user } = useApplicationContext();
+  const { user } = useApplicationData();
 
   const [loadingStates, setLoadingStates] = React.useState<
     Record<MarketingEmailType, boolean>
@@ -148,7 +148,7 @@ function PreferencesCard() {
                     );
 
                     if (success) {
-                      await reloadState();
+                      await reloadApplicationState();
                       showNotification(
                         {
                           title: "Subscribed Successfully",

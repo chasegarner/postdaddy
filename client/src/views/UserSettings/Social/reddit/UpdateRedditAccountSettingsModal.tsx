@@ -10,7 +10,7 @@ import {
   Text,
   useToast,
 } from "@chakra-ui/react";
-import { useApplicationContext } from "../../../../context/UserInfoContext";
+import { useApplicationData } from "../../../../context/ApplicationStateContext";
 import {
   RedditAccountSettings,
   getRedditAccountSettings,
@@ -27,7 +27,7 @@ interface OwnProps {
 type Props = ManagableDialogProps & OwnProps;
 
 export function UpdateRedditAccountSettingsModal(props: Props) {
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const toast = useToast();
   const { account, isOpen, onClose, onCloseComplete } = props;
 
@@ -131,7 +131,7 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
               value={accountSettings.redgifs_account ?? ""}
             >
               <option value="">(None)</option>
-              {appContext.context.redgifs?.accounts.map((account) => (
+              {appData.context.redgifs?.accounts.map((account) => (
                 <option key={account.username} value={account.username}>
                   {account.username}
                 </option>

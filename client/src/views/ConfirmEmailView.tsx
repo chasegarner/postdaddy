@@ -6,7 +6,7 @@ import {
   showNotification,
   NotificationType,
 } from "../context/NotificationContext";
-import { useReloadApplicationState } from "../context/UserInfoContext";
+import { useReloadApplicationState } from "../context/ApplicationStateContext";
 import { LoadingView } from "./LoadingView";
 import { resetPageTitle } from "../utilities/title";
 

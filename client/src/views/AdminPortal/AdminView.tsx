@@ -9,7 +9,7 @@ import {
   Tabs,
 } from "@chakra-ui/react";
 import React from "react";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import { useApplicationData } from "../../context/ApplicationStateContext";
 import { NotFoundView } from "../../components/NotFoundView";
 import { ServiceRedditAccountSettings } from "./ServiceRedditAccountSettings";
 import { GrantCompOfferView } from "./GrantCompOfferView";
@@ -21,7 +21,7 @@ import { LockSubscriptionPricingTierView } from "./LockSubscriptionPricingTierVi
 import { RevokeSubscriptionPricingTierView } from "./RevokeSubscriptionPricingTierView";
 
 export function AdminView() {
-  const { user } = useApplicationContext();
+  const { user } = useApplicationData();
 
   if (!user.admin) {
     return <NotFoundView />;

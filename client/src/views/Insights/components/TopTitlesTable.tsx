@@ -14,7 +14,7 @@ import RpTable, { Column } from "../../../components/BaseTable";
 import { TopTitleDataWithAuthor } from "../../../model/insights";
 import { FaRegCopy } from "react-icons/fa";
 import { useIsDesktop } from "../../../hooks/desktop";
-import { useApplicationContext } from "../../../context/UserInfoContext";
+import { useApplicationData } from "../../../context/ApplicationStateContext";
 
 type Variant = "subreddit" | "creator";
 
@@ -28,9 +28,9 @@ export function TopTitlesTable(props: Props) {
   const { variant, data, ...tableProps } = props;
 
   const isDesktop = useIsDesktop();
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
 
-  const useOldReddit = appContext.user.settings.link_to_old_reddit;
+  const useOldReddit = appData.user.settings.link_to_old_reddit;
 
   const externalLinkTransformer = (row: TopTitleDataWithAuthor) => (
     <>

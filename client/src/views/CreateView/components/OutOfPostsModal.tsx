@@ -14,9 +14,9 @@ import React from "react";
 import { useIsDesktop } from "../../../hooks/desktop";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
 import {
-  useApplicationContext,
+  useApplicationData,
   useDatePreferences,
-} from "../../../context/UserInfoContext";
+} from "../../../context/ApplicationStateContext";
 import { FaExternalLinkAlt } from "react-icons/fa";
 import { makeVeryShortFormatDate } from "../../../utilities/date";
 import { Paths } from "../../../routes";
@@ -34,17 +34,17 @@ type Props = ManagableDialogProps & OwnProps;
 export function OutOfPostsModal(props: Props) {
   const { dateRange, limit, isOpen, onClose, onCloseComplete } = props;
 
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const isDesktop = useIsDesktop();
   const { timezone, use24HourTime } = useDatePreferences();
 
-  const isPaidUser = appContext.subscription.current !== null;
+  const isPaidUser = appData.subscription.current !== null;
   const isCapped =
-    appContext.subscription.current !== null &&
-    appContext.subscription.current.capped === true;
+    appData.subscription.current !== null &&
+    appData.subscription.current.capped === true;
   const isEmailVerified =
-    appContext.subscription.current !== null ||
-    appContext.user.email_verified === true;
+    appData.subscription.current !== null ||
+    appData.user.email_verified === true;
 
   const activeButtonRef = React.useRef(null);
 

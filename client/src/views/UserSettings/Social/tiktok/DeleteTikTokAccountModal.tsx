@@ -8,7 +8,7 @@ import {
   showErrorNotification,
 } from "../../../../context/NotificationContext";
 import { TikTokAccount } from "../../../../model/app-context";
-import { useReloadApplicationState } from "../../../../context/UserInfoContext";
+import { useReloadApplicationState } from "../../../../context/ApplicationStateContext";
 import { previewDeleteRedditAccount } from "../../../../api/reddit";
 import { deleteTikTokAccount } from "../../../../api/tiktok";
 

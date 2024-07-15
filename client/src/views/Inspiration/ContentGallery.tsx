@@ -3,7 +3,7 @@ import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
 import { ContentGridItem } from "./ContentGridItem";
 import { SubredditMediaData } from "../../model/insights";
 import { runSimpleGetRequest } from "../../client";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import { useApplicationData } from "../../context/ApplicationStateContext";
 import { LoadingView } from "../LoadingView";
 
 interface Props {
@@ -14,8 +14,8 @@ interface Props {
 // rather than having the user click to load each piece of content one at a time.
 
 export function ContentGallery(props: Props) {
-  const appContext = useApplicationContext();
-  const settings = appContext.user.settings;
+  const appData = useApplicationData();
+  const settings = appData.user.settings;
 
   const prefix = settings.link_to_old_reddit
     ? "https://old.reddit.com"

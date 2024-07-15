@@ -1,6 +1,6 @@
 import { Box, BoxProps, Button, Image, ImageProps } from "@chakra-ui/react";
 import React from "react";
-import { useApplicationContext } from "../context/UserInfoContext";
+import { useApplicationData } from "../context/ApplicationStateContext";
 
 interface Props {
   src: string;
@@ -10,7 +10,7 @@ interface Props {
 }
 
 export function NsfwAwareImage(props: Props) {
-  const settings = useApplicationContext().user.settings;
+  const settings = useApplicationData().user.settings;
 
   const [show, setShow] = React.useState(!settings.censor_nsfw || !props.nsfw);
 

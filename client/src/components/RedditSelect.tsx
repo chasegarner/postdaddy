@@ -3,8 +3,8 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
   hasUserMaxxedRedditConnections,
-  useApplicationContext,
-} from "../context/UserInfoContext";
+  useApplicationData,
+} from "../context/ApplicationStateContext";
 import { Paths } from "../routes";
 import { LoadingSelect } from "./LoadingSelect";
 
@@ -18,13 +18,13 @@ interface Props {
 export function RedditAccountSelect(props: Props) {
   const { value, onChangeCallback, selectProps, showAddNewAccount } = props;
 
-  const appContext = useApplicationContext();
+  const appData = useApplicationData();
   const navigate = useNavigate();
-  const { accountsMaxed } = hasUserMaxxedRedditConnections(appContext);
+  const { accountsMaxed } = hasUserMaxxedRedditConnections(appData);
 
   const accountIsConnected =
     value === "" ||
-    appContext.context.reddit.accounts.find(
+    appData.context.reddit.accounts.find(
       (item) => item.username.toLowerCase() === value?.toLowerCase(),
     );
 
@@ -51,9 +51,9 @@ export function RedditAccountSelect(props: Props) {
       )}
       values={
         accountIsConnected
-          ? appContext.context.reddit.accounts
+          ? appData.context.reddit.accounts
           : [
-              ...appContext.context.reddit.accounts,
+              ...appData.context.reddit.accounts,
               {
                 username: value,
                 linked: false,

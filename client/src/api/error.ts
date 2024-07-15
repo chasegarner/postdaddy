@@ -1,5 +1,5 @@
 import { GeneralApiErrorType, GenericErrorResponse } from "./base";
-import { ApplicationContext } from "./context";
+import { ApplicationData } from "./context";
 import { PostErrorType, postErrorStringBuilders } from "./post";
 import {
   SubscriptionErrorType,
@@ -13,7 +13,7 @@ export interface ValidationErrorResponse {
 }
 
 function buildValidationErrorString(
-  applicationContext: ApplicationContext,
+  applicationData: ApplicationData,
   error: ValidationErrorResponse,
 ) {
   return "A validation error occurred.";
@@ -28,7 +28,7 @@ export type TypedApiErrorType = GeneralApiErrorType | TypedError;
 
 const errorTypeToStringBuilder: Record<
   TypedErrorCode,
-  (applicationContext: ApplicationContext, error: any) => string
+  (applicationData: ApplicationData, error: any) => string
 > = {
   ...postErrorStringBuilders,
   ...subscriptionErrorStringBuilders,
@@ -36,7 +36,7 @@ const errorTypeToStringBuilder: Record<
 };
 
 export function getTypedApiErrorMessage(
-  applicationContext: ApplicationContext,
+  applicationData: ApplicationData,
   error: TypedApiErrorType,
 ) {
   if (typeof error === "string") {
@@ -44,7 +44,7 @@ export function getTypedApiErrorMessage(
   } else if (Array.isArray(error)) {
     return error.join("\n");
   } else if ("type" in error) {
-    return errorTypeToStringBuilder[error.type](applicationContext, error);
+    return errorTypeToStringBuilder[error.type](applicationData, error);
   }
   return error.error;
 }

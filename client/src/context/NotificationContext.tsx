@@ -7,7 +7,7 @@ import {
   FiInfo,
 } from "react-icons/fi";
 import { Notification } from "../components/Notification";
-import { ApplicationContext } from "../api/context";
+import { ApplicationData } from "../api/context";
 import {
   TypedApiErrorType,
   getApiErrorMessage,
@@ -101,12 +101,12 @@ export function showErrorNotification(
 
 export function showTypedErrorNotification(
   toast: ReturnType<typeof useToast>,
-  applicationContext: ApplicationContext,
+  applicationData: ApplicationData,
   title: string,
   error: TypedApiErrorType,
   options?: ToastOptions,
 ) {
-  const description = getTypedApiErrorMessage(applicationContext, error);
+  const description = getTypedApiErrorMessage(applicationData, error);
   return showNotification(
     {
       title,

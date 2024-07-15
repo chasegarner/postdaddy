@@ -16,7 +16,7 @@ import {
   getSimpleDateFromString,
   makeIsoStringDateRange,
 } from "../../utilities/date";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/ApplicationStateContext";
 import { truncateStringWithEllipsis } from "../../utilities/string";
 
 interface Props {

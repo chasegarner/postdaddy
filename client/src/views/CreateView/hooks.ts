@@ -1,9 +1,9 @@
 import React from "react";
 import { useFormik } from "formik";
 import {
-  useApplicationContext,
+  useApplicationData,
   useDatePreferences,
-} from "../../context/UserInfoContext";
+} from "../../context/ApplicationStateContext";
 import {
   createStandalonePostSchema,
   CreateStandalonePostSchema,
@@ -93,7 +93,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
 
   const { timezone, use24HourTime } = useDatePreferences();
 
-  const knownAccounts = useApplicationContext().context.reddit.accounts;
+  const knownAccounts = useApplicationData().context.reddit.accounts;
   const knownAccountNames = knownAccounts.map((account) => account.username);
 
   const schema = React.useMemo(

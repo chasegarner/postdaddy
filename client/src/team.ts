@@ -1,6 +1,6 @@
 import { Request } from "superagent";
-import { ApplicationContext } from "./api/context";
-import { useReloadApplicationState } from "./context/UserInfoContext";
+import { ApplicationData } from "./api/context";
+import { useReloadApplicationState } from "./context/ApplicationStateContext";
 
 export function getActiveTeamId() {
   return localStorage.getItem("team") ?? undefined;
@@ -24,12 +24,12 @@ export function clearAllSpoofing() {
   localStorage.removeItem("context");
 }
 
-export function getActiveTeam(appContext: ApplicationContext) {
+export function getActiveTeam(appContext: ApplicationData) {
   const teamId = getActiveTeamId();
   return appContext.user.teams?.find((team) => team.id === teamId);
 }
 
-export function isTeamAdmin(appContext: ApplicationContext) {
+export function isTeamAdmin(appContext: ApplicationData) {
   const team = getActiveTeam(appContext);
   return team && team.role !== "member";
 }
