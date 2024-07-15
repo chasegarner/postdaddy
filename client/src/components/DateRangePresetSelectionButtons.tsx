@@ -1,7 +1,7 @@
 import { Button, ButtonProps, HStack } from "@chakra-ui/react";
 import React from "react";
-import { useDatePreferences } from "../context/ApplicationStateContext";
-import { DateRange, getOffsetDateRangeFromToday } from "../utilities/date";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
+import { DateRange, getOffsetDateRangeFromToday } from "@/utilities/date";
 
 interface Props {
   dateRange: DateRange;

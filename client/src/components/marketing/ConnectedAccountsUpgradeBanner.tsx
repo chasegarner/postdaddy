@@ -1,8 +1,8 @@
 import React from "react";
-import { useApplicationData } from "../../context/ApplicationStateContext";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 import { UpgradeBanner } from "./UpgradeBanner";
 import { useNavigate } from "react-router-dom";
-import { Paths } from "../../routes";
+import { Paths } from "@/routes";
 
 type Props = {};
 

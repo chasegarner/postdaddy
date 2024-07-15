@@ -1,9 +1,9 @@
 import { FormControl, FormErrorMessage, FormLabel } from "@chakra-ui/react";
 import React from "react";
-import { SubredditAutoCompleteInput } from "../../../components/SubredditAutoCompleteDropdown";
-import { useApplicationData } from "../../../context/ApplicationStateContext";
-import { SubredditAccessError } from "../../../model/validation";
-import { CreateStandalonePostState } from "../../../model/standalone";
+import { SubredditAutoCompleteInput } from "@/components/SubredditAutoCompleteDropdown";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { SubredditAccessError } from "@/model/validation";
+import { CreateStandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
 type FormikWithSubredditFields = Pick<

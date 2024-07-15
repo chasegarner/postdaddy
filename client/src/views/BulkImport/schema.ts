@@ -1,7 +1,7 @@
-import { PostBodyContentsUiLayer, ValidatedPostStub } from "../../model/posts";
+import { PostBodyContentsUiLayer, ValidatedPostStub } from "@/model/posts";
 import * as Yup from "yup";
 import { DateTime } from "luxon";
-import { CreateStandalonePostSchema } from "../../model/standalone";
+import { CreateStandalonePostSchema } from "@/model/standalone";
 
 export function convertPostStubToYupFormat(
   stub: ValidatedPostStub,

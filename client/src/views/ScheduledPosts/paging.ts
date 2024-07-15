@@ -1,9 +1,9 @@
 import React from "react";
-import { GeneralApiErrorType } from "../../api/base";
-import { getPosts, GetPostsResponse } from "../../api/post";
-import { LifecycleStatus } from "../../model/posts";
-import { DateRange } from "../../utilities/date";
-import { usePaginator } from "../../utilities/new-page";
+import { GeneralApiErrorType } from "@/api/base";
+import { getPosts, GetPostsResponse } from "@/api/post";
+import { LifecycleStatus } from "@/model/posts";
+import { DateRange } from "@/utilities/date";
+import { usePaginator } from "@/utilities/new-page";
 import { SortOrder } from "./PostTableView";
 
 interface PostCursor {

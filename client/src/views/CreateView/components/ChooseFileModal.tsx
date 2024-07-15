@@ -16,21 +16,18 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { GeneralApiErrorType } from "../../../api/base";
-import { ContentFile, getContentFile } from "../../../api/content";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
-import { FilesTableView } from "../../../components/content/FilesTableView";
-import {
-  Uploader,
-  UploaderStatus,
-} from "../../../components/uploader/Uploader";
-import { showErrorNotification } from "../../../context/NotificationContext";
-import { useFileSearchState, useFiles } from "../../../hooks/files";
-import { SmallSortFilter } from "../../MyContent/ContentToolbar";
+import { GeneralApiErrorType } from "@/api/base";
+import { ContentFile, getContentFile } from "@/api/content";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import { FilesTableView } from "@/components/content/FilesTableView";
+import { Uploader, UploaderStatus } from "@/components/uploader/Uploader";
+import { showErrorNotification } from "@/context/NotificationContext";
+import { useFileSearchState, useFiles } from "@/hooks/files";
+import { SmallSortFilter } from "@/views/MyContent/ContentToolbar";
 import { useNavigate } from "react-router-dom";
-import { Paths } from "../../../routes";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { sleep } from "../../../utilities/async";
+import { Paths } from "@/routes";
+import { useIsDesktop } from "@/hooks/desktop";
+import { sleep } from "@/utilities/async";
 
 interface OwnProps {
   onSelect: (file: ContentFile, uuid: string) => void;

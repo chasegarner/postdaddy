@@ -2,13 +2,13 @@ import { Box, Flex, SimpleGrid, Spinner, Stack } from "@chakra-ui/react";
 import * as React from "react";
 import { PeriodSwitcher } from "./PeriodSwitcher";
 import { PricingCard } from "./PricingCard";
-import { Prices, SubscriptionPrices } from "../../../model/subscriptions";
+import { Prices, SubscriptionPrices } from "@/model/subscriptions";
 import {
   generateFeaturesList,
   getUserFacingPlanDescription,
   getUserFacingPlanName,
 } from "./common";
-import { useApplicationData } from "../../../context/ApplicationStateContext";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 
 interface Props {
   prices: SubscriptionPrices;

@@ -9,12 +9,12 @@ import {
   Tabs,
 } from "@chakra-ui/react";
 import React from "react";
-import { useApplicationData } from "../../context/ApplicationStateContext";
-import { NotFoundView } from "../../components/NotFoundView";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { NotFoundView } from "@/components/NotFoundView";
 import { ServiceRedditAccountSettings } from "./ServiceRedditAccountSettings";
 import { GrantCompOfferView } from "./GrantCompOfferView";
 import { RevokeCompOfferView } from "./RevokeCompOfferView";
-import { setAdminPageTitle } from "../../utilities/title";
+import { setAdminPageTitle } from "@/utilities/title";
 import { UuidLookup } from "./components/UuidLookup";
 import { BanControl } from "./components/BanControl";
 import { LockSubscriptionPricingTierView } from "./LockSubscriptionPricingTierView";

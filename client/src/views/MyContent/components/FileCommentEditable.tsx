@@ -1,6 +1,6 @@
 import React from "react";
-import { ContentFile, updateContentComment } from "../../../api/content";
-import { useEditable } from "../../../headless/editable";
+import { ContentFile, updateContentComment } from "@/api/content";
+import { useEditable } from "@/headless/editable";
 import {
   Button,
   ButtonGroup,
@@ -10,8 +10,8 @@ import {
   TextareaProps,
   useToast,
 } from "@chakra-ui/react";
-import { PdEditable } from "../../../components/Editable";
-import { showErrorNotification } from "../../../context/NotificationContext";
+import { PdEditable } from "@/components/Editable";
+import { showErrorNotification } from "@/context/NotificationContext";
 import { FaRegEdit } from "react-icons/fa";
 
 interface Props {

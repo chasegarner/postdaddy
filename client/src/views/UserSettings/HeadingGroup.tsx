@@ -7,7 +7,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 
 interface HeadingGroupProps extends StackProps {
   title: string;

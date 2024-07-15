@@ -11,9 +11,9 @@ import {
   ContentPreview,
   ContentType,
   typeToContentType,
-} from "../../components/ContentPreview";
-import { HelpCircle } from "../../components/HelpCircle";
-import { PostBodyContentsUiLayer } from "../../model/posts";
+} from "@/components/ContentPreview";
+import { HelpCircle } from "@/components/HelpCircle";
+import { PostBodyContentsUiLayer } from "@/model/posts";
 
 interface Props {
   title: string;

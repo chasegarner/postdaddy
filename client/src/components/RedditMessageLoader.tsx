@@ -4,9 +4,9 @@ import { useSearchParams } from "react-router-dom";
 import {
   showNotification,
   NotificationType,
-} from "../context/NotificationContext";
+} from "@/context/NotificationContext";
 import { useActionModal } from "./ActionDialog";
-import { AccountConnectedModal } from "../views/Onboarding/AccountConnectedModal";
+import { AccountConnectedModal } from "@/views/Onboarding/AccountConnectedModal";
 
 export function RedditMessageLoader() {
   const toast = useToast();

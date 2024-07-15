@@ -11,15 +11,15 @@ import {
   Text,
 } from "@chakra-ui/react";
 import React from "react";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
+import { useIsDesktop } from "@/hooks/desktop";
+import { ManagableDialogProps } from "@/components/ActionDialog";
 import {
   useApplicationData,
   useDatePreferences,
-} from "../../../context/ApplicationStateContext";
+} from "@/context/ApplicationStateContext";
 import { FaExternalLinkAlt } from "react-icons/fa";
-import { makeVeryShortFormatDate } from "../../../utilities/date";
-import { Paths } from "../../../routes";
+import { makeVeryShortFormatDate } from "@/utilities/date";
+import { Paths } from "@/routes";
 
 type OwnProps = {
   dateRange: {

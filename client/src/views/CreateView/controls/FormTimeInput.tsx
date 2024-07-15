@@ -5,9 +5,9 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import React from "react";
-import { Minute, TimeSelect } from "../../../components/TimeSelect";
+import { Minute, TimeSelect } from "@/components/TimeSelect";
 import { OptimalTimesPicker } from "./OptimalTimesPicker";
-import { CreateStandalonePostState } from "../../../model/standalone";
+import { CreateStandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
 type FormikWithSubredditAndDateFields = Pick<

@@ -3,34 +3,34 @@ import { useFormik } from "formik";
 import {
   useApplicationData,
   useDatePreferences,
-} from "../../context/ApplicationStateContext";
+} from "@/context/ApplicationStateContext";
 import {
   createStandalonePostSchema,
   CreateStandalonePostSchema,
   CreateStandalonePostState,
   FixedPostSchema,
-} from "../../model/standalone";
+} from "@/model/standalone";
 import * as Yup from "yup";
 import {
   RedditPostValidationRules,
   SubredditAccessError,
-} from "../../model/validation";
+} from "@/model/validation";
 import {
   getSubredditLinkFlair,
   getSubredditRules,
   LinkFlair,
-} from "../../api/subreddits";
+} from "@/api/subreddits";
 import {
   NotificationType,
   showNotification,
-} from "../../context/NotificationContext";
+} from "@/context/NotificationContext";
 import { useToast } from "@chakra-ui/react";
-import { ContentFile, getContentFile } from "../../api/content";
+import { ContentFile, getContentFile } from "@/api/content";
 import {
   PostWarning,
   WarningContextFields,
   getRedditPostWarnings,
-} from "../../api/warnings";
+} from "@/api/warnings";
 import { makeDateFromData } from "./shared";
 
 interface ManagedEditorState<T extends CreateStandalonePostSchema> {

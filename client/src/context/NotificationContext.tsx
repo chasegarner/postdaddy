@@ -6,14 +6,14 @@ import {
   FiCheckCircle,
   FiInfo,
 } from "react-icons/fi";
-import { Notification } from "../components/Notification";
-import { ApplicationData } from "../api/context";
+import { Notification } from "@/components/Notification";
+import { ApplicationData } from "@/api/context";
 import {
   TypedApiErrorType,
   getApiErrorMessage,
   getTypedApiErrorMessage,
-} from "../api/error";
-import { GeneralApiErrorType } from "../api/base";
+} from "@/api/error";
+import { GeneralApiErrorType } from "@/api/base";
 
 export enum NotificationType {
   Informational,

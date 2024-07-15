@@ -3,7 +3,7 @@ import React from "react";
 import { FormDateInput } from "./FormDateInput";
 import { FormTimeInput } from "./FormTimeInput";
 import { FormikProps } from "formik";
-import { CreateStandalonePostState } from "../../../model/standalone";
+import { CreateStandalonePostState } from "@/model/standalone";
 
 type FormikWithSubredditAndDateFields = Pick<
   CreateStandalonePostState,

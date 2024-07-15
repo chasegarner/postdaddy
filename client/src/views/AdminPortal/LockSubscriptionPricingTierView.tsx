@@ -8,15 +8,15 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { Card } from "../../components/Card";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
+import { Card } from "@/components/Card";
+import { HeadingGroup } from "@/views/UserSettings/HeadingGroup";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../context/NotificationContext";
-import { adminLockSubscriptionPricingTier } from "../../api/subscriptions";
-import { getPricingTierString } from "../Subscription/components/common";
+} from "@/context/NotificationContext";
+import { adminLockSubscriptionPricingTier } from "@/api/subscriptions";
+import { getPricingTierString } from "@/views/Subscription/components/common";
 
 type KnownSubscriptionPricingTier = "introductory";
 

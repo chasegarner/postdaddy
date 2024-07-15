@@ -23,33 +23,33 @@ import {
   GetSubredditAttributesSuccessResponse,
   GetSubredditInsightsSuccessResponse,
   GetSubredditMediaSuccessResponse,
-} from "../../api/subreddits";
-import { useApplicationData } from "../../context/ApplicationStateContext";
+} from "@/api/subreddits";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { WordFrequencyChart } from "./components/WordFrequencyChart";
 import { generateSeries } from "./series";
 import { TopTitlesTable } from "./components/TopTitlesTable";
 import { BestHoursBarChart } from "./components/BestHoursChart";
 import { BestDaysPieChart } from "./components/BestDaysChart";
-import { SubredditSelectionInput } from "../../components/subreddit/SubredditSelectionInput";
-import { Card } from "../../components/Card";
+import { SubredditSelectionInput } from "@/components/subreddit/SubredditSelectionInput";
+import { Card } from "@/components/Card";
 import { NGramTable } from "./components/NGramTable";
-import { IndexLoader } from "../../components/IndexLoader";
-import { Paths } from "../../routes";
+import { IndexLoader } from "@/components/IndexLoader";
+import { Paths } from "@/routes";
 import { TopScoringCreators } from "./components/TopScoringCreators";
 import { MostConsistentCreators } from "./components/MostConsistentCreators";
 import { BestDateCard } from "./components/BestDateCard";
 import { useSubredditInsightsData } from "./hooks";
-import { BannedView } from "../Access/BannedView";
-import { NoExistView } from "../Access/NoExistView";
-import { OtherErrorView } from "../Access/OtherErrorView";
-import { PrivateView } from "../Access/PrivateView";
-import { QuarantinedView } from "../Access/QuarantinedView";
+import { BannedView } from "@/views/Access/BannedView";
+import { NoExistView } from "@/views/Access/NoExistView";
+import { OtherErrorView } from "@/views/Access/OtherErrorView";
+import { PrivateView } from "@/views/Access/PrivateView";
+import { QuarantinedView } from "@/views/Access/QuarantinedView";
 import { BasicSubredditInfoCard } from "./components/BasicSubredditInfoCard";
-import { TimedOutView } from "../Access/TimedOutView";
-import { ApiErrorView } from "../Access/ApiErrorView";
-import { useIsDesktop } from "../../hooks/desktop";
-import { setPageTitle } from "../../utilities/title";
+import { TimedOutView } from "@/views/Access/TimedOutView";
+import { ApiErrorView } from "@/views/Access/ApiErrorView";
+import { useIsDesktop } from "@/hooks/desktop";
+import { setPageTitle } from "@/utilities/title";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "AskReddit";

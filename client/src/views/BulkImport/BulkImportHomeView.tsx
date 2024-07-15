@@ -11,9 +11,9 @@ import {
   Text,
 } from "@chakra-ui/react";
 import React from "react";
-import { Card } from "../../components/Card";
-import { PostingWarnings } from "../../components/PostingWarnings";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
+import { Card } from "@/components/Card";
+import { PostingWarnings } from "@/components/PostingWarnings";
+import { HeadingGroup } from "@/views/UserSettings/HeadingGroup";
 import { ImportHistoryCard } from "./components/ImportHistoryCard";
 import { UploadPostsCard } from "./components/UploadPostsCard";
 import {
@@ -22,12 +22,12 @@ import {
   RequiredFieldsList,
   RequiredFieldsTable,
 } from "./example-table";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import { FaClipboardCheck } from "react-icons/fa";
-import { useManagedDrawer } from "../../components/ManagedDrawer";
+import { useManagedDrawer } from "@/components/ManagedDrawer";
 import { InstructionsList } from "./components/InstructionsList";
 import { TemplateDownloadButton } from "./components/TemplateDownloadButton";
-import { setPageTitle } from "../../utilities/title";
+import { setPageTitle } from "@/utilities/title";
 
 export function BulkImportHomeView() {
   const isDesktop = useIsDesktop();

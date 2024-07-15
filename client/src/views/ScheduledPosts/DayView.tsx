@@ -25,10 +25,10 @@ import {
 } from "react-icons/fi";
 import { RiAddFill } from "react-icons/ri";
 import { Link } from "react-router-dom";
-import { useDatePreferences } from "../../context/ApplicationStateContext";
-import { PostRow } from "../../model/posts";
-import { Paths } from "../../routes";
-import { isInDailyPast } from "../../utilities/date";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
+import { PostRow } from "@/model/posts";
+import { Paths } from "@/routes";
+import { isInDailyPast } from "@/utilities/date";
 import { generateEndButtons } from "./common";
 import { PostPreview } from "./PostPreview";
 import { PostTable } from "./PostTable";

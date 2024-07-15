@@ -1,7 +1,7 @@
 import { Center, Heading, Icon, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FaExclamationTriangle } from "react-icons/fa";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 
 interface Props {
   subredditName: string;

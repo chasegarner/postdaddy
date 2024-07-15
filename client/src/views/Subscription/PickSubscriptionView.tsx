@@ -13,14 +13,14 @@ import {
   getSubscriptionPrices,
   SubscriptionPlan,
   getCheckoutLinkForSubscription,
-} from "../../api/subscriptions";
-import { PromotionBanner } from "../../components/PromotionBanner";
+} from "@/api/subscriptions";
+import { PromotionBanner } from "@/components/PromotionBanner";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 import { CommonFeaturesView } from "./components/CommonFeaturesView";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import { useQuery } from "@tanstack/react-query";
-import { Card } from "../../components/Card";
-import { showErrorNotification } from "../../context/NotificationContext";
+import { Card } from "@/components/Card";
+import { showErrorNotification } from "@/context/NotificationContext";
 
 export function PickSubscriptionView() {
   const toast = useToast();

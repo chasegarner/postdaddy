@@ -1,7 +1,7 @@
 import { Button, Heading, HStack, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FiUpload } from "react-icons/fi";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 
 interface Props {
   onUploadClick?: () => void;

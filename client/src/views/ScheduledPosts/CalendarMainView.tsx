@@ -1,16 +1,16 @@
 import React from "react";
 import { Flex, Stack, useDisclosure } from "@chakra-ui/react";
 import { CalendarToolbar } from "./CalendarToolbar";
-import { PostRow } from "../../model/posts";
+import { PostRow } from "@/model/posts";
 import { DayView } from "./DayView";
-import { offsetDateByDays } from "../../utilities/date";
+import { offsetDateByDays } from "@/utilities/date";
 import {
   MonthlyBody,
   MonthlyDay,
   MonthlyCalendar,
 } from "@zach.codes/react-calendar";
 
-import "../../calendar.css";
+import "@/calendar.css";
 import { DateTime } from "luxon";
 import { PostPreview } from "./PostPreview";
 

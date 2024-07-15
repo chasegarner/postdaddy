@@ -1,10 +1,10 @@
-import { LifecycleStatus } from "../model/posts";
+import { LifecycleStatus } from "@/model/posts";
 import {
   runDeleteRequest,
   runGetRequest,
   runPostRequest,
   runPutRequest,
-} from "../client";
+} from "@/client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

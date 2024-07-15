@@ -10,7 +10,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
-import { useApplicationData } from "../context/ApplicationStateContext";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 import HoverVideoPlayer from "react-hover-video-player";
 import { FaExclamationTriangle, FaPlay } from "react-icons/fa";
 

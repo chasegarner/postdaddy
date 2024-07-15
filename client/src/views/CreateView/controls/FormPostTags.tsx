@@ -8,8 +8,8 @@ import {
   Tooltip,
 } from "@chakra-ui/react";
 import React from "react";
-import { RedditPostValidationRules } from "../../../model/validation";
-import { CreateStandalonePostState } from "../../../model/standalone";
+import { RedditPostValidationRules } from "@/model/validation";
+import { CreateStandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
 type FormikWithPostTags = Pick<

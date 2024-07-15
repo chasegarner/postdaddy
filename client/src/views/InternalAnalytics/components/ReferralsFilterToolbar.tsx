@@ -1,6 +1,6 @@
 import { Button, ButtonProps, Stack } from "@chakra-ui/react";
 import React from "react";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import {
   Continent,
   ReferralSource,
@@ -8,9 +8,9 @@ import {
   continentCodeToFullName,
   knownReferralTypesToUserFriendlyName,
   customerTypeToUserFriendlyString,
-} from "../types";
-import { SingleSelectFilterButton } from "../../../components/filter/button/SingleSelectFilterButton";
-import { getCountryName, getEmojiFlag } from "../common";
+} from "@/views/InternalAnalytics/types";
+import { SingleSelectFilterButton } from "@/components/filter/button/SingleSelectFilterButton";
+import { getCountryName, getEmojiFlag } from "@/views/InternalAnalytics/common";
 
 type Props = {
   buttonSize: ButtonProps["size"];

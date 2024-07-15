@@ -1,8 +1,8 @@
 import { FormControl, FormErrorMessage } from "@chakra-ui/react";
 import React from "react";
-import DatePickerInput from "../../../components/DatePickerInput";
-import { nowWithTimezoneOffset } from "../../../utilities/date";
-import { CreateStandalonePostState } from "../../../model/standalone";
+import DatePickerInput from "@/components/DatePickerInput";
+import { nowWithTimezoneOffset } from "@/utilities/date";
+import { CreateStandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
 type FormikWithDayField = Pick<CreateStandalonePostState, "day">;

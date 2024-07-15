@@ -1,23 +1,23 @@
 import { Button, HStack, Stack } from "@chakra-ui/react";
 import React from "react";
-import { LifecycleStatus, PostRow } from "../../model/posts";
-import { useIsDesktop } from "../../hooks/desktop";
-import { SingleSelectFilterButton } from "../../components/filter/button/SingleSelectFilterButton";
-import { SubredditSearchableSingleSelectFilterButton } from "../../components/subreddit/SubredditSearchableSingleSelectFilterButton";
-import { ProxyActionFilterButton } from "../../components/filter/button/ProxyActionFilterButton";
-import { useActionModal } from "../../components/ActionDialog";
-import { SelectOnlyChooseFileModal } from "../CreateView/components/ChooseFileModal";
-import { getContentFile } from "../../api/content";
+import { LifecycleStatus, PostRow } from "@/model/posts";
+import { useIsDesktop } from "@/hooks/desktop";
+import { SingleSelectFilterButton } from "@/components/filter/button/SingleSelectFilterButton";
+import { SubredditSearchableSingleSelectFilterButton } from "@/components/subreddit/SubredditSearchableSingleSelectFilterButton";
+import { ProxyActionFilterButton } from "@/components/filter/button/ProxyActionFilterButton";
+import { useActionModal } from "@/components/ActionDialog";
+import { SelectOnlyChooseFileModal } from "@/views/CreateView/components/ChooseFileModal";
+import { getContentFile } from "@/api/content";
 import DateRangeFilterButton, {
   DateMode,
-} from "../../components/filter/button/DateRangeFilterButton";
+} from "@/components/filter/button/DateRangeFilterButton";
 import {
   DateRange,
   getSimpleDateFromString,
   makeIsoStringDateRange,
-} from "../../utilities/date";
-import { useDatePreferences } from "../../context/ApplicationStateContext";
-import { truncateStringWithEllipsis } from "../../utilities/string";
+} from "@/utilities/date";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
+import { truncateStringWithEllipsis } from "@/utilities/string";
 
 interface Props {
   rows?: PostRow[];

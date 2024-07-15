@@ -18,12 +18,9 @@ import {
 import { DateTime } from "luxon";
 import React from "react";
 import { FaMagic } from "react-icons/fa";
-import {
-  CondensedBestTime,
-  getSubredditBestTimes,
-} from "../../../api/subreddits";
-import { useDatePreferences } from "../../../context/ApplicationStateContext";
-import { SubredditAccessError } from "../../../model/validation";
+import { CondensedBestTime, getSubredditBestTimes } from "@/api/subreddits";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
+import { SubredditAccessError } from "@/model/validation";
 
 interface Props {
   date: Date | undefined;

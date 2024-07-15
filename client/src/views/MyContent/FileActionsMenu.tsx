@@ -10,15 +10,15 @@ import {
 import React from "react";
 import { FaEllipsisH } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import { ContentFile } from "../../api/content";
-import { useActionModal } from "../../components/ActionDialog";
-import { Paths } from "../../routes";
+import { ContentFile } from "@/api/content";
+import { useActionModal } from "@/components/ActionDialog";
+import { Paths } from "@/routes";
 import { EditFileTagsModal } from "./EditFileTagsModal";
 import { RenameFileModal } from "./RenameFileModal";
 import { FileDeleteModal } from "./components/FileDeleteModal";
 import { FileContentClassificationModal } from "./components/FileContentClassificationModal";
 import { FileCommentModal } from "./components/FileCommentModal";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 
 interface Props {
   file: ContentFile;

@@ -10,8 +10,8 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaMinus, FaRegQuestionCircle } from "react-icons/fa";
-import RpTable, { Column } from "../../components/BaseTable";
-import { useManagedDrawer } from "../../components/ManagedDrawer";
+import RpTable, { Column } from "@/components/BaseTable";
+import { useManagedDrawer } from "@/components/ManagedDrawer";
 
 interface InstructionRow {
   columnName: string;

@@ -10,10 +10,10 @@ import {
   Tooltip,
 } from "@chakra-ui/react";
 import { FaCheck, FaMinus, FaTrashRestore } from "react-icons/fa";
-import { Column, FloatingColumn } from "../../components/BaseTable";
-import { ValidatedPostStub } from "../../model/posts";
-import { buildFlair } from "../CreateView/components/FlairSelect";
-import { PostPreview } from "../ScheduledPosts/PostPreview";
+import { Column, FloatingColumn } from "@/components/BaseTable";
+import { ValidatedPostStub } from "@/model/posts";
+import { buildFlair } from "@/views/CreateView/components/FlairSelect";
+import { PostPreview } from "@/views/ScheduledPosts/PostPreview";
 import { BooleanDisplay } from "./components/BooleanDisplay";
 import { InvalidFieldDisplay } from "./components/InvalidFieldDisplay";
 import { TimeInvervalDisplay } from "./components/TimeIntervalDisplay";

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { PostRow } from "../../model/posts";
+import { PostRow } from "@/model/posts";
 import {
   Box,
   Button,

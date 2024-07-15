@@ -1,8 +1,8 @@
 import { Stack } from "@chakra-ui/react";
 import React from "react";
-import { ManagableDialogProps } from "../../components/ActionDialog";
-import DialogBox from "../../components/DialogBox";
-import RpTable, { Column } from "../../components/BaseTable";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import DialogBox from "@/components/DialogBox";
+import RpTable, { Column } from "@/components/BaseTable";
 
 interface OwnManageTagsModalProps {
   tags: string[] | undefined;

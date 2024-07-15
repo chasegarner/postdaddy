@@ -1,15 +1,15 @@
 import { Grid, GridItem, Input, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import DialogBox from "../../../../components/DialogBox";
+import DialogBox from "@/components/DialogBox";
 import {
   showNotification,
   NotificationType,
-} from "../../../../context/NotificationContext";
+} from "@/context/NotificationContext";
 import { Formik, FormikProps } from "formik";
 import * as Yup from "yup";
-import { updatePassword } from "../../../../api/user";
-import { useActionModal } from "../../../../components/ActionDialog";
-import { useApplicationData } from "../../../../context/ApplicationStateContext";
+import { updatePassword } from "@/api/user";
+import { useActionModal } from "@/components/ActionDialog";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 
 interface Props {
   isOpen: boolean;

@@ -4,9 +4,9 @@ import { useSearchParams } from "react-router-dom";
 import {
   showNotification,
   NotificationType,
-} from "../context/NotificationContext";
+} from "@/context/NotificationContext";
 import Confetti from "react-confetti";
-import { useApplicationData } from "../context/ApplicationStateContext";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 
 export function SubscriptionConfettiView() {
   const { subscription } = useApplicationData();

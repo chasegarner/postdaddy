@@ -1,20 +1,20 @@
 import { Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import { ManagableDialogProps } from "../../../../components/ActionDialog";
-import DialogBox from "../../../../components/DialogBox";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import DialogBox from "@/components/DialogBox";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../../../context/NotificationContext";
-import { RedgifsAccount } from "../../../../model/app-context";
-import { useReloadApplicationState } from "../../../../context/ApplicationStateContext";
+} from "@/context/NotificationContext";
+import { RedgifsAccount } from "@/model/app-context";
+import { useReloadApplicationState } from "@/context/ApplicationStateContext";
 import {
   RedgifsAccountSettings,
   deleteRedgifsAccount,
   getRedgifsAccountSettings,
-} from "../../../../api/redgifs";
-import { makeGrammaticalList } from "../../../../utilities/string";
+} from "@/api/redgifs";
+import { makeGrammaticalList } from "@/utilities/string";
 
 interface OwnProps {
   account: RedgifsAccount;

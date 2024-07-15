@@ -1,5 +1,5 @@
 import request from "superagent";
-import { NoDataError } from "../client";
+import { NoDataError } from "@/client";
 
 function getBaseEndpoint() {
   return MAIN_ENDPOINT_BASE;

@@ -12,21 +12,21 @@ import {
 import React from "react";
 import { FaFileImport } from "react-icons/fa";
 import { FiTrash2 } from "react-icons/fi";
-import { confirmPendingPosts } from "../../api/bulk";
-import { useActionModal } from "../../components/ActionDialog";
-import { RpTable } from "../../components/BaseTable";
-import { showErrorNotification } from "../../context/NotificationContext";
-import { useDatePreferences } from "../../context/ApplicationStateContext";
-import { ValidatedPostStub } from "../../model/posts";
+import { confirmPendingPosts } from "@/api/bulk";
+import { useActionModal } from "@/components/ActionDialog";
+import { RpTable } from "@/components/BaseTable";
+import { showErrorNotification } from "@/context/NotificationContext";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
+import { ValidatedPostStub } from "@/model/posts";
 import {
   UpdatePostDialogContents,
   UpdatePostDialogContentsProps,
-} from "../CreateView/UpdatePostDialog";
-import { CreateStandalonePostSchema } from "../../model/standalone";
+} from "@/views/CreateView/UpdatePostDialog";
+import { CreateStandalonePostSchema } from "@/model/standalone";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Paths } from "../../routes";
-import { ProcessLayout } from "../../layout/ProcessLayout";
-import { LoadingView } from "../LoadingView";
+import { Paths } from "@/routes";
+import { ProcessLayout } from "@/layout/ProcessLayout";
+import { LoadingView } from "@/views/LoadingView";
 import { convertPostStubToYupFormat } from "./schema";
 import { usePendingPosts, usePendingPostsSuccess } from "./hooks";
 import {
@@ -35,9 +35,9 @@ import {
   buildImportTableFloatingRightColumn,
 } from "./import-table";
 import { PaginationButtonGroup } from "./components/PaginationButtonGroup";
-import { useIsDesktop } from "../../hooks/desktop";
-import { setPageTitle } from "../../utilities/title";
-import { truncateStringWithEllipsis } from "../../utilities/string";
+import { useIsDesktop } from "@/hooks/desktop";
+import { setPageTitle } from "@/utilities/title";
+import { truncateStringWithEllipsis } from "@/utilities/string";
 
 export function BulkImportConfirmView() {
   const navigate = useNavigate();

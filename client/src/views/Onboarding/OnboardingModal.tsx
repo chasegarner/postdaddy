@@ -16,9 +16,9 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaRedditAlien } from "react-icons/fa";
-import { connectRedditAccount, skipRedditOnboarding } from "../../api/reddit";
-import { showErrorNotification } from "../../context/NotificationContext";
-import { useIsDesktop } from "../../hooks/desktop";
+import { connectRedditAccount, skipRedditOnboarding } from "@/api/reddit";
+import { showErrorNotification } from "@/context/NotificationContext";
+import { useIsDesktop } from "@/hooks/desktop";
 
 export function OnboardingModal() {
   const { isOpen, onClose, onOpen } = useDisclosure();

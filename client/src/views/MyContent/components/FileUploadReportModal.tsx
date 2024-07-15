@@ -14,10 +14,10 @@ import {
   Text,
 } from "@chakra-ui/react";
 import React from "react";
-import { ContentFile, UploadError } from "../../../api/content";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { truncateStringWithEllipsis } from "../../../utilities/string";
+import { ContentFile, UploadError } from "@/api/content";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import { useIsDesktop } from "@/hooks/desktop";
+import { truncateStringWithEllipsis } from "@/utilities/string";
 
 interface OwnProps {
   items: (ContentFile | UploadError | null)[];

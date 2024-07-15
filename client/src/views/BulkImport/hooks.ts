@@ -1,6 +1,6 @@
 import React from "react";
 import update from "immutability-helper";
-import { GeneralApiErrorType } from "../../api/base";
+import { GeneralApiErrorType } from "@/api/base";
 import {
   deleteImportSession,
   deletePendingPost,
@@ -8,9 +8,9 @@ import {
   getPendingPosts,
   reloadPendingPosts,
   updatePendingPost,
-} from "../../api/bulk";
-import { ValidatedPostStub } from "../../model/posts";
-import { CreateStandalonePostPayload } from "../../api/post";
+} from "@/api/bulk";
+import { ValidatedPostStub } from "@/model/posts";
+import { CreateStandalonePostPayload } from "@/api/post";
 import { useInterval } from "@chakra-ui/react";
 
 interface UsePendingPostArguments {

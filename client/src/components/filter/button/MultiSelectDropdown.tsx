@@ -4,7 +4,7 @@ import { FaChevronDown } from "react-icons/fa";
 import {
   MultiSelectOption,
   MultiSelectPopover,
-} from "../popover/MultiSelectPopover";
+} from "@/components/filter/popover/MultiSelectPopover";
 
 interface Props extends BoxProps {
   title: string;

@@ -12,17 +12,14 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { ContentFile } from "../../../api/content";
-import { useActionModal } from "../../../components/ActionDialog";
-import {
-  ContentPreview,
-  typeToContentType,
-} from "../../../components/ContentPreview";
-import { showErrorNotification } from "../../../context/NotificationContext";
-import { ChooseFileModal } from "../components/ChooseFileModal";
+import { ContentFile } from "@/api/content";
+import { useActionModal } from "@/components/ActionDialog";
+import { ContentPreview, typeToContentType } from "@/components/ContentPreview";
+import { showErrorNotification } from "@/context/NotificationContext";
+import { ChooseFileModal } from "@/views/CreateView/components/ChooseFileModal";
 import { FaQuestion } from "react-icons/fa";
-import { RedditPostValidationRules } from "../../../model/validation";
-import { CreateStandalonePostState } from "../../../model/standalone";
+import { RedditPostValidationRules } from "@/model/validation";
+import { CreateStandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
 type FormikWithFileIdField = Pick<CreateStandalonePostState, "fileId">;

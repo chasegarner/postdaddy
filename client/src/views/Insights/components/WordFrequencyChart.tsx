@@ -1,9 +1,9 @@
 import React from "react";
 import { ApexOptions } from "apexcharts";
-import { WordFrequency } from "../../../model/insights";
+import { WordFrequency } from "@/model/insights";
 import ReactApexChart from "react-apexcharts";
 import { useColorMode } from "@chakra-ui/react";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 
 interface Props {
   data: WordFrequency[];

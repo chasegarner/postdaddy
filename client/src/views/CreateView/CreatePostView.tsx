@@ -4,24 +4,24 @@ import { useSearchParams } from "react-router-dom";
 import {
   useApplicationData,
   useReloadRedditPostContext,
-} from "../../context/ApplicationStateContext";
-import { nowWithTimezoneOffset } from "../../utilities/date";
+} from "@/context/ApplicationStateContext";
+import { nowWithTimezoneOffset } from "@/utilities/date";
 import { createPost, getInitialDate } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
   NotificationType,
   showNotification,
   showTypedErrorNotification,
-} from "../../context/NotificationContext";
-import { setPageTitle } from "../../utilities/title";
-import { sleep } from "../../utilities/async";
-import { useActionModal } from "../../components/ActionDialog";
+} from "@/context/NotificationContext";
+import { setPageTitle } from "@/utilities/title";
+import { sleep } from "@/utilities/async";
+import { useActionModal } from "@/components/ActionDialog";
 import { OutOfPostsModal } from "./components/OutOfPostsModal";
-import { TypedApiErrorOrWarningType, getPost } from "../../api/post";
+import { TypedApiErrorOrWarningType, getPost } from "@/api/post";
 import { NonUniquePostLinkModal } from "./components/NonUniquePostLinkModal";
 import { PostWarningsModal } from "./components/PostWarningsModal";
-import { CreateStandalonePostState } from "../../model/standalone";
-import { PostRow } from "../../model/posts";
+import { CreateStandalonePostState } from "@/model/standalone";
+import { PostRow } from "@/model/posts";
 import { PostLoadError } from "./components/PostLoadError";
 import { PostLoadingSpinner } from "./components/PostLoadingSpinner";
 

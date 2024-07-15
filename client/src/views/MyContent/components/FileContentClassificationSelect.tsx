@@ -1,6 +1,6 @@
 import { Select, SelectProps } from "@chakra-ui/react";
 import React from "react";
-import { ContentClassification } from "../../../api/content";
+import { ContentClassification } from "@/api/content";
 
 interface Props extends Omit<SelectProps, "value" | "onChange"> {
   value: ContentClassification;

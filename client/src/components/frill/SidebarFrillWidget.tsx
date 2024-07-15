@@ -1,7 +1,7 @@
 import React from "react";
-import { SidebarItem } from "../../layout/SidebarItem";
+import { SidebarItem } from "@/layout/SidebarItem";
 import { FaNewspaper } from "react-icons/fa6";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import { useFrillWidget } from "./hooks";
 
 export function SidebarFrillWidget() {

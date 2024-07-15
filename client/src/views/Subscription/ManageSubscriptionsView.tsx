@@ -11,8 +11,8 @@ import {
 import React from "react";
 import { EditSubscriptionCard } from "./components/EditSubscriptionCard";
 import { PaymentMethodCard } from "./components/PaymentMethodCard";
-import { useIsDesktop } from "../../hooks/desktop";
-import { useApplicationData } from "../../context/ApplicationStateContext";
+import { useIsDesktop } from "@/hooks/desktop";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 
 export function ManageSubscriptionsView() {
   const isDesktop = useIsDesktop();

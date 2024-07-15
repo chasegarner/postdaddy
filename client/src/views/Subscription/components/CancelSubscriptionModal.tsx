@@ -1,6 +1,6 @@
 import React from "react";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
-import DialogBox from "../../../components/DialogBox";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import DialogBox from "@/components/DialogBox";
 import {
   Grid,
   GridItem,
@@ -13,12 +13,12 @@ import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../../context/NotificationContext";
-import { ChurnCode, cancelSubscription } from "../../../api/subscriptions";
-import { useReloadApplicationState } from "../../../context/ApplicationStateContext";
-import { RadioCard, RadioCardGroup } from "../../../components/RadioCardGroup";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { sleep } from "../../../utilities/async";
+} from "@/context/NotificationContext";
+import { ChurnCode, cancelSubscription } from "@/api/subscriptions";
+import { useReloadApplicationState } from "@/context/ApplicationStateContext";
+import { RadioCard, RadioCardGroup } from "@/components/RadioCardGroup";
+import { useIsDesktop } from "@/hooks/desktop";
+import { sleep } from "@/utilities/async";
 
 interface OwnProps {
   endDate: string;

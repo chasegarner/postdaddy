@@ -2,11 +2,11 @@ import React from "react";
 import {
   useApplicationData,
   useDatePreferences,
-} from "../../context/ApplicationStateContext";
+} from "@/context/ApplicationStateContext";
 import { UpgradeBanner } from "./UpgradeBanner";
 import { useNavigate } from "react-router-dom";
-import { Paths } from "../../routes";
-import { makeShortFormatDate } from "../../utilities/date";
+import { Paths } from "@/routes";
+import { makeShortFormatDate } from "@/utilities/date";
 
 type Props = {};
 

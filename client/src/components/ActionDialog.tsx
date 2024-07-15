@@ -1,9 +1,9 @@
 import { ButtonProps, ModalProps, useDisclosure } from "@chakra-ui/react";
 import React from "react";
-import { actionStackStore } from "../utilities/ActionStack/action-stack.store";
+import { actionStackStore } from "@/utilities/ActionStack/action-stack.store";
 import { DialogBox, DialogBoxButton } from "./DialogBox";
-import { ApplicationData } from "../api/context";
-import { TypedApiErrorType, getTypedApiErrorMessage } from "../api/error";
+import { ApplicationData } from "@/api/context";
+import { TypedApiErrorType, getTypedApiErrorMessage } from "@/api/error";
 
 interface ModalOptions {
   title: string;

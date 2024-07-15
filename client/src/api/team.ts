@@ -1,10 +1,10 @@
-import { Invite, TeamRole } from "../model/app-context";
+import { Invite, TeamRole } from "@/model/app-context";
 import {
   runDeleteRequest,
   runGetRequest,
   runPostRequest,
   runPutRequest,
-} from "../client";
+} from "@/client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

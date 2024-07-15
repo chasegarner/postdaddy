@@ -3,7 +3,7 @@ import { Divider, Heading } from "@chakra-ui/react";
 import { Header } from "./ContentHeader";
 import { Stats } from "./Stats";
 import { CompletedContentTable, ScheduledContentTable } from "./Tables";
-import { ReusableContent } from "../../model/posts";
+import { ReusableContent } from "@/model/posts";
 
 interface Props {
   content?: ReusableContent; // Use loadable here, if carrying on with that

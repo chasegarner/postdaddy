@@ -13,7 +13,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { PriceDisplay } from "./PriceDisplay";
-import { Price } from "../../../api/context";
+import { Price } from "@/api/context";
 import { FaRegCheckCircle } from "react-icons/fa";
 
 function PricingDetail(props: ListItemProps) {

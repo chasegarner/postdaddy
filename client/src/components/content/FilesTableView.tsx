@@ -20,21 +20,15 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import React from "react";
-import { ContentFile } from "../../api/content";
-import { useDatePreferences } from "../../context/ApplicationStateContext";
-import { ContentPreview, typeToContentType } from "../ContentPreview";
-import { TanChakraTable } from "../TanChakraTable";
+import { ContentFile } from "@/api/content";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
+import { ContentPreview, typeToContentType } from "@/components/ContentPreview";
+import { TanChakraTable } from "@/components/TanChakraTable";
 import { NoFilesView } from "./NoFilesView";
-import {
-  makeShortFormatDate,
-  makeVeryShortFormatDate,
-} from "../../utilities/date";
-import { useIsDesktop } from "../../hooks/desktop";
+import { makeShortFormatDate, makeVeryShortFormatDate } from "@/utilities/date";
+import { useIsDesktop } from "@/hooks/desktop";
 import { FaExclamationTriangle } from "react-icons/fa";
-import {
-  formatBytes,
-  truncateStringWithEllipsis,
-} from "../../utilities/string";
+import { formatBytes, truncateStringWithEllipsis } from "@/utilities/string";
 
 interface HideColumns {
   size?: boolean;

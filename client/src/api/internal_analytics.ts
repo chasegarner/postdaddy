@@ -1,5 +1,5 @@
-import { runPostRequest } from "../client";
-import { DateRange } from "../utilities/date";
+import { runPostRequest } from "@/client";
+import { DateRange } from "@/utilities/date";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

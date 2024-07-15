@@ -6,11 +6,11 @@ import {
   useInterval,
 } from "@chakra-ui/react";
 import React from "react";
-import { getSubredditAutoCompletions } from "../api/subreddits";
+import { getSubredditAutoCompletions } from "@/api/subreddits";
 import { AutoCompleteInput } from "./AutoCompleteInput";
 import { useQuery } from "@tanstack/react-query";
-import { Query } from "../query";
-import { useDebounce } from "../hooks/debounce";
+import { Query } from "@/query";
+import { useDebounce } from "@/hooks/debounce";
 
 interface Props {
   value: string;

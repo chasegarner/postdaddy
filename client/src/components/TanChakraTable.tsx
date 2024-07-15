@@ -9,7 +9,7 @@ import {
 } from "@chakra-ui/react";
 import { flexRender, useReactTable } from "@tanstack/react-table";
 import React from "react";
-import { useIsDesktop } from "../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 
 interface Props<T> {
   table: ReturnType<typeof useReactTable<T>>;

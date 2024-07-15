@@ -8,8 +8,8 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaEllipsisH } from "react-icons/fa";
-import { useActionModal } from "../../../components/ActionDialog";
-import { CompletedPostRow } from "../../../model/posts";
+import { useActionModal } from "@/components/ActionDialog";
+import { CompletedPostRow } from "@/model/posts";
 import {
   DeletedUploadedContentModal,
   thirdPartyUploadserviceNameToUserVisibleName,

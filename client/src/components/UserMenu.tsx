@@ -11,10 +11,10 @@ import {
   hasSubscription,
   useApplicationData,
   useLoggedIn,
-} from "../context/ApplicationStateContext";
-import { Paths } from "../routes";
-import { logout } from "../api/logout";
-import { useIsDesktop } from "../hooks/desktop";
+} from "@/context/ApplicationStateContext";
+import { Paths } from "@/routes";
+import { logout } from "@/api/logout";
+import { useIsDesktop } from "@/hooks/desktop";
 import { Crisp } from "crisp-sdk-web";
 import { useActionModal } from "./ActionDialog";
 import { SwitchColorModeModal } from "./SwitchColorModeModal";

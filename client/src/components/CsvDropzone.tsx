@@ -7,7 +7,7 @@ import {
   getUploadAuthorizationToken,
   ServerError,
   uploadAndImportPosts,
-} from "../api/bulk";
+} from "@/api/bulk";
 import { useActionModal } from "./ActionDialog";
 
 interface CsvDropzoneProps {

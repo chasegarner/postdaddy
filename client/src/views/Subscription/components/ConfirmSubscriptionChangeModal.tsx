@@ -5,25 +5,25 @@ import {
   changeSubscription,
   previewChangeSubscription,
   PreviewChangeSubscriptionResponse,
-} from "../../../api/subscriptions";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
-import DialogBox from "../../../components/DialogBox";
+} from "@/api/subscriptions";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import DialogBox from "@/components/DialogBox";
 import {
   showNotification,
   NotificationType,
   showErrorNotification,
-} from "../../../context/NotificationContext";
+} from "@/context/NotificationContext";
 import {
   useApplicationData,
   useDatePreferences,
   useReloadApplicationState,
-} from "../../../context/ApplicationStateContext";
-import { PaymentPeriod } from "../../../model/subscriptions";
-import { Paths } from "../../../routes";
-import { formatBillingDate } from "../../../utilities/date";
+} from "@/context/ApplicationStateContext";
+import { PaymentPeriod } from "@/model/subscriptions";
+import { Paths } from "@/routes";
+import { formatBillingDate } from "@/utilities/date";
 import { getUserFacingPlanName } from "./common";
-import { sleep } from "../../../utilities/async";
-import { formatCurrency } from "../../../utilities/string";
+import { sleep } from "@/utilities/async";
+import { formatCurrency } from "@/utilities/string";
 
 interface OwnConfirmSubscriptionChangeModalProps {
   newSubscription: {

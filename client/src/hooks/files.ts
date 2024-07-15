@@ -1,5 +1,5 @@
 import React from "react";
-import { FileStats, getFileStats } from "../api/context";
+import { FileStats, getFileStats } from "@/api/context";
 import {
   CONTENT_CLASSIFICATION_VALUES,
   ContentClassification,
@@ -7,16 +7,16 @@ import {
   addTagToContent,
   deleteTagFromContent,
   getAllTags,
-} from "../api/content";
-import { GeneralApiErrorType } from "../api/base";
+} from "@/api/content";
+import { GeneralApiErrorType } from "@/api/base";
 import {
   CONTENT_SORT_BY_VALUES,
   ContentSortBy,
   ContentSortOrder,
   useFilePaginator,
-} from "../views/MyContent/paging";
+} from "@/views/MyContent/paging";
 import { useSearchParams } from "react-router-dom";
-import { isBooleanString } from "../utilities/string";
+import { isBooleanString } from "@/utilities/string";
 
 export interface RedditSubmissionFilter {
   used: boolean;

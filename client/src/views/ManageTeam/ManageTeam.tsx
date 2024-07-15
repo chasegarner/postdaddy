@@ -32,27 +32,27 @@ import { useFormik } from "formik";
 import React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiMenu, FiPlus } from "react-icons/fi";
-import { Card } from "../../components/Card";
-import DialogBox from "../../components/DialogBox";
-import RpTable, { Column } from "../../components/BaseTable";
+import { Card } from "@/components/Card";
+import DialogBox from "@/components/DialogBox";
+import RpTable, { Column } from "@/components/BaseTable";
 import {
   showNotification,
   NotificationType,
   showErrorNotification,
-} from "../../context/NotificationContext";
+} from "@/context/NotificationContext";
 import {
   useApplicationData,
   useReloadApplicationState,
-} from "../../context/ApplicationStateContext";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
+} from "@/context/ApplicationStateContext";
+import { HeadingGroup } from "@/views/UserSettings/HeadingGroup";
 import * as Yup from "yup";
-import { getActiveContextId, getActiveTeam } from "../../team";
-import { NotPermittedView } from "../../components/NotPermittedView";
+import { getActiveContextId, getActiveTeam } from "@/team";
+import { NotPermittedView } from "@/components/NotPermittedView";
 import {
   ActionOption,
   ActionOptionStack,
-} from "../../components/ActionOptionStack";
-import { EditableField } from "../../components/EditableField";
+} from "@/components/ActionOptionStack";
+import { EditableField } from "@/components/EditableField";
 import {
   deleteUsersFromTeam,
   demoteUser,
@@ -61,11 +61,11 @@ import {
   promoteUser,
   updateTeam,
   User,
-} from "../../api/team";
-import { Team } from "../../model/app-context";
-import { useActionModal } from "../../components/ActionDialog";
-import { setPageTitle } from "../../utilities/title";
-import { RedditAccountsTable } from "../UserSettings/Social/reddit/RedditAccountsTable";
+} from "@/api/team";
+import { Team } from "@/model/app-context";
+import { useActionModal } from "@/components/ActionDialog";
+import { setPageTitle } from "@/utilities/title";
+import { RedditAccountsTable } from "@/views/UserSettings/Social/reddit/RedditAccountsTable";
 
 export function ManageTeam() {
   const appData = useApplicationData();

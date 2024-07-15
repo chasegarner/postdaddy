@@ -2,7 +2,7 @@ import { Button, Flex, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { RiAddFill } from "react-icons/ri";
 import { Link } from "react-router-dom";
-import { Paths } from "../../routes";
+import { Paths } from "@/routes";
 
 interface Props {
   errorTitle: string;

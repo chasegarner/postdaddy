@@ -2,11 +2,11 @@ import React from "react";
 import { BaseView } from "./NewBaseView";
 import { Button, HStack, IconButton, Stack, Tooltip } from "@chakra-ui/react";
 import { FiCopy, FiExternalLink } from "react-icons/fi";
-import { useApplicationData } from "../../context/ApplicationStateContext";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 import { CompletedPostMenu } from "./components/CompletedPostMenu";
 import { PostGrid } from "./components/PostGrid";
 import { NoPostsView } from "./components/NoPostsView";
-import { setPageTitle } from "../../utilities/title";
+import { setPageTitle } from "@/utilities/title";
 
 export function CompletedPostView() {
   const appData = useApplicationData();

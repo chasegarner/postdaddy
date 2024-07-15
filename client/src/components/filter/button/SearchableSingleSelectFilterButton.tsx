@@ -2,8 +2,8 @@ import { ChevronDownIcon } from "@chakra-ui/icons";
 import { Button, ButtonProps, HStack, IconButton } from "@chakra-ui/react";
 import React from "react";
 import { FiX } from "react-icons/fi";
-import { SearchableRadioPopover } from "../popover/SearchableRadioPopover";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { SearchableRadioPopover } from "@/components/filter/popover/SearchableRadioPopover";
+import { useIsDesktop } from "@/hooks/desktop";
 
 interface SelectionOption {
   label: string;

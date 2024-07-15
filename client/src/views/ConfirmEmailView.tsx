@@ -1,14 +1,14 @@
 import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { confirmEmailAddress } from "../api/user";
+import { confirmEmailAddress } from "@/api/user";
 import {
   showNotification,
   NotificationType,
-} from "../context/NotificationContext";
-import { useReloadApplicationState } from "../context/ApplicationStateContext";
+} from "@/context/NotificationContext";
+import { useReloadApplicationState } from "@/context/ApplicationStateContext";
 import { LoadingView } from "./LoadingView";
-import { resetPageTitle } from "../utilities/title";
+import { resetPageTitle } from "@/utilities/title";
 
 export function ConfirmEmailView() {
   const navigate = useNavigate();

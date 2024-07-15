@@ -1,5 +1,5 @@
 import React from "react";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import { HStack, Icon, Text } from "@chakra-ui/react";
 import { FaExclamationTriangle } from "react-icons/fa";
 

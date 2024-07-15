@@ -1,9 +1,9 @@
 import { Grid, GridItem, Stat, StatLabel, StatNumber } from "@chakra-ui/react";
 import React from "react";
-import { BaseAnalytics } from "../../../api/analytics";
-import { Card } from "../../../components/Card";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { roundToDecimalPlaces } from "../../../utilities/number";
+import { BaseAnalytics } from "@/api/analytics";
+import { Card } from "@/components/Card";
+import { useIsDesktop } from "@/hooks/desktop";
+import { roundToDecimalPlaces } from "@/utilities/number";
 
 interface Props {
   summary: BaseAnalytics;

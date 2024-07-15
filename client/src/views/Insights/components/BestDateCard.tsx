@@ -8,7 +8,7 @@ import {
 } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
-import { Card } from "../../../components/Card";
+import { Card } from "@/components/Card";
 
 interface Props {
   subreddit: string;

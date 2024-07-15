@@ -4,7 +4,7 @@ import { Button, HStack, IconButton, Stack, Tooltip } from "@chakra-ui/react";
 import { FiCopy, FiEdit, FiTrash2 } from "react-icons/fi";
 import { PostGrid } from "./components/PostGrid";
 import { NoPostsView } from "./components/NoPostsView";
-import { setPageTitle } from "../../utilities/title";
+import { setPageTitle } from "@/utilities/title";
 
 export function ScheduledPostView() {
   React.useEffect(() => {

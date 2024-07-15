@@ -3,13 +3,13 @@ import {
   SubscriptionPrices,
   PaymentCard,
   CompedSubscription,
-} from "../model/subscriptions";
+} from "@/model/subscriptions";
 import {
   runDeleteRequest,
   runGetRequest,
   runPostRequest,
   runPutRequest,
-} from "../client";
+} from "@/client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

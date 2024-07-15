@@ -11,12 +11,12 @@ import {
 } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
-import { FileStats, getFileStats } from "../api/context";
-import { useApplicationData } from "../context/ApplicationStateContext";
-import { makeVeryShortFormatDate } from "../utilities/date";
+import { FileStats, getFileStats } from "@/api/context";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { makeVeryShortFormatDate } from "@/utilities/date";
 import { Card } from "./Card";
-import { useIsDesktop } from "../hooks/desktop";
-import { formatBytes } from "../utilities/string";
+import { useIsDesktop } from "@/hooks/desktop";
+import { formatBytes } from "@/utilities/string";
 
 export function UsageCard() {
   const appData = useApplicationData();

@@ -1,7 +1,7 @@
 import { Flex, HStack, Spinner, Stack, Text } from "@chakra-ui/react";
 import React from "react";
-import { Price } from "../../../api/context";
-import { formatCurrency } from "../../../utilities/string";
+import { Price } from "@/api/context";
+import { formatCurrency } from "@/utilities/string";
 
 interface PriceDisplayProps {
   price: Price | undefined;

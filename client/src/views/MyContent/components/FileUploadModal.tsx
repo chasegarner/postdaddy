@@ -8,11 +8,8 @@ import {
   ModalOverlay,
 } from "@chakra-ui/react";
 import React from "react";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
-import {
-  Uploader,
-  UploaderStatus,
-} from "../../../components/uploader/Uploader";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import { Uploader, UploaderStatus } from "@/components/uploader/Uploader";
 
 interface OwnProps {
   onUploadStart?: () => void;

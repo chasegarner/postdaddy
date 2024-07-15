@@ -2,13 +2,13 @@ import {
   SubredditMediaData,
   TopTitleDataWithAuthor,
   WordFrequency,
-} from "../model/insights";
-import { LifecycleStatus } from "../model/posts";
+} from "@/model/insights";
+import { LifecycleStatus } from "@/model/posts";
 import {
   RedditPostValidationRules,
   SubredditAccessError,
-} from "../model/validation";
-import { runGetRequest, runPutRequest } from "../client";
+} from "@/model/validation";
+import { runGetRequest, runPutRequest } from "@/client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

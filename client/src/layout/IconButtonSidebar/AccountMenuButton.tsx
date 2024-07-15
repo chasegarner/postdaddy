@@ -1,5 +1,5 @@
 import React from "react";
-import { useApplicationData } from "../../context/ApplicationStateContext";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 import {
   Avatar,
   Flex,

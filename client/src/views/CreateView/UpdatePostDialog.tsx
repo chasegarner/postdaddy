@@ -1,19 +1,19 @@
 import { Divider, Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import * as Yup from "yup";
-import { AsyncApiResponse } from "../../api/base";
-import { UpdatePendingPostResponse } from "../../api/bulk";
-import { CreateStandalonePostPayload } from "../../api/post";
-import { LinkFlair } from "../../api/subreddits";
-import { ManagableDialogProps } from "../../components/ActionDialog";
-import { DialogBox } from "../../components/DialogBox";
-import { showErrorNotification } from "../../context/NotificationContext";
-import { useBeforeUnload } from "../../hooks/unload";
+import { AsyncApiResponse } from "@/api/base";
+import { UpdatePendingPostResponse } from "@/api/bulk";
+import { CreateStandalonePostPayload } from "@/api/post";
+import { LinkFlair } from "@/api/subreddits";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import { DialogBox } from "@/components/DialogBox";
+import { showErrorNotification } from "@/context/NotificationContext";
+import { useBeforeUnload } from "@/hooks/unload";
 import {
   CreateStandalonePostSchema,
   CreateStandalonePostState,
-} from "../../model/standalone";
-import { RedditPostValidationRules } from "../../model/validation";
+} from "@/model/standalone";
+import { RedditPostValidationRules } from "@/model/validation";
 import { FormLinkInput } from "./controls/FormLinkInput";
 import { FormPostFlair } from "./controls/FormPostFlair";
 import { FormPostTags } from "./controls/FormPostTags";
@@ -26,7 +26,7 @@ import { useBasePostEditor } from "./hooks";
 import { buildCreatePostRequestFromFormState } from "./shared";
 import { FormImageInput } from "./controls/FormImageInput";
 import { useQueryClient } from "@tanstack/react-query";
-import { Query } from "../../query";
+import { Query } from "@/query";
 import { FormIncludeComment } from "./controls/FormIncludeComment";
 import { FormPostAutoDeletion } from "./controls/FormPostAutoDeletion";
 import { FormScheduledDateInput } from "./controls/FormScheduledDateInput";

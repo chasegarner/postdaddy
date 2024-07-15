@@ -1,6 +1,6 @@
 import { Box, Container, SimpleGrid } from "@chakra-ui/react";
 import React from "react";
-import { SimpleStat } from "../../components/SimpleStat";
+import { SimpleStat } from "@/components/SimpleStat";
 
 const stats = [
   { label: "Total Subscribers", value: "71,887" },

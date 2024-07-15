@@ -9,10 +9,10 @@ import {
   Stack,
 } from "@chakra-ui/react";
 import React from "react";
-import { ContentFile } from "../../api/content";
-import { ManagableDialogProps } from "../../components/ActionDialog";
+import { ContentFile } from "@/api/content";
+import { ManagableDialogProps } from "@/components/ActionDialog";
 import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiSelect";
-import { truncateStringWithEllipsis } from "../../utilities/string";
+import { truncateStringWithEllipsis } from "@/utilities/string";
 
 interface OwnEditFileTagsModalProps {
   file: ContentFile;

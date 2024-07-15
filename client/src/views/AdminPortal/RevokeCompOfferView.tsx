@@ -7,14 +7,14 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import { Card } from "../../components/Card";
-import { adminRevokeCompOffer } from "../../api/subscriptions";
+import { HeadingGroup } from "@/views/UserSettings/HeadingGroup";
+import { Card } from "@/components/Card";
+import { adminRevokeCompOffer } from "@/api/subscriptions";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../context/NotificationContext";
+} from "@/context/NotificationContext";
 
 export function RevokeCompOfferView() {
   const toast = useToast();

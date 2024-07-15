@@ -1,17 +1,17 @@
 import { useInterval, useToast } from "@chakra-ui/react";
 import React from "react";
-import { confirmSubscription } from "../../api/subscriptions";
+import { confirmSubscription } from "@/api/subscriptions";
 import {
   useApplicationData,
   useReloadApplicationState,
-} from "../../context/ApplicationStateContext";
+} from "@/context/ApplicationStateContext";
 import { Navigate } from "react-router-dom";
-import { Paths } from "../../routes";
-import { LoadingView } from "../LoadingView";
+import { Paths } from "@/routes";
+import { LoadingView } from "@/views/LoadingView";
 import {
   NotificationType,
   showNotification,
-} from "../../context/NotificationContext";
+} from "@/context/NotificationContext";
 
 type SubscriptionState = "waiting" | "confirmed" | "not-confirmed" | "error";
 

@@ -5,15 +5,15 @@ import {
   ContentFile,
   checkFilePostDependencies,
   deleteFiles,
-} from "../../../api/content";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
-import DialogBox from "../../../components/DialogBox";
+} from "@/api/content";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import DialogBox from "@/components/DialogBox";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../../context/NotificationContext";
-import { truncateStringWithEllipsis } from "../../../utilities/string";
+} from "@/context/NotificationContext";
+import { truncateStringWithEllipsis } from "@/utilities/string";
 
 interface OwnProps {
   file: ContentFile;

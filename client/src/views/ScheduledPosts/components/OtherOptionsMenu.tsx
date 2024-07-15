@@ -11,11 +11,11 @@ import {
   Portal,
 } from "@chakra-ui/react";
 import React from "react";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { SortOrder } from "../PostTableView";
+import { useIsDesktop } from "@/hooks/desktop";
+import { SortOrder } from "@/views/ScheduledPosts/PostTableView";
 import { FaEllipsis } from "react-icons/fa6";
-import { useActionModal } from "../../../components/ActionDialog";
-import { DeleteAllScheduledPostsModal } from "../../UserSettings/Preferences/Privacy/DeleteAllScheduledPostsModal";
+import { useActionModal } from "@/components/ActionDialog";
+import { DeleteAllScheduledPostsModal } from "@/views/UserSettings/Preferences/Privacy/DeleteAllScheduledPostsModal";
 
 export type ContentSortBy = "name" | "upload_date" | "last_posted";
 export type ContentSortOrder = "ascending" | "descending";

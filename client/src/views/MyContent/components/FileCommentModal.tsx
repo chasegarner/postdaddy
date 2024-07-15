@@ -1,10 +1,10 @@
 import React, { useRef } from "react";
-import { ContentFile, updateContentComment } from "../../../api/content";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
-import DialogBox from "../../../components/DialogBox";
+import { ContentFile, updateContentComment } from "@/api/content";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import DialogBox from "@/components/DialogBox";
 import { Stack, Textarea, useToast } from "@chakra-ui/react";
-import { showErrorNotification } from "../../../context/NotificationContext";
-import { truncateStringWithEllipsis } from "../../../utilities/string";
+import { showErrorNotification } from "@/context/NotificationContext";
+import { truncateStringWithEllipsis } from "@/utilities/string";
 
 interface OwnProps {
   file: ContentFile;

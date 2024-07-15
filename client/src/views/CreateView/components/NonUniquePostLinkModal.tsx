@@ -11,11 +11,11 @@ import {
   Text,
 } from "@chakra-ui/react";
 import React from "react";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
+import { useIsDesktop } from "@/hooks/desktop";
+import { ManagableDialogProps } from "@/components/ActionDialog";
 import { FaExternalLinkAlt } from "react-icons/fa";
-import { Paths } from "../../../routes";
-import { ContentUsedWarning } from "../../../api/warnings";
+import { Paths } from "@/routes";
+import { ContentUsedWarning } from "@/api/warnings";
 import { FiEdit } from "react-icons/fi";
 
 type OwnProps = {

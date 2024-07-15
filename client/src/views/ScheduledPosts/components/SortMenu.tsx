@@ -11,8 +11,8 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaSortAmountDown } from "react-icons/fa";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { SortOrder } from "../PostTableView";
+import { useIsDesktop } from "@/hooks/desktop";
+import { SortOrder } from "@/views/ScheduledPosts/PostTableView";
 
 export type ContentSortBy = "name" | "upload_date" | "last_posted";
 export type ContentSortOrder = "ascending" | "descending";

@@ -1,12 +1,12 @@
 import React from "react";
-import { RedgifsAccount } from "../../../../model/app-context";
-import { useIsDesktop } from "../../../../hooks/desktop";
+import { RedgifsAccount } from "@/model/app-context";
+import { useIsDesktop } from "@/hooks/desktop";
 import { useSearchParams } from "react-router-dom";
 import {
   hasUserMaxxedRedgifsConnections,
   useApplicationData,
-} from "../../../../context/ApplicationStateContext";
-import { useActionModal } from "../../../../components/ActionDialog";
+} from "@/context/ApplicationStateContext";
+import { useActionModal } from "@/components/ActionDialog";
 import {
   Avatar,
   Box,
@@ -24,16 +24,16 @@ import {
   useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
-import { HelpPaths } from "../../../../routes";
+import { HelpPaths } from "@/routes";
 import { FaExternalLinkAlt } from "react-icons/fa";
-import { connectRedgifsAccount } from "../../../../api/redgifs";
-import { showErrorNotification } from "../../../../context/NotificationContext";
-import RpTable, { Column } from "../../../../components/BaseTable";
+import { connectRedgifsAccount } from "@/api/redgifs";
+import { showErrorNotification } from "@/context/NotificationContext";
+import RpTable, { Column } from "@/components/BaseTable";
 import { LinkRedgifsAccountModal } from "./LinkRedgifsAccountModal";
 import { DeleteRedgifsAccountModal } from "./DeleteRedgifsAccountModal";
 import { FiRefreshCcw, FiTrash2 } from "react-icons/fi";
 import { BsPlusLg } from "react-icons/bs";
-import { AuthorizationError } from "../common";
+import { AuthorizationError } from "@/views/UserSettings/Social/common";
 
 interface RedgifsProps {
   accounts: RedgifsAccount[] | undefined;

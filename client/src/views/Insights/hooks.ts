@@ -9,8 +9,8 @@ import {
   getSubredditMedia,
   GetSubredditMediaResponse,
   GetSubredditMediaSuccessResponse,
-} from "../../api/subreddits";
-import { SubredditAccessError } from "../../model/validation";
+} from "@/api/subreddits";
+import { SubredditAccessError } from "@/model/validation";
 
 interface SubredditInsightsDataReady {
   status: "ready";

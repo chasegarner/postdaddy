@@ -13,7 +13,7 @@ import { DateTime } from "luxon";
 import React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiExternalLink, FiTrash2 } from "react-icons/fi";
-import RpTable, { Column } from "../../components/BaseTable";
+import RpTable, { Column } from "@/components/BaseTable";
 
 interface ScheduleInfo {
   title: string;

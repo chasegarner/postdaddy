@@ -26,35 +26,30 @@ import {
 import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiCheck, FiX } from "react-icons/fi";
-import RpTable, { Column } from "../../components/BaseTable";
+import RpTable, { Column } from "@/components/BaseTable";
 import {
   showNotification,
   NotificationType,
   showErrorNotification,
-} from "../../context/NotificationContext";
+} from "@/context/NotificationContext";
 import {
   hasPendingInvites,
   useApplicationData,
   useDatePreferences,
   useReloadApplicationState,
-} from "../../context/ApplicationStateContext";
+} from "@/context/ApplicationStateContext";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
 import * as Yup from "yup";
 import { useFormik } from "formik";
-import DialogBox from "../../components/DialogBox";
+import DialogBox from "@/components/DialogBox";
 import { ChevronDownIcon } from "@chakra-ui/icons";
-import { attemptSwitchTeam, getActiveTeamId, unsetTeam } from "../../team";
+import { attemptSwitchTeam, getActiveTeamId, unsetTeam } from "@/team";
 import { useNavigate } from "react-router-dom";
-import { Paths } from "../../routes";
-import {
-  addTeam,
-  deleteTeam,
-  leaveTeam,
-  respondToInvite,
-} from "../../api/team";
-import { Invite, Team } from "../../model/app-context";
-import { useActionModal } from "../../components/ActionDialog";
+import { Paths } from "@/routes";
+import { addTeam, deleteTeam, leaveTeam, respondToInvite } from "@/api/team";
+import { Invite, Team } from "@/model/app-context";
+import { useActionModal } from "@/components/ActionDialog";
 
 export function TeamSettings(props: StackProps) {
   const appData = useApplicationData();

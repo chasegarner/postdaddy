@@ -1,5 +1,5 @@
 import React from "react";
-import { RpTable, Column } from "../../components/BaseTable";
+import { RpTable, Column } from "@/components/BaseTable";
 
 interface Props {
   posts?: any[] | "error";

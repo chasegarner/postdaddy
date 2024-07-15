@@ -1,6 +1,6 @@
-import { FailedPostRow } from "../model/posts";
+import { FailedPostRow } from "@/model/posts";
 import { sprintf } from "sprintf-js";
-import { HelpPaths } from "../routes";
+import { HelpPaths } from "@/routes";
 
 const knownErrorCodes = [
   "PD_APPLICATION_ERROR",

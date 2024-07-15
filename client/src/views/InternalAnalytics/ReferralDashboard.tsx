@@ -1,30 +1,27 @@
 import { Collapse, Container, HStack, Stack } from "@chakra-ui/react";
 import React from "react";
-import DateRangePickerButton from "../../components/DateRangePickerButton";
+import DateRangePickerButton from "@/components/DateRangePickerButton";
 import { ReferralStatsStack } from "./components/ReferralStatsStack";
 import {
   useApplicationData,
   useDatePreferences,
-} from "../../context/ApplicationStateContext";
-import { NotFoundView } from "../../components/NotFoundView";
-import { ToggleButton } from "../../components/ToggleButton";
+} from "@/context/ApplicationStateContext";
+import { NotFoundView } from "@/components/NotFoundView";
+import { ToggleButton } from "@/components/ToggleButton";
 import { FaFilter } from "react-icons/fa";
 import { ReferralsFilterToolbar } from "./components/ReferralsFilterToolbar";
-import {
-  UserReferralInfo,
-  getReferralsData,
-} from "../../api/internal_analytics";
+import { UserReferralInfo, getReferralsData } from "@/api/internal_analytics";
 import {
   DateRange,
   getOffsetDateRangeFromToday,
   getSimpleDateFromString,
   makeIsoStringDateRange,
-} from "../../utilities/date";
+} from "@/utilities/date";
 import { ReferralsTableView } from "./components/ReferralsTableView";
-import { setAdminPageTitle } from "../../utilities/title";
+import { setAdminPageTitle } from "@/utilities/title";
 import { ReferralsActionButton } from "./components/ReferralActionsButton";
 import { Continent, ReferralSource, CustomerType } from "./types";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 
 export function ReferralDashboard() {
   const { user } = useApplicationData();

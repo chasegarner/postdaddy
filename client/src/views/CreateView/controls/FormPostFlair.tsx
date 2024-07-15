@@ -5,9 +5,9 @@ import {
   Tooltip,
 } from "@chakra-ui/react";
 import React from "react";
-import { LinkFlair } from "../../../api/subreddits";
-import { FlairSelect } from "../components/FlairSelect";
-import { CreateStandalonePostState } from "../../../model/standalone";
+import { LinkFlair } from "@/api/subreddits";
+import { FlairSelect } from "@/views/CreateView/components/FlairSelect";
+import { CreateStandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
 type FormikWithPostFlairField = Pick<CreateStandalonePostState, "flairId">;

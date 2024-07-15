@@ -1,10 +1,10 @@
 import React from "react";
-import { SearchableSingleSelectFilterButton } from "../filter/button/SearchableSingleSelectFilterButton";
-import { autocompleteSubreddits } from "../../api/subreddits";
-import { LifecycleStatus } from "../../model/posts";
+import { SearchableSingleSelectFilterButton } from "@/components/filter/button/SearchableSingleSelectFilterButton";
+import { autocompleteSubreddits } from "@/api/subreddits";
+import { LifecycleStatus } from "@/model/posts";
 import { useQuery } from "@tanstack/react-query";
 import { ButtonProps } from "@chakra-ui/react";
-import { Query } from "../../query";
+import { Query } from "@/query";
 
 interface Props {
   label: string;

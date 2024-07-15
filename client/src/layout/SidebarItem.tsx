@@ -1,6 +1,6 @@
 import { As, IconButtonProps } from "@chakra-ui/react";
 import React from "react";
-import { SidebarLink } from "../components/SidebarLink";
+import { SidebarLink } from "@/components/SidebarLink";
 import { LinkSidebarButton } from "./IconButtonSidebar/LinkSidebarButton";
 
 interface Props {

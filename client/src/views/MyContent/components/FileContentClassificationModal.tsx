@@ -4,12 +4,12 @@ import {
   ContentClassification,
   ContentFile,
   updateContentClassification,
-} from "../../../api/content";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
-import DialogBox from "../../../components/DialogBox";
+} from "@/api/content";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import DialogBox from "@/components/DialogBox";
 import { FileContentClassificationSelect } from "./FileContentClassificationSelect";
-import { showErrorNotification } from "../../../context/NotificationContext";
-import { truncateStringWithEllipsis } from "../../../utilities/string";
+import { showErrorNotification } from "@/context/NotificationContext";
+import { truncateStringWithEllipsis } from "@/utilities/string";
 
 interface OwnProps {
   file: ContentFile;

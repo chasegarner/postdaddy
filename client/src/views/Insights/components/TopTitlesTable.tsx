@@ -10,11 +10,11 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FiExternalLink } from "react-icons/fi";
-import RpTable, { Column } from "../../../components/BaseTable";
-import { TopTitleDataWithAuthor } from "../../../model/insights";
+import RpTable, { Column } from "@/components/BaseTable";
+import { TopTitleDataWithAuthor } from "@/model/insights";
 import { FaRegCopy } from "react-icons/fa";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { useApplicationData } from "../../../context/ApplicationStateContext";
+import { useIsDesktop } from "@/hooks/desktop";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 
 type Variant = "subreddit" | "creator";
 

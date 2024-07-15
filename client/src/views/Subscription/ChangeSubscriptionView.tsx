@@ -9,21 +9,21 @@ import {
 import React from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { FaRegTimesCircle } from "react-icons/fa";
-import { getSubscriptionUpdatePrices } from "../../api/subscriptions";
-import { useActionModal } from "../../components/ActionDialog";
+import { getSubscriptionUpdatePrices } from "@/api/subscriptions";
+import { useActionModal } from "@/components/ActionDialog";
 import {
   useApplicationData,
   useDatePreferences,
-} from "../../context/ApplicationStateContext";
-import { ProcessLayout } from "../../layout/ProcessLayout";
-import { Paths } from "../../routes";
+} from "@/context/ApplicationStateContext";
+import { ProcessLayout } from "@/layout/ProcessLayout";
+import { Paths } from "@/routes";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 import { ConfirmSubscriptionChangeModal } from "./components/ConfirmSubscriptionChangeModal";
-import { formatBillingDate } from "../../utilities/date";
-import { useIsDesktop } from "../../hooks/desktop";
+import { formatBillingDate } from "@/utilities/date";
+import { useIsDesktop } from "@/hooks/desktop";
 import { CancelSubscriptionModal } from "./components/CancelSubscriptionModal";
 import { useQuery } from "@tanstack/react-query";
-import { Card } from "../../components/Card";
+import { Card } from "@/components/Card";
 
 export function ChangeSubscriptionView() {
   const { subscription } = useApplicationData();

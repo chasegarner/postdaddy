@@ -9,7 +9,7 @@ import {
   ResponsiveValue,
   useBreakpointValue,
 } from "@chakra-ui/react";
-import { SubredditAutoCompleteInput } from "../SubredditAutoCompleteDropdown";
+import { SubredditAutoCompleteInput } from "@/components/SubredditAutoCompleteDropdown";
 import { FaArrowRight } from "react-icons/fa";
 
 interface Props {

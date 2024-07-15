@@ -1,5 +1,5 @@
 import React from "react";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
+import { ManagableDialogProps } from "@/components/ActionDialog";
 import {
   Box,
   Button,
@@ -16,10 +16,10 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { SubredditAutoCompleteInput } from "../../../components/SubredditAutoCompleteDropdown";
-import { useApplicationData } from "../../../context/ApplicationStateContext";
-import { RedditSubmissionFilter } from "../../../hooks/files";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { SubredditAutoCompleteInput } from "@/components/SubredditAutoCompleteDropdown";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { RedditSubmissionFilter } from "@/hooks/files";
+import { useIsDesktop } from "@/hooks/desktop";
 
 interface Props {
   initialFilter: RedditSubmissionFilter | undefined;

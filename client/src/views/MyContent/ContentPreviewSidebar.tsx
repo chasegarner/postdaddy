@@ -1,5 +1,5 @@
 import React from "react";
-import { ContentFile, ContentResolution } from "../../api/content";
+import { ContentFile, ContentResolution } from "@/api/content";
 import {
   AspectRatio,
   Button,
@@ -12,7 +12,7 @@ import {
   Tooltip,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { NsfwAwareImage } from "../../components/NsfwAwareImage";
+import { NsfwAwareImage } from "@/components/NsfwAwareImage";
 import {
   FaEdit,
   FaExclamationTriangle,
@@ -20,20 +20,20 @@ import {
   FaRegCopy,
   FaTrashAlt,
 } from "react-icons/fa";
-import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
+import { NsfwAwareVideo } from "@/components/NsfwAwareVideo";
 import { FileDeleteModal } from "./components/FileDeleteModal";
-import { useActionModal } from "../../components/ActionDialog";
-import { makeShortFormatDate } from "../../utilities/date";
-import { useDatePreferences } from "../../context/ApplicationStateContext";
+import { useActionModal } from "@/components/ActionDialog";
+import { makeShortFormatDate } from "@/utilities/date";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
 import { FileContentClassificationInlineSelect } from "./components/FileContentClassificationInlineSelect";
 import { FileCommentEditable } from "./components/FileCommentEditable";
 import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiSelect";
 import { RenameFileModal } from "./RenameFileModal";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import { BsPencilSquare } from "react-icons/bs";
-import { Paths } from "../../routes";
+import { Paths } from "@/routes";
 import { useNavigate } from "react-router-dom";
-import { formatBytes } from "../../utilities/string";
+import { formatBytes } from "@/utilities/string";
 
 interface Props {
   files: ContentFile[];

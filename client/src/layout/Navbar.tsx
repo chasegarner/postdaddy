@@ -13,15 +13,15 @@ import {
   useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { ToggleButton } from "../components/NavBarToggleButton";
+import { ToggleButton } from "@/components/NavBarToggleButton";
 import { Sidebar } from "./Sidebar";
-import { UserMenu } from "../components/UserMenu";
-import { NavbarUserButton } from "../components/NavbarUserButton";
-import { useActionModal } from "../components/ActionDialog";
-import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
-import { useApplicationData } from "../context/ApplicationStateContext";
+import { UserMenu } from "@/components/UserMenu";
+import { NavbarUserButton } from "@/components/NavbarUserButton";
+import { useActionModal } from "@/components/ActionDialog";
+import { SwitchColorModeModal } from "@/components/SwitchColorModeModal";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 import { FaMoon, FaSun } from "react-icons/fa";
-import { NavbarFrillWidget } from "../components/frill/NavbarFrillWidget";
+import { NavbarFrillWidget } from "@/components/frill/NavbarFrillWidget";
 
 interface Props {
   openSpooferWindow: () => void;

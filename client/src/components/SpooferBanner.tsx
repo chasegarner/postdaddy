@@ -14,8 +14,8 @@ import { FiInfo } from "react-icons/fi";
 import {
   useApplicationData,
   useReloadApplicationState,
-} from "../context/ApplicationStateContext";
-import { clearAllSpoofing } from "../team";
+} from "@/context/ApplicationStateContext";
+import { clearAllSpoofing } from "@/team";
 
 interface Props extends BoxProps {}
 

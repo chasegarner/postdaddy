@@ -1,10 +1,10 @@
-import { ValidatedPostStub } from "../model/posts";
+import { ValidatedPostStub } from "@/model/posts";
 import {
   runDeleteRequest,
   runGetRequest,
   runPostRequest,
   runPutRequest,
-} from "../client";
+} from "@/client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

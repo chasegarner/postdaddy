@@ -1,7 +1,7 @@
 import React from "react";
 import { HStack, IconButton } from "@chakra-ui/react";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
-import { PostRow } from "../../model/posts";
+import { PostRow } from "@/model/posts";
 
 export function generateEndButtons(
   onEditClick: (row: PostRow) => void,

@@ -10,11 +10,11 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Paths } from "../../routes";
-import { SidebarLink } from "../../components/SidebarLink";
+import { Paths } from "@/routes";
+import { SidebarLink } from "@/components/SidebarLink";
 import { FaFileCsv } from "react-icons/fa";
 import { BsPencilSquare } from "react-icons/bs";
-import { SidebarGroup } from "../SidebarGroup";
+import { SidebarGroup } from "@/layout/SidebarGroup";
 
 interface Props {
   isDesktop: boolean;

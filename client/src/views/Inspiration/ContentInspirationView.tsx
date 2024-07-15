@@ -19,20 +19,20 @@ import {
   getUserSubredditInfo,
   GetUserSubredditInfoResponse,
   unfavoriteSubreddit,
-} from "../../api/subreddits";
-import { showErrorNotification } from "../../context/NotificationContext";
-import { useApplicationData } from "../../context/ApplicationStateContext";
-import { SubredditSelectionInput } from "../../components/subreddit/SubredditSelectionInput";
+} from "@/api/subreddits";
+import { showErrorNotification } from "@/context/NotificationContext";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { SubredditSelectionInput } from "@/components/subreddit/SubredditSelectionInput";
 import { ContentView } from "./ContentView";
 import { StarButton } from "./StarButton";
 import {
   Period,
   TimePeriodSelectMenu,
 } from "./components/TimePeriodSelectMenu";
-import { FlexLoadingView } from "../LoadingView";
-import { useIsDesktop } from "../../hooks/desktop";
+import { FlexLoadingView } from "@/views/LoadingView";
+import { useIsDesktop } from "@/hooks/desktop";
 import { AgainstTermsView } from "./components/AgainstTermsView";
-import { setPageTitle } from "../../utilities/title";
+import { setPageTitle } from "@/utilities/title";
 
 interface Props {
   subreddit: string;

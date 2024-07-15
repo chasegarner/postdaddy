@@ -1,6 +1,6 @@
 import { Heading, Spinner, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import { PricingCard } from "./components/PricingCard";
 import {
   generateFeaturesList,
@@ -12,14 +12,14 @@ import {
   acceptComplimentarySubscription,
   declineComplimentarySubscription,
   getComplimentarySubscriptionDetails,
-} from "../../api/subscriptions";
-import { useActionModal } from "../../components/ActionDialog";
+} from "@/api/subscriptions";
+import { useActionModal } from "@/components/ActionDialog";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../context/NotificationContext";
-import { useReloadApplicationState } from "../../context/ApplicationStateContext";
+} from "@/context/NotificationContext";
+import { useReloadApplicationState } from "@/context/ApplicationStateContext";
 
 export function CompOfferSubscriptionView() {
   const isDesktop = useIsDesktop();

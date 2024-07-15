@@ -1,9 +1,9 @@
 import { Input, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import { ContentFile, updateContentFilename } from "../../api/content";
-import { ManagableDialogProps } from "../../components/ActionDialog";
-import DialogBox from "../../components/DialogBox";
-import { showErrorNotification } from "../../context/NotificationContext";
+import { ContentFile, updateContentFilename } from "@/api/content";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import DialogBox from "@/components/DialogBox";
+import { showErrorNotification } from "@/context/NotificationContext";
 
 interface OwnRenameFileModalProps {
   initialValue: string;

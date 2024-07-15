@@ -14,7 +14,7 @@ import {
   ModalProps,
 } from "@chakra-ui/react";
 import React from "react";
-import { useIsDesktop } from "../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 
 export type DialogBoxButton = {
   title: string;

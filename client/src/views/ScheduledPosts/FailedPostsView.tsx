@@ -4,7 +4,7 @@ import { HStack, IconButton, Tooltip } from "@chakra-ui/react";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
 import { PostGrid } from "./components/PostGrid";
 import { NoPostsView } from "./components/NoPostsView";
-import { setPageTitle } from "../../utilities/title";
+import { setPageTitle } from "@/utilities/title";
 
 export function FailedPostsView() {
   React.useEffect(() => {

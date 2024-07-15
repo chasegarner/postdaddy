@@ -13,25 +13,25 @@ import {
   getNextPayment,
   GetNextPaymentResponse,
   undoCancelSubscription,
-} from "../../../api/subscriptions";
-import { useActionModal } from "../../../components/ActionDialog";
-import { Card } from "../../../components/Card";
+} from "@/api/subscriptions";
+import { useActionModal } from "@/components/ActionDialog";
+import { Card } from "@/components/Card";
 import {
   showNotification,
   NotificationType,
   showErrorNotification,
-} from "../../../context/NotificationContext";
+} from "@/context/NotificationContext";
 import {
   useApplicationData,
   useDatePreferences,
   useReloadApplicationState,
-} from "../../../context/ApplicationStateContext";
-import { Paths } from "../../../routes";
-import { formatBillingDate } from "../../../utilities/date";
+} from "@/context/ApplicationStateContext";
+import { Paths } from "@/routes";
+import { formatBillingDate } from "@/utilities/date";
 import { getUserFacingPlanName, getPricingTierString } from "./common";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { formatCurrency } from "../../../utilities/string";
-import { sleep } from "../../../utilities/async";
+import { useIsDesktop } from "@/hooks/desktop";
+import { formatCurrency } from "@/utilities/string";
+import { sleep } from "@/utilities/async";
 
 interface Props extends BoxProps {}
 

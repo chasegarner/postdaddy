@@ -1,8 +1,8 @@
 import { Avatar, Box, Flex, HStack, useMenuButton } from "@chakra-ui/react";
 import * as React from "react";
 import { HiSelector } from "react-icons/hi";
-import { useApplicationData } from "../context/ApplicationStateContext";
-import { Team } from "../model/app-context";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { Team } from "@/model/app-context";
 
 interface Props {
   hasTeams: boolean;

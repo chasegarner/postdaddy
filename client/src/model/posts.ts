@@ -1,7 +1,7 @@
 // Maps up with the backend service response
 
-import { ContentClassification } from "../api/content";
-import { LinkFlair } from "../api/subreddits";
+import { ContentClassification } from "@/api/content";
+import { LinkFlair } from "@/api/subreddits";
 import { ThirdPartyUploadProvider } from "./app-context";
 
 interface TextContent {

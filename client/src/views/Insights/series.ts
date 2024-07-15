@@ -1,5 +1,5 @@
 import { DateTime } from "luxon";
-import { BestTimeSlot } from "../../api/subreddits";
+import { BestTimeSlot } from "@/api/subreddits";
 
 const offset = (arr: any[], offset: number) => [
   ...arr.slice(offset),

@@ -1,18 +1,15 @@
 import { Center, Spinner, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import { ManagableDialogProps } from "../../../../components/ActionDialog";
-import DialogBox from "../../../../components/DialogBox";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import DialogBox from "@/components/DialogBox";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../../../context/NotificationContext";
-import { RedditAccount } from "../../../../model/app-context";
-import { useReloadApplicationState } from "../../../../context/ApplicationStateContext";
-import {
-  previewDeleteRedditAccount,
-  removeRedditAccount,
-} from "../../../../api/reddit";
+} from "@/context/NotificationContext";
+import { RedditAccount } from "@/model/app-context";
+import { useReloadApplicationState } from "@/context/ApplicationStateContext";
+import { previewDeleteRedditAccount, removeRedditAccount } from "@/api/reddit";
 
 interface OwnProps {
   account: RedditAccount;

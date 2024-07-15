@@ -1,8 +1,8 @@
 import React from "react";
-import RpTable, { Column } from "../../../components/BaseTable";
-import { PhraseData } from "../../../api/subreddits";
+import RpTable, { Column } from "@/components/BaseTable";
+import { PhraseData } from "@/api/subreddits";
 import { Center, Stack, Text } from "@chakra-ui/react";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 
 interface Props {
   phraseLength: number;

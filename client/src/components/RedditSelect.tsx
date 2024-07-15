@@ -4,8 +4,8 @@ import { useNavigate } from "react-router-dom";
 import {
   hasUserMaxxedRedditConnections,
   useApplicationData,
-} from "../context/ApplicationStateContext";
-import { Paths } from "../routes";
+} from "@/context/ApplicationStateContext";
+import { Paths } from "@/routes";
 import { LoadingSelect } from "./LoadingSelect";
 
 interface Props {

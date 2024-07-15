@@ -13,25 +13,25 @@ import {
 } from "@chakra-ui/react";
 import { Link as ReactRouterLink } from "react-router-dom";
 import React from "react";
-import { Card } from "../../../components/Card";
+import { Card } from "@/components/Card";
 import { FiTrash2 } from "react-icons/fi";
 import {
   BulkImportSession,
   deleteImportSession,
   getOpenImportSessions,
-} from "../../../api/bulk";
+} from "@/api/bulk";
 import {
   showNotification,
   NotificationType,
   showErrorNotification,
-} from "../../../context/NotificationContext";
-import { Paths } from "../../../routes";
+} from "@/context/NotificationContext";
+import { Paths } from "@/routes";
 import { FaCheckCircle } from "react-icons/fa";
-import { useActionModal } from "../../../components/ActionDialog";
+import { useActionModal } from "@/components/ActionDialog";
 import { DateTime } from "luxon";
-import { useDatePreferences } from "../../../context/ApplicationStateContext";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { truncateStringWithEllipsis } from "../../../utilities/string";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
+import { useIsDesktop } from "@/hooks/desktop";
+import { truncateStringWithEllipsis } from "@/utilities/string";
 
 export function ImportHistoryCard() {
   const { showModal } = useActionModal();

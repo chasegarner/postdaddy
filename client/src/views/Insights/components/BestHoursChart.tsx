@@ -1,7 +1,7 @@
 import React from "react";
 import { useColorMode } from "@chakra-ui/react";
 import { ApexOptions } from "apexcharts";
-import { getHourLabels } from "../series";
+import { getHourLabels } from "@/views/Insights/series";
 import ReactApexChart from "react-apexcharts";
 
 interface Props {

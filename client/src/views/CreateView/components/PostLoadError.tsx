@@ -2,7 +2,7 @@ import { Button, Center, Heading, Icon, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
 import { Link } from "react-router-dom";
-import { Paths } from "../../../routes";
+import { Paths } from "@/routes";
 
 type Props = {
   title: string;

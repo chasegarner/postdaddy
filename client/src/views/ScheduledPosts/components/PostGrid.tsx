@@ -15,13 +15,13 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
-import { PostRow, ScheduledPostRow } from "../../../model/posts";
-import { PostPreview } from "../PostPreview";
-import { useDatePreferences } from "../../../context/ApplicationStateContext";
+import { PostRow, ScheduledPostRow } from "@/model/posts";
+import { PostPreview } from "@/views/ScheduledPosts/PostPreview";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
 import { DateTime } from "luxon";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { getFailedPostErrorData } from "../../../utilities/post-string";
-import { capitalize } from "../../../utilities/string";
+import { useIsDesktop } from "@/hooks/desktop";
+import { getFailedPostErrorData } from "@/utilities/post-string";
+import { capitalize } from "@/utilities/string";
 import { FaQuestionCircle } from "react-icons/fa";
 
 interface Props {

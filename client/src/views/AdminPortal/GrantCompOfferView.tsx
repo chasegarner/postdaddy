@@ -11,15 +11,15 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { Card } from "../../components/Card";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import { PaymentPeriod } from "../../model/subscriptions";
+import { Card } from "@/components/Card";
+import { HeadingGroup } from "@/views/UserSettings/HeadingGroup";
+import { PaymentPeriod } from "@/model/subscriptions";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../context/NotificationContext";
-import { adminSendUserCompOffer } from "../../api/subscriptions";
+} from "@/context/NotificationContext";
+import { adminSendUserCompOffer } from "@/api/subscriptions";
 
 type KnownSubscriptionType = "basic" | "standard" | "premium";
 

@@ -3,7 +3,7 @@ import {
   runGetRequest,
   runPostRequest,
   runPutRequest,
-} from "../client";
+} from "@/client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

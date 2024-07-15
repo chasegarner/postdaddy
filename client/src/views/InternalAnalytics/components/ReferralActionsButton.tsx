@@ -1,5 +1,5 @@
 import React from "react";
-import { UserReferralInfo } from "../../../api/internal_analytics";
+import { UserReferralInfo } from "@/api/internal_analytics";
 import {
   IconButton,
   Menu,
@@ -13,11 +13,11 @@ import { FaEllipsisH } from "react-icons/fa";
 import {
   useApplicationData,
   useReloadApplicationState,
-} from "../../../context/ApplicationStateContext";
-import { attemptSpoof } from "../../../team";
+} from "@/context/ApplicationStateContext";
+import { attemptSpoof } from "@/team";
 import { useNavigate } from "react-router-dom";
-import { Paths } from "../../../routes";
-import { showErrorNotification } from "../../../context/NotificationContext";
+import { Paths } from "@/routes";
+import { showErrorNotification } from "@/context/NotificationContext";
 
 type Props = {
   referral: UserReferralInfo;

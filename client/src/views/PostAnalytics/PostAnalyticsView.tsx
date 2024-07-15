@@ -8,28 +8,28 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaFilter } from "react-icons/fa";
-import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
-import { Card } from "../../components/Card";
-import DateRangePickerButton from "../../components/DateRangePickerButton";
+import { AllPostAnalytics, getAllPostAnalytics } from "@/api/analytics";
+import { Card } from "@/components/Card";
+import DateRangePickerButton from "@/components/DateRangePickerButton";
 import {
   useApplicationData,
   useDatePreferences,
-} from "../../context/ApplicationStateContext";
+} from "@/context/ApplicationStateContext";
 import {
   DateRange,
   getOffsetDateRangeFromToday,
   getSimpleDateFromString,
   makeIsoStringDateRange,
-} from "../../utilities/date";
-import { LoadingView } from "../LoadingView";
+} from "@/utilities/date";
+import { LoadingView } from "@/views/LoadingView";
 import { EnagagementChart } from "./components/EngagementChart";
 import { StatsSummaryStack } from "./components/StatsSummaryStack";
-import { DateRangePresetSelectionButtons } from "../../components/DateRangePresetSelectionButtons";
-import { SubredditSearchableSingleSelectFilterButton } from "../../components/subreddit/SubredditSearchableSingleSelectFilterButton";
-import { useIsDesktop } from "../../hooks/desktop";
-import { ToggleButton } from "../../components/ToggleButton";
-import { SingleSelectFilterButton } from "../../components/filter/button/SingleSelectFilterButton";
-import { setPageTitle } from "../../utilities/title";
+import { DateRangePresetSelectionButtons } from "@/components/DateRangePresetSelectionButtons";
+import { SubredditSearchableSingleSelectFilterButton } from "@/components/subreddit/SubredditSearchableSingleSelectFilterButton";
+import { useIsDesktop } from "@/hooks/desktop";
+import { ToggleButton } from "@/components/ToggleButton";
+import { SingleSelectFilterButton } from "@/components/filter/button/SingleSelectFilterButton";
+import { setPageTitle } from "@/utilities/title";
 
 export function PostAnalyticsView() {
   const { timezone } = useDatePreferences();

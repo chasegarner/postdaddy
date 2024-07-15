@@ -2,9 +2,9 @@ import { Box, useColorMode } from "@chakra-ui/react";
 import { ApexOptions } from "apexcharts";
 import React from "react";
 import ReactApexChart from "react-apexcharts";
-import { BaseAnalytics } from "../../../api/analytics";
-import { DateRange, getSimpleDatesInRange } from "../../../utilities/date";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { BaseAnalytics } from "@/api/analytics";
+import { DateRange, getSimpleDatesInRange } from "@/utilities/date";
+import { useIsDesktop } from "@/hooks/desktop";
 
 interface Props {
   dateRange: DateRange;

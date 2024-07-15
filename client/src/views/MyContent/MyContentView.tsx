@@ -13,26 +13,26 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { GeneralApiErrorType } from "../../api/base";
-import { useActionModal } from "../../components/ActionDialog";
-import { FilesTableView } from "../../components/content/FilesTableView";
+import { GeneralApiErrorType } from "@/api/base";
+import { useActionModal } from "@/components/ActionDialog";
+import { FilesTableView } from "@/components/content/FilesTableView";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../context/NotificationContext";
+} from "@/context/NotificationContext";
 import { AppContextFileStatusBar } from "./components/FileStatusBar";
 import { FileUploadModal } from "./components/FileUploadModal";
 import { ContentToolbar } from "./ContentToolbar";
 import { FileActionsMenu } from "./FileActionsMenu";
 import { ContentPreviewSidebar } from "./ContentPreviewSidebar";
-import { useIsDesktop } from "../../hooks/desktop";
-import { useFileSearchParams, useFiles } from "../../hooks/files";
-import { ContentFile, getUploadStatus } from "../../api/content";
+import { useIsDesktop } from "@/hooks/desktop";
+import { useFileSearchParams, useFiles } from "@/hooks/files";
+import { ContentFile, getUploadStatus } from "@/api/content";
 import { useSearchParams } from "react-router-dom";
 import { FileUploadReportModal } from "./components/FileUploadReportModal";
-import { setPageTitle } from "../../utilities/title";
-import { sleep } from "../../utilities/async";
+import { setPageTitle } from "@/utilities/title";
+import { sleep } from "@/utilities/async";
 
 export function MyContentView() {
   const toast = useToast();

@@ -15,15 +15,15 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import { BsPencilSquare } from "react-icons/bs";
 import { useNavigate } from "react-router-dom";
-import { Paths } from "../../routes";
-import { ManagableDialogProps } from "../../components/ActionDialog";
+import { Paths } from "@/routes";
+import { ManagableDialogProps } from "@/components/ActionDialog";
 import {
   NotificationType,
   showNotification,
-} from "../../context/NotificationContext";
+} from "@/context/NotificationContext";
 
 type OwnProps = {
   accountName: string;

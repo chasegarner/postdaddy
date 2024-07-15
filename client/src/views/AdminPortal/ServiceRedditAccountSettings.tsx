@@ -8,20 +8,20 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import { Card } from "../../components/Card";
+import { HeadingGroup } from "@/views/UserSettings/HeadingGroup";
+import { Card } from "@/components/Card";
 import {
   ServiceRedditAccountType,
   connectServiceRedditAccount,
   deleteRedditServiceAccount,
   getRedditServiceAccountNames,
-} from "../../api/admin";
+} from "@/api/admin";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../context/NotificationContext";
-import { useIsDesktop } from "../../hooks/desktop";
+} from "@/context/NotificationContext";
+import { useIsDesktop } from "@/hooks/desktop";
 
 export function ServiceRedditAccountSettings() {
   const toast = useToast();

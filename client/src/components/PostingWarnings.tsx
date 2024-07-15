@@ -1,8 +1,8 @@
 import { Stack } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { useApplicationData } from "../context/ApplicationStateContext";
-import { Paths } from "../routes";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { Paths } from "@/routes";
 import { Banner } from "./Banner";
 
 interface Props {

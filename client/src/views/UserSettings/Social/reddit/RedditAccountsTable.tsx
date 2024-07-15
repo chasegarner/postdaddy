@@ -1,10 +1,10 @@
 import React from "react";
-import { useIsDesktop } from "../../../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import {
   hasUserMaxxedRedditConnections,
   useApplicationData,
-} from "../../../../context/ApplicationStateContext";
-import { useActionModal } from "../../../../components/ActionDialog";
+} from "@/context/ApplicationStateContext";
+import { useActionModal } from "@/components/ActionDialog";
 import {
   Avatar,
   Box,
@@ -25,18 +25,18 @@ import {
   useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
-import RpTable, { Column } from "../../../../components/BaseTable";
-import { RedditAccount } from "../../../../model/app-context";
-import { AuthorizationError } from "../common";
+import RpTable, { Column } from "@/components/BaseTable";
+import { RedditAccount } from "@/model/app-context";
+import { AuthorizationError } from "@/views/UserSettings/Social/common";
 import { DateTime } from "luxon";
 import { FaEllipsisH, FaLink } from "react-icons/fa";
 import { UpdateRedditAccountSettingsModal } from "./UpdateRedditAccountSettingsModal";
 import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
 import { FiSettings, FiTrash2 } from "react-icons/fi";
 import { BsPlusLg } from "react-icons/bs";
-import { connectRedditAccount } from "../../../../api/reddit";
-import { showErrorNotification } from "../../../../context/NotificationContext";
-import { HelpPaths } from "../../../../routes";
+import { connectRedditAccount } from "@/api/reddit";
+import { showErrorNotification } from "@/context/NotificationContext";
+import { HelpPaths } from "@/routes";
 
 interface Props {
   accounts: RedditAccount[] | undefined;

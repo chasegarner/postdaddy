@@ -23,10 +23,10 @@ import { FaBuildingColumns } from "react-icons/fa6";
 import {
   getPaymentMethod,
   getChangePaymentMethodUrl,
-} from "../../../api/subscriptions";
-import { Card } from "../../../components/Card";
-import { showErrorNotification } from "../../../context/NotificationContext";
-import { PaymentCard } from "../../../model/subscriptions";
+} from "@/api/subscriptions";
+import { Card } from "@/components/Card";
+import { showErrorNotification } from "@/context/NotificationContext";
+import { PaymentCard } from "@/model/subscriptions";
 import { useQuery } from "@tanstack/react-query";
 
 interface Props extends BoxProps {}

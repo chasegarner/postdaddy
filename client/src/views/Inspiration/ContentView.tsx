@@ -1,6 +1,6 @@
 import { Button, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import { GeneralApiErrorType } from "../../api/base";
+import { GeneralApiErrorType } from "@/api/base";
 import {
   getSubredditMedia,
   GetSubredditMediaFailedResponse,
@@ -9,22 +9,22 @@ import {
   GetSubredditMediaSuccessResponse,
   GetSubredditMediaUnavailableResponse,
   SubredditPeriod,
-} from "../../api/subreddits";
-import { IndexLoader } from "../../components/IndexLoader";
-import { showErrorNotification } from "../../context/NotificationContext";
-import { SubredditMediaData } from "../../model/insights";
-import { SubredditAccessError } from "../../model/validation";
-import { Paginator } from "../../utilities/new-page";
-import { BannedView } from "../Access/BannedView";
-import { NoExistView } from "../Access/NoExistView";
-import { OtherErrorView } from "../Access/OtherErrorView";
-import { PrivateView } from "../Access/PrivateView";
-import { QuarantinedView } from "../Access/QuarantinedView";
-import { FlexLoadingView } from "../LoadingView";
+} from "@/api/subreddits";
+import { IndexLoader } from "@/components/IndexLoader";
+import { showErrorNotification } from "@/context/NotificationContext";
+import { SubredditMediaData } from "@/model/insights";
+import { SubredditAccessError } from "@/model/validation";
+import { Paginator } from "@/utilities/new-page";
+import { BannedView } from "@/views/Access/BannedView";
+import { NoExistView } from "@/views/Access/NoExistView";
+import { OtherErrorView } from "@/views/Access/OtherErrorView";
+import { PrivateView } from "@/views/Access/PrivateView";
+import { QuarantinedView } from "@/views/Access/QuarantinedView";
+import { FlexLoadingView } from "@/views/LoadingView";
 import { ContentGallery } from "./ContentGallery";
 import { NoContentView } from "./NoContentView";
-import { TimedOutView } from "../Access/TimedOutView";
-import { ApiErrorView } from "../Access/ApiErrorView";
+import { TimedOutView } from "@/views/Access/TimedOutView";
+import { ApiErrorView } from "@/views/Access/ApiErrorView";
 
 interface Props {
   subreddit: string;

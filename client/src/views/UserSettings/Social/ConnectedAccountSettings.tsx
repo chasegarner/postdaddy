@@ -1,9 +1,9 @@
 import { Stack, StackProps } from "@chakra-ui/react";
 import * as React from "react";
-import { useApplicationData } from "../../../context/ApplicationStateContext";
-import { HeadingGroup } from "../HeadingGroup";
-import { isTeamSelected } from "../../../team";
-import { ConnectedAccountsUpgradeBanner } from "../../../components/marketing/ConnectedAccountsUpgradeBanner";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { HeadingGroup } from "@/views/UserSettings/HeadingGroup";
+import { isTeamSelected } from "@/team";
+import { ConnectedAccountsUpgradeBanner } from "@/components/marketing/ConnectedAccountsUpgradeBanner";
 import { RedgifsAccountsTable } from "./redgifs/RedgifsAccountsTable";
 import { RedditAccountsTable } from "./reddit/RedditAccountsTable";
 import { TikTokAccountsTable } from "./tiktok/TikTokAccountsTable";

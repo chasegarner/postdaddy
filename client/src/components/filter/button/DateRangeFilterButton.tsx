@@ -17,7 +17,7 @@ import {
 import { DateTime } from "luxon";
 import { FiX } from "react-icons/fi";
 import { ChevronDownIcon } from "@chakra-ui/icons";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 
 export type DateMode = "past" | "future" | "all";
 

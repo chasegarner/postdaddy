@@ -14,9 +14,9 @@ import { ConnectedAccountSettings } from "./Social/ConnectedAccountSettings";
 import { AccountPreferences } from "./Preferences/AccountPreferences";
 import { SubscriptionSettings } from "./SubscriptionSettings";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Paths } from "../../routes";
+import { Paths } from "@/routes";
 import { DangerZoneSettings } from "./Preferences/Privacy/DangerZoneSettings";
-import { setPageTitle } from "../../utilities/title";
+import { setPageTitle } from "@/utilities/title";
 import { EmailPreferences } from "./Preferences/EmailPreferences";
 
 const TabToPath: Partial<Record<Paths, number>> = {

@@ -18,7 +18,7 @@ import {
 import { useCombobox, useMultipleSelection } from "downshift";
 import React from "react";
 import { FiTag } from "react-icons/fi";
-import { ContentFile } from "../../../api/content";
+import { ContentFile } from "@/api/content";
 
 interface Props {
   file: ContentFile;

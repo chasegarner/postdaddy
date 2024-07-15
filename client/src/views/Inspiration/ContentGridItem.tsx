@@ -23,7 +23,7 @@ import {
   FaYoutube,
 } from "react-icons/fa";
 import { TbLetterR } from "react-icons/tb";
-import { SubredditMediaData } from "../../model/insights";
+import { SubredditMediaData } from "@/model/insights";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
 
 interface Props {

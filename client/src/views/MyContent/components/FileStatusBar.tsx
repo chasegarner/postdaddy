@@ -6,9 +6,9 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
-import { FileStats } from "../../../api/context";
-import { useApplicationData } from "../../../context/ApplicationStateContext";
-import { formatBytes } from "../../../utilities/string";
+import { FileStats } from "@/api/context";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { formatBytes } from "@/utilities/string";
 
 interface AppContextFileStatusBarProps {
   stats: FileStats | "error" | undefined;

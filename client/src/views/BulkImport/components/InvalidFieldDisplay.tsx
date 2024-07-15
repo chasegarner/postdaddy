@@ -1,6 +1,6 @@
 import { HStack, Text } from "@chakra-ui/react";
 import React from "react";
-import { HelpCircle } from "../../../components/HelpCircle";
+import { HelpCircle } from "@/components/HelpCircle";
 
 interface Props {
   content: JSX.Element | string | null | undefined;

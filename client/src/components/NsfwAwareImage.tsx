@@ -1,6 +1,6 @@
 import { Box, BoxProps, Button, Image, ImageProps } from "@chakra-ui/react";
 import React from "react";
-import { useApplicationData } from "../context/ApplicationStateContext";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 
 interface Props {
   src: string;

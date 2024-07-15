@@ -1,6 +1,6 @@
 import { Box, BoxProps, Textarea, TextareaProps } from "@chakra-ui/react";
 import React from "react";
-import { useEditable } from "../headless/editable";
+import { useEditable } from "@/headless/editable";
 
 interface Props {
   editable: ReturnType<typeof useEditable>;

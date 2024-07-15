@@ -1,19 +1,19 @@
 import React from "react";
-import { PostContentUploadData } from "../../../model/posts";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
-import DialogBox from "../../../components/DialogBox";
+import { PostContentUploadData } from "@/model/posts";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import DialogBox from "@/components/DialogBox";
 import { Center, Link, Spinner, Stack, Text, useToast } from "@chakra-ui/react";
 import {
   GetUploadedContentDataResponse,
   deleteUploadedContent,
   getUploadedContentData,
-} from "../../../api/uploads";
-import { ThirdPartyUploadProvider } from "../../../model/app-context";
+} from "@/api/uploads";
+import { ThirdPartyUploadProvider } from "@/model/app-context";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../../context/NotificationContext";
+} from "@/context/NotificationContext";
 
 interface OwnProps {
   postId: string;

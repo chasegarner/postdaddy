@@ -1,5 +1,5 @@
 import React from "react";
-import { GeneralApiErrorType } from "../../api/base";
+import { GeneralApiErrorType } from "@/api/base";
 import {
   ContentClassification,
   ContentFile,
@@ -7,9 +7,9 @@ import {
   GetAllContentResponse,
   getAllContentSubsequent,
   RedditPostDestinationFilter,
-} from "../../api/content";
-import { usePaginator } from "../../utilities/new-page";
-import { RedditSubmissionFilter } from "../../hooks/files";
+} from "@/api/content";
+import { usePaginator } from "@/utilities/new-page";
+import { RedditSubmissionFilter } from "@/hooks/files";
 
 export const CONTENT_SORT_BY_VALUES = [
   "name",

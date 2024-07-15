@@ -1,9 +1,9 @@
 import { FormControl, FormErrorMessage, FormLabel } from "@chakra-ui/react";
 import React from "react";
-import { RedditAccountSelect } from "../../../components/RedditSelect";
-import { useApplicationData } from "../../../context/ApplicationStateContext";
+import { RedditAccountSelect } from "@/components/RedditSelect";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 import { FormikProps } from "formik";
-import { CreateStandalonePostState } from "../../../model/standalone";
+import { CreateStandalonePostState } from "@/model/standalone";
 
 type FormikWithAccountField = Pick<CreateStandalonePostState, "account">;
 

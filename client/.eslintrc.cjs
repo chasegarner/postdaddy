@@ -12,6 +12,7 @@ module.exports = {
     "immutable",
     "jsx-a11y",
     "no-constructor-bind",
+    "no-relative-import-paths",
     "promise",
     "sonarjs",
     "unicorn",
@@ -84,6 +85,10 @@ module.exports = {
     "no-mixed-operators": "off", // Doesn't work with Prettier
     "no-nested-ternary": "error",
     "no-plusplus": ["error", { "allowForLoopAfterthoughts": true }],
+    "no-relative-import-paths/no-relative-import-paths": [
+      "warn",
+      { "allowSameFolder": true, "prefix": "@", "rootDir": "src" }
+    ],
     "no-shadow": "off", // False positive found
     "no-ternary": "off",
     "no-undefined": "off",

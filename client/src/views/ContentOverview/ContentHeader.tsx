@@ -12,7 +12,7 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
-import { ReusableContent } from "../../model/posts";
+import { ReusableContent } from "@/model/posts";
 import { ImageWithOverlay } from "./ImageWithOverlay";
 
 interface Props {

@@ -1,7 +1,7 @@
 import { Button, Heading, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FaRedo } from "react-icons/fa";
-import { FullScreenErrorLayout } from "../../layout/FullScreenErrorLayout";
+import { FullScreenErrorLayout } from "@/layout/FullScreenErrorLayout";
 
 export function ApplicationErrorView() {
   const [reloading, setReloading] = React.useState(false);

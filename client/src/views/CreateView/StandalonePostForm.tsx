@@ -17,14 +17,14 @@ import {
   unstable_useBlocker as useBlocker,
   useNavigate,
 } from "react-router-dom";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
+import { HeadingGroup } from "@/views/UserSettings/HeadingGroup";
 import {
   CreateStandalonePostSchema,
   CreateStandalonePostState,
-} from "../../model/standalone";
+} from "@/model/standalone";
 import * as Yup from "yup";
-import { HelpPaths, Paths } from "../../routes";
-import { RedditPostValidationRules } from "../../model/validation";
+import { HelpPaths, Paths } from "@/routes";
+import { RedditPostValidationRules } from "@/model/validation";
 import { FormRedditAccountSelect } from "./controls/FormRedditAccountSelect";
 import { FormSubredditSelect } from "./controls/FormSubredditSelect";
 import { FormTitleInput } from "./controls/FormTitleInput";
@@ -35,22 +35,22 @@ import { FormPostTags } from "./controls/FormPostTags";
 import { FormPostFlair } from "./controls/FormPostFlair";
 import { FormPostTypeRadio } from "./controls/FormPostTypeRadio";
 import { FormTouchType, useBasePostEditor } from "./hooks";
-import DialogBox from "../../components/DialogBox";
-import { useBeforeUnload } from "../../hooks/unload";
-import { PostingWarnings } from "../../components/PostingWarnings";
-import { useActionModal } from "../../components/ActionDialog";
-import { useIsDesktop } from "../../hooks/desktop";
+import DialogBox from "@/components/DialogBox";
+import { useBeforeUnload } from "@/hooks/unload";
+import { PostingWarnings } from "@/components/PostingWarnings";
+import { useActionModal } from "@/components/ActionDialog";
+import { useIsDesktop } from "@/hooks/desktop";
 import { useQueryClient } from "@tanstack/react-query";
-import { Query } from "../../query";
-import { SplitMenuButton } from "../../components/filter/button/SplitMenuButton";
+import { Query } from "@/query";
+import { SplitMenuButton } from "@/components/filter/button/SplitMenuButton";
 import { FiCopy, FiPlus } from "react-icons/fi";
-import { useDatePreferences } from "../../context/ApplicationStateContext";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
 import { buildCleanFormState, getInitialDate } from "./shared";
 import { Crisp } from "crisp-sdk-web";
 import {
   NotificationType,
   showNotification,
-} from "../../context/NotificationContext";
+} from "@/context/NotificationContext";
 import { FormIncludeComment } from "./controls/FormIncludeComment";
 import { FormPostAutoDeletion } from "./controls/FormPostAutoDeletion";
 import { FormScheduledDateInput } from "./controls/FormScheduledDateInput";

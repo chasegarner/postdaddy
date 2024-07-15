@@ -1,6 +1,6 @@
-import { useReloadApplicationState } from "../context/ApplicationStateContext";
-import { AllSettings } from "../model/app-context";
-import { runPutRequest } from "../client";
+import { useReloadApplicationState } from "@/context/ApplicationStateContext";
+import { AllSettings } from "@/model/app-context";
+import { runPutRequest } from "@/client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,

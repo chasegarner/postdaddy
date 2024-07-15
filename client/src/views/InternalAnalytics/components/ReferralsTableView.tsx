@@ -18,11 +18,11 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import React from "react";
-import { UserReferralInfo } from "../../../api/internal_analytics";
-import { useDatePreferences } from "../../../context/ApplicationStateContext";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { UserReferralInfo } from "@/api/internal_analytics";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
+import { useIsDesktop } from "@/hooks/desktop";
 import { FaExclamationTriangle } from "react-icons/fa";
-import { makeShortFormatDate } from "../../../utilities/date";
+import { makeShortFormatDate } from "@/utilities/date";
 
 import { UAParser } from "ua-parser-js";
 import { UserAgentDataRow } from "./UserAgentDataRow";
@@ -34,8 +34,11 @@ import {
   knownCampaignTypesToUserFriendlyName,
   knownMediumTypesToUserFriendlyName,
   knownReferralTypesToUserFriendlyName,
-} from "../types";
-import { getCountryName, getFlagForCountry } from "../common";
+} from "@/views/InternalAnalytics/types";
+import {
+  getCountryName,
+  getFlagForCountry,
+} from "@/views/InternalAnalytics/common";
 
 interface Props {
   referrals: UserReferralInfo[] | undefined;

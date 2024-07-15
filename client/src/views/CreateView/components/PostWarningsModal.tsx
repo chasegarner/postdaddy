@@ -13,8 +13,8 @@ import {
   UnorderedList,
 } from "@chakra-ui/react";
 import React from "react";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { ManagableDialogProps } from "../../../components/ActionDialog";
+import { useIsDesktop } from "@/hooks/desktop";
+import { ManagableDialogProps } from "@/components/ActionDialog";
 import {
   ContentPreviouslyScheduledToSubredditWarning,
   ContentUsedWarning,
@@ -22,8 +22,8 @@ import {
   PostScheduledWithin24HoursInTheSameSubredditWarning,
   PostWarning,
   VideoTooLongForRedgifsWarning,
-} from "../../../api/warnings";
-import { HelpPaths } from "../../../routes";
+} from "@/api/warnings";
+import { HelpPaths } from "@/routes";
 import { FiEdit } from "react-icons/fi";
 
 type OwnProps = {

@@ -1,10 +1,10 @@
 import React from "react";
 import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
 import { ContentGridItem } from "./ContentGridItem";
-import { SubredditMediaData } from "../../model/insights";
-import { runSimpleGetRequest } from "../../client";
-import { useApplicationData } from "../../context/ApplicationStateContext";
-import { LoadingView } from "../LoadingView";
+import { SubredditMediaData } from "@/model/insights";
+import { runSimpleGetRequest } from "@/client";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { LoadingView } from "@/views/LoadingView";
 
 interface Props {
   data: SubredditMediaData[];

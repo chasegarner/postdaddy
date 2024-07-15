@@ -1,8 +1,8 @@
 import { Button, HStack, Heading, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { Link } from "react-router-dom";
-import { Paths } from "../../../routes";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { Paths } from "@/routes";
+import { useIsDesktop } from "@/hooks/desktop";
 import { BsPencilSquare } from "react-icons/bs";
 
 interface Props {

@@ -14,13 +14,13 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FiInfo } from "react-icons/fi";
-import { resendVerificationEmail } from "../api/verify";
+import { resendVerificationEmail } from "@/api/verify";
 import {
   showNotification,
   NotificationType,
   showErrorNotification,
-} from "../context/NotificationContext";
-import { useApplicationData } from "../context/ApplicationStateContext";
+} from "@/context/NotificationContext";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 
 interface Props extends StackProps {}
 

@@ -1,16 +1,16 @@
 import { Center, Spinner, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import { ManagableDialogProps } from "../../../../components/ActionDialog";
-import DialogBox from "../../../../components/DialogBox";
+import { ManagableDialogProps } from "@/components/ActionDialog";
+import DialogBox from "@/components/DialogBox";
 import {
   NotificationType,
   showNotification,
   showErrorNotification,
-} from "../../../../context/NotificationContext";
-import { TikTokAccount } from "../../../../model/app-context";
-import { useReloadApplicationState } from "../../../../context/ApplicationStateContext";
-import { previewDeleteRedditAccount } from "../../../../api/reddit";
-import { deleteTikTokAccount } from "../../../../api/tiktok";
+} from "@/context/NotificationContext";
+import { TikTokAccount } from "@/model/app-context";
+import { useReloadApplicationState } from "@/context/ApplicationStateContext";
+import { previewDeleteRedditAccount } from "@/api/reddit";
+import { deleteTikTokAccount } from "@/api/tiktok";
 
 interface OwnProps {
   account: TikTokAccount;

@@ -1,16 +1,16 @@
 import { Stack, StackProps, useToast } from "@chakra-ui/react";
 import * as React from "react";
-import { UsageCard } from "../../components/UsageCard";
-import { useApplicationData } from "../../context/ApplicationStateContext";
-import { ManageSubscriptionsView } from "../Subscription/ManageSubscriptionsView";
-import { PickSubscriptionView } from "../Subscription/PickSubscriptionView";
+import { UsageCard } from "@/components/UsageCard";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { ManageSubscriptionsView } from "@/views/Subscription/ManageSubscriptionsView";
+import { PickSubscriptionView } from "@/views/Subscription/PickSubscriptionView";
 import { HeadingGroup } from "./HeadingGroup";
-import { CompOfferSubscriptionView } from "../Subscription/CompOfferSubscriptionView";
+import { CompOfferSubscriptionView } from "@/views/Subscription/CompOfferSubscriptionView";
 import { useSearchParams } from "react-router-dom";
 import {
   NotificationType,
   showNotification,
-} from "../../context/NotificationContext";
+} from "@/context/NotificationContext";
 
 export function SubscriptionSettings(props: StackProps) {
   const appData = useApplicationData();

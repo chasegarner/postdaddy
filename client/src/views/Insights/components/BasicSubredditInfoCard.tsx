@@ -1,10 +1,10 @@
 import { Badge, HStack, Stack, Text } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
-import { SubredditAttributes } from "../../../api/subreddits";
-import { Card } from "../../../components/Card";
-import { NsfwAwareImage } from "../../../components/NsfwAwareImage";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { SubredditAttributes } from "@/api/subreddits";
+import { Card } from "@/components/Card";
+import { NsfwAwareImage } from "@/components/NsfwAwareImage";
+import { useIsDesktop } from "@/hooks/desktop";
 
 interface Props {
   attributes: SubredditAttributes;

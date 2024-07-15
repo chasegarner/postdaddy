@@ -12,7 +12,7 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaSortAmountDown } from "react-icons/fa";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import { ContentSortBy, ContentSortOrder } from "./paging";
 
 interface Props {

@@ -12,7 +12,7 @@ import {
   DrawerProps,
   useDisclosure,
 } from "@chakra-ui/react";
-import { actionStackStore } from "../utilities/ActionStack/action-stack.store";
+import { actionStackStore } from "@/utilities/ActionStack/action-stack.store";
 
 interface DrawerOptions {
   title: React.ReactNode;

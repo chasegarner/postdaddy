@@ -1,11 +1,11 @@
 import * as React from "react";
-import { AsyncApiResponse } from "../api/base";
+import { AsyncApiResponse } from "@/api/base";
 import {
   ApplicationData,
   RedditPostContext,
   getApplicationData,
   getRedditPostContext,
-} from "../api/context";
+} from "@/api/context";
 
 interface LoadUserInfoAction {
   type: "load";

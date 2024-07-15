@@ -1,16 +1,16 @@
 import { Grid, GridItem, Input, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import DialogBox from "../../../../components/DialogBox";
+import DialogBox from "@/components/DialogBox";
 import {
   showNotification,
   NotificationType,
-} from "../../../../context/NotificationContext";
-import { updateEmailAddress } from "../../../../api/user";
+} from "@/context/NotificationContext";
+import { updateEmailAddress } from "@/api/user";
 import {
   useApplicationData,
   useReloadApplicationState,
-} from "../../../../context/ApplicationStateContext";
-import { ManagableDialogProps } from "../../../../components/ActionDialog";
+} from "@/context/ApplicationStateContext";
+import { ManagableDialogProps } from "@/components/ActionDialog";
 
 type Props = ManagableDialogProps & {};
 

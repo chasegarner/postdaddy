@@ -9,8 +9,8 @@ import {
   Textarea,
 } from "@chakra-ui/react";
 import React from "react";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { CreateStandalonePostState } from "../../../model/standalone";
+import { useIsDesktop } from "@/hooks/desktop";
+import { CreateStandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
 type FormikWithCommentFields = Pick<

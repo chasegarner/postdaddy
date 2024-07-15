@@ -1,9 +1,9 @@
 import React from "react";
-import { TikTokAccount } from "../../../../model/app-context";
-import { useIsDesktop } from "../../../../hooks/desktop";
+import { TikTokAccount } from "@/model/app-context";
+import { useIsDesktop } from "@/hooks/desktop";
 import { useSearchParams } from "react-router-dom";
-import { useApplicationData } from "../../../../context/ApplicationStateContext";
-import { useActionModal } from "../../../../components/ActionDialog";
+import { useApplicationData } from "@/context/ApplicationStateContext";
+import { useActionModal } from "@/components/ActionDialog";
 import {
   Avatar,
   Box,
@@ -19,12 +19,12 @@ import {
   useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
-import { connectTikTokAccount } from "../../../../api/tiktok";
-import { showErrorNotification } from "../../../../context/NotificationContext";
-import RpTable, { Column } from "../../../../components/BaseTable";
+import { connectTikTokAccount } from "@/api/tiktok";
+import { showErrorNotification } from "@/context/NotificationContext";
+import RpTable, { Column } from "@/components/BaseTable";
 import { BsPlusLg } from "react-icons/bs";
 import { FiRefreshCcw, FiTrash2 } from "react-icons/fi";
-import { AuthorizationError } from "../common";
+import { AuthorizationError } from "@/views/UserSettings/Social/common";
 import { DeleteTikTokAccountModal } from "./DeleteTikTokAccountModal";
 
 interface Props {

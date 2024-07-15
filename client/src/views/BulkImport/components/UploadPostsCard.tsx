@@ -1,16 +1,16 @@
 import { HStack, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { DuplicateColumnsError, ServerError } from "../../../api/bulk";
-import { Card } from "../../../components/Card";
-import { CsvDropzone } from "../../../components/CsvDropzone";
+import { DuplicateColumnsError, ServerError } from "@/api/bulk";
+import { Card } from "@/components/Card";
+import { CsvDropzone } from "@/components/CsvDropzone";
 import {
   showNotification,
   NotificationType,
-} from "../../../context/NotificationContext";
-import { Paths } from "../../../routes";
-import { makeGrammaticalList } from "../../../utilities/string";
-import { useIsDesktop } from "../../../hooks/desktop";
+} from "@/context/NotificationContext";
+import { Paths } from "@/routes";
+import { makeGrammaticalList } from "@/utilities/string";
+import { useIsDesktop } from "@/hooks/desktop";
 import { InstructionsList } from "./InstructionsList";
 import { TemplateDownloadButton } from "./TemplateDownloadButton";
 

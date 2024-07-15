@@ -3,17 +3,17 @@ import { DateTime } from "luxon";
 import {
   CreateStandalonePostSchema,
   CreateStandalonePostState,
-} from "../../model/standalone";
-import { RedditPostValidationRules } from "../../model/validation";
-import { Paths } from "../../routes";
+} from "@/model/standalone";
+import { RedditPostValidationRules } from "@/model/validation";
+import { Paths } from "@/routes";
 import * as Yup from "yup";
 import {
   createStandalonePost,
   CreateStandalonePostPayload,
   editStandalonePost,
-} from "../../api/post";
-import { DeletionOptions } from "../../model/posts";
-import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
+} from "@/api/post";
+import { DeletionOptions } from "@/model/posts";
+import { fromMonthDay, nowWithTimezoneOffset } from "@/utilities/date";
 
 // TODO: Some things in here are verified by the rules and others are not. Should probably be one way or the other.
 // I've put them in here so I don't have to nuke the contents of the content box in the form if it's a title only

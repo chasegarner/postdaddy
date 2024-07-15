@@ -13,10 +13,10 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
-import { getCreatorData, GetCreatorInsightsResponse } from "../../api/creators";
-import { Card } from "../../components/Card";
-import { useDatePreferences } from "../../context/ApplicationStateContext";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
+import { getCreatorData, GetCreatorInsightsResponse } from "@/api/creators";
+import { Card } from "@/components/Card";
+import { useDatePreferences } from "@/context/ApplicationStateContext";
+import { HeadingGroup } from "@/views/UserSettings/HeadingGroup";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { CreatorSelectionInput } from "./components/CreatorSelectionInput";
 import { TopTitlesTable } from "./components/TopTitlesTable";

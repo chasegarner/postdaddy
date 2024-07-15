@@ -1,7 +1,7 @@
 import { Flex, HStack, Image, Text, TextProps } from "@chakra-ui/react";
 import React from "react";
-import { LinkFlair } from "../../../api/subreddits";
-import { CustomSelect } from "../../../components/CustomSelect";
+import { LinkFlair } from "@/api/subreddits";
+import { CustomSelect } from "@/components/CustomSelect";
 
 interface Props {
   flair: LinkFlair[] | undefined;

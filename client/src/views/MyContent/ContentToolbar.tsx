@@ -2,17 +2,17 @@ import { Button, Collapse, Divider, HStack, Stack } from "@chakra-ui/react";
 import React from "react";
 import { FaFilter } from "react-icons/fa";
 import { FiUpload } from "react-icons/fi";
-import { ToggleButton } from "../../components/ToggleButton";
+import { ToggleButton } from "@/components/ToggleButton";
 import { SortMenu } from "./SortMenu";
-import { ContentClassification, ContentFile } from "../../api/content";
-import { SingleSelectFilterButton } from "../../components/filter/button/SingleSelectFilterButton";
-import { SearchableSingleSelectFilterButton } from "../../components/filter/button/SearchableSingleSelectFilterButton";
-import { useIsDesktop } from "../../hooks/desktop";
+import { ContentClassification, ContentFile } from "@/api/content";
+import { SingleSelectFilterButton } from "@/components/filter/button/SingleSelectFilterButton";
+import { SearchableSingleSelectFilterButton } from "@/components/filter/button/SearchableSingleSelectFilterButton";
+import { useIsDesktop } from "@/hooks/desktop";
 import { ContentSortBy, ContentSortOrder } from "./paging";
-import { ProxyActionFilterButton } from "../../components/filter/button/ProxyActionFilterButton";
-import { useActionModal } from "../../components/ActionDialog";
+import { ProxyActionFilterButton } from "@/components/filter/button/ProxyActionFilterButton";
+import { useActionModal } from "@/components/ActionDialog";
 import { SubmissionStatusSelectModal } from "./components/SubmissionStatusSelectModal";
-import { RedditSubmissionFilter } from "../../hooks/files";
+import { RedditSubmissionFilter } from "@/hooks/files";
 
 const typeOptions = [
   {

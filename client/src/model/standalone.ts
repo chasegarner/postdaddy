@@ -8,9 +8,9 @@ import {
   getCurrentMinute,
   getToday,
   isToday,
-} from "../utilities/date";
+} from "@/utilities/date";
 import { RedditPostValidationRules } from "./validation";
-import { LinkFlair } from "../api/subreddits";
+import { LinkFlair } from "@/api/subreddits";
 
 function escapeRegExp(value: string) {
   return value.replaceAll(/[$()*+.?[\\\]^{|}]/g, "\\$&"); // $& means the whole matched string

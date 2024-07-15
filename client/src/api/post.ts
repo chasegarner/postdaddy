@@ -3,20 +3,20 @@ import {
   PostRequestContent,
   PostRow,
   PostStatus,
-} from "../model/posts";
+} from "@/model/posts";
 import {
   runDeleteRequest,
   runGetRequest,
   runPostRequest,
   runPutRequest,
-} from "../client";
+} from "@/client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
   getApiEndpoint,
   makeApiResponse,
 } from "./base";
-import { makeVeryShortFormatDate } from "../utilities/date";
+import { makeVeryShortFormatDate } from "@/utilities/date";
 import { ApplicationData } from "./context";
 import { TypedApiErrorType } from "./error";
 import { PostWarnings } from "./warnings";

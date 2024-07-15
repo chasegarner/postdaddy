@@ -1,24 +1,24 @@
 import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { useParams } from "react-router-dom";
-import { getPost } from "../../api/post";
+import { getPost } from "@/api/post";
 import {
   useDatePreferences,
   useApplicationData,
   useReloadRedditPostContext,
-} from "../../context/ApplicationStateContext";
-import { PostRow } from "../../model/posts";
+} from "@/context/ApplicationStateContext";
+import { PostRow } from "@/model/posts";
 import { editPost, splitDate } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
   NotificationType,
   showNotification,
   showTypedErrorNotification,
-} from "../../context/NotificationContext";
-import { setPageTitle } from "../../utilities/title";
-import { sleep } from "../../utilities/async";
+} from "@/context/NotificationContext";
+import { setPageTitle } from "@/utilities/title";
+import { sleep } from "@/utilities/async";
 import { NonUniquePostLinkModal } from "./components/NonUniquePostLinkModal";
-import { useActionModal } from "../../components/ActionDialog";
+import { useActionModal } from "@/components/ActionDialog";
 import { PostWarningsModal } from "./components/PostWarningsModal";
 import { PostLoadError } from "./components/PostLoadError";
 import { PostLoadingSpinner } from "./components/PostLoadingSpinner";

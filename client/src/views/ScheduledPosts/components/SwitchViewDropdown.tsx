@@ -20,8 +20,8 @@ import {
   FaListUl,
 } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Paths } from "../../../routes";
-import { useApplicationData } from "../../../context/ApplicationStateContext";
+import { Paths } from "@/routes";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 
 const locationToButtonData: Partial<
   Record<Paths, { label: string; icon: React.ReactElement }>

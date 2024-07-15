@@ -1,10 +1,10 @@
 import { Badge, HStack, IconButton, Link, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FiExternalLink } from "react-icons/fi";
-import { MostConsistentCreatorData } from "../../../api/subreddits";
-import RpTable, { Column } from "../../../components/BaseTable";
-import { useIsDesktop } from "../../../hooks/desktop";
-import { useApplicationData } from "../../../context/ApplicationStateContext";
+import { MostConsistentCreatorData } from "@/api/subreddits";
+import RpTable, { Column } from "@/components/BaseTable";
+import { useIsDesktop } from "@/hooks/desktop";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 
 interface ConsistentContentCreatorsProps {
   rows: MostConsistentCreatorData[];

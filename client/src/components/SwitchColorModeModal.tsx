@@ -14,13 +14,13 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaCog, FaMoon, FaSun } from "react-icons/fa";
-import { updateSettings } from "../api/settings";
-import { showErrorNotification } from "../context/NotificationContext";
+import { updateSettings } from "@/api/settings";
+import { showErrorNotification } from "@/context/NotificationContext";
 import {
   useApplicationData,
   useReloadApplicationState,
-} from "../context/ApplicationStateContext";
-import { AllSettings } from "../model/app-context";
+} from "@/context/ApplicationStateContext";
+import { AllSettings } from "@/model/app-context";
 import { ManagableDialogProps } from "./ActionDialog";
 import { RadioCard, RadioCardGroup } from "./RadioCardGroup";
 

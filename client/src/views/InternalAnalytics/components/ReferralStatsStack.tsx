@@ -1,5 +1,5 @@
 import React from "react";
-import { useIsDesktop } from "../../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import {
   Grid,
   GridItem,
@@ -8,10 +8,10 @@ import {
   StatLabel,
   StatNumber,
 } from "@chakra-ui/react";
-import { Card } from "../../../components/Card";
-import { UserReferralInfo } from "../../../api/internal_analytics";
-import { formatPercentage } from "../../../utilities/number";
-import { CustomerType } from "../types";
+import { Card } from "@/components/Card";
+import { UserReferralInfo } from "@/api/internal_analytics";
+import { formatPercentage } from "@/utilities/number";
+import { CustomerType } from "@/views/InternalAnalytics/types";
 
 type Props = {
   referrals: UserReferralInfo[] | undefined | "error";

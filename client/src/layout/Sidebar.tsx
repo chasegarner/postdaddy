@@ -1,11 +1,11 @@
 import { Flex, Stack, useColorMode, useColorModeValue } from "@chakra-ui/react";
 import * as React from "react";
 import { FiSettings, FiTrendingUp } from "react-icons/fi";
-import { Paths } from "../routes";
+import { Paths } from "@/routes";
 import {
   getInviteCount,
   useApplicationData,
-} from "../context/ApplicationStateContext";
+} from "@/context/ApplicationStateContext";
 import {
   FaChartBar,
   FaImages,
@@ -18,10 +18,10 @@ import { RiLayoutMasonryFill } from "react-icons/ri";
 import { CreateContentButton } from "./IconButtonSidebar/CreateContentButton";
 import { SidebarItem } from "./SidebarItem";
 import { SidebarGroup } from "./SidebarGroup";
-import { useActionModal } from "../components/ActionDialog";
-import { SidebarFrillWidget } from "../components/frill/SidebarFrillWidget";
-import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
-import { UserMenu } from "../components/UserMenu";
+import { useActionModal } from "@/components/ActionDialog";
+import { SidebarFrillWidget } from "@/components/frill/SidebarFrillWidget";
+import { SwitchColorModeModal } from "@/components/SwitchColorModeModal";
+import { UserMenu } from "@/components/UserMenu";
 import { AccountMenuButton } from "./IconButtonSidebar/AccountMenuButton";
 
 interface Props {

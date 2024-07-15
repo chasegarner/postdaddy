@@ -4,8 +4,8 @@ import {
   ContentClassification,
   ContentFile,
   updateContentClassification,
-} from "../../../api/content";
-import { showErrorNotification } from "../../../context/NotificationContext";
+} from "@/api/content";
+import { showErrorNotification } from "@/context/NotificationContext";
 import { FileContentClassificationSelect } from "./FileContentClassificationSelect";
 
 interface Props {
