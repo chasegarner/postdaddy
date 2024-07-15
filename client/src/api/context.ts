@@ -52,7 +52,7 @@ export interface RedditPostContext {
   failed: number;
 }
 
-interface InnerContext {
+interface SocialsContext {
   reddit: {
     accounts: RedditAccount[];
     post_stats: RedditPostContext;
@@ -114,7 +114,7 @@ interface SubscriptionInfo {
 
 export interface ApplicationData {
   user: UserInformation;
-  context: InnerContext;
+  context: SocialsContext;
   subscription: SubscriptionInfo;
   flags?: string[];
   experiments?: string[];

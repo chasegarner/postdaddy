@@ -9,6 +9,7 @@
     "lib": ["DOM", "ESNext", "ESNext.Intl"],
     "module": "esnext",
     "moduleResolution": "Node",
+    "paths": { "@/*": ["src/*"] },
     "noImplicitOverride": true,
     "noImplicitReturns": true,
     "noPropertyAccessFromIndexSignature": true,

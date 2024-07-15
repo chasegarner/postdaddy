@@ -21,31 +21,31 @@ import {
   showNotification,
   NotificationType,
   showErrorNotification,
-} from "../../context/NotificationContext";
-import { LifecycleStatus, PostRow } from "../../model/posts";
+} from "@/context/NotificationContext";
+import { LifecycleStatus, PostRow } from "@/model/posts";
 import { FilterToolbar } from "./NewFilterToolbar";
-import { DateRange } from "../../utilities/date";
+import { DateRange } from "@/utilities/date";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { SortOrder } from "./PostTableView";
-import { deletePost } from "../../api/post";
+import { deletePost } from "@/api/post";
 import { FaFilter } from "react-icons/fa";
-import { ToggleButton } from "../../components/ToggleButton";
-import { useActionModal } from "../../components/ActionDialog";
-import { GeneralApiErrorType } from "../../api/base";
+import { ToggleButton } from "@/components/ToggleButton";
+import { useActionModal } from "@/components/ActionDialog";
+import { GeneralApiErrorType } from "@/api/base";
 import { SwitchViewLabel } from "./components/SwitchViewDropdown";
 import { usePostsPaginator } from "./paging";
-import { useIsDesktop } from "../../hooks/desktop";
+import { useIsDesktop } from "@/hooks/desktop";
 import { SortMenu } from "./components/SortMenu";
-import { getRedditAccountFilters } from "../../api/reddit";
-import { Paths } from "../../routes";
+import { getRedditAccountFilters } from "@/api/reddit";
+import { Paths } from "@/routes";
 import {
   useApplicationData,
   useReloadRedditPostContext,
-} from "../../context/ApplicationStateContext";
+} from "@/context/ApplicationStateContext";
 import { useQueryClient } from "@tanstack/react-query";
-import { Query } from "../../query";
-import { sleep } from "../../utilities/async";
-import { PostCountUpgradeBanner } from "../../components/marketing/PostCountUpgradeBanner";
+import { Query } from "@/query";
+import { sleep } from "@/utilities/async";
+import { PostCountUpgradeBanner } from "@/components/marketing/PostCountUpgradeBanner";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;

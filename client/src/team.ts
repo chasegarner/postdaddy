@@ -24,13 +24,13 @@ export function clearAllSpoofing() {
   localStorage.removeItem("context");
 }
 
-export function getActiveTeam(appContext: ApplicationData) {
+export function getActiveTeam(appData: ApplicationData) {
   const teamId = getActiveTeamId();
-  return appContext.user.teams?.find((team) => team.id === teamId);
+  return appData.user.teams?.find((team) => team.id === teamId);
 }
 
-export function isTeamAdmin(appContext: ApplicationData) {
-  const team = getActiveTeam(appContext);
+export function isTeamAdmin(appData: ApplicationData) {
+  const team = getActiveTeam(appData);
   return team && team.role !== "member";
 }
 
