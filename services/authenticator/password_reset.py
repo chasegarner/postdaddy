@@ -6,7 +6,7 @@ from shared.date import get_iso_time_string, now, was_at_least_x_minutes_ago_iso
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
 from shared.error import ResourceNotFoundError
-from shared.user import UserManager
+from shared.user import UserDoesNotExistError, UserManager
 from shared.util import make_short_uuid
 
 logger = logging.getLogger(__name__)
@@ -40,8 +40,9 @@ class PasswordUpdater:
         self._email_sender = email_sender
 
     def initiate_password_reset(self, email_address: str):
-        user = self._user_manager.get_user_by_email_address(email_address)
-        if not user:
+        try:
+            user = self._user_manager.get_user_by_email_address(email_address)
+        except UserDoesNotExistError:
             return
         if user.banned:
             return

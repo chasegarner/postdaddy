@@ -53,10 +53,11 @@ def _build_authorized_user(
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Account is banned")
 
     if context.headers.get("x-spoof") and user.can_spoof():
-        spoofed_user = user_manager.get_user_by_email_address(
-            context.headers["x-spoof"]
-        )
-        if not spoofed_user:
+        try:
+            spoofed_user = user_manager.get_user_by_email_address(
+                context.headers["x-spoof"]
+            )
+        except UserDoesNotExistError:
             raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found.")
         return {"spoofed": True, "user": spoofed_user, "spoofing_user": user}
     return {"spoofed": False, "user": user, "spoofing_user": None}

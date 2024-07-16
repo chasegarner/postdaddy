@@ -21,7 +21,7 @@ from shared.error import (
 from shared.event_manager import EventManager
 from shared.events.model import EventCore, EventType
 from shared.principal import Principal
-from shared.user import NativeUserManager
+from shared.user import NativeUserManager, UserDoesNotExistError
 from shared.util import make_short_uuid
 
 # TODO (PD-10): Limit how many teams a user can join to 10.
@@ -501,8 +501,9 @@ class TeamManager:
 
     def _get_user_uuid_if_applicable(self, email_address: str):
         # TODO (PD-10): "u" and check raise if user does not exist
-        user = self._user_manager.get_user_by_email_address(email_address)
-        if not user:
+        try:
+            user = self._user_manager.get_user_by_email_address(email_address)
+        except UserDoesNotExistError:
             return None
         return user.id
 
@@ -564,17 +565,19 @@ class TeamManager:
         team_id = invite[_PARTITION_KEY_NAME].split("_")[-1]
         metadata = self.get_team_metadata(team_id)
         name = metadata.name if metadata else "(error)"
-        requestor = self._user_manager.get_user_by_email_address(
-            invite["invited_by"][1:]
-        )
-        if not requestor:
-            raise ResourceNotFoundError("Requestor user not found")
-        if "@" not in invite[_SORT_KEY_NAME]:
-            target_user = self._user_manager.get_user_by_email_address(
-                invite[_SORT_KEY_NAME][1:]
+        try:
+            requestor = self._user_manager.get_user_by_email_address(
+                invite["invited_by"][1:]
             )
-            if not target_user:
-                raise ResourceNotFoundError("Target user not found")
+        except UserDoesNotExistError as e:
+            raise ResourceNotFoundError("Requestor user not found") from e
+        if "@" not in invite[_SORT_KEY_NAME]:
+            try:
+                target_user = self._user_manager.get_user_by_email_address(
+                    invite[_SORT_KEY_NAME][1:]
+                )
+            except UserDoesNotExistError as e:
+                raise ResourceNotFoundError("Target user not found") from e
             email_address = target_user.email
         else:
             email_address = invite[_SORT_KEY_NAME]
