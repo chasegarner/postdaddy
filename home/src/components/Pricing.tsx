@@ -280,7 +280,7 @@ function InnerPricing() {
     <>
       {pricingData.sale && (
         <PromotionBanner
-          className="mx-4 mt-8 max-w-2xl  sm:mx-auto lg:max-w-none"
+          className="mx-4 mt-8 max-w-2xl sm:mx-auto lg:max-w-none"
           icon={FaStar}
           title={pricingData.sale.info.title}
         >
