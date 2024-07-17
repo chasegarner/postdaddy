@@ -83,18 +83,15 @@ export function Faqs() {
             Frequently asked questions
           </h2>
           <p className="mt-4 text-lg tracking-tight text-slate-700">
-            If you can’t find what you’re looking for,{" "}
+            If you can&apos;t find what you&apos;re looking for,{" "}
             <a href="mailto:hello@postdaddy.com">email our support team</a> and
-            we'll get back to you.
+            we&apos;ll get back to you.
           </p>
         </div>
-        <ul
-          className="mx-auto mt-16 grid max-w-2xl grid-cols-1 gap-8 lg:max-w-none lg:grid-cols-3"
-          role="list"
-        >
+        <ul className="mx-auto mt-16 grid max-w-2xl grid-cols-1 gap-8 lg:max-w-none lg:grid-cols-3">
           {faqs.map((column, columnIndex) => (
             <li key={columnIndex}>
-              <ul className="flex flex-col gap-y-8" role="list">
+              <ul className="flex flex-col gap-y-8">
                 {column.map((faq, faqIndex) => (
                   <li key={faqIndex}>
                     <h3 className="font-display text-lg leading-7 text-slate-900">
@@ -115,6 +112,8 @@ export function Faqs() {
 function FaqAnswer({ answer }: { answer: string | string[] }) {
   const normalizedAnswer = typeof answer === "string" ? [answer] : answer;
   return normalizedAnswer.map((answerItem) => (
-    <p className="mt-4 text-sm text-slate-700">{answerItem}</p>
+    <p key={answerItem} className="mt-4 text-sm text-slate-700">
+      {answerItem}
+    </p>
   ));
 }

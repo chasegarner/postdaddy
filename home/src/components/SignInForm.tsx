@@ -38,7 +38,7 @@ export function SignInForm() {
       toast({
         title: "Reset email sent",
         description: `Sent password reset email to ${email}!`,
-        duration: 10000,
+        duration: 10_000,
       });
     }
     const resetComplete = getQueryParam("reset");
@@ -47,7 +47,7 @@ export function SignInForm() {
         title: "Password updated",
         description:
           "Your password was reset. Please log in with your new password.",
-        duration: 10000,
+        duration: 10_000,
       });
     }
     window.history.replaceState(null, "", window.location.pathname);
@@ -88,7 +88,7 @@ export function SignInForm() {
   }
 
   return (
-    <Stack className="flex-grow" spacing={8}>
+    <Stack className="grow" spacing={8}>
       <h1 className="font-serif text-3xl font-semibold antialiased">Sign in</h1>
       {loginErrorMessage && <Alert>{loginErrorMessage}</Alert>}
       <Stack spacing={5}>

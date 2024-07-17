@@ -20,7 +20,7 @@ export function PromotionBanner(props: Props) {
       )}
     >
       <div className="flex flex-col items-start gap-4 md:flex-row md:items-center">
-        <div className="hidden h-12 w-12 items-center justify-center rounded-md bg-slate-700 lg:flex">
+        <div className="hidden size-12 items-center justify-center rounded-md bg-slate-700 lg:flex">
           {icon({
             className: "w-6 h-6",
           })}

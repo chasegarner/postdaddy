@@ -17,7 +17,7 @@
   ];
 
   function injectScripts() {
-    scripts.forEach((s) => {
+    for (const s of scripts) {
       const script = document.createElement("script");
       script.type = isDebug ? "text/javascript" : "text/partytown";
 
@@ -28,8 +28,8 @@
       if (s.text) {
         script.text = s.text;
       }
-      document.head.appendChild(script);
-    });
+      document.head.append(script);
+    }
   }
 
   injectScripts();

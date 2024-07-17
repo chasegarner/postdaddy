@@ -21,9 +21,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const { title, description } = Astro.props;
 
 const normalizedTitle =
-  title !== undefined
-    ? `${title} | PostDaddy for Reddit`
-    : "PostDaddy | Schedule your Reddit posts";
+  title === undefined
+    ? "PostDaddy | Schedule your Reddit posts" :
+      `${title} | PostDaddy for Reddit`;
 ---
 
 <!-- Global Metadata -->

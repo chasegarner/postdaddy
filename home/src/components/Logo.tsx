@@ -5,12 +5,13 @@ interface Props {
 }
 
 export function Logo(props: Props) {
+  const { className } = props;
   return (
     <a className="inline-block" href="/">
       <p
         className={cn(
           "font-serif text-2xl font-semibold antialiased",
-          props.className,
+          className,
         )}
       >
         PostDaddy

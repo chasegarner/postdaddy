@@ -29,7 +29,7 @@ function MobileNavIcon({ open }: { readonly open?: boolean }) {
   return (
     <svg
       aria-hidden="true"
-      className="h-3.5 w-3.5 overflow-visible stroke-slate-700"
+      className="size-3.5 overflow-visible stroke-slate-700"
       fill="none"
       strokeLinecap="round"
       strokeWidth={2}
@@ -53,15 +53,16 @@ function MobileNavIcon({ open }: { readonly open?: boolean }) {
 }
 
 interface MobileNavigationProps {
-  loggedIn: boolean;
+  readonly loggedIn: boolean;
 }
 
 function MobileNavigation(props: MobileNavigationProps) {
+  const { loggedIn } = props;
   return (
     <Popover>
       <Popover.Button
         aria-label="Toggle Navigation"
-        className="relative z-10 flex h-8 w-8 items-center justify-center ui-not-focus-visible:outline-none"
+        className="relative z-10 flex size-8 items-center justify-center ui-not-focus-visible:outline-none"
       >
         {({ open }) => <MobileNavIcon open={open} />}
       </Popover.Button>
@@ -93,7 +94,7 @@ function MobileNavigation(props: MobileNavigationProps) {
             <MobileNavLink href="/#features">Features</MobileNavLink>
             <MobileNavLink href="/#pricing">Pricing</MobileNavLink>
             <MobileNavLink href="/#faqs">FAQs</MobileNavLink>
-            {!props.loggedIn && (
+            {!loggedIn && (
               <>
                 <hr className="m-2 border-slate-300/40" />
                 <MobileNavLink href={Paths.LogIn}>Sign in</MobileNavLink>

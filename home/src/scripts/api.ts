@@ -23,7 +23,7 @@ export async function runMainApiRequest<T extends GenericSuccessResponse>(
   let response: Response;
   try {
     response = await request;
-  } catch (e: any) {
+  } catch {
     return [false, "fetch"];
   }
 

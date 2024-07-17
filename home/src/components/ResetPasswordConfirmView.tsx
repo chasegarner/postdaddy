@@ -77,7 +77,7 @@ export function ResetPasswordConfirmView() {
   };
 
   return (
-    <Stack className="flex-grow" spacing={8}>
+    <Stack className="grow" spacing={8}>
       <Stack spacing={3}>
         <h1 className="font-serif text-3xl font-semibold antialiased">
           Set New Password

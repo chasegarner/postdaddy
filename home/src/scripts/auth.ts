@@ -88,7 +88,7 @@ export async function login(
         "Content-Type": "application/json",
       },
     });
-  } catch (e: any) {
+  } catch {
     return [false, fetchError];
   }
 
@@ -123,7 +123,7 @@ export async function loginWithSocialAccount(
         serviceName,
       )}`,
     );
-  } catch (e: any) {
+  } catch {
     return [false, fetchError];
   }
 
@@ -155,7 +155,7 @@ export async function createUser(
         "Content-Type": "application/json",
       },
     });
-  } catch (e: any) {
+  } catch {
     return [false, fetchError];
   }
 
@@ -187,7 +187,7 @@ export async function sendPasswordResetEmail(
         "Content-Type": "application/json",
       },
     });
-  } catch (e: any) {
+  } catch {
     return [false, fetchError];
   }
 
@@ -223,7 +223,7 @@ export async function changePassword(
         "Content-Type": "application/json",
       },
     });
-  } catch (e: any) {
+  } catch {
     return [false, fetchError];
   }
 

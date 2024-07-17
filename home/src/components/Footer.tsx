@@ -27,7 +27,7 @@ export function Footer() {
                 <NavLink href="/#pricing">Pricing</NavLink>
                 <NavLink href="/#faqs">FAQs</NavLink>
               </div>
-              <p className="inline-block hidden select-none rounded-lg px-2 py-1 text-sm text-slate-700 md:inline">
+              <p className="hidden select-none rounded-lg px-2 py-1 text-sm text-slate-700 md:inline">
                 &bull;
               </p>
               <div className="flex flex-row gap-x-6">
@@ -46,7 +46,7 @@ export function Footer() {
               rel="noreferrer"
               target="_blank"
             >
-              <FaReddit className="h-6 w-6 fill-slate-500 group-hover:fill-slate-700" />
+              <FaReddit className="size-6 fill-slate-500 group-hover:fill-slate-700" />
             </a>
             {/* <a
               aria-label="PostDaddy on Twitter"
@@ -62,7 +62,7 @@ export function Footer() {
               className="group"
               href="mailto:hello@postdaddy.com"
             >
-              <FaEnvelope className="h-6 w-6 fill-slate-500 group-hover:fill-slate-700" />
+              <FaEnvelope className="size-6 fill-slate-500 group-hover:fill-slate-700" />
             </a>
           </div>
           <p className="mt-6 text-sm text-slate-500 sm:mt-0">

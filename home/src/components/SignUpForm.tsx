@@ -69,7 +69,7 @@ export function SignUpForm() {
   }
 
   return (
-    <Stack className="flex-grow" spacing={8}>
+    <Stack className="grow" spacing={8}>
       <Stack spacing={3}>
         <h1 className="font-serif text-3xl font-semibold antialiased">
           Sign up
@@ -130,7 +130,7 @@ export function SignUpForm() {
           />
           <label
             htmlFor="marketing"
-            className="leading-relexed text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            className="text-sm font-medium leading-relaxed peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
           >
             Sign up for product updates and exclusive offers
           </label>

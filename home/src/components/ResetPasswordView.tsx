@@ -43,13 +43,13 @@ export function ResetPasswordView() {
   }
 
   return (
-    <Stack className="flex-grow" spacing={8}>
+    <Stack className="grow" spacing={8}>
       <Stack spacing={3}>
         <h1 className="font-serif text-3xl font-semibold antialiased">
           Reset Password
         </h1>
         <p className="text-slate-500">
-          Forgot your password? We'll send you a link to reset it.
+          Forgot your password? We&apos;ll send you a link to reset it.
         </p>
         {resetPasswordErrorMessage && (
           <Alert>{resetPasswordErrorMessage}</Alert>

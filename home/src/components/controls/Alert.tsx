@@ -12,7 +12,7 @@ export function Alert(props: Props) {
         <div className="shrink-0">
           <FaExclamationTriangle
             aria-hidden="true"
-            className="h-5 w-5 text-yellow-400"
+            className="size-5 text-yellow-400"
           />
         </div>
         <div className="ml-3">

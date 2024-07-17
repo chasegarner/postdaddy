@@ -101,7 +101,7 @@ function Plan({
           <li className="flex items-center" key={feature}>
             <FaRegCheckCircle
               className={clsx(
-                "h-4 w-4 flex-none fill-current stroke-current",
+                "size-4 flex-none fill-current stroke-current",
                 featured ? "text-white" : "text-slate-400",
               )}
             />
@@ -148,7 +148,7 @@ function SkeletonPlan({ featured = false }: { readonly featured?: boolean }) {
         <li className="flex items-center">
           <FaRegCheckCircle
             className={clsx(
-              "h-4 w-4 flex-none fill-current stroke-current",
+              "size-4 flex-none fill-current stroke-current",
               featured ? "text-white" : "text-slate-400",
             )}
           />
@@ -158,7 +158,7 @@ function SkeletonPlan({ featured = false }: { readonly featured?: boolean }) {
         <li className="flex items-center">
           <FaRegCheckCircle
             className={clsx(
-              "h-4 w-4 flex-none fill-current stroke-current",
+              "size-4 flex-none fill-current stroke-current",
               featured ? "text-white" : "text-slate-400",
             )}
           />
@@ -167,7 +167,7 @@ function SkeletonPlan({ featured = false }: { readonly featured?: boolean }) {
         <li className="flex items-center">
           <FaRegCheckCircle
             className={clsx(
-              "h-4 w-4 flex-none fill-current stroke-current",
+              "size-4 flex-none fill-current stroke-current",
               featured ? "text-white" : "text-slate-400",
             )}
           />
@@ -213,10 +213,7 @@ export function Pricing() {
           value={paymentPeriod}
         >
           <div className="mt-6 flex items-center justify-center">
-            <TabsList
-              className="mx-auto flex-grow md:flex-grow-0"
-              variant="dark"
-            >
+            <TabsList className="mx-auto grow md:grow-0" variant="dark">
               <TabsTrigger value="monthly" variant="dark">
                 Monthly Billing
               </TabsTrigger>

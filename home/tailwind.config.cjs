@@ -1,7 +1,9 @@
+"use strict";
+
 const defaultTheme = require("tailwindcss/defaultTheme");
 
 /** @type {import('tailwindcss').Config} */
-export default {
+module.exports = {
   darkMode: ["class"],
   content: ['"./src/**/*.{js,jsx,ts,tsx,astro}"'],
   theme: {

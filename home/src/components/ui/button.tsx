@@ -24,7 +24,7 @@ const buttonVariants = cva(
         sm: "rounded-md",
         md: "",
         lg: "rounded-md",
-        icon: "h-10 w-10",
+        icon: "size-10",
       },
     },
     compoundVariants: [
@@ -84,7 +84,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         {...props}
       >
-        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        {isLoading && <Loader2 className="mr-2 size-4 animate-spin" />}
         {isLoading && loadingText}
         {!isLoading &&
           leftIcon &&

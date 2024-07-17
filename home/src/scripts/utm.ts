@@ -3,7 +3,7 @@ import { APP_DOMAIN_NAME } from "./config";
 function getCookie(cookieName: string) {
   const cookie = document.cookie
     .split(";")
-    .find((item) => item.trim().startsWith(cookieName + "="));
+    .find((item) => item.trim().startsWith(`${cookieName}=`));
   if (cookie === undefined) {
     return undefined;
   }
@@ -99,7 +99,7 @@ function setReferralCookies() {
   if (medium === "cpc") {
     const term = params.get("utm_term") || params.get("keyword") || "";
     if (term.trim() !== "") {
-      const normalizedTerm = term.trim().toLowerCase().substring(0, 120);
+      const normalizedTerm = term.trim().toLowerCase().slice(0, 120);
       setCookie("pd-term", normalizedTerm, 30);
     }
   }

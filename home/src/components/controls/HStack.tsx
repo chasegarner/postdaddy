@@ -2,7 +2,7 @@ import { twJoin } from "tailwind-merge";
 
 interface Props {
   readonly children: React.ReactNode;
-  readonly spacing?: string | number;
+  // readonly spacing?: string | number;
   readonly justify?: string;
 }
 

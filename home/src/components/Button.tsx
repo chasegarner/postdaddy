@@ -29,7 +29,7 @@ export function Button({
   className,
   href,
   onClick,
-  ...props
+  children,
 }: {
   readonly variant?: "solid" | "outline";
   readonly color?: string;
@@ -38,15 +38,19 @@ export function Button({
   readonly children: React.ReactNode;
   readonly onClick?: () => void;
 }) {
-  className = clsx(
+  const fullClassName = clsx(
     baseStyles[variant],
     variantStyles[variant][color],
     className,
   );
 
   return href ? (
-    <a className={className} href={href} {...props} />
+    <a className={fullClassName} href={href}>
+      {children}
+    </a>
   ) : (
-    <button className={className} onClick={onClick} {...props} />
+    <button type="button" className={fullClassName} onClick={onClick}>
+      {children}
+    </button>
   );
 }

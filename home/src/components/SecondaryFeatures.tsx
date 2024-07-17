@@ -231,7 +231,7 @@ function Feature({
           isActive ? "bg-blue-600" : "bg-slate-500",
         )}
       >
-        <svg aria-hidden="true" className="h-9 w-9" fill="none">
+        <svg aria-hidden="true" className="size-9" fill="none">
           <feature.icon />
         </svg>
       </div>

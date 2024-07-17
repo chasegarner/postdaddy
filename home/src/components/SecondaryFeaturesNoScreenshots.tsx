@@ -11,8 +11,8 @@ function FaBroom({
   className,
   color,
 }: {
-  className?: string;
-  color?: React.SVGAttributes<SVGSVGElement>["color"];
+  readonly className?: string;
+  readonly color?: React.SVGAttributes<SVGSVGElement>["color"];
 }) {
   return (
     <svg
@@ -30,8 +30,8 @@ function FaSoap({
   className,
   color,
 }: {
-  className?: string;
-  color?: React.SVGAttributes<SVGSVGElement>["color"];
+  readonly className?: string;
+  readonly color?: React.SVGAttributes<SVGSVGElement>["color"];
 }) {
   return (
     <svg
@@ -110,11 +110,11 @@ function Feature({
     >
       <div
         className={clsx(
-          "flex h-10 w-10 items-center justify-center rounded-lg",
+          "flex size-10 items-center justify-center rounded-lg",
           isActive ? "bg-blue-600" : "bg-slate-500",
         )}
       >
-        <feature.icon color="white" className="h-5 w-5" />
+        <feature.icon color="white" className="size-5" />
       </div>
       <div className="inline-flex flex-row items-end gap-2.5">
         <h3
@@ -164,7 +164,7 @@ function FeaturesDesktop() {
               ...feature,
               name: feature.name,
             }}
-            isActive={true}
+            isActive
             className="relative"
           />
         ))}
