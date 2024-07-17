@@ -109,7 +109,7 @@ export function PrimaryFeatures() {
                     <Tabs.Trigger
                       value={feature.id}
                       className={clsx(
-                        "ui-not-focus-visible:outline-none font-display text-lg",
+                        "font-display text-lg ui-not-focus-visible:outline-none",
                         selectedIndex === feature.id
                           ? "text-blue-600 lg:text-white"
                           : "text-blue-100 hover:text-white lg:text-white",

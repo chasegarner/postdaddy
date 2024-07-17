@@ -74,7 +74,7 @@ export function SignUpForm() {
         <h1 className="font-serif text-3xl font-semibold antialiased">
           Sign up
         </h1>
-        <HStack spacing="2">
+        <HStack>
           <p className="pr-2 text-slate-500">Already have an account?</p>
           <a className={buttonVariants({ variant: "link" })} href={Paths.LogIn}>
             Log in
