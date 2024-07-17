@@ -2,12 +2,12 @@ import { HStack, Radio, RadioProps } from "@chakra-ui/react";
 import React from "react";
 
 interface RadioOption {
-  label: string | React.ReactElement;
+  label: string;
   value: string;
 }
 
 interface NullRadioOption {
-  label: string | React.ReactElement;
+  label: string;
   value: undefined;
 }
 

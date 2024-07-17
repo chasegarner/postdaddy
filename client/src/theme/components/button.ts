@@ -52,7 +52,7 @@ const highContrastOutline = defineStyle({
 
 const variants = {
   primary: (props: StyleFunctionProps) =>
-    props.theme.components["Button"]["variants"]["solid"]({
+    props.theme["components"]["Button"]["variants"]["solid"]({
       ...props,
       variant: "solid",
       colorScheme: "brand",
@@ -64,7 +64,7 @@ const variants = {
     _active: { bg: "brand.100" },
   }),
   secondary: (props: StyleFunctionProps) =>
-    props.theme.components["Button"]["variants"]["outline"]({
+    props.theme["components"]["Button"]["variants"]["outline"]({
       ...props,
       variant: "outline",
       colorScheme: "gray",

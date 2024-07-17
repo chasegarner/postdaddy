@@ -74,7 +74,7 @@ export function AutoCompleteInput<T>(props: Props<T>) {
             >
               <Input
                 flexGrow={1}
-                {...getInputProps({ onFocus: openMenu })}
+                {...getInputProps({ onFocus: () => openMenu() })}
                 as="input"
                 isReadOnly={props.isReadOnly}
                 isDisabled={props.isDisabled}

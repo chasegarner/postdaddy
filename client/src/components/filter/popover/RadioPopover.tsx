@@ -17,7 +17,7 @@ import React from "react";
 import { RadioPopoverButton } from "./common";
 
 export interface RadioOption {
-  label: string | React.ReactElement;
+  label: string;
   value: string;
 }
 
