@@ -56,6 +56,7 @@ export class PipelineStack extends Stack {
         ),
         // Install dependencies, build and run cdk synth
         commands: [
+          "npm install -g pnpm", // There is probably a better way to do this
           "cd client",
           "pnpm install",
           "pnpm run build-beta",

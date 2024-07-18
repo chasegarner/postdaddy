@@ -27,7 +27,7 @@ export class EmailSenderServiceStack extends Stack {
     const lambda = new NodejsFunction(this, "EmailSenderService", {
       entry: "js_services/email/sender.ts",
       handler: "handler",
-      depsLockFilePath: "js_services/package-lock.json",
+      depsLockFilePath: "js_services/pnpm-lock.yaml",
       memorySize: 1024,
       architecture: Architecture.ARM_64,
       environment: {
