@@ -3,6 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
+    "preinstall": "npx only-allow pnpm",
     "dev": "astro dev --mode development",
     "localstack": "astro dev --mode localstack",
     "build": "astro build --mode production",

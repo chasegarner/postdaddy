@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "preinstall": "npx only-allow pnpm",
     "dev": "email dev",
     "format": "prettier --write '*/**/*.ts' '*/**/*.tsx' '*.json' '*.js'"
   },

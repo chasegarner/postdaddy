@@ -46,7 +46,7 @@ export class EmailSenderServiceStack extends Stack {
         // - https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_lambda_nodejs-readme.html#externals
         commandHooks: {
           beforeBundling(inputDir: string, _outputDir: string) {
-            return [`cd ${inputDir}`, "npm install"];
+            return [`cd ${inputDir}`, "pnpm install"];
           },
           beforeInstall() {
             return [];

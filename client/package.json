@@ -49,6 +49,7 @@
     "yup": "^1.2.0"
   },
   "scripts": {
+    "preinstall": "npx only-allow pnpm",
     "start": "vite serve",
     "start-remote": "DEV_REMOTE=1 vite serve",
     "build": "vite build",

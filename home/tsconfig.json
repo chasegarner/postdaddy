@@ -8,6 +8,6 @@
     "paths": {
       "@/*": ["src/*"]
     },
-    "skipLibCheck": true,
+    "skipLibCheck": true
   }
 }
