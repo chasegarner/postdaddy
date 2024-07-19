@@ -20,7 +20,10 @@ import { GeneralApiErrorType } from "@/api/base";
 import { ContentFile, getContentFile } from "@/api/content";
 import { ManagableDialogProps } from "@/components/ActionDialog";
 import { FilesTableView } from "@/components/content/FilesTableView";
-import { Uploader, UploaderStatus } from "@/components/uploader/Uploader";
+import {
+  ContentManagerUploader,
+  UploaderStatus,
+} from "@/components/uploader/ContentManagerUploader";
 import { showErrorNotification } from "@/context/NotificationContext";
 import { useFileSearchState, useFiles } from "@/hooks/files";
 import { SmallSortFilter } from "@/views/MyContent/ContentToolbar";
@@ -74,7 +77,7 @@ export function ChooseFileModal(props: Props) {
                 />
               </TabPanel>
               <TabPanel px={0}>
-                <Uploader
+                <ContentManagerUploader
                   allowMultiple={false}
                   onClose={props.onClose}
                   onUploadComplete={async (_files, uuids) => {

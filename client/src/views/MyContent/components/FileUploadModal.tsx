@@ -9,11 +9,13 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { ManagableDialogProps } from "@/components/ActionDialog";
-import { Uploader, UploaderStatus } from "@/components/uploader/Uploader";
+import {
+  ContentManagerUploader,
+  UploaderStatus,
+} from "@/components/uploader/ContentManagerUploader";
 
 interface OwnProps {
   onUploadStart?: () => void;
-  onUploadProgress?: (progress: number) => void;
   onUploadComplete?: (uuids: string[]) => void;
 }
 
@@ -39,15 +41,12 @@ export function FileUploadModal(props: Props) {
         <ModalHeader userSelect="none">Upload Files</ModalHeader>
         {allowClose && <ModalCloseButton />}
         <ModalBody>
-          <Uploader
+          <ContentManagerUploader
             allowMultiple
             onClose={props.onClose}
             onUploadComplete={(_files, uuids) => {
               setUploaderStatus("completed");
               props.onUploadComplete?.(uuids);
-            }}
-            onUploadProgress={(progress) => {
-              props.onUploadProgress?.(progress);
             }}
             onUploadStart={() => {
               setUploaderStatus("uploading");

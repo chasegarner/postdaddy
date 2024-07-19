@@ -1,0 +1,47 @@
+.pd-uploader lr-file-uploader-inline button {
+    padding: 7px 14px;
+    font-size: var(--uc-font-size);
+    font-weight: 500;
+}
+
+.pd-uploader lr-file-uploader-inline lr-source-btn button {
+    padding: 2px 14px;
+}
+
+.pd-uploader lr-file-uploader-inline .file-actions button {
+    padding: 0px;
+}
+
+.pd-uploader lr-external-source {
+    min-height: 50dvh;
+}
+
+.pd-uploader lr-drop-area {
+    border-width: 2px;
+    border-style: dashed;
+}
+
+.pd-theme {
+    --uc-font-family: "Inter Variable";
+    --uc-font-size: 14px;
+
+    --uc-primary-light: #3182CE; /* blue.500 */
+    --uc-primary-hover-light: #2B6CB0; /* blue.600 */
+
+    --uc-background-dark: rgb(26, 32, 44); /* gray.800 */
+    --uc-foreground-dark: #FFF;
+    --uc-primary-oklch-dark: 69% 0.1768 258.4;
+    --uc-primary-dark: #90CDF4; /* blue.200 */
+    --uc-primary-hover-dark: #63B3ED; /* blue.300 */
+    --uc-primary-transparent-dark: oklch(var(--uc-primary-oklch-dark) / 7.5%);
+    --uc-primary-foreground-dark: rgb(26, 32, 44); /* gray.800 */
+    --uc-secondary-dark: rgba(255, 255, 255, 0.08); /* whiteAlpha.200 */
+    --uc-secondary-hover-dark: rgba(255, 255, 255, 0.16); /* whiteAlpha.300 */
+    --uc-secondary-foreground-dark: rgba(255, 255, 255, 0.92); /* whiteAlpha.900 */
+    --uc-muted-dark: #2D3748; /* gray.700 */
+    --uc-muted-foreground-dark: #CBD5E0; /* gray.300 */
+    --uc-destructive-dark: oklch(67% 0.191 27.5 / 0.1);
+    --uc-destructive-foreground-dark: oklch(67% 0.191 27.5);
+    --uc-border-dark: oklch(36% 0 0);
+    --uc-dialog-shadow-dark: 0px 6px 20px oklch(0% 0 0 / 0.25);
+  }

@@ -16,7 +16,7 @@
     "@fontsource-variable/inter": "^5.0.8",
     "@tanstack/react-query": "^4.32.6",
     "@tanstack/react-table": "^8.9.3",
-    "@uploadcare/blocks": "^0.25.4",
+    "@uploadcare/react-uploader": "^0.6.1",
     "@zach.codes/react-calendar": "^0.3.2",
     "apexcharts": "^3.41.1",
     "aws-rum-web": "^1.14.0",
