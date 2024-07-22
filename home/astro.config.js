@@ -9,7 +9,9 @@ import partytown from "@astrojs/partytown";
 export default defineConfig({
   site: "https://postdaddy.com",
   integrations: [
-    sitemap(),
+    sitemap({
+      filter: (page) => !page.endsWith("/not-found/"),
+    }),
     react(),
     tailwind({
       applyBaseStyles: false,

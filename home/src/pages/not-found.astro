@@ -1,0 +1,43 @@
+---
+import Main from "@/layouts/Main.astro";
+import { buttonVariants } from "@/components/ui/button";
+---
+
+<Main
+  title="Not Found"
+  description="The page you've requested cannot be found."
+  noindex
+>
+  <div
+    class="m-auto flex h-full w-full max-w-5xl flex-1 flex-col items-center justify-center px-6 py-20 text-center"
+  >
+    <h1 class="mx-auto text-4xl font-semibold leading-relaxed tracking-tight">
+      Not Found
+    </h1>
+    <p class="pb-8 text-xl">The page you've requested does not exist.</p>
+    <a
+      class={buttonVariants({
+        variant: "secondary",
+        size: "md",
+      })}
+      href="/"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 448 512"
+        class="mr-2 h-4 w-4"
+        stroke="currentColor"
+        fill="currentColor"
+        stroke-width="0"
+        aria-hidden="true"
+        focusable="false"
+        height="1em"
+        width="1em"
+        ><path
+          d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.2 288 416 288c17.7 0 32-14.3 32-32s-14.3-32-32-32l-306.7 0L214.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"
+        ></path></svg
+      >
+      Go to Home Page
+    </a>
+  </div>
+</Main>

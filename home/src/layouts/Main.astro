@@ -7,17 +7,18 @@ import { Header } from "../components/Header";
 interface Props {
   title: string | undefined;
   description: string;
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const props = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <BaseHead title={title} description={description} />
+    <BaseHead {...props} />
   </head>
-  <body>
+  <body class="flex min-h-screen flex-col">
     {
       IS_PROD && (
         <noscript>
@@ -31,7 +32,7 @@ const { title, description } = Astro.props;
       )
     }
     <Header client:load />
-    <main>
+    <main class="flex flex-1 flex-col">
       <slot />
     </main>
     <Footer />
