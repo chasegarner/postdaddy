@@ -45,6 +45,7 @@ export function FileDeleteModal(props: Props) {
   }
 
   async function deleteFile() {
+    // TODO: Reload file context (stats)
     setLoading(true);
     const [success, response] = await deleteFiles([props.file.id]);
     if (success) {

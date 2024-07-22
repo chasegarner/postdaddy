@@ -58,6 +58,8 @@ export function ContentPreview(props: Props) {
   React.useEffect(() => {
     if (props.initialContentType === ContentType.Link) {
       setContentType(determineContentTypeByUrl(props.content));
+    } else {
+      setContentType(props.initialContentType);
     }
   }, [props.initialContentType, props.content]);
 
