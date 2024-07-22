@@ -1,4 +1,5 @@
 import {
+  IconButton,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -13,6 +14,8 @@ import {
   ContentManagerUploader,
   UploaderStatus,
 } from "@/components/uploader/ContentManagerUploader";
+import { FaRegQuestionCircle } from "react-icons/fa";
+import { HelpPaths } from "@/routes";
 
 interface OwnProps {
   onUploadStart?: () => void;
@@ -38,7 +41,18 @@ export function FileUploadModal(props: Props) {
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader userSelect="none">Upload Files</ModalHeader>
+        <ModalHeader userSelect="none">
+          Upload Files{" "}
+          <IconButton
+            variant={"link"}
+            aria-label="Upload help"
+            icon={<FaRegQuestionCircle />}
+            size="sm"
+            as={"a"}
+            href={HelpPaths.ContentManagerSupportedMediaTypes}
+            target="_blank"
+          />
+        </ModalHeader>
         {allowClose && <ModalCloseButton />}
         <ModalBody>
           <ContentManagerUploader

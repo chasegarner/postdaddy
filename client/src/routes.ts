@@ -34,4 +34,5 @@ export enum HelpPaths {
   RedditBannedFromSubreddit = "https://help.postdaddy.com/post-errors/reddit/user-banned-from-subreddit",
   RedditSubredditRestrictedOrPrivate = "https://help.postdaddy.com/post-errors/reddit/subreddit-restricted-or-private",
   RedditApplicationError = "https://help.postdaddy.com/post-errors/reddit/application-error",
+  ContentManagerSupportedMediaTypes = "https://help.postdaddy.com/guides/content-manager/supported-media-types/",
 }
