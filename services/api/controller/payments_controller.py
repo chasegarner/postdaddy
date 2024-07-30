@@ -147,6 +147,9 @@ class PaymentsController:
             subscription_metadata={
                 "entity_id": principal.entity_id,
                 "category": "personal",
+                "eligible_for_referral": "true"
+                if principal.user.eligible_for_referral
+                else "false",
             },
             email=principal.user.email,
             success_redirect_url=f"https://app.{self._domain_name}/subscription/confirm",
@@ -228,6 +231,7 @@ class PaymentsController:
             subscription_metadata={
                 "entity_id": principal.entity_id,
                 "category": "personal",
+                "eligible_for_referral": "false",
             },
             email=principal.user.email,
             success_redirect_url=f"https://app.{self._domain_name}/subscription/confirm",

@@ -24,6 +24,7 @@ export enum Paths {
   MyContent = "/content",
   AdminPanel = "/admin",
   ReferralDashboard = "/internal-analytics/referrals",
+  AffiliateProgram = "/affiliate-program",
 }
 
 export enum HelpPaths {

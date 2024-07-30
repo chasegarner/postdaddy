@@ -46,6 +46,7 @@ class _UserRecord(TypedDict):
     name: str
     marketing: _UserMarketingInfo
     banned: NotRequired[bool]
+    eligible_for_referral: NotRequired[bool]
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,7 @@ class User:
     admin: bool = False
     spoofer: bool = False
     banned: bool
+    eligible_for_referral: bool
 
     @property
     def name(self):
@@ -98,6 +100,7 @@ class NativeUserManager:
                 },
                 "tier": marketing_tier,
             },
+            "eligible_for_referral": True,
         }
 
         self._adapter.write(new_user)
@@ -113,6 +116,7 @@ class NativeUserManager:
             _name=user_record["name"],
             marketing=user_record["marketing"],
             banned=user_record.get("banned", False),
+            eligible_for_referral=user_record.get("eligible_for_referral", False),
         )
 
     def get_user_by_email_address(self, email_address: str):
@@ -126,6 +130,7 @@ class NativeUserManager:
             _name=user_record["name"],
             marketing=user_record["marketing"],
             banned=user_record.get("banned", False),
+            eligible_for_referral=user_record.get("eligible_for_referral", False),
         )
 
     def unsafe_delete_user(self, user_id: str):
@@ -250,6 +255,13 @@ class NativeUserManager:
             {"banned": False},
         )
 
+    def unsafe_mark_user_as_referral_ineligible(self, user: User):
+        self._adapter.update(
+            _make_user_record_partition_key(user.id),
+            _make_user_record_sort_key(),
+            {"eligible_for_referral": False},
+        )
+
 
 def _make_user_record_partition_key(user_id: str) -> DynamoKey:
     return {"name": "id", "value": user_id}
@@ -290,6 +302,7 @@ class ReadOnlyUserManager:
             spoofer=cognito_user.spoofer,
             marketing=native_user.marketing,
             banned=native_user.banned,
+            eligible_for_referral=native_user.eligible_for_referral,
         )
 
     def get_user(self, user_id: str):
@@ -413,3 +426,6 @@ class UserManager(ReadOnlyUserManager):
             self._event_manager.run_event(
                 user.id, event, retry_config={"max_retries": 3}
             )
+
+    def mark_user_as_referral_ineligible(self, user: User):
+        self._native_user_manager.unsafe_mark_user_as_referral_ineligible(user)

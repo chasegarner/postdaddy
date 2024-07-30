@@ -101,7 +101,7 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
             "Failed to create a checkout with your special pricing. Please contact support.",
         )
 
-    return success({"url": checkout_url})
+    return success({"url": checkout_url, "elig": principal.user.eligible_for_referral})
 
 
 @router.authorized_route("/subscription/comp", method=HttpMethod.GET)

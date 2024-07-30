@@ -21,6 +21,7 @@ import { useIsDesktop } from "@/hooks/desktop";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/Card";
 import { showErrorNotification } from "@/context/NotificationContext";
+import Cookies from "js-cookie";
 
 export function PickSubscriptionView() {
   const toast = useToast();
@@ -96,7 +97,14 @@ export function PickSubscriptionView() {
             monthly ? "monthly" : "annual",
           );
           if (success) {
-            window.location.href = response.url;
+            const affiliateRef = Cookies.get("ls_aff_ref");
+            if (response.elig && affiliateRef) {
+              const checkoutUrl = new URL(response.url);
+              checkoutUrl.search = `aff_ref=${affiliateRef}`;
+              window.location.href = checkoutUrl.toString();
+            } else {
+              window.location.href = response.url;
+            }
           } else {
             showErrorNotification(toast, "Checkout Failed", response);
           }

@@ -5,6 +5,7 @@ import topLevelAwait from "vite-plugin-top-level-await";
 import path from "path";
 
 export default defineConfig(({ command, mode }) => {
+  // eslint-disable-next-line no-undef
   const env = loadEnv(mode, process.cwd(), "");
 
   return {

@@ -153,6 +153,9 @@ def run_confirm_subscription_event(
         # Subscriptions will be created by the underlying CONFIRM_EMAIL event
         context.user_manager.mark_email_address_as_verified(user)
 
+    # Once a user is enrolled in any subscription, they are no longer eligible for affiliate referrals
+    context.user_manager.mark_user_as_referral_ineligible(user)
+
     try:
         context.customer_analytics_manager.mark_user_as_converted(
             user_id,

@@ -1,7 +1,9 @@
 from collections.abc import Iterable
 from datetime import timedelta
 from decimal import Decimal
-from typing import Literal, TypedDict, cast
+import hashlib
+import json
+from typing import Literal, NotRequired, TypedDict, cast
 
 from shared.config import PricingCategories
 from shared.date import get_epoch_with_offset
@@ -24,6 +26,7 @@ _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE = "ls_update-payment-method"
 class PostDaddySubscriptionMetadata(TypedDict):
     entity_id: str
     category: PricingCategories
+    eligible_for_referral: NotRequired[Literal["true", "false"]]
 
 
 class LemonsqueezyKeys(TypedDict):
@@ -113,7 +116,7 @@ class HighLevelLemonsqueezyAdapter:
         success_redirect_url: str,
     ):
         if cached_url := self._get_cached_subscription_url(
-            entity_id, email, variant_id
+            entity_id, email, variant_id, subscription_metadata
         ):
             return cached_url
 
@@ -130,25 +133,40 @@ class HighLevelLemonsqueezyAdapter:
             raise PaymentOperationInternalError from e
         except LemonsqueezyApiError as e:
             raise PaymentServiceUnavailableError from e
-        self._write_cached_subscription_url(entity_id, email, variant_id, checkout_url)
+        self._write_cached_subscription_url(
+            entity_id, email, variant_id, subscription_metadata, checkout_url
+        )
         return checkout_url
 
-    def _get_cached_subscription_url(self, entity_id: str, email: str, variant_id: str):
+    def _get_cached_subscription_url(
+        self,
+        entity_id: str,
+        email: str,
+        variant_id: str,
+        subscription_metadata: PostDaddySubscriptionMetadata,
+    ):
+        metadata_hash = _get_metadata_hash(subscription_metadata)
         cached_link = self._data_table_adapter.read_typed(
             keys={
                 _PARTITION_KEY_NAME: entity_id,
-                _SORT_KEY_NAME: f"{variant_id}_{email}",
+                _SORT_KEY_NAME: f"{variant_id}_{email}_{metadata_hash}",
             },
             type_=_CachedLemonsqueezySubscriptionLinkRow,
         )
         return cached_link["url"] if cached_link else None
 
     def _write_cached_subscription_url(
-        self, entity_id: str, email: str, variant_id: str, url: str
+        self,
+        entity_id: str,
+        email: str,
+        variant_id: str,
+        subscription_metadata: PostDaddySubscriptionMetadata,
+        url: str,
     ):
+        metadata_hash = _get_metadata_hash(subscription_metadata)
         record: _CachedLemonsqueezySubscriptionLinkRow = {
             _PARTITION_KEY_NAME: entity_id,
-            _SORT_KEY_NAME: f"{variant_id}_{email}",
+            _SORT_KEY_NAME: f"{variant_id}_{email}_{metadata_hash}",
             # Lemonsqueezy invalidates the URL after 24 hours, so 12 gives plenty of time for the TTL to expire the row
             "ttl": get_epoch_with_offset(timedelta(hours=12)),
             "url": url,
@@ -410,3 +428,8 @@ class PaymentServiceUnavailableError(PaymentOperationError):
 
 class PaymentOperationInternalError(PaymentOperationError):
     pass
+
+
+def _get_metadata_hash(metadata: PostDaddySubscriptionMetadata):
+    metadata_str = json.dumps(metadata, sort_keys=True)
+    return hashlib.sha256(metadata_str.encode()).hexdigest()

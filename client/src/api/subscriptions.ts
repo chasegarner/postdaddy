@@ -44,6 +44,7 @@ export type SubscriptionPlan = "basic" | "standard" | "premium";
 
 type CheckoutUrlResponse = GenericSuccessResponse & {
   url: string;
+  elig: boolean;
 };
 
 export async function getCheckoutLinkForSubscription(

@@ -89,6 +89,10 @@ export function UserMenu(props: Props) {
           </MenuItem>
         )}
         {(appData.user.admin || appData.user.spoofer) && <MenuDivider />}
+        {/* <MenuItem onClick={() => navigate(Paths.AffiliateProgram)}>
+          Affiliate Program
+        </MenuItem>
+        <MenuDivider /> */}
         <MenuItem
           onClick={() => {
             logoutUi();

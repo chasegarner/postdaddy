@@ -66,7 +66,7 @@ function UserSettings() {
         size="md"
         variant="solid-rounded"
       >
-        <TabList>
+        <TabList width={"100%"}>
           <Tab>Settings</Tab>
           <Tab>Accounts</Tab>
           {/* <Tab>

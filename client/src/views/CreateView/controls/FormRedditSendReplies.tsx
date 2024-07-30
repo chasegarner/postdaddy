@@ -33,6 +33,7 @@ export function FormRedditSendReplies<T extends FormikWithSendRepliesField>(
             Post Options
           </FormLabel>
         )}
+        {/* TODO: Bug here probably */}
         <Checkbox
           id="send-replies-to-inbox"
           isChecked={formik.values.repliesToInbox}

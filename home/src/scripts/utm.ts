@@ -75,7 +75,7 @@ function setReferralCookies() {
   let campaign: string;
 
   const adReferenceParameter = params.get("aref");
-  const affiliateReferenceParameter = params.get("ref");
+  const affiliateReferenceParameter = params.get("aff");
 
   if (adReferenceParameter !== null) {
     const match = adCampaignToReferral[adReferenceParameter as AdCampaign] ?? {
