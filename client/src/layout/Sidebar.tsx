@@ -19,7 +19,6 @@ import { CreateContentButton } from "./IconButtonSidebar/CreateContentButton";
 import { SidebarItem } from "./SidebarItem";
 import { SidebarGroup } from "./SidebarGroup";
 import { useActionModal } from "@/components/ActionDialog";
-import { SidebarFrillWidget } from "@/components/frill/SidebarFrillWidget";
 import { SwitchColorModeModal } from "@/components/SwitchColorModeModal";
 import { UserMenu } from "@/components/UserMenu";
 import { AccountMenuButton } from "./IconButtonSidebar/AccountMenuButton";
@@ -117,7 +116,6 @@ export function Sidebar(props: Props) {
           pushModal(SwitchColorModeModal, {});
         }}
       />
-      <SidebarFrillWidget />
       <SidebarItem
         asIcon={FiSettings}
         badge={inviteCount === 0 ? undefined : `${inviteCount}`}
