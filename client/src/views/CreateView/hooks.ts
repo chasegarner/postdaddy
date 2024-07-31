@@ -27,8 +27,9 @@ import {
 import { useToast } from "@chakra-ui/react";
 import { ContentFile, getContentFile } from "@/api/content";
 import {
-  PostWarning,
   WarningContextFields,
+  WarningResults,
+  WarningsPerField,
   getRedditPostWarnings,
 } from "@/api/warnings";
 import { makeDateFromData } from "./shared";
@@ -51,10 +52,12 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
     setFile: (file: ContentFile | "loading" | "unknown" | undefined) => void;
     nsfwLocked: boolean;
   };
-  // warnings: {
-  //   warnings: PostWarning[] | "error";
-  //   warningsLoading: boolean;
-  // };
+  warnings: {
+    loaded: boolean;
+    error: boolean;
+    count: number;
+    fields: WarningsPerField;
+  };
 }
 
 export type FormTouchType = "none" | "all" | "non-default";
@@ -149,17 +152,17 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   });
 
   const mediaState = useManagedMedia(formik);
-  // const postWarningsData = useEditorWarnings({
-  //   account:
-  //     formik.values.account.trim() === "" ? undefined : formik.values.account,
-  //   fileId: formik.values.fileId,
-  //   subreddit:
-  //     formik.values.subreddit.trim() === ""
-  //       ? undefined
-  //       : formik.values.subreddit,
-  //   scheduledDate: makeDateOrUndefined(formik.values, timezone),
-  //   existingPostId: formik.values.existingPostId,
-  // });
+  const postWarningsData = useEditorWarnings({
+    account:
+      formik.values.account.trim() === "" ? undefined : formik.values.account,
+    fileId: formik.values.fileId,
+    subreddit:
+      formik.values.subreddit.trim() === ""
+        ? undefined
+        : formik.values.subreddit,
+    scheduledDate: makeDateOrUndefined(formik.values, timezone),
+    existingPostId: formik.values.existingPostId,
+  });
 
   async function onContextChange() {
     let account = formik.values.account;
@@ -292,7 +295,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     timezone,
     use24HourTime,
     media: mediaState,
-    // warnings: postWarningsData,
+    warnings: postWarningsData,
   };
 
   return state;
@@ -434,31 +437,36 @@ function markNonDefaultsAsTouched(
 function useEditorWarnings(fields: WarningContextFields) {
   const { account, subreddit, fileId, scheduledDate } = fields;
 
-  const [warningsLoading, setWarningsLoading] = React.useState(false);
-  const [warnings, setWarnings] = React.useState<PostWarning[] | "error">([]);
+  const [warnings, setWarnings] = React.useState<
+    WarningResults | "error" | undefined
+  >(undefined);
 
   async function loadPostWarnings() {
-    setWarningsLoading(true);
     const [success, response] = await getRedditPostWarnings(fields);
     if (success) {
       setWarnings(response.warnings);
     } else {
       setWarnings("error");
     }
-    setWarningsLoading(false);
   }
 
   React.useEffect(() => {
     if (subreddit === undefined || account === undefined) {
-      setWarnings([]);
+      setWarnings(undefined);
       return;
+    }
+    if (fileId === undefined) {
+      setWarnings(undefined);
     }
     loadPostWarnings();
   }, [account, subreddit, fileId, scheduledDate]);
 
   return {
-    warnings,
-    warningsLoading,
+    loaded: warnings !== undefined,
+    count: warnings !== "error" && warnings !== undefined ? warnings.count : 0,
+    fields:
+      warnings !== "error" && warnings !== undefined ? warnings.fields : {},
+    error: warnings === "error",
   };
 }
 

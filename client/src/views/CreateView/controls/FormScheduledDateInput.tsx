@@ -4,6 +4,8 @@ import { FormDateInput } from "./FormDateInput";
 import { FormTimeInput } from "./FormTimeInput";
 import { FormikProps } from "formik";
 import { CreateStandalonePostState } from "@/model/standalone";
+import { PostWarningStack } from "./PostWarningStack";
+import { PostWarning } from "@/api/warnings";
 
 type FormikWithSubredditAndDateFields = Pick<
   CreateStandalonePostState,
@@ -15,6 +17,9 @@ type Props<T extends FormikWithSubredditAndDateFields> = {
   timezone: string | undefined;
   use24HourTime: boolean;
   singleRow: boolean;
+  accountName: string;
+  subredditName: string;
+  warnings: PostWarning[] | undefined;
 };
 
 export function FormScheduledDateInput<
@@ -34,7 +39,12 @@ export function FormScheduledDateInput<
         </FormLabel>
       </Stack>
       <Divider />
-      <Stack padding={4} spacing={5}>
+      <Stack padding={4}>
+        <PostWarningStack
+          accountName={props.accountName}
+          subredditName={props.subredditName}
+          warnings={props.warnings}
+        />
         <Stack
           direction={props.singleRow === true ? "row" : "column"}
           spacing={4}

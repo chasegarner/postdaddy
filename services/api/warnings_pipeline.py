@@ -51,12 +51,18 @@ class _PostScheduledWithin24HoursInTheSameSubredditWarning(TypedDict):
     type: Literal["post-scheduled-within-24-hours-in-the-same-subreddit"]
 
 
+class _VideoTypeNotSupportedByImgvaultWarning(TypedDict):
+    type: Literal["video-type-not-supported-by-imgvault"]
+    filename: str
+
+
 PostWarning = (
     _ContentPreviouslyUsedWarning
     | _ContentPreviouslyScheduledToSubredditWarning
     | _VideoTooLongForRedgifsWarning
     | _NoRedgifsAccountLinkedToRedditAccountWarning
     | _PostScheduledWithin24HoursInTheSameSubredditWarning
+    | _VideoTypeNotSupportedByImgvaultWarning
 )
 
 
@@ -229,6 +235,37 @@ class NoRedgifsAccountLinkedToRedditAccountStrategy:
 
 
 @dataclass(frozen=True)
+class VideoTypeNotSupportedByImgvaultStrategy:
+    def check(
+        self,
+        principal: Principal,
+        *,
+        new_post: NewPostWarningInfo,
+        existing_post: RedditPost | None,
+        subscription: Subscription | None,
+        new_file_info: FileRecord | None,
+        media_destination: RedditMediaUploadDestination | None,
+    ) -> _VideoTypeNotSupportedByImgvaultWarning | None:
+        # This rule only applies to media posts.
+        if new_file_info is None:
+            return None
+
+        if new_file_info["type"] != "video":
+            return None
+
+        if media_destination != RedditMediaUploadDestination.IMGVAULT:
+            return None
+
+        if new_file_info["mime"].lower() != "video/quicktime":
+            return None
+
+        return {
+            "type": "video-type-not-supported-by-imgvault",
+            "filename": new_file_info["filename"],
+        }
+
+
+@dataclass(frozen=True)
 class PostScheduledWithin24HoursInTheSameSubredditStrategy:
     post_scheduler: RedditScheduler
 
@@ -272,13 +309,43 @@ class PostWarningsPipeline:
     ):
         self._content_filesystem = content_filesystem
         self._reddit_validator = reddit_validator
+
+        content_previously_used_strategy = ContentPreviouslyUsedStrategy(
+            reddit_metadata_manager
+        )
+        content_previously_posted_to_subreddit_strategy = (
+            ContentPreviouslyPostedToSubredditStrategy(reddit_metadata_manager)
+        )
+        video_too_long_for_redgifs_strategy = VideoTooLongForRedgifsStrategy()
+        no_redgifs_account_linked_to_reddit_account_strategy = (
+            NoRedgifsAccountLinkedToRedditAccountStrategy(reddit_connections_accessor)
+        )
+        post_scheduled_within_24_hours_in_the_same_subreddit_strategy = (
+            PostScheduledWithin24HoursInTheSameSubredditStrategy(reddit_post_scheduler)
+        )
+        video_type_not_supported_by_imgvault_strategy = (
+            VideoTypeNotSupportedByImgvaultStrategy()
+        )
+
         self._strategies = [
-            ContentPreviouslyUsedStrategy(reddit_metadata_manager),
-            ContentPreviouslyPostedToSubredditStrategy(reddit_metadata_manager),
-            VideoTooLongForRedgifsStrategy(),
-            NoRedgifsAccountLinkedToRedditAccountStrategy(reddit_connections_accessor),
-            PostScheduledWithin24HoursInTheSameSubredditStrategy(reddit_post_scheduler),
+            content_previously_used_strategy,
+            content_previously_posted_to_subreddit_strategy,
+            video_too_long_for_redgifs_strategy,
+            no_redgifs_account_linked_to_reddit_account_strategy,
+            post_scheduled_within_24_hours_in_the_same_subreddit_strategy,
+            video_type_not_supported_by_imgvault_strategy,
         ]
+        self._strategies_per_field = {
+            "file_id": [
+                content_previously_posted_to_subreddit_strategy,
+                video_too_long_for_redgifs_strategy,
+                no_redgifs_account_linked_to_reddit_account_strategy,
+                video_type_not_supported_by_imgvault_strategy,
+            ],
+            "scheduled_date": [
+                post_scheduled_within_24_hours_in_the_same_subreddit_strategy,
+            ],
+        }
 
     def run_after_validation(
         self,
@@ -334,21 +401,37 @@ class PostWarningsPipeline:
             session,
         )
 
-        return [
-            result
-            for result in (
-                strategy.check(
-                    principal,
-                    new_post=new_post,
-                    existing_post=existing_post,
-                    subscription=subscription,
-                    new_file_info=file_info,
-                    media_destination=media_destination,
+        results = {
+            field_name: [
+                result
+                for result in (
+                    strategy.check(
+                        principal,
+                        new_post=new_post,
+                        existing_post=existing_post,
+                        subscription=subscription,
+                        new_file_info=file_info,
+                        media_destination=media_destination,
+                    )
+                    for strategy in field_strategies
                 )
-                for strategy in self._strategies
-            )
-            if result is not None
-        ]
+                if result is not None
+            ]
+            for field_name, field_strategies in self._strategies_per_field.items()
+        }
+
+        warnings_per_field = {
+            field_name: warnings
+            for field_name, warnings in results.items()
+            if len(warnings) > 0
+        }
+        warning_count = 0
+
+        for warnings in warnings_per_field.values():
+            for _ in warnings:
+                warning_count += 1
+
+        return {"count": warning_count, "fields": warnings_per_field}
 
     def run_bulk(
         self,

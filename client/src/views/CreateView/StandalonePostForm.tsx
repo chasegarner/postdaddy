@@ -275,9 +275,38 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     });
   };
 
+  const showBypassWarningsModal = (action: () => Promise<void>) => {
+    showModal({
+      title: "Submit Post?",
+      children: (
+        <Stack spacing={3}>
+          <Text>Your post contains unresolved warnings.</Text>
+          <Text>
+            PostDaddy recommends reviewing all warnings and making any necessary
+            corrections before submission to avoid failed posts or negative
+            consequences to your Reddit account.
+          </Text>
+          <Text>
+            You can edit the post to address the warnings or submit the post
+            as-is.
+          </Text>
+        </Stack>
+      ),
+      action: async (close) => {
+        close();
+        await action();
+      },
+      actionButtonText: `${actionLabel} Post`,
+      actionButtonProps: { colorScheme: "yellow" },
+      cancelButtonText: "Continue Editing",
+    });
+  };
+
   const submitPostAction = async () => {
     if (managed.subreddit.guardrailsOff) {
       showGuardrailsOffModal(() => submitPost(false));
+    } else if (managed.warnings.count > 0) {
+      showBypassWarningsModal(() => submitPost(false));
     } else {
       await submitPost(false);
     }
@@ -286,6 +315,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const submitPostAndCreateNewAction = async () => {
     if (managed.subreddit.guardrailsOff) {
       showGuardrailsOffModal(() => submitPostAndClearForm(false));
+    } else if (managed.warnings.count > 0) {
+      showBypassWarningsModal(() => submitPostAndClearForm(false));
     } else {
       await submitPostAndClearForm(false);
     }
@@ -294,13 +325,18 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const submitPostAndCreateDuplicateAction = async () => {
     if (managed.subreddit.guardrailsOff) {
       showGuardrailsOffModal(() => submitPostAndDuplicatePost(false));
+    } else if (managed.warnings.count > 0) {
+      showBypassWarningsModal(() => submitPostAndDuplicatePost(false));
     } else {
       await submitPostAndDuplicatePost(false);
     }
   };
 
   const commonActionButtonProps = {
-    colorScheme: managed.subreddit.guardrailsOff ? "yellow" : "blue",
+    colorScheme:
+      managed.subreddit.guardrailsOff || managed.warnings.count > 0
+        ? "yellow"
+        : "blue",
     isDisabled: actionButtonDisabled,
     isLoading: submitting,
     onClick: submitPostAction,
@@ -430,6 +466,9 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 selectedFile={managed.media.file}
                 setSelectedFile={managed.media.setFile}
                 mode="placeholder"
+                subredditName={managed.subreddit.displayName}
+                accountName={managed.formik.values.account}
+                warnings={managed.warnings.fields.file_id}
               />
             </Flex>
             <FormPostFlair
@@ -462,6 +501,9 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             timezone={managed.timezone}
             use24HourTime={managed.use24HourTime}
             singleRow={singleDateRow ?? false}
+            subredditName={managed.subreddit.displayName}
+            accountName={managed.formik.values.account}
+            warnings={managed.warnings.fields.scheduled_date}
           />
           <FormIncludeComment formik={managed.formik} />
           <FormPostAutoDeletion formik={managed.formik} />

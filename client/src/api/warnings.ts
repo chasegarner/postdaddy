@@ -19,6 +19,11 @@ export type ContentPreviouslyScheduledToSubredditWarning = {
   filename: string | null;
 };
 
+export type VideoTypeNotSupportedByImgvaultWarning = {
+  type: "video-type-not-supported-by-imgvault";
+  filename: string;
+};
+
 // fileId
 export type VideoTooLongForRedgifsWarning = {
   type: "video-too-long-for-redgifs";
@@ -26,7 +31,7 @@ export type VideoTooLongForRedgifsWarning = {
   duration: number;
 };
 
-// fileId
+// fileId / account
 export type NoRedgifsAccountLinkedToRedditAccountWarning = {
   type: "no-redgifs-account-linked-to-reddit-account";
   filename: string;
@@ -42,7 +47,8 @@ export type PostWarning =
   | ContentPreviouslyScheduledToSubredditWarning
   | VideoTooLongForRedgifsWarning
   | NoRedgifsAccountLinkedToRedditAccountWarning
-  | PostScheduledWithin24HoursInTheSameSubredditWarning;
+  | PostScheduledWithin24HoursInTheSameSubredditWarning
+  | VideoTypeNotSupportedByImgvaultWarning;
 
 export type PostWarnings = {
   status: "partial";
@@ -66,8 +72,18 @@ type GetRedditPostWarningsRequest = {
   existing_post_id: string | undefined;
 };
 
+export type WarningsPerField = {
+  scheduled_date?: PostWarning[];
+  file_id?: PostWarning[];
+};
+
+export type WarningResults = {
+  count: number;
+  fields: WarningsPerField;
+};
+
 type GetRedditPostWarningsResponse = GenericSuccessResponse & {
-  warnings: PostWarning[];
+  warnings: WarningResults;
 };
 
 export async function getRedditPostWarnings(

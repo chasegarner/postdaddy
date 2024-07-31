@@ -21,6 +21,8 @@ import { FaQuestion } from "react-icons/fa";
 import { RedditPostValidationRules } from "@/model/validation";
 import { CreateStandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
+import { PostWarning } from "../../../api/warnings";
+import { PostWarningStack } from "./PostWarningStack";
 
 type FormikWithFileIdField = Pick<CreateStandalonePostState, "fileId">;
 
@@ -32,12 +34,23 @@ interface Props<T extends FormikWithFileIdField> {
     file: ContentFile | "loading" | "unknown" | undefined,
   ) => void;
   mode: "label" | "placeholder";
+  accountName: string;
+  subredditName: string;
+  warnings: PostWarning[] | undefined;
 }
 
 export function FormImageInput<T extends FormikWithFileIdField>(
   props: Props<T>,
 ) {
-  const { formik, validationRules, selectedFile, setSelectedFile } = props;
+  const {
+    formik,
+    validationRules,
+    selectedFile,
+    setSelectedFile,
+    accountName,
+    subredditName,
+    warnings,
+  } = props;
   const toast = useToast();
   const { pushModal } = useActionModal();
 
@@ -60,6 +73,11 @@ export function FormImageInput<T extends FormikWithFileIdField>(
           Post Media
         </FormLabel>
       )}
+      <PostWarningStack
+        accountName={accountName}
+        subredditName={subredditName}
+        warnings={warnings}
+      />
       {formik.values.fileId !== "" && selectedFile === undefined && (
         <Spinner size="sm" />
       )}

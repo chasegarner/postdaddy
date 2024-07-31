@@ -176,6 +176,9 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
               selectedFile={managed.media.file}
               setSelectedFile={managed.media.setFile}
               mode="placeholder"
+              subredditName={managed.subreddit.displayName}
+              accountName={managed.formik.values.account}
+              warnings={managed.warnings.fields.file_id}
             />
           )}
           <FormPostFlair
@@ -205,6 +208,9 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           timezone={managed.timezone}
           use24HourTime={managed.use24HourTime}
           singleRow={false}
+          subredditName={managed.subreddit.displayName}
+          accountName={managed.formik.values.account}
+          warnings={managed.warnings.fields.scheduled_date}
         />
         <FormIncludeComment formik={managed.formik} />
         <FormPostAutoDeletion formik={managed.formik} />
