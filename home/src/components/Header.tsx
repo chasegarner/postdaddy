@@ -1,5 +1,5 @@
 import React from "react";
-import { Popover, Transition } from "@headlessui/react";
+import * as Popover from "@radix-ui/react-popover";
 import clsx from "clsx";
 
 import { Button } from "./Button";
@@ -13,15 +13,17 @@ import { NoScriptWarning } from "./NoScriptWarning";
 
 function MobileNavLink({
   href,
+  close,
   children,
 }: {
   readonly href: string;
+  readonly close: () => void;
   readonly children: React.ReactNode;
 }) {
   return (
-    <Popover.Button as="a" className="block w-full p-2" href={href}>
+    <a onClick={close} className="block w-full p-2" href={href}>
       {children}
-    </Popover.Button>
+    </a>
   );
 }
 
@@ -58,52 +60,44 @@ interface MobileNavigationProps {
 
 function MobileNavigation(props: MobileNavigationProps) {
   const { loggedIn } = props;
+  const [open, setOpen] = React.useState(false);
+  const close = () => setOpen(false);
   return (
-    <Popover>
-      <Popover.Button
-        aria-label="Toggle Navigation"
-        className="relative z-10 flex size-8 items-center justify-center ui-not-focus-visible:outline-none"
-      >
-        {({ open }) => <MobileNavIcon open={open} />}
-      </Popover.Button>
-      <Transition.Root>
-        <Transition.Child
-          as={React.Fragment}
-          enter="duration-150 ease-out"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="duration-150 ease-in"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button
+          aria-label="Toggle Navigation"
+          className="ui-not-focus-visible:outline-none relative z-10 flex size-8 items-center justify-center"
         >
-          <Popover.Overlay className="fixed inset-0 bg-slate-300/50" />
-        </Transition.Child>
-        <Transition.Child
-          as={React.Fragment}
-          enter="duration-150 ease-out"
-          enterFrom="opacity-0 scale-95"
-          enterTo="opacity-100 scale-100"
-          leave="duration-100 ease-in"
-          leaveFrom="opacity-100 scale-100"
-          leaveTo="opacity-0 scale-95"
-        >
-          <Popover.Panel
-            as="div"
-            className="absolute inset-x-0 top-full mt-4 flex origin-top flex-col rounded-2xl bg-white p-4 text-lg tracking-tight text-slate-900 shadow-xl ring-1 ring-slate-900/5"
-          >
-            <MobileNavLink href="/#features">Features</MobileNavLink>
-            <MobileNavLink href="/#pricing">Pricing</MobileNavLink>
-            <MobileNavLink href="/#faqs">FAQs</MobileNavLink>
+          <MobileNavIcon open={open} />
+        </button>
+      </Popover.Trigger>
+      {/* <Popover.Overlay className="fixed inset-0 bg-slate-300/50" /> */}
+      {open && <div className="fixed inset-0 bg-slate-300/50" />}
+      <Popover.Portal>
+        <Popover.Content className="inset-x-0 top-full z-[20000] flex w-[100vw] origin-top items-center justify-center data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2">
+          <div className="top-full z-[20000] mx-4 mt-11 w-full flex-col rounded-2xl bg-white p-4 text-lg tracking-tight text-slate-900 shadow-xl ring-1 ring-slate-900/5">
+            <MobileNavLink close={close} href="/#features">
+              Features
+            </MobileNavLink>
+            <MobileNavLink close={close} href="/#pricing">
+              Pricing
+            </MobileNavLink>
+            <MobileNavLink close={close} href="/#faqs">
+              FAQs
+            </MobileNavLink>
             {!loggedIn && (
               <>
                 <hr className="m-2 border-slate-300/40" />
-                <MobileNavLink href={Paths.LogIn}>Sign in</MobileNavLink>
+                <MobileNavLink close={close} href={Paths.LogIn}>
+                  Sign in
+                </MobileNavLink>
               </>
             )}
-          </Popover.Panel>
-        </Transition.Child>
-      </Transition.Root>
-    </Popover>
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
