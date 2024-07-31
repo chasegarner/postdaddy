@@ -15,6 +15,7 @@ from shared.reddit.flair import UserVisibleLinkFlair, get_flair_for_subreddit
 from shared.reddit.post_model import CreateRedditPostRequest
 from shared.reddit.rules import provide_rules_using_subreddit
 from shared.reddit.validator_model import (
+    SubredditAttributes,
     SubredditContentRules,
     SubredditErrorCode,
     SubredditMetadata,
@@ -75,8 +76,6 @@ class RedditContentValidator:
         if (reason := fetched_metadata["code"]) is not None:
             return PostData(subreddit_name, None, None, {"subreddit": [reason]})
 
-        subreddit_rules = cast(SubredditSpecificRules, fetched_metadata["rules"])
-
         if attributes := fetched_metadata.get("attributes"):
             subreddit_display_name = attributes["display_name"]
         else:
@@ -103,7 +102,7 @@ class RedditContentValidator:
             )
 
         errors, flair = self._validate_post(
-            post, subreddit_display_name, subreddit_rules, fetched_flair
+            post, subreddit_display_name, fetched_metadata, fetched_flair
         )
 
         return PostData(subreddit_display_name, subreddit_content_rules, flair, errors)
@@ -141,6 +140,13 @@ class RedditContentValidator:
                 # access to the subreddit. Same if we're dealing with a user page, since it may be the requesting
                 # user's page.
                 pass
+            elif (
+                indexed_metadata.metadata["attributes"]
+                and indexed_metadata.metadata["attributes"]["is_restricted"]
+            ):
+                # If the index entry is restricted, we need a way to see if a user is allowed to post to the subreddit,
+                # ideally without having to make multiple API calls
+                pass
             else:
                 return indexed_metadata.metadata
 
@@ -162,9 +168,14 @@ class RedditContentValidator:
         self,
         post: CreateRedditPostRequest,
         subreddit_name: str,
-        subreddit_rules: SubredditSpecificRules,
+        subreddit_metadata: SubredditMetadata,
         subreddit_flair: list[UserVisibleLinkFlair] | None,
     ):
+        subreddit_rules = cast(SubredditSpecificRules, subreddit_metadata["rules"])
+        subreddit_attributes = cast(
+            SubredditAttributes, subreddit_metadata["attributes"]
+        )
+
         errors: dict[str, list[str]] = {}
         title_errors = list(
             _validate_title(post["content"]["title"], subreddit_name, subreddit_rules)
@@ -189,6 +200,11 @@ class RedditContentValidator:
             media_errors = list(_validate_media(subreddit_name, subreddit_rules))
             if media_errors:
                 errors["file_id"] = media_errors
+
+        if not subreddit_attributes["can_user_post"]:
+            errors["subreddit"] = [
+                f"Cannot post to subreddit {post['content']['subreddit']}; subreddit is restricted"
+            ]
 
         flair: UserVisibleLinkFlair | None = None
         if post["content"]["flair"]:

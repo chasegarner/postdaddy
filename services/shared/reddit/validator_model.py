@@ -59,6 +59,8 @@ class SubredditAttributes(TypedDict):
     icon_url: str
     subscriber_count: int
     created_date: str
+    is_restricted: bool
+    can_user_post: bool
 
 
 class _AccessibleSubredditMetadata(TypedDict):

@@ -31,6 +31,7 @@ def get_subreddit_rules(context: RequestContext, principal: Principal):
 
     if rules["attributes"]:
         response["display_name"] = rules["attributes"]["display_name"]
+        response["is_restricted"] = not rules["attributes"]["can_user_post"]
 
     return success(response)
 

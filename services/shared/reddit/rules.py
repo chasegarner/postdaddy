@@ -112,6 +112,7 @@ def provide_rules_using_subreddit(
 
 
 def _build_attributes(data: AboutSubreddit) -> SubredditAttributes:
+    is_restricted_subreddit = data["subreddit_type"] == "restricted"
     return {
         "display_name": data["display_name"],
         "nsfw": data["over18"],
@@ -124,6 +125,8 @@ def _build_attributes(data: AboutSubreddit) -> SubredditAttributes:
         ),
         "subscriber_count": data["subscribers"],
         "created_date": get_iso_time_string_from_epoch(data["created_utc"]),
+        "is_restricted": is_restricted_subreddit,
+        "can_user_post": not is_restricted_subreddit or data["user_is_contributor"],
     }
 
 
