@@ -19,12 +19,12 @@ import {
   redirectToMainApp,
   storeCredentialsIfLocalhost,
 } from "@/scripts/redirect";
-import { Checkbox } from "./ui/checkbox";
+// import { Checkbox } from "./ui/checkbox";
 
 export function SignUpForm() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [optInToMarketing, setOptInToMarketing] = React.useState(false);
+  const [optInToMarketing, _setOptInToMarketing] = React.useState(false);
   const [signUpLoading, setSignUpLoading] = React.useState(false);
   const [loginSuccess, setLoginSuccess] = React.useState(false);
   const [loginErrorMessage, _setLoginErrorMessage] = React.useState<

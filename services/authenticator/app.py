@@ -224,7 +224,7 @@ def sign_up(context: RequestContext):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.OTHER_BAD_INPUT)
     except ValidationLambdaError:
         # TODO: Metric for this and other known authenticator errors
-        raise TextErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.SYSTEM_ERROR)
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.SYSTEM_ERROR)
     except TransientSignUpError:
         raise ErrorResponse(
             HTTPStatus.INTERNAL_SERVER_ERROR, ErrorCodes.TEMPORARY_SIGN_UP_ERROR
