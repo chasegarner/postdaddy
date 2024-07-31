@@ -9,10 +9,7 @@ import { ManagableDialogProps } from "@/components/ActionDialog";
 import { DialogBox } from "@/components/DialogBox";
 import { showErrorNotification } from "@/context/NotificationContext";
 import { useBeforeUnload } from "@/hooks/unload";
-import {
-  CreateStandalonePostSchema,
-  CreateStandalonePostState,
-} from "@/model/standalone";
+import { StandalonePostSchema, StandalonePostState } from "@/model/standalone";
 import { RedditPostValidationRules } from "@/model/validation";
 import { FormLinkInput } from "./controls/FormLinkInput";
 import { FormPostFlair } from "./controls/FormPostFlair";
@@ -32,9 +29,7 @@ import { FormPostAutoDeletion } from "./controls/FormPostAutoDeletion";
 import { FormScheduledDateInput } from "./controls/FormScheduledDateInput";
 import { FormRedditPostOptions } from "./controls/FormRedditPostOptions";
 
-export interface UpdatePostDialogContentsProps<
-  T extends CreateStandalonePostSchema,
-> {
+export interface UpdatePostDialogContentsProps<T extends StandalonePostSchema> {
   initialValues: Yup.InferType<T>;
   initialFlair: LinkFlair | null;
   index: number;
@@ -44,10 +39,10 @@ export interface UpdatePostDialogContentsProps<
   ) => AsyncApiResponse<UpdatePendingPostResponse>;
 }
 
-type Props<T extends CreateStandalonePostSchema> =
-  UpdatePostDialogContentsProps<T> & ManagableDialogProps;
+type Props<T extends StandalonePostSchema> = UpdatePostDialogContentsProps<T> &
+  ManagableDialogProps;
 
-export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
+export function UpdatePostDialogContents<T extends StandalonePostSchema>(
   props: Props<T>,
 ) {
   const toast = useToast();
@@ -59,7 +54,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
   const queryClient = useQueryClient();
 
   async function updatePost(
-    state: CreateStandalonePostState,
+    state: StandalonePostState,
     validationRules: RedditPostValidationRules,
     newFlair: LinkFlair | null,
   ) {

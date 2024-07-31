@@ -1,14 +1,17 @@
 import React from "react";
-import { useFormik } from "formik";
+import "react-day-picker/dist/style.css";
+import { FormikProps, useFormik } from "formik";
 import {
   useApplicationData,
   useDatePreferences,
 } from "@/context/ApplicationStateContext";
 import {
+  BaseCampaignPostSchema,
+  BaseCampaignPostState,
+  createBaseCampaignSchema,
   createStandalonePostSchema,
-  CreateStandalonePostSchema,
-  CreateStandalonePostState,
-  FixedPostSchema,
+  StandalonePostSchema,
+  StandalonePostState,
 } from "@/model/standalone";
 import * as Yup from "yup";
 import {
@@ -33,7 +36,7 @@ import {
 } from "@/api/warnings";
 import { makeDateFromData } from "./shared";
 
-interface ManagedEditorState<T extends CreateStandalonePostSchema> {
+interface ManagedEditorState<T extends StandalonePostSchema> {
   formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
   hasAccounts: boolean;
   subreddit: {
@@ -57,16 +60,33 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   // };
 }
 
+interface BaseCampaignEditorState<T extends BaseCampaignPostSchema> {
+  formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
+  timezone: string | undefined;
+  use24HourTime: boolean;
+  hasAccounts: boolean;
+  media: {
+    file: ContentFile | "loading" | "unknown" | undefined;
+    setFile: (file: ContentFile | "loading" | "unknown" | undefined) => void;
+    nsfwLocked: boolean;
+  };
+}
+
 export type FormTouchType = "none" | "all" | "non-default";
 
-type BaseEditorOptions<T extends CreateStandalonePostSchema> = {
+type BaseEditorOptions<T extends StandalonePostSchema> = {
   initialValues: Yup.InferType<T>;
   formAutoRespondsToValidationRules: boolean;
   startTouched?: FormTouchType;
   onAccountDisconnectionError?: (username: string) => void;
 };
 
-export function useBasePostEditor<T extends CreateStandalonePostSchema>(
+type BaseCampaignEditorOptions<T extends BaseCampaignPostSchema> = {
+  initialValues: Yup.InferType<T>;
+  onAccountDisconnectionError?: (username: string) => void;
+};
+
+export function useBasePostEditor<T extends StandalonePostSchema>(
   options: BaseEditorOptions<T>,
 ) {
   const {
@@ -115,7 +135,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     revalidateForm();
   }, [validationRules]);
 
-  function performAdditonalValidation(values: CreateStandalonePostState) {
+  function performAdditonalValidation(values: StandalonePostState) {
     if (values.account.trim() !== "") {
       const matchingAccount = knownAccounts.find(
         (searchAccount) =>
@@ -298,8 +318,13 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   return state;
 }
 
-function useManagedMedia<T extends FixedPostSchema>(
-  formik: ReturnType<typeof useFormik<Yup.InferType<T>>>,
+type FormikWithTypeAndFileIdFields = Pick<
+  StandalonePostState,
+  "fileId" | "type"
+>;
+
+function useManagedMedia<T extends FormikWithTypeAndFileIdFields>(
+  formik: FormikProps<T>,
 ) {
   const [selectedFile, setSelectedFile] = React.useState<
     ContentFile | "loading" | "unknown" | undefined
@@ -348,6 +373,61 @@ function useManagedMedia<T extends FixedPostSchema>(
     setFile: setSelectedFile,
     nsfwLocked,
   };
+}
+
+export function useBaseCampaignEditor<T extends BaseCampaignPostSchema>(
+  options: BaseCampaignEditorOptions<T>,
+) {
+  const { initialValues, onAccountDisconnectionError } = options;
+
+  const { timezone, use24HourTime } = useDatePreferences();
+
+  const knownAccounts = useApplicationData().context.reddit.accounts;
+  const knownAccountNames = knownAccounts.map((account) => account.username);
+
+  const schema = React.useMemo(
+    () => createBaseCampaignSchema(knownAccountNames),
+    [knownAccountNames],
+  );
+
+  function performAdditonalValidation(values: BaseCampaignPostState) {
+    if (values.account.trim() !== "") {
+      const matchingAccount = knownAccounts.find(
+        (searchAccount) =>
+          searchAccount.username.toLowerCase() === values.account.toLowerCase(),
+      );
+      if (matchingAccount !== undefined) {
+        if (matchingAccount.linked === false) {
+          return {
+            account:
+              "Account must be reauthorized with PostDaddy to schedule a post.",
+          };
+        }
+      }
+    }
+    return;
+  }
+
+  const formik = useFormik({
+    initialValues,
+    validationSchema: schema,
+    validate: performAdditonalValidation,
+    onSubmit: async (values) => {},
+    validateOnMount: true,
+    enableReinitialize: true,
+  });
+
+  const mediaState = useManagedMedia(formik);
+
+  const state: BaseCampaignEditorState<T> = {
+    formik,
+    timezone,
+    use24HourTime,
+    hasAccounts: knownAccountNames.length > 0,
+    media: mediaState,
+  };
+
+  return state;
 }
 
 function updateFormWithNewRules(
@@ -401,8 +481,8 @@ function markAllAsTouched(obj: object) {
 }
 
 function markNonDefaultsAsTouched(
-  initialState: CreateStandalonePostState,
-): Record<keyof CreateStandalonePostState, boolean> {
+  initialState: StandalonePostState,
+): Record<keyof StandalonePostState, boolean> {
   return {
     type: true,
     title: initialState.title !== "",
@@ -431,43 +511,162 @@ function markNonDefaultsAsTouched(
   };
 }
 
-function useEditorWarnings(fields: WarningContextFields) {
-  const { account, subreddit, fileId, scheduledDate } = fields;
+type CampaignEditorOptions = {
+  inheritedState: StandalonePostState;
+  timezone: string | undefined;
+};
 
-  const [warningsLoading, setWarningsLoading] = React.useState(false);
-  const [warnings, setWarnings] = React.useState<PostWarning[] | "error">([]);
-
-  async function loadPostWarnings() {
-    setWarningsLoading(true);
-    const [success, response] = await getRedditPostWarnings(fields);
-    if (success) {
-      setWarnings(response.warnings);
-    } else {
-      setWarnings("error");
-    }
-    setWarningsLoading(false);
-  }
-
-  React.useEffect(() => {
-    if (subreddit === undefined || account === undefined) {
-      setWarnings([]);
-      return;
-    }
-    loadPostWarnings();
-  }, [account, subreddit, fileId, scheduledDate]);
-
-  return {
-    warnings,
-    warningsLoading,
+interface CampaignPostEditorState<T extends StandalonePostSchema> {
+  formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
+  subreddit: {
+    loading: boolean;
+    accessError: SubredditAccessError | undefined;
+    validationRules: RedditPostValidationRules | undefined;
+    linkFlair: LinkFlair[] | "error" | undefined;
+    guardrailsOff: boolean;
+    displayName: string;
   };
 }
 
-function makeDateOrUndefined(
-  state: CreateStandalonePostState,
-  timezone: string | undefined,
+export function useCampaignPostEditor<T extends StandalonePostSchema>(
+  options: CampaignEditorOptions,
 ) {
-  if (state.hour === undefined || state.minute === undefined) {
-    return undefined;
+  const { inheritedState, timezone } = options;
+
+  const [validationRules, setValidationRules] = React.useState<
+    RedditPostValidationRules | undefined
+  >(undefined);
+  const [linkFlair, setLinkFlair] = React.useState<
+    LinkFlair[] | "error" | undefined
+  >();
+  const [subredditError, setSubredditError] = React.useState<
+    SubredditAccessError | undefined
+  >(undefined);
+  const [subredditLoading, setSubredditLoading] = React.useState(false);
+  const [subredditDisplayName, setSubredditDisplayName] = React.useState("");
+  const [guardrailsOff, setGuardrailsOff] = React.useState(false);
+
+  const knownAccounts = useApplicationData().context.reddit.accounts;
+  const knownAccountNames = knownAccounts.map((account) => account.username);
+
+  const schema = React.useMemo(
+    () =>
+      createStandalonePostSchema(
+        knownAccountNames,
+        timezone,
+        validationRules,
+        linkFlair === "error" ? undefined : linkFlair,
+      ),
+    [validationRules, timezone],
+  );
+
+  async function revalidateForm() {
+    await formik.validateForm();
   }
-  return makeDateFromData(state.day, state.hour, state.minute, timezone);
+
+  React.useEffect(() => {
+    revalidateForm();
+  }, [validationRules]);
+
+  const formik = useFormik({
+    initialValues: inheritedState,
+    validationSchema: schema,
+    onSubmit: async (values) => {},
+    validateOnMount: true,
+    enableReinitialize: true,
+  });
+
+  async function onContextChange() {
+    let account = formik.values.account;
+    const subreddit = formik.values.subreddit;
+    if (subreddit.trim() === "" || subreddit.trim().length < 3) {
+      setGuardrailsOff(false);
+      setValidationRules(undefined);
+      setLinkFlair(undefined);
+      setSubredditDisplayName("");
+      return;
+    }
+
+    if (knownAccountNames.length < 1) {
+      return;
+    }
+
+    // If the account is set to a recently disconnected account, set the account string to empty to use
+    // another account's credentials to verify post parameters.
+    const isAccountConnected = knownAccountNames.find(
+      (knownAccount) => knownAccount.toLowerCase() === account.toLowerCase(),
+    );
+    if (!isAccountConnected) {
+      account = "";
+    }
+
+    setSubredditLoading(true);
+
+    const subredditRulesCall = getSubredditRules(subreddit, account);
+    const subredditFlairCall = getSubredditLinkFlair(account, subreddit);
+
+    const [rulesData, flairData] = await Promise.all([
+      subredditRulesCall,
+      subredditFlairCall,
+    ]);
+
+    const [rulesSuccess, rulesResponse, rulesCode] = rulesData;
+    const [flairSuccess, flairResponse, flairCode] = flairData;
+
+    // TODO: Have an option to manually switch off guard rails.
+
+    if (flairSuccess) {
+      setLinkFlair(flairResponse.flair);
+    } else {
+      setLinkFlair("error");
+    }
+
+    setSubredditLoading(false);
+
+    if (rulesSuccess) {
+      if (rulesResponse.available) {
+        setValidationRules(rulesResponse.rules);
+        setGuardrailsOff(false);
+        setSubredditError(undefined);
+        setSubredditDisplayName(rulesResponse.display_name ?? subreddit);
+      } else {
+        setValidationRules(undefined);
+        setGuardrailsOff(
+          rulesResponse.code === "reddit_error" ||
+            rulesResponse.code === "other",
+        );
+        setSubredditError(rulesResponse.code);
+        setSubredditDisplayName(subreddit);
+      }
+    } else {
+      setValidationRules(undefined);
+      if (rulesCode !== 403 && flairCode !== 403) {
+        setGuardrailsOff(true);
+      }
+      setSubredditError(undefined);
+      setSubredditDisplayName(subreddit);
+    }
+  }
+
+  React.useEffect(() => {
+    onContextChange();
+  }, [formik.values.account, formik.values.subreddit]);
+
+  React.useEffect(() => {
+    setSubredditError(undefined);
+  }, [formik.values.stagedSubreddit]);
+
+  const state: CampaignPostEditorState<T> = {
+    formik,
+    subreddit: {
+      loading: subredditLoading,
+      validationRules,
+      accessError: subredditError,
+      linkFlair,
+      guardrailsOff,
+      displayName: subredditDisplayName,
+    },
+  };
+
+  return state;
 }

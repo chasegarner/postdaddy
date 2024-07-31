@@ -3,9 +3,9 @@ import React from "react";
 import { RedditAccountSelect } from "@/components/RedditSelect";
 import { useApplicationData } from "@/context/ApplicationStateContext";
 import { FormikProps } from "formik";
-import { CreateStandalonePostState } from "@/model/standalone";
+import { StandalonePostState } from "@/model/standalone";
 
-type FormikWithAccountField = Pick<CreateStandalonePostState, "account">;
+type FormikWithAccountField = Pick<StandalonePostState, "account">;
 
 interface Props<T extends FormikWithAccountField> {
   formik: FormikProps<T>;

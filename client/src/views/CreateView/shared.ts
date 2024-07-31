@@ -1,9 +1,6 @@
 import { useFormik } from "formik";
 import { DateTime } from "luxon";
-import {
-  CreateStandalonePostSchema,
-  CreateStandalonePostState,
-} from "@/model/standalone";
+import { StandalonePostSchema, StandalonePostState } from "@/model/standalone";
 import { RedditPostValidationRules } from "@/model/validation";
 import { Paths } from "@/routes";
 import * as Yup from "yup";
@@ -20,7 +17,7 @@ import { fromMonthDay, nowWithTimezoneOffset } from "@/utilities/date";
 // subreddit.
 
 export async function createPost(
-  state: CreateStandalonePostState,
+  state: StandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
   timezone: string | undefined,
   bypassWarnings: boolean,
@@ -36,7 +33,7 @@ export async function createPost(
 }
 
 export async function editPost(
-  state: CreateStandalonePostState,
+  state: StandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
   id: string,
   timezone: string | undefined,
@@ -52,7 +49,7 @@ export async function editPost(
 }
 
 export function buildCreatePostRequestFromFormState(
-  state: CreateStandalonePostState,
+  state: StandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
   timezone: string | undefined,
   bypassWarnings: boolean,
@@ -196,9 +193,9 @@ export function getInitialDate(
 }
 
 export function buildCleanFormState(
-  existingState: CreateStandalonePostState,
+  existingState: StandalonePostState,
   timezone: string | undefined,
-): CreateStandalonePostState {
+): StandalonePostState {
   return {
     type: existingState.type,
     title: "",

@@ -7,10 +7,10 @@ import {
 import React from "react";
 import { LinkFlair } from "@/api/subreddits";
 import { FlairSelect } from "@/views/CreateView/components/FlairSelect";
-import { CreateStandalonePostState } from "@/model/standalone";
+import { StandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
-type FormikWithPostFlairField = Pick<CreateStandalonePostState, "flairId">;
+type FormikWithPostFlairField = Pick<StandalonePostState, "flairId">;
 
 interface Props<T extends FormikWithPostFlairField> {
   formik: FormikProps<T>;

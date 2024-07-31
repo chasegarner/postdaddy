@@ -3,11 +3,11 @@ import React from "react";
 import { SubredditAutoCompleteInput } from "@/components/SubredditAutoCompleteDropdown";
 import { useApplicationData } from "@/context/ApplicationStateContext";
 import { SubredditAccessError } from "@/model/validation";
-import { CreateStandalonePostState } from "@/model/standalone";
+import { StandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
 type FormikWithSubredditFields = Pick<
-  CreateStandalonePostState,
+  StandalonePostState,
   "subreddit" | "stagedSubreddit"
 >;
 

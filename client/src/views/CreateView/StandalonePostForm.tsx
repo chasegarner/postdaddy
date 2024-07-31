@@ -18,10 +18,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { HeadingGroup } from "@/views/UserSettings/HeadingGroup";
-import {
-  CreateStandalonePostSchema,
-  CreateStandalonePostState,
-} from "@/model/standalone";
+import { StandalonePostSchema, StandalonePostState } from "@/model/standalone";
 import * as Yup from "yup";
 import { HelpPaths, Paths } from "@/routes";
 import { RedditPostValidationRules } from "@/model/validation";
@@ -64,9 +61,9 @@ const actionTypeToLabel: Record<ActionType, string> = {
   edit: "Update",
 };
 
-interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
+interface StandalonePostFormProps<T extends StandalonePostSchema> {
   initialValues: Yup.InferType<T>;
-  resetInitialValues?: (newInitialValues: CreateStandalonePostState) => void;
+  resetInitialValues?: (newInitialValues: StandalonePostState) => void;
   title: string;
   description?: string;
   actionType: ActionType;
@@ -91,7 +88,7 @@ interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   startTouched: FormTouchType;
 }
 
-export function StandalonePostForm<T extends CreateStandalonePostSchema>(
+export function StandalonePostForm<T extends StandalonePostSchema>(
   props: StandalonePostFormProps<T>,
 ) {
   const navigate = useNavigate();

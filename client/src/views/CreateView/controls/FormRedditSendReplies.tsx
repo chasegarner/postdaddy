@@ -6,13 +6,10 @@ import {
   FormLabel,
 } from "@chakra-ui/react";
 import React from "react";
-import { CreateStandalonePostState } from "@/model/standalone";
+import { StandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
-type FormikWithSendRepliesField = Pick<
-  CreateStandalonePostState,
-  "repliesToInbox"
->;
+type FormikWithSendRepliesField = Pick<StandalonePostState, "repliesToInbox">;
 
 interface Props<T extends FormikWithSendRepliesField> {
   formik: FormikProps<T>;

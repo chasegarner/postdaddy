@@ -2,10 +2,10 @@ import React from "react";
 import { FiFileText, FiImage, FiLink } from "react-icons/fi";
 import { RadioButton, RadioButtonGroup } from "@/components/RadioButtonGroup";
 import { RedditPostValidationRules } from "@/model/validation";
-import { CreateStandalonePostState } from "@/model/standalone";
+import { StandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
-type FormikWithTypeField = Pick<CreateStandalonePostState, "type">;
+type FormikWithTypeField = Pick<StandalonePostState, "type">;
 
 interface Props<T extends FormikWithTypeField> {
   formik: FormikProps<T>;

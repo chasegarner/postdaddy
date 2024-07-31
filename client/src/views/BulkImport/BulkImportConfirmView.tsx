@@ -22,7 +22,7 @@ import {
   UpdatePostDialogContents,
   UpdatePostDialogContentsProps,
 } from "@/views/CreateView/UpdatePostDialog";
-import { CreateStandalonePostSchema } from "@/model/standalone";
+import { StandalonePostSchema } from "@/model/standalone";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Paths } from "@/routes";
 import { ProcessLayout } from "@/layout/ProcessLayout";
@@ -142,13 +142,12 @@ function InnerView(props: InnerProps) {
   }
 
   function onEditClick(postStub: ValidatedPostStub) {
-    const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
-      {
-        initialValues: convertPostStubToYupFormat(postStub, normalizedTimezone),
-        index: postStub.data.csv_index,
-        initialFlair: postStub.display?.flair ?? null,
-        updateRow: pendingPostsManager.posts.update,
-      };
+    const ownProps: UpdatePostDialogContentsProps<StandalonePostSchema> = {
+      initialValues: convertPostStubToYupFormat(postStub, normalizedTimezone),
+      index: postStub.data.csv_index,
+      initialFlair: postStub.display?.flair ?? null,
+      updateRow: pendingPostsManager.posts.update,
+    };
     return pushModal(UpdatePostDialogContents, ownProps);
   }
 

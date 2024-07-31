@@ -32,6 +32,8 @@ import { ConfirmSubscriptionView } from "./views/Subscription/ConfirmSubscriptio
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AdminView } from "./views/AdminPortal/AdminView";
 import { ReferralDashboard } from "./views/InternalAnalytics/ReferralDashboard";
+import { CampaignPostForm } from "./views/CreateView/CampaignPostForm";
+import { CampaignContext } from "./views/CreateView/components/CampaignContext";
 
 export const router = createBrowserRouter([
   {
@@ -62,6 +64,14 @@ export const router = createBrowserRouter([
           {
             path: Paths.EditPost,
             element: <EditPostView />,
+          },
+          {
+            path: Paths.CreateCampaign,
+            element: (
+              <CampaignContext>
+                <CampaignPostForm />
+              </CampaignContext>
+            ),
           },
           {
             path: Paths.ScheduledPosts,

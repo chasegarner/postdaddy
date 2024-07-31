@@ -20,7 +20,7 @@ import { OutOfPostsModal } from "./components/OutOfPostsModal";
 import { TypedApiErrorOrWarningType, getPost } from "@/api/post";
 import { NonUniquePostLinkModal } from "./components/NonUniquePostLinkModal";
 import { PostWarningsModal } from "./components/PostWarningsModal";
-import { CreateStandalonePostState } from "@/model/standalone";
+import { StandalonePostState } from "@/model/standalone";
 import { PostRow } from "@/model/posts";
 import { PostLoadError } from "./components/PostLoadError";
 import { PostLoadingSpinner } from "./components/PostLoadingSpinner";
@@ -32,7 +32,7 @@ export function CreatePostView() {
   const reloadRedditPostContext = useReloadRedditPostContext();
 
   const [initialState, setInitialState] = React.useState<
-    CreateStandalonePostState | undefined
+    StandalonePostState | undefined
   >();
   const [postNotFound, setPostNotFound] = React.useState(false);
 
@@ -184,7 +184,7 @@ export function getTypedPostResponse(error: TypedApiErrorOrWarningType) {
 function buildInitialStateFromSearchParams(
   searchParams: URLSearchParams,
   timezone: string | undefined,
-): CreateStandalonePostState {
+): StandalonePostState {
   const initialHour = getInitialHour(searchParams.get("hour"));
   const initialMinutes = getInitialMinutes(searchParams.get("minutes"));
 
@@ -310,7 +310,7 @@ function getInitialMinutes(minutesParam: string | null) {
 function buildInitialStateFromExistingPost(
   post: PostRow,
   timezone: string | undefined,
-): CreateStandalonePostState {
+): StandalonePostState {
   const initialDate = getInitialDate(null, timezone);
 
   const selectedDeletionOptions = post.deletion_options;

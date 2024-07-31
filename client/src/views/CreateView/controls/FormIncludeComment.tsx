@@ -10,11 +10,11 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { useIsDesktop } from "@/hooks/desktop";
-import { CreateStandalonePostState } from "@/model/standalone";
+import { StandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
 type FormikWithCommentFields = Pick<
-  CreateStandalonePostState,
+  StandalonePostState,
   "addComment" | "comment"
 >;
 

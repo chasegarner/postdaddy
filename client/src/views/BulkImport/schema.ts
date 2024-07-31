@@ -1,12 +1,12 @@
 import { PostBodyContentsUiLayer, ValidatedPostStub } from "@/model/posts";
 import * as Yup from "yup";
 import { DateTime } from "luxon";
-import { CreateStandalonePostSchema } from "@/model/standalone";
+import { StandalonePostSchema } from "@/model/standalone";
 
 export function convertPostStubToYupFormat(
   stub: ValidatedPostStub,
   timezone: string,
-): Yup.InferType<CreateStandalonePostSchema> {
+): Yup.InferType<StandalonePostSchema> {
   const postData = stub.data;
   const date = postData.scheduled_date;
   const display = DateTime.fromISO(date, {

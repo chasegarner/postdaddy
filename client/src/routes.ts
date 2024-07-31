@@ -1,5 +1,6 @@
 export enum Paths {
   CreatePost = "/posts/create",
+  CreateCampaign = "/posts/create/campaign",
   EditPost = "/posts/edit/:postId",
   ScheduleBase = "/schedule",
   ScheduledPosts = "/schedule/upcoming",

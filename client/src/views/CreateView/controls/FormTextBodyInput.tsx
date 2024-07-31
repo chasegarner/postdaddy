@@ -6,10 +6,10 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { RedditPostValidationRules } from "@/model/validation";
-import { CreateStandalonePostState } from "@/model/standalone";
+import { StandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
-type FormikWithTextField = Pick<CreateStandalonePostState, "text">;
+type FormikWithTextField = Pick<StandalonePostState, "text">;
 
 interface Props<T extends FormikWithTextField> {
   formik: FormikProps<T>;

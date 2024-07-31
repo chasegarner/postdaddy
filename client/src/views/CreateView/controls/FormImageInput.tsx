@@ -19,10 +19,10 @@ import { showErrorNotification } from "@/context/NotificationContext";
 import { ChooseFileModal } from "@/views/CreateView/components/ChooseFileModal";
 import { FaQuestion } from "react-icons/fa";
 import { RedditPostValidationRules } from "@/model/validation";
-import { CreateStandalonePostState } from "@/model/standalone";
+import { StandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
-type FormikWithFileIdField = Pick<CreateStandalonePostState, "fileId">;
+type FormikWithFileIdField = Pick<StandalonePostState, "fileId">;
 
 interface Props<T extends FormikWithFileIdField> {
   formik: FormikProps<T>;

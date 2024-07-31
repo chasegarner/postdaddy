@@ -523,32 +523,22 @@ function createAutodeletionKarmaThresholdShape() {
 }
 
 export function createFixedPostDataSchema(accounts: string[]) {
-  const titleMinLength = 1;
-  const titleMaxLength = 300;
-  const textMinLength = 0;
-  const textMaxLength = 40_000;
-
   return Yup.object().shape({
-    type: Yup.string().oneOf(["text", "link", "media"]),
+    type: Yup.string().oneOf(["text", "link", "media"]).required(),
     account: Yup.string()
       .oneOf(
         accounts,
         "Account is not connected to PostDaddy. Select a connected account.",
       )
       .required("Select an account."),
-    title: Yup.string()
-      .trim()
-      .min(
-        titleMinLength,
-        `Post titles must be at least ${titleMinLength} characters long.`,
-      )
-      .max(
-        titleMaxLength,
-        `Post titles cannot be longer than ${titleMaxLength} characters.`,
-      )
-      .required("Posts must have a title."),
-    // Text, link, and fileId are here instead of createBaseCampaignSchema purely for type inheritance
-    // to work properly with Yup-inferred Formik types
+  });
+}
+
+export function createBaseCampaignSchema(accounts: string[]) {
+  const textMinLength = 0;
+  const textMaxLength = 40_000;
+
+  return createFixedPostDataSchema(accounts).shape({
     text: Yup.string()
       .trim()
       .when("type", {
@@ -579,43 +569,17 @@ export function createFixedPostDataSchema(accounts: string[]) {
       then: (schema) =>
         schema.required("Content must be selected for a media post."),
     }),
-  });
-}
-
-export function createBaseCampaignSchema(accounts: string[]) {
-  return createFixedPostDataSchema(accounts).shape({
     nsfw: Yup.boolean().required(),
-    spoilers: Yup.boolean().required(),
-    originalContent: Yup.boolean().required(),
+    // spoilers: Yup.boolean().required(),
+    // originalContent: Yup.boolean().required(),
     repliesToInbox: Yup.boolean().required(),
-    addComment: Yup.boolean().required(),
-    comment: createCommentShape(),
-    postDeletionEnabled: Yup.boolean().required(),
-    autodeletionIntervalInHours: createAutodeletionIntervalInHoursShape(),
-    postDeletionKarmaThresholdEnabled:
-      createPostDeletionKarmaThresholdEnabledShape(),
-    autodeletionKarmaThreshold: createAutodeletionKarmaThresholdShape(),
-  });
-}
-
-export function createCampaignPostSchema(
-  accounts: string[],
-  timezone: string | undefined,
-  rules: RedditPostValidationRules | undefined,
-  flair: LinkFlair[] | undefined,
-) {
-  return createBaseCampaignSchema(accounts).shape({
-    title: createTitleShape(rules),
-    text: createTextShape(rules),
-    link: createLinkShape(rules),
-    fileId: createFileIdShape(rules),
-    subreddit: createSubredditShape(),
-    spoilers: createSpoilersShape(rules),
-    originalContent: createOriginalContentShape(rules),
-    day: createDayShape(timezone),
-    hour: createHourShape(timezone),
-    minute: createMinuteShape(timezone),
-    flairId: createFlairShape(rules, flair),
+    // addComment: Yup.boolean().required(),
+    // comment: createCommentShape(),
+    // postDeletionEnabled: Yup.boolean().required(),
+    // autodeletionIntervalInHours: createAutodeletionIntervalInHoursShape(),
+    // postDeletionKarmaThresholdEnabled:
+    //   createPostDeletionKarmaThresholdEnabledShape(),
+    // autodeletionKarmaThreshold: createAutodeletionKarmaThresholdShape(),
   });
 }
 
@@ -651,16 +615,12 @@ export const createStandalonePostSchema = (
   });
 };
 
-export type FixedPostSchema = ReturnType<typeof createFixedPostDataSchema>;
-
-export interface FixedPostSchemaState extends Yup.InferType<FixedPostSchema> {}
-
-export type CreateStandalonePostSchema = ReturnType<
+export type StandalonePostSchema = ReturnType<
   typeof createStandalonePostSchema
 >;
 
-export interface CreateStandalonePostState
-  extends Yup.InferType<CreateStandalonePostSchema> {}
+export interface StandalonePostState
+  extends Yup.InferType<StandalonePostSchema> {}
 
 export type BaseCampaignPostSchema = ReturnType<
   typeof createBaseCampaignSchema
@@ -668,10 +628,6 @@ export type BaseCampaignPostSchema = ReturnType<
 
 export interface BaseCampaignPostState
   extends Yup.InferType<BaseCampaignPostSchema> {}
-
-export type CampaignPostSchema = ReturnType<typeof createCampaignPostSchema>;
-
-export interface CampaignPostState extends Yup.InferType<CampaignPostSchema> {}
 
 function contains(word: string, testValue: string) {
   // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions/Unicode_Property_Escapes

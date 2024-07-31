@@ -6,10 +6,10 @@ import {
   InputGroup,
 } from "@chakra-ui/react";
 import React from "react";
-import { CreateStandalonePostState } from "@/model/standalone";
+import { StandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
-type FormikWithLinkField = Pick<CreateStandalonePostState, "link">;
+type FormikWithLinkField = Pick<StandalonePostState, "link">;
 
 interface Props<T extends FormikWithLinkField> {
   formik: FormikProps<T>;

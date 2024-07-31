@@ -7,10 +7,10 @@ import {
   InputRightAddon,
 } from "@chakra-ui/react";
 import React from "react";
-import { CreateStandalonePostState } from "@/model/standalone";
+import { StandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
 
-type FormikWithTitleField = Pick<CreateStandalonePostState, "title">;
+type FormikWithTitleField = Pick<StandalonePostState, "title">;
 
 interface Props<T extends FormikWithTitleField> {
   formik: FormikProps<T>;
