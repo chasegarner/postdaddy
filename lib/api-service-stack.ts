@@ -73,6 +73,7 @@ interface Props extends StackProps {
   churnTable: ITable;
   sendEmailQueue: IQueue;
   appConfigBucket: IBucket;
+  emailMarketingEnabled: boolean;
 }
 
 export class ApiServiceStack extends Stack {
@@ -141,6 +142,7 @@ export class ApiServiceStack extends Stack {
         EFFECTIVE_STAGE: getEffectiveStageName(props.stage),
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: serviceName,
+        EMAIL_MARKETING_ENABLED: props.emailMarketingEnabled ? "true" : "false",
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,

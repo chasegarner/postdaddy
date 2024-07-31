@@ -69,6 +69,7 @@ export class ApplicationStage extends Stage {
     const imgurClientId = "4682dce69de7062";
 
     const originVerifyToken = "dd0bb5142d0399d53fb5a53ca44ba43c";
+    const emailMarketingEnabled = false;
 
     const subdomains = [
       "www",
@@ -254,6 +255,7 @@ export class ApplicationStage extends Stage {
         eventQueue: sharedResourceStack.eventsQueue,
         sendEmailQueue: sharedResourceStack.sendEmailQueue,
         appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
+        emailMarketingEnabled,
       },
     );
 
@@ -296,6 +298,7 @@ export class ApplicationStage extends Stage {
         maxmindSecret: sharedResourceStack.maxmindSecret,
         sendEmailQueue: sharedResourceStack.sendEmailQueue,
         appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
+        emailMarketingEnabled,
       },
     );
 
@@ -374,6 +377,7 @@ export class ApplicationStage extends Stage {
       churnTable: sharedResourceStack.churnTable,
       sendEmailQueue: sharedResourceStack.sendEmailQueue,
       appConfigBucket: sharedResourceStack.applicationConfigurationBucket,
+      emailMarketingEnabled,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(

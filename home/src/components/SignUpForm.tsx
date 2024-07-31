@@ -24,7 +24,7 @@ import { Checkbox } from "./ui/checkbox";
 export function SignUpForm() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [optInToMarketing, setOptInToMarketing] = React.useState(true);
+  const [optInToMarketing, setOptInToMarketing] = React.useState(false);
   const [signUpLoading, setSignUpLoading] = React.useState(false);
   const [loginSuccess, setLoginSuccess] = React.useState(false);
   const [loginErrorMessage, _setLoginErrorMessage] = React.useState<
@@ -120,7 +120,7 @@ export function SignUpForm() {
             value={password}
           />
         </Stack>
-        <div className="flex items-center space-x-3 md:space-x-2">
+        {/* <div className="flex items-center space-x-3 md:space-x-2">
           <Checkbox
             disabled={signUpLoading}
             id="marketing"
@@ -134,7 +134,7 @@ export function SignUpForm() {
           >
             Sign up for product updates and exclusive offers
           </label>
-        </div>
+        </div> */}
       </Stack>
       <Button
         isLoading={signUpLoading}

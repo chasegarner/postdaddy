@@ -118,6 +118,9 @@ export interface ApplicationData {
   subscription: SubscriptionInfo;
   flags?: string[];
   experiments?: string[];
+  features: {
+    email_marketing: boolean;
+  };
 }
 
 export async function getApplicationData(): AsyncApiResponse<ApplicationData> {

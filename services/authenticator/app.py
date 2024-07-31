@@ -86,6 +86,7 @@ UNKNOWN_ERROR_STRING = "An unknown error occurred. Please try again later."
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 _SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
+_EMAIL_MARKETING_ENABLED = require("EMAIL_MARKETING_ENABLED") == "true"
 
 
 logger = logging.getLogger(__name__)
@@ -206,6 +207,9 @@ def sign_up(context: RequestContext):
 
     marketing_opt_in = context.body.get("marketing_opt_in", False)
     if not isinstance(marketing_opt_in, bool):
+        marketing_opt_in = False
+
+    if not _EMAIL_MARKETING_ENABLED:
         marketing_opt_in = False
 
     try:
@@ -371,7 +375,7 @@ def first_social_login(context: RequestContext):
             context,
             token_row["user_id"],
             token_row["email_address"],
-            marketing_opt_in=True,
+            marketing_opt_in=_EMAIL_MARKETING_ENABLED,
             using_social=True,
         )
     except Exception:

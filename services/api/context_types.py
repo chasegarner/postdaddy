@@ -96,9 +96,14 @@ class _Subscription(TypedDict):
     comp: NotRequired[Literal[True]]
 
 
+class _Features(TypedDict):
+    email_marketing: bool
+
+
 class ApplicationContextResponse(TypedDict):
     user: _User
     context: _AppContext
     subscription: _Subscription
     flags: NotRequired[list[str]]
     experiments: NotRequired[list[str]]
+    features: _Features

@@ -61,6 +61,7 @@ class RunnerContext:
     user_pool_id: str
     customer_analytics_table_name: str
     maxmind_secret: dict[str, str]
+    email_marketing_enabled: bool
 
     @cached_property
     def reddit_connections_accessor(self):
@@ -139,7 +140,7 @@ class RunnerContext:
 
     @cached_property
     def contact_manager(self):
-        if self.active_campaign_secret:
+        if self.email_marketing_enabled and self.active_campaign_secret:
             active_campaign_adapter = ActiveCampaignAdapter(
                 account_name=self.active_campaign_secret["account_name"],
                 api_key=self.active_campaign_secret["key"],

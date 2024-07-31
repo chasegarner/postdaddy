@@ -55,6 +55,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   maxmindSecret: ISecret;
   sendEmailQueue: IQueue;
   appConfigBucket: IBucket;
+  emailMarketingEnabled: boolean;
 }
 
 export class EventRunnerServiceStack extends Stack {
@@ -110,6 +111,7 @@ export class EventRunnerServiceStack extends Stack {
         LEMONSQUEEZY_SECRET_NAME: props.lemonsqueezySecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         ACTIVE_CAMPAIGN_SECRET_NAME: props.activeCampaignSecret.secretName,
+        EMAIL_MARKETING_ENABLED: props.emailMarketingEnabled ? "true" : "false",
         MAXMIND_SECRET_NAME: props.maxmindSecret.secretName,
         CUSTOMER_ANALYTICS_TABLE_NAME: props.customerAnalyticsTable.tableName,
         SEND_EMAIL_QUEUE_URL: props.sendEmailQueue.queueName,

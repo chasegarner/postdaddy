@@ -5,6 +5,7 @@ from typing import cast
 
 from api.context_types import ApplicationContextResponse
 from api.router import (
+    EMAIL_MARKETING_ENABLED,
     controller,
     crisp_key,
     files_controller,
@@ -88,6 +89,9 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
                 "start": period_boundaries["start_date"],
                 "end": period_boundaries["end_date"],
             },
+        },
+        "features": {
+            "email_marketing": EMAIL_MARKETING_ENABLED,
         },
     }
 

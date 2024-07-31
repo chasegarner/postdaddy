@@ -68,6 +68,7 @@ _CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
 _MAXMIND_SECRET_NAME = require("MAXMIND_SECRET_NAME")
 _SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
 _APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
+_EMAIL_MARKETING_ENABLED = require("EMAIL_MARKETING_ENABLED") == "true"
 
 _lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
@@ -110,6 +111,7 @@ _runner_context = RunnerContext(
     user_pool_id=_USER_POOL_ID,
     customer_analytics_table_name=_CUSTOMER_ANALYTICS_TABLE_NAME,
     maxmind_secret=_ip_resolver_secret,
+    email_marketing_enabled=_EMAIL_MARKETING_ENABLED,
 )
 
 

@@ -129,6 +129,7 @@ _EFFECTIVE_STAGE = get_effective_application_stage_name()
 _CHURN_TABLE_NAME = require("CHURN_TABLE_NAME")
 _SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
 _APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
+EMAIL_MARKETING_ENABLED = require("EMAIL_MARKETING_ENABLED") == "true"
 
 logger = logging.getLogger(__name__)
 

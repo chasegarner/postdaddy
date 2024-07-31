@@ -18,6 +18,7 @@ import { Paths } from "@/routes";
 import { DangerZoneSettings } from "./Preferences/Privacy/DangerZoneSettings";
 import { setPageTitle } from "@/utilities/title";
 import { EmailPreferences } from "./Preferences/EmailPreferences";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 
 const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,
@@ -38,6 +39,7 @@ function UserSettings() {
   const location = useLocation();
   const navigate = useNavigate();
   const [tabIndex, setTabIndex] = React.useState<number | undefined>();
+  const appData = useApplicationData();
   // const inviteCount = getInviteCount(applicationState);
 
   function handleTabChange(index: number) {
@@ -85,7 +87,7 @@ function UserSettings() {
             <Stack spacing="10">
               <PersonalDetails />
               <AccountPreferences />
-              <EmailPreferences />
+              {appData.features.email_marketing && <EmailPreferences />}
               <DangerZoneSettings />
             </Stack>
           </TabPanel>

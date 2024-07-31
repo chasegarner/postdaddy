@@ -10,6 +10,9 @@ from shared.user import User
 
 logger = logging.getLogger(__name__)
 
+# TODO (PD-404): Before re-enabling email marketing, add code here to handle users
+# without a valid ActiveCampaign ID. Maybe run a backfill script?
+
 
 class ContactManager:
     def __init__(

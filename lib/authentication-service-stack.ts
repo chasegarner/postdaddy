@@ -56,6 +56,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   eventQueue: IQueue;
   sendEmailQueue: IQueue;
   appConfigBucket: IBucket;
+  emailMarketingEnabled: boolean;
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -92,6 +93,7 @@ export class AuthenticationServiceStack extends Stack {
         APP_CONFIG_BUCKET: props.appConfigBucket.bucketName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "AuthenticationService",
+        EMAIL_MARKETING_ENABLED: props.emailMarketingEnabled ? "true" : "false",
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
