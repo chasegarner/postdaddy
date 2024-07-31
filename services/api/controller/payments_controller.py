@@ -403,7 +403,7 @@ class PaymentsController:
                         existing_subscription.billing_date
                     ) - timedelta(minutes=25)
                     subscription_downgrade_event: SubscriptionDowngradedEvent = {
-                        "event_type": EventType.SUBSCRIPTION_DOWNGRADED,
+                        "event_type": EventType.EXECUTE_SUBSCRIPTION_DOWNGRADE,
                         "payload": {
                             "subscription_id": existing_subscription.id,
                             "new_variant_id": price["id"],

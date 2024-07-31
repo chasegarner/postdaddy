@@ -10,7 +10,8 @@ class SubscriptionDowngradedEventPayload(TypedDict):
 
 class SubscriptionDowngradedEvent(
     EventCore[
-        SubscriptionDowngradedEventPayload, Literal[EventType.SUBSCRIPTION_DOWNGRADED]
+        SubscriptionDowngradedEventPayload,
+        Literal[EventType.EXECUTE_SUBSCRIPTION_DOWNGRADE],
     ]
 ):
     pass

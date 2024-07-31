@@ -16,10 +16,13 @@ logger = logging.getLogger(__name__)
 
 
 def register_event_types():
-    return {EventType.SUBSCRIPTION_DOWNGRADED: run_subscription_downgraded_event}
+    return {
+        EventType.EXECUTE_SUBSCRIPTION_DOWNGRADE: run_scheduled_subscription_downgrade,
+        EventType.ACCOUNT_LIMIT_CHANGE_ALERT: send_account_limit_alert_if_necessary,
+    }
 
 
-def run_subscription_downgraded_event(
+def run_scheduled_subscription_downgrade(
     context: RunnerContext,
     entity_id: str,
     event: SubscriptionDowngradedEventPayload,
@@ -123,3 +126,12 @@ def _attempt_with_retries(operation: Callable[[], None], operation_name: str):
         len(_ATTEMPT_TIMES),
     )
     return False
+
+
+def send_account_limit_alert_if_necessary(
+    context: RunnerContext,
+    entity_id: str,
+    event: SubscriptionDowngradedEventPayload,
+    event_info: EventInfo,
+) -> bool:
+    return True

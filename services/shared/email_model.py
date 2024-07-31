@@ -68,8 +68,20 @@ class RedditAccountNonInteractivelyDeauthorizedOnAnalyticsUpdateAttemptEmailMode
     subreddit_name: str
 
 
+class _NumericalLimit(TypedDict):
+    old: int
+    new: int
+
+
+class AccountLimitsChangedEmailModel(TypedDict):
+    type: Literal["account-limits-changed"]
+    account_limit: NotRequired[_NumericalLimit]
+    post_limit: NotRequired[_NumericalLimit]
+
+
 EmailTemplate = (
-    ConfirmEmailAddressEmailModel
+    AccountLimitsChangedEmailModel
+    | ConfirmEmailAddressEmailModel
     | ConfirmEmailAddressChangeEmailModel
     | NotifyEmailAddressChangedEmailModel
     | PasswordResetEmailModel

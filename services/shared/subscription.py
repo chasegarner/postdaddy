@@ -408,7 +408,6 @@ class SubscriptionManager:
             _SORT_KEY_NAME
         ] = f"subscription_expired_{get_iso_time_string()}"
         self._data_handle.write(subscription_row)
-        # TODO: Move customer to NONE marketing tier via SUBSCRIPTION_DELETED event
 
     def get_complimentary_subscription_offer(self, entity_id: str):
         subscription_row = self._data_handle.read(

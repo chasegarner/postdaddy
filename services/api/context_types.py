@@ -100,6 +100,9 @@ class _Features(TypedDict):
     email_marketing: bool
 
 
+AlertFlag = Literal["TOO_MANY_SOCIAL_ACCOUNTS"]
+
+
 class ApplicationContextResponse(TypedDict):
     user: _User
     context: _AppContext

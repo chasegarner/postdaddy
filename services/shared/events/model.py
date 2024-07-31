@@ -42,8 +42,11 @@ class EventType(StrEnum):
     UNSUBSCRIBE_USER_FROM_LIST = "unsubscribe-user-from-list"
 
     SUBSCRIPTION_CREATED = "subscription-created"
+
     SUBSCRIPTION_DELETED = "subscription-deleted"
-    SUBSCRIPTION_DOWNGRADED = "subscription-downgraded"
+    EXECUTE_SUBSCRIPTION_DOWNGRADE = "execute-subscription-downgrade"
+
+    ACCOUNT_LIMIT_CHANGE_ALERT = "account-limit-change-alert"
 
     SIGN_UP_COMPLETED = "sign-up-completed"
 
