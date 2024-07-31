@@ -32,6 +32,7 @@ import { ConfirmSubscriptionView } from "./views/Subscription/ConfirmSubscriptio
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AdminView } from "./views/AdminPortal/AdminView";
 import { ReferralDashboard } from "./views/InternalAnalytics/ReferralDashboard";
+import { CommandPalette } from "./components/CommandPalette";
 
 export const router = createBrowserRouter([
   {
@@ -48,6 +49,7 @@ export const router = createBrowserRouter([
           >
             <ScrollToTop />
             <CondensedSidebarLayout />
+            <CommandPalette />
           </motion.div>
         ),
         children: [

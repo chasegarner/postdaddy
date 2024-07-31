@@ -3,6 +3,7 @@ import { viteStaticCopy } from "vite-plugin-static-copy";
 import react from "@vitejs/plugin-react";
 import topLevelAwait from "vite-plugin-top-level-await";
 import path from "path";
+import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -32,6 +33,7 @@ export default defineConfig(({ command, mode }) => {
         promiseExportName: "__tla",
         promiseImportName: (i) => `__tla_${i}`,
       }),
+      tsconfigPaths(),
     ],
     publicDir: "../public",
     server: {

@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "allowSyntheticDefaultImports": true,
+    "baseUrl": ".",
     "declaration": true,
     "declarationMap": true,
     "experimentalDecorators": true,
@@ -15,6 +16,9 @@
     "noPropertyAccessFromIndexSignature": true,
     "noUncheckedIndexedAccess": true,
     "outDir": "dist",
+    "paths": {
+      "@/*": ["src/*"]
+    },
     "removeComments": true,
     "rootDir": "src",
     "skipLibCheck": true,
