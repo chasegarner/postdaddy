@@ -8,6 +8,7 @@ import React from "react";
 import { RedditPostValidationRules } from "@/model/validation";
 import { CreateStandalonePostState } from "@/model/standalone";
 import { FormikProps } from "formik";
+import { RichTextEditor } from "@/components/editor/RichTextEditor";
 
 type FormikWithTextField = Pick<CreateStandalonePostState, "text">;
 
@@ -37,6 +38,7 @@ export function FormTextBodyInput<T extends FormikWithTextField>(
           Post Content
         </FormLabel>
       )}
+      <RichTextEditor />
       <Textarea
         backgroundColor="bg-surface"
         id="text"

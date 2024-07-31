@@ -14,6 +14,7 @@
     "@emotion/styled": "^11.11.0",
     "@fontsource-variable/georama": "^5.0.9",
     "@fontsource-variable/inter": "^5.0.8",
+    "@lexical/react": "^0.7.5",
     "@tanstack/react-query": "^4.32.6",
     "@tanstack/react-table": "^8.9.3",
     "@uploadcare/react-uploader": "^0.6.1",
