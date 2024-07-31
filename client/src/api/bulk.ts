@@ -229,15 +229,31 @@ export async function restorePendingPost(
   return makeApiResponse(response);
 }
 
+interface ImportFailedUsageError {
+  title: string;
+  subreddit: string;
+  error: "usage";
+  period_start: string;
+  period_end: string;
+}
+
+interface ImportFailedValidationError {
+  title: string;
+  subreddit: string;
+  error: "validation";
+}
+
+type ImportFailedError = ImportFailedUsageError | ImportFailedValidationError;
+
 interface ConfirmImportedPostsResponse extends GenericSuccessResponse {
-  accepted: number[];
-  errors: Record<number, string[]>;
+  succeeded: number;
+  errors?: Record<number, ImportFailedError>;
 }
 
 export async function confirmPendingPosts(
   importId: string,
   localzone: string,
-): AsyncApiResponse<ConfirmImportedPostsResponse | GenericSuccessResponse> {
+): AsyncApiResponse<ConfirmImportedPostsResponse> {
   const response = await runPostRequest(
     getApiEndpoint("reddit/posts/import/accept"),
     {

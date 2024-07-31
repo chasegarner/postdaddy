@@ -8,7 +8,12 @@ from shared.alerts import send_alert
 from shared.date import get_datetime_from_iso_string, get_iso_time_string
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.principal import SimplePrincipal
+<<<<<<< Updated upstream
 from shared.scheduling.scheduler import PostScheduler
+=======
+from shared.scheduler import PostScheduler
+from shared.util import get_datetime_from_iso_string, get_iso_time_string
+>>>>>>> Stashed changes
 
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "usage_type"
@@ -472,6 +477,7 @@ class UsageLimitTracker:
             error_data = _get_usage_period_dates_and_offset(
                 self._entity_start_date, scheduled_datetime
             )
+<<<<<<< Updated upstream
             raise LimitExceededError(
                 error_data["start_date"],
                 error_data["end_date"],
@@ -496,10 +502,14 @@ class UsageLimitTracker:
         # TODO: Could be an optimization here where you get the upper and lower limit dates and query_all in between
         # to prevent all of the individual database reads
         window_offset = self.validate_can_schedule_post(scheduled_date)
+=======
+            raise LimitExceededError(error_data["start_date"], error_data["end_date"])
+>>>>>>> Stashed changes
         self._windows[window_offset] += 1
 
 
 class LimitExceededError(Exception):
+<<<<<<< Updated upstream
     def __init__(
         self,
         period_start: str,
@@ -512,6 +522,12 @@ class LimitExceededError(Exception):
         self._period_start = period_start
         self._period_end = period_end
         self._post_limit = post_limit
+=======
+    def __init__(self, period_start: str, period_end: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self._period_start = period_start
+        self._period_end = period_end
+>>>>>>> Stashed changes
 
     @property
     def period_start(self):
@@ -520,7 +536,10 @@ class LimitExceededError(Exception):
     @property
     def period_end(self):
         return self._period_end
+<<<<<<< Updated upstream
 
     @property
     def post_limit(self):
         return self._post_limit
+=======
+>>>>>>> Stashed changes

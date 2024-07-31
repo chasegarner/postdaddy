@@ -12,12 +12,25 @@ import {
 import React from "react";
 import { FaFileImport } from "react-icons/fa";
 import { FiTrash2 } from "react-icons/fi";
+<<<<<<< Updated upstream
 import { confirmPendingPosts } from "@/api/bulk";
 import { useActionModal } from "@/components/ActionDialog";
 import { RpTable } from "@/components/BaseTable";
 import { showErrorNotification } from "@/context/NotificationContext";
 import { useDatePreferences } from "@/context/ApplicationStateContext";
 import { ValidatedPostStub } from "@/model/posts";
+=======
+import { confirmPendingPosts } from "../../api/bulk";
+import { useActionModal } from "../../components/ActionDialog";
+import { RpTable } from "../../components/BaseTable";
+import {
+  generateNotification,
+  NotificationType,
+  showApiError,
+} from "../../context/NotificationContext";
+import { useDatePreferences } from "../../context/UserInfoContext";
+import { ValidatedPostStub } from "../../model/posts";
+>>>>>>> Stashed changes
 import {
   UpdatePostDialogContents,
   UpdatePostDialogContentsProps,
@@ -49,6 +62,10 @@ export function BulkImportConfirmView() {
     navigate(Paths.ImportPosts);
   }
 
+  function goToQueue() {
+    navigate(Paths.ScheduledPosts);
+  }
+
   React.useEffect(() => {
     if (importId === null) {
       returnHome();
@@ -60,12 +77,19 @@ export function BulkImportConfirmView() {
   }
 
   // eslint-disable-next-line react/jsx-pascal-case -- Prefixed with an underscore as a wrapper class
-  return <_BulkImportConfirmView importId={importId} returnHome={returnHome} />;
+  return (
+    <_BulkImportConfirmView
+      importId={importId}
+      returnHome={returnHome}
+      goToQueue={goToQueue}
+    />
+  );
 }
 
 interface Props {
   importId: string;
   returnHome: () => void;
+  goToQueue: () => void;
 }
 
 function _BulkImportConfirmView(props: Props) {
@@ -73,7 +97,7 @@ function _BulkImportConfirmView(props: Props) {
 
   const { timezone, use24HourTime } = useDatePreferences();
 
-  const { importId, returnHome } = props;
+  const { importId, returnHome, goToQueue } = props;
   const normalizedTimezone =
     timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -106,6 +130,7 @@ function _BulkImportConfirmView(props: Props) {
       normalizedTimezone={normalizedTimezone}
       pendingPostsManager={pendingPostObj}
       returnHome={() => returnHome()}
+      goToQueue={() => goToQueue()}
       use24HourTime={use24HourTime}
     />
   );
@@ -116,11 +141,17 @@ interface InnerProps {
   use24HourTime: boolean;
   pendingPostsManager: ReturnType<typeof usePendingPostsSuccess>;
   returnHome: () => void;
+  goToQueue: () => void;
 }
 
 function InnerView(props: InnerProps) {
-  const { pendingPostsManager, normalizedTimezone, use24HourTime, returnHome } =
-    props;
+  const {
+    pendingPostsManager,
+    normalizedTimezone,
+    use24HourTime,
+    returnHome,
+    goToQueue,
+  } = props;
 
   const isDesktop = useIsDesktop();
   const navigate = useNavigate();
@@ -177,6 +208,11 @@ function InnerView(props: InnerProps) {
   const invalidCount = pendingPostsManager.posts.stats.invalid;
   const postsModifiedCount = pendingPostsManager.posts.stats.modified;
 
+  const sessionName = truncateStringWithEllipsis(
+    pendingPostsManager.session.sourceFilename,
+    isDesktop ? 30 : 20,
+  );
+
   function showConfirmImportDialog(importId: string) {
     return showModal({
       title: `Import ${validCount} post${validCount === 1 ? "" : "s"}?`,
@@ -211,8 +247,46 @@ function InnerView(props: InnerProps) {
           normalizedTimezone,
         );
         if (success) {
+<<<<<<< Updated upstream
           // TODO: On partial failure, maybe return to BulkImportHome?
           navigate(Paths.ScheduledPosts);
+=======
+          if (response.errors !== undefined) {
+            const errorMap = convertRecordToMap(response.errors);
+            const failedCount = errorMap.size;
+            generateNotification(
+              {
+                title:
+                  response.succeeded > 0
+                    ? "Import Partially Succeeded"
+                    : "Import Failed",
+                description: `${failedCount} post${
+                  failedCount === 1 ? " was" : "s were"
+                } not imported. Correct any errors in the "${sessionName}" session, then try again.`,
+                type: NotificationType.Warning,
+                hasClose: true,
+                actionButtonTitle: "Review Errors",
+              },
+              toast,
+              false,
+            );
+            returnHome();
+          } else {
+            const imported = response.succeeded;
+            generateNotification(
+              {
+                title: "Posts Imported",
+                description: `${imported} post${
+                  imported === 1 ? " was" : "s were"
+                } imported successfully.`,
+                type: NotificationType.Success,
+                hasClose: true,
+              },
+              toast,
+            );
+            goToQueue();
+          }
+>>>>>>> Stashed changes
         } else {
           showErrorNotification(toast, "Failed to schedule posts.", response);
         }
@@ -271,10 +345,7 @@ function InnerView(props: InnerProps) {
     <ProcessLayout
       backButtonAction={returnHome}
       backButtonText="Finish later"
-      title={truncateStringWithEllipsis(
-        pendingPostsManager.session.sourceFilename,
-        isDesktop ? 30 : 20,
-      )}
+      title={sessionName}
     >
       <Stack
         flex="1 1 auto"
@@ -377,4 +448,16 @@ function InnerView(props: InnerProps) {
       </Stack>
     </ProcessLayout>
   );
+}
+
+function convertRecordToMap<K extends string | number, V>(
+  obj: Record<K, V>,
+): Map<K, V> {
+  const map = new Map<K, V>();
+  for (const key in obj) {
+    if (obj.hasOwnProperty(key)) {
+      map.set(key as K, obj[key]);
+    }
+  }
+  return map;
 }

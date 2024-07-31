@@ -18,7 +18,7 @@ from shared.flags import UserFlag
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.simple_hmac import generate_hmac
-from shared.util import get_gravitar
+from shared.util import get_gravitar, now
 
 logger = logging.getLogger(__name__)
 
@@ -138,6 +138,10 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
 
 @router.authorized_route("/context/reddit/post_stats", method=HttpMethod.GET)
 def get_reddit_post_stats(_context: RequestContext, principal: AuthenticatedPrincipal):
+<<<<<<< Updated upstream
+=======
+    controller = get_controller(principal)
+>>>>>>> Stashed changes
     scheduled_count = controller.get_scheduled_post_count_for_period(
         principal,
         now(),
