@@ -162,20 +162,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
     props.redgifsSecret.grantRead(lambda);
     props.imgvaultSecret.grantRead(lambda);
 
-    const alertAction = new SnsAction(props.alertTopic);
     const alarmAction = new SnsAction(props.alarmTopic);
-
-    new Alarm(this, "RedditPostSubmissionLatencyAlarm", {
-      metric: lambda.metricDuration({
-        statistic: "max",
-        unit: Unit.SECONDS,
-      }),
-      threshold: 3 * 60,
-      evaluationPeriods: 1,
-      alarmDescription:
-        "Experienced a single submission runtime of over 3 minutes.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
 
     new Alarm(this, "RedditPostSubmissionErrorAlarm", {
       metric: lambda.metricErrors({
@@ -189,6 +176,20 @@ export class RedditPostSubmissionServiceStack extends Stack {
     }).addAlarmAction(alarmAction);
 
     if (props.stage === "prod") {
+      const alertAction = new SnsAction(props.alertTopic);
+
+      new Alarm(this, "RedditPostSubmissionLatencyAlarm", {
+        metric: lambda.metricDuration({
+          statistic: "max",
+          unit: Unit.SECONDS,
+        }),
+        threshold: 3 * 60,
+        evaluationPeriods: 1,
+        alarmDescription:
+          "Experienced a single submission runtime of over 3 minutes.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+
       new Alarm(this, "RedditPostSubmissionThrottleAlarm", {
         metric: lambda.metricThrottles({
           period: Duration.minutes(5),
@@ -200,247 +201,255 @@ export class RedditPostSubmissionServiceStack extends Stack {
           "The Lamba-based Post Submitter is getting throttled.",
         treatMissingData: TreatMissingData.NOT_BREACHING,
       }).addAlarmAction(alarmAction);
+
+      new Alarm(this, "RedditPostFailureDLQAlarm", {
+        metric: scheduledPostDlq.metricApproximateNumberOfMessagesVisible({
+          statistic: "sum",
+          period: Duration.minutes(5),
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription: "Post failed. Stuck in DLQ.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+
+      // AuthorizeSession - When PRAW pulls scopes to pre-authorize the client
+
+      const authorizeSessionDimensions = makeMetricDimensions(
+        "AuthorizeSession",
+        "asyncpraw.Reddit.auth.scopes",
+        this.logGroup,
+      );
+
+      makeImmediateFailureAlarm(this, authorizeSessionDimensions, alarmAction);
+      makeTransientFailureAlarm(this, authorizeSessionDimensions, alarmAction);
+
+      new Alarm(this, "RedditAuthorizeSessionRevokedTokenFailureAlarm", {
+        alarmName: "RedditAuthorizeSessionRevokedTokenFailureAlarm",
+        alarmDescription:
+          "Fires when praw's Reddit.auth.scopes() fails from revoked tokens too often.",
+        metric: new Metric({
+          namespace: "PostDaddy",
+          metricName: "RevokedTokenFailure",
+          dimensionsMap: authorizeSessionDimensions,
+          statistic: "Sum",
+        }),
+        threshold: 3,
+        evaluationPeriods: 3,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+
+      // LoadSubredditInfo - When a subreddit's data is loaded in preparation for submission
+
+      const loadSubredditInfoDimensions = makeMetricDimensions(
+        "LoadSubredditInfo",
+        "asyncpraw.Subreddit.load",
+        this.logGroup,
+      );
+
+      makeImmediateFailureAlarm(this, loadSubredditInfoDimensions, alarmAction);
+      makeTransientFailureAlarm(this, loadSubredditInfoDimensions, alarmAction);
+
+      new Alarm(this, "RedditLoadSubredditInfoUserNotAuthorizedAlarm", {
+        alarmName: "RedditLoadSubredditInfoUserNotAuthorizedAlarm",
+        alarmDescription:
+          "Fires when praw's Subreddit.load() fails because the user is not authorized.",
+        metric: new Metric({
+          namespace: "PostDaddy",
+          metricName: "UserNotAuthorizedForSubreddit",
+          dimensionsMap: loadSubredditInfoDimensions,
+          statistic: "Sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+
+      new Alarm(this, "RedditLoadSubredditInfoSubredditNotFoundAlarm", {
+        alarmName: "RedditLoadSubredditInfoSubredditNotFoundAlarm",
+        alarmDescription:
+          "Fires when praw's Subreddit.load() fails because the subreddit can't be found.",
+        metric: new Metric({
+          namespace: "PostDaddy",
+          metricName: "SubredditNotFound",
+          dimensionsMap: loadSubredditInfoDimensions,
+          statistic: "Sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alertAction);
+
+      // GetPostFlair - When a subreddit flair is loaded to attempt to match a flair ID
+
+      const getPostFlairDimensions = makeMetricDimensions(
+        "GetPostFlair",
+        "asyncpraw.SubredditLinkFlairTemplates.user_selectable",
+        this.logGroup,
+      );
+
+      makeImmediateFailureAlarm(this, getPostFlairDimensions, alarmAction);
+      makeTransientFailureAlarm(this, getPostFlairDimensions, alarmAction);
+
+      // SubmitImage - An image is submitted to Reddit
+
+      const submitImageDimensions = makeMetricDimensions(
+        "SubmitImage",
+        "asyncpraw.Subreddit.submit_image",
+        this.logGroup,
+      );
+
+      makeImmediateFailureAlarm(this, submitImageDimensions, alarmAction);
+      makeTransientFailureAlarm(this, submitImageDimensions, alarmAction);
+
+      new Alarm(this, "RedditSubmitImagePostErrorAlarm", {
+        alarmName: "RedditSubmitImagePostErrorAlarm",
+        alarmDescription:
+          "Fires when praw's Subreddit.submit_image() fails due to one or more validation errors returned from Reddit.",
+        metric: new Metric({
+          namespace: "PostDaddy",
+          metricName: "PostError",
+          dimensionsMap: submitImageDimensions,
+          statistic: "Sum",
+        }),
+        threshold: 3,
+        evaluationPeriods: 3,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+
+      // SubmitVideo - A video is submitted to Reddit
+
+      const submitVideoDimensions = makeMetricDimensions(
+        "SubmitVideo",
+        "asyncpraw.Subreddit.submit_video",
+        this.logGroup,
+      );
+
+      makeImmediateFailureAlarm(this, submitVideoDimensions, alarmAction);
+      makeTransientFailureAlarm(this, submitVideoDimensions, alarmAction);
+
+      new Alarm(this, "RedditSubmitVideoPostErrorAlarm", {
+        alarmName: "RedditSubmitVideoPostErrorAlarm",
+        alarmDescription:
+          "Fires when praw's Subreddit.submit_video() fails due to one or more validation errors returned from Reddit.",
+        metric: new Metric({
+          namespace: "PostDaddy",
+          metricName: "PostError",
+          dimensionsMap: submitVideoDimensions,
+          statistic: "Sum",
+        }),
+        threshold: 3,
+        evaluationPeriods: 3,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+
+      // SubmitTextOrLink - Text content or a link is submitted to Reddit
+
+      const submitTextOrLinkDimensions = makeMetricDimensions(
+        "SubmitTextOrLink",
+        "asyncpraw.Subreddit.submit",
+        this.logGroup,
+      );
+
+      makeImmediateFailureAlarm(this, submitTextOrLinkDimensions, alarmAction);
+      makeTransientFailureAlarm(this, submitTextOrLinkDimensions, alarmAction);
+
+      new Alarm(this, "RedditSubmitTextOrLinkPostErrorAlarm", {
+        alarmName: "RedditSubmitTextOrLinkPostErrorAlarm",
+        alarmDescription:
+          "Fires when praw's Subreddit.submit() fails due to one or more validation errors returned from Reddit.",
+        metric: new Metric({
+          namespace: "PostDaddy",
+          metricName: "PostError",
+          dimensionsMap: submitTextOrLinkDimensions,
+          statistic: "Sum",
+        }),
+        threshold: 3,
+        evaluationPeriods: 3,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+
+      // SetOriginalContent - Original content is set on a post immeidately after posting, if applicable
+
+      const setOriginalContentDimensions = makeMetricDimensions(
+        "SetOriginalContent",
+        "asyncpraw.SubmissionModeration.set_original_content",
+        this.logGroup,
+      );
+
+      makeImmediateFailureAlarm(
+        this,
+        setOriginalContentDimensions,
+        alarmAction,
+      );
+      makeTransientFailureAlarm(
+        this,
+        setOriginalContentDimensions,
+        alarmAction,
+      );
+
+      new Alarm(this, "RedditSetOriginalContentDisallowedAlarm", {
+        alarmName: "RedditSetOriginalContentDisallowedAlarm",
+        alarmDescription:
+          "Fires when praw's SubmissionModeration.set_original_content() fails because it's not allowed in the subreddit.",
+        metric: new Metric({
+          namespace: "PostDaddy",
+          metricName: "Disallowed",
+          dimensionsMap: setOriginalContentDimensions,
+          statistic: "Sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alarmAction);
+
+      // LoadSubmission - Performed when loading submission info for inital stats,
+      // deletions, and analytic stats updates
+
+      const loadSubmissionDimensions = makeMetricDimensions(
+        "LoadSubmission",
+        "asyncpraw.Reddit.submission",
+        this.logGroup,
+      );
+
+      makeImmediateFailureAlarm(this, loadSubmissionDimensions, alarmAction);
+      makeTransientFailureAlarm(this, loadSubmissionDimensions, alarmAction);
+
+      // LoadRedditor - Performed just after initializing a client, a quick
+      // check to see if the Reddit account is suspended
+
+      const loadRedditorDimensions = makeMetricDimensions(
+        "LoadRedditor",
+        "asyncpraw.Reddit.redditor",
+        this.logGroup,
+      );
+
+      makeImmediateFailureAlarm(this, loadRedditorDimensions, alarmAction);
+      makeSuspensionAnomalyAlarm(this, loadRedditorDimensions, 6, alarmAction);
+      makeTransientFailureAlarm(this, loadRedditorDimensions, alarmAction);
+
+      // PostComment - When comments are posted after submitting a post
+
+      const postCommentDimensions = makeMetricDimensions(
+        "PostComment",
+        "asyncpraw.Submission.reply",
+        this.logGroup,
+      );
+
+      makeImmediateFailureAlarm(this, postCommentDimensions, alarmAction);
+      makeTransientFailureAlarm(this, postCommentDimensions, alarmAction);
+
+      // DeleteSubmission - When a submission is deleted via auto-delete
+
+      const deleteSubmissionDimensions = makeMetricDimensions(
+        "DeleteSubmission",
+        "asyncpraw.Submission.delete",
+        this.logGroup,
+      );
+
+      makeImmediateFailureAlarm(this, deleteSubmissionDimensions, alarmAction);
+      makeTransientFailureAlarm(this, deleteSubmissionDimensions, alarmAction);
     }
-
-    new Alarm(this, "RedditPostFailureDLQAlarm", {
-      metric: scheduledPostDlq.metricApproximateNumberOfMessagesVisible({
-        statistic: "sum",
-        period: Duration.minutes(5),
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription: "Post failed. Stuck in DLQ.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
-
-    // AuthorizeSession - When PRAW pulls scopes to pre-authorize the client
-
-    const authorizeSessionDimensions = makeMetricDimensions(
-      "AuthorizeSession",
-      "asyncpraw.Reddit.auth.scopes",
-      this.logGroup,
-    );
-
-    makeImmediateFailureAlarm(this, authorizeSessionDimensions, alarmAction);
-    makeTransientFailureAlarm(this, authorizeSessionDimensions, alarmAction);
-
-    new Alarm(this, "RedditAuthorizeSessionRevokedTokenFailureAlarm", {
-      alarmName: "RedditAuthorizeSessionRevokedTokenFailureAlarm",
-      alarmDescription:
-        "Fires when praw's Reddit.auth.scopes() fails from revoked tokens too often.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "RevokedTokenFailure",
-        dimensionsMap: authorizeSessionDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
-
-    // LoadSubredditInfo - When a subreddit's data is loaded in preparation for submission
-
-    const loadSubredditInfoDimensions = makeMetricDimensions(
-      "LoadSubredditInfo",
-      "asyncpraw.Subreddit.load",
-      this.logGroup,
-    );
-
-    makeImmediateFailureAlarm(this, loadSubredditInfoDimensions, alarmAction);
-    makeTransientFailureAlarm(this, loadSubredditInfoDimensions, alarmAction);
-
-    new Alarm(this, "RedditLoadSubredditInfoUserNotAuthorizedAlarm", {
-      alarmName: "RedditLoadSubredditInfoUserNotAuthorizedAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.load() fails because the user is not authorized.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "UserNotAuthorizedForSubreddit",
-        dimensionsMap: loadSubredditInfoDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
-
-    new Alarm(this, "RedditLoadSubredditInfoSubredditNotFoundAlarm", {
-      alarmName: "RedditLoadSubredditInfoSubredditNotFoundAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.load() fails because the subreddit can't be found.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "SubredditNotFound",
-        dimensionsMap: loadSubredditInfoDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alertAction);
-
-    // GetPostFlair - When a subreddit flair is loaded to attempt to match a flair ID
-
-    const getPostFlairDimensions = makeMetricDimensions(
-      "GetPostFlair",
-      "asyncpraw.SubredditLinkFlairTemplates.user_selectable",
-      this.logGroup,
-    );
-
-    makeImmediateFailureAlarm(this, getPostFlairDimensions, alarmAction);
-    makeTransientFailureAlarm(this, getPostFlairDimensions, alarmAction);
-
-    // SubmitImage - An image is submitted to Reddit
-
-    const submitImageDimensions = makeMetricDimensions(
-      "SubmitImage",
-      "asyncpraw.Subreddit.submit_image",
-      this.logGroup,
-    );
-
-    makeImmediateFailureAlarm(this, submitImageDimensions, alarmAction);
-    makeTransientFailureAlarm(this, submitImageDimensions, alarmAction);
-
-    new Alarm(this, "RedditSubmitImagePostErrorAlarm", {
-      alarmName: "RedditSubmitImagePostErrorAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.submit_image() fails due to one or more validation errors returned from Reddit.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "PostError",
-        dimensionsMap: submitImageDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
-
-    // SubmitVideo - A video is submitted to Reddit
-
-    const submitVideoDimensions = makeMetricDimensions(
-      "SubmitVideo",
-      "asyncpraw.Subreddit.submit_video",
-      this.logGroup,
-    );
-
-    makeImmediateFailureAlarm(this, submitVideoDimensions, alarmAction);
-    makeTransientFailureAlarm(this, submitVideoDimensions, alarmAction);
-
-    new Alarm(this, "RedditSubmitVideoPostErrorAlarm", {
-      alarmName: "RedditSubmitVideoPostErrorAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.submit_video() fails due to one or more validation errors returned from Reddit.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "PostError",
-        dimensionsMap: submitVideoDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
-
-    // SubmitTextOrLink - Text content or a link is submitted to Reddit
-
-    const submitTextOrLinkDimensions = makeMetricDimensions(
-      "SubmitTextOrLink",
-      "asyncpraw.Subreddit.submit",
-      this.logGroup,
-    );
-
-    makeImmediateFailureAlarm(this, submitTextOrLinkDimensions, alarmAction);
-    makeTransientFailureAlarm(this, submitTextOrLinkDimensions, alarmAction);
-
-    new Alarm(this, "RedditSubmitTextOrLinkPostErrorAlarm", {
-      alarmName: "RedditSubmitTextOrLinkPostErrorAlarm",
-      alarmDescription:
-        "Fires when praw's Subreddit.submit() fails due to one or more validation errors returned from Reddit.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "PostError",
-        dimensionsMap: submitTextOrLinkDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 3,
-      evaluationPeriods: 3,
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
-
-    // SetOriginalContent - Original content is set on a post immeidately after posting, if applicable
-
-    const setOriginalContentDimensions = makeMetricDimensions(
-      "SetOriginalContent",
-      "asyncpraw.SubmissionModeration.set_original_content",
-      this.logGroup,
-    );
-
-    makeImmediateFailureAlarm(this, setOriginalContentDimensions, alarmAction);
-    makeTransientFailureAlarm(this, setOriginalContentDimensions, alarmAction);
-
-    new Alarm(this, "RedditSetOriginalContentDisallowedAlarm", {
-      alarmName: "RedditSetOriginalContentDisallowedAlarm",
-      alarmDescription:
-        "Fires when praw's SubmissionModeration.set_original_content() fails because it's not allowed in the subreddit.",
-      metric: new Metric({
-        namespace: "PostDaddy",
-        metricName: "Disallowed",
-        dimensionsMap: setOriginalContentDimensions,
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
-
-    // LoadSubmission - Performed when loading submission info for inital stats,
-    // deletions, and analytic stats updates
-
-    const loadSubmissionDimensions = makeMetricDimensions(
-      "LoadSubmission",
-      "asyncpraw.Reddit.submission",
-      this.logGroup,
-    );
-
-    makeImmediateFailureAlarm(this, loadSubmissionDimensions, alarmAction);
-    makeTransientFailureAlarm(this, loadSubmissionDimensions, alarmAction);
-
-    // LoadRedditor - Performed just after initializing a client, a quick
-    // check to see if the Reddit account is suspended
-
-    const loadRedditorDimensions = makeMetricDimensions(
-      "LoadRedditor",
-      "asyncpraw.Reddit.redditor",
-      this.logGroup,
-    );
-
-    makeImmediateFailureAlarm(this, loadRedditorDimensions, alarmAction);
-    makeSuspensionAnomalyAlarm(this, loadRedditorDimensions, 6, alarmAction);
-    makeTransientFailureAlarm(this, loadRedditorDimensions, alarmAction);
-
-    // PostComment - When comments are posted after submitting a post
-
-    const postCommentDimensions = makeMetricDimensions(
-      "PostComment",
-      "asyncpraw.Submission.reply",
-      this.logGroup,
-    );
-
-    makeImmediateFailureAlarm(this, postCommentDimensions, alarmAction);
-    makeTransientFailureAlarm(this, postCommentDimensions, alarmAction);
-
-    // DeleteSubmission - When a submission is deleted via auto-delete
-
-    const deleteSubmissionDimensions = makeMetricDimensions(
-      "DeleteSubmission",
-      "asyncpraw.Submission.delete",
-      this.logGroup,
-    );
-
-    makeImmediateFailureAlarm(this, deleteSubmissionDimensions, alarmAction);
-    makeTransientFailureAlarm(this, deleteSubmissionDimensions, alarmAction);
   }
 }
 
