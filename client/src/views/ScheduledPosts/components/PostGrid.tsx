@@ -118,18 +118,17 @@ export function PostGridItem(props: PostGridItemProps) {
   const { post, generateEndButtons } = props;
   const { timezone, use24HourTime } = useDatePreferences();
   const isDesktop = useIsDesktop();
-  const spaceOutData = useBreakpointValue({ base: false, lg: true });
+  const spaceOutData = useBreakpointValue({ base: false, lgplus: true });
   const postWidth = useBreakpointValue({
     base: undefined,
-    lg: "14em",
-    lgplus: "16em",
+    lgplus: "15em",
     xl: "20em",
     xlplus: "22em",
   });
-  const otherColumnWidth = useBreakpointValue({ base: 28, lgplus: 36, xl: 48 });
+  const otherColumnWidth = useBreakpointValue({ base: 28, lgplus: 40, xl: 48 });
   const leftMargin = useBreakpointValue({
     base: 1,
-    lgplus: 8,
+    lgplus: 6,
     xl: 10,
     xlplus: 16,
   });
@@ -155,7 +154,7 @@ export function PostGridItem(props: PostGridItemProps) {
       fontSize="sm"
       fontWeight="medium"
       whiteSpace="nowrap"
-      width={isDesktop ? "20" : "10"}
+      width={{ base: 10, md: 16 }}
     >
       {formatTime(thePost.date_scheduled)}
     </Text>
