@@ -21,6 +21,7 @@ export enum Paths {
   CreatorInsights = "/insights/creator",
   PostAnalytics = "/posts/analytics",
   Inspiration = "/inspiration",
+  SubredditOrganizer = "/subreddits/organizer",
   MyContent = "/content",
   AdminPanel = "/admin",
   ReferralDashboard = "/internal-analytics/referrals",
