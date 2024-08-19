@@ -312,6 +312,8 @@ function createDateLabel(isoDateString: string, timezone: string = "local") {
   const weekDayName = date.toFormat("EEEE");
 
   if (isToday || isTomorrow) {
+    // TODO (PD-411): When the date is tomorrow, but tomorrow is next month,
+    // "Next Month" is displayed instead of tomorrow.
     const relativeDate = date.toRelativeCalendar() ?? "";
     return `${
       isCapitalized(weekDayName) ? capitalize(relativeDate) : relativeDate

@@ -56,14 +56,6 @@ export function UserMenu(props: Props) {
         <MenuItem as={Link} to={Paths.Subscription}>
           {hasSubscription(appData) ? "Manage subscription" : "Upgrade plan"}
         </MenuItem>
-        {!isDesktop && (
-          <>
-            <MenuDivider />
-            <MenuItem onClick={() => pushModal(SwitchColorModeModal, {})}>
-              Change color mode
-            </MenuItem>
-          </>
-        )}
         <MenuDivider />
         {appData.user.admin && (
           <>

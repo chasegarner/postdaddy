@@ -1,7 +1,7 @@
 import { Flex, Stack, useColorMode, useColorModeValue } from "@chakra-ui/react";
 import * as React from "react";
 import { FiSettings, FiTrendingUp } from "react-icons/fi";
-import { Paths } from "@/routes";
+import { HelpPaths, Paths } from "@/routes";
 import {
   getInviteCount,
   useApplicationData,
@@ -10,6 +10,7 @@ import {
   FaChartBar,
   FaImages,
   FaMoon,
+  FaQuestionCircle,
   FaRegCalendarAlt,
   FaSun,
 } from "react-icons/fa";
@@ -124,6 +125,16 @@ export function Sidebar(props: Props) {
         label="Settings"
         location={Paths.Settings}
         onClick={() => props.clickAction?.()}
+      />
+      <SidebarItem
+        asIcon={FiSettings}
+        icon={<FaQuestionCircle />}
+        isDesktop={props.isDesktop}
+        label="Help"
+        onClick={() => {
+          window.open(HelpPaths.Home, "_blank");
+          props.clickAction?.();
+        }}
       />
       {/* {isTeamSelected() && isTeamAdmin(applicationData) && (
         <SidebarItem

@@ -7,7 +7,6 @@ import {
   GridItem,
   HStack,
   Heading,
-  IconButton,
   useColorMode,
   useColorModeValue,
   useDisclosure,
@@ -18,9 +17,9 @@ import { Sidebar } from "./Sidebar";
 import { UserMenu } from "@/components/UserMenu";
 import { NavbarUserButton } from "@/components/NavbarUserButton";
 import { useActionModal } from "@/components/ActionDialog";
-import { SwitchColorModeModal } from "@/components/SwitchColorModeModal";
 import { useApplicationData } from "@/context/ApplicationStateContext";
-import { FaMoon, FaSun } from "react-icons/fa";
+import { NavbarSupportButton } from "@/components/NavbarSupportButton";
+import { NavbarSwitchColorModeButton } from "@/components/NavbarSwitchColorModeButton";
 
 interface Props {
   openSpooferWindow: () => void;
@@ -55,20 +54,25 @@ export function Navbar(props: Props) {
         templateColumns="1fr auto 1fr"
       >
         <GridItem>
-          <ToggleButton
-            aria-label="Open Menu"
-            isOpen={isOpen}
-            onClick={onToggle}
-            showBadge={showBadge}
-          />
+          <HStack>
+            <ToggleButton
+              aria-label="Open Menu"
+              isOpen={isOpen}
+              onClick={onToggle}
+              showBadge={showBadge}
+            />
+            <Heading color="white" cursor="default" size="xs" userSelect="none">
+              PostDaddy
+            </Heading>
+          </HStack>
         </GridItem>
-        <GridItem>
-          <Heading color="white" cursor="default" size="xs" userSelect="none">
-            PostDaddy
-          </Heading>
-        </GridItem>
+        <GridItem></GridItem>
         <GridItem justifySelf="right">
-          <HStack spacing={2}>
+          <HStack spacing={1.5}>
+            <HStack spacing={0}>
+              <NavbarSwitchColorModeButton highlightColor={highlightColor} />
+              <NavbarSupportButton highlightColor={highlightColor} />
+            </HStack>
             <UserMenu
               openSpooferWindow={props.openSpooferWindow}
               position="navbar"
