@@ -1,4 +1,4 @@
-import { Badge, HStack, Stack, Text } from "@chakra-ui/react";
+import { Badge, HStack, Img, Stack, Text } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
 import { SubredditAttributes } from "@/api/subreddits";
@@ -21,18 +21,20 @@ export function BasicSubredditInfoCard(props: Props) {
         direction={isDesktop ? "row" : "column"}
         spacing={6}
       >
-        <NsfwAwareImage
-          boxProps={{
-            boxSize: "100px",
-            flexShrink: 0,
-          }}
-          imageProps={{
-            boxSize: "100px",
-            borderRadius: "full",
-          }}
-          nsfw={attributes.nsfw}
-          src={attributes.icon_url}
-        />
+        {attributes.icon_url !== "" ? (
+          <NsfwAwareImage
+            boxProps={{
+              boxSize: "100px",
+              flexShrink: 0,
+            }}
+            imageProps={{
+              boxSize: "100px",
+              borderRadius: "full",
+            }}
+            nsfw={attributes.nsfw}
+            src={attributes.icon_url}
+          />
+        ) : null}
         <Stack>
           <HStack>
             <Text fontSize="lg" fontWeight="semibold">
