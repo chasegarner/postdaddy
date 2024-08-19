@@ -42,7 +42,7 @@ export function MultiSelectPopover(props: Props) {
     <Popover matchWidth={matchWidth ?? true} placement="bottom">
       <PopoverTrigger>{children}</PopoverTrigger>
       <Portal>
-        <PopoverContent width="inherit">
+        <PopoverContent width="inherit" maxH="300px" overflowY="auto">
           <PopoverHeader>
             <HStack align="center" justify="space-between" my={2} px={2}>
               <Text fontSize="sm" fontWeight="semibold">

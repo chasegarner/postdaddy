@@ -25,7 +25,6 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
 
   const [query, setQuery] = React.useState("");
 
-  // TODO (PD-155): Invalidate on post creation
   const {
     data: autocompleteSubredditFilters,
     isLoading,

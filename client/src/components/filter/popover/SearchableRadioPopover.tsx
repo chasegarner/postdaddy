@@ -66,7 +66,7 @@ export function SearchableRadioPopover(props: Props) {
     >
       <PopoverTrigger>{children}</PopoverTrigger>
       <Portal>
-        <PopoverContent width="inherit">
+        <PopoverContent width="inherit" maxH="300px" overflowY="auto">
           <PopoverHeader>
             <InputGroup>
               <InputLeftElement pointerEvents="none">

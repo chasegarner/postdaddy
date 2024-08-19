@@ -66,7 +66,7 @@ export function RadioPopover(props: Props) {
     >
       <PopoverTrigger>{children}</PopoverTrigger>
       <Portal>
-        <PopoverContent width="inherit">
+        <PopoverContent width="inherit" maxH="300px" overflowY="auto">
           {title !== undefined && (
             <PopoverHeader>
               <HStack align="center" justify="space-between" my={2} px={2}>
