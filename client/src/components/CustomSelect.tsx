@@ -123,6 +123,8 @@ export function CustomSelect<T>(props: Props<T>) {
         <Box
           aria-invalid={props.isInvalid}
           ref={selectRef}
+          overflow="hidden"
+          whiteSpace="nowrap"
           {...selectionBoxContentProps}
           {...additionalSelectionBoxProps}
         >

@@ -1,4 +1,5 @@
 import { DateTime, DateTimeUnit } from "luxon";
+import { capitalize } from "./string";
 
 // This solution isn't good, but there should be no case where toISO returns an invalid date.
 const FIRST_VALID_ISO_DATE = "1970-01-01T00:00:00Z";
@@ -236,4 +237,58 @@ export function makeVeryShortFormatDate(
       day: "numeric",
       month: allNumeric ? "numeric" : "short",
     });
+}
+
+export function createRelativeDateLabel({
+  isoDateString,
+  timezone,
+  locale,
+  now,
+}: {
+  isoDateString: string;
+  timezone: string;
+  locale: string;
+  now?: DateTime;
+}) {
+  const date = DateTime.fromISO(isoDateString)
+    .setZone(timezone)
+    .setLocale(locale);
+
+  const resolvedNow =
+    now?.setZone(timezone).setLocale(locale) ??
+    DateTime.now().setZone(timezone).setLocale(locale);
+
+  const isThisYear = date.year === resolvedNow.year;
+  const isToday = date.hasSame(resolvedNow, "day");
+  const isTomorrow =
+    date.startOf("day").diff(resolvedNow.startOf("day"), "days").days === 1;
+
+  const shortDate = date.toLocaleString({
+    weekday: "long",
+    year: isThisYear ? undefined : "numeric",
+    day: "numeric",
+    month: "long",
+  });
+
+  const weekDayName = date.toFormat("EEEE");
+
+  if (isToday || isTomorrow) {
+    const relativeDate =
+      date.toRelativeCalendar({
+        base: resolvedNow,
+        locale,
+        unit: "days",
+      }) ?? "";
+    // isCapitalized is used to make sure that the relative date matches the
+    // capitalization of the current locale
+    return `${
+      isCapitalized(weekDayName) ? capitalize(relativeDate) : relativeDate
+    } (${shortDate})`;
+  }
+
+  return shortDate;
+}
+
+function isCapitalized(value: string) {
+  return value.length > 0 && value.charAt(0) === value.charAt(0).toUpperCase();
 }

@@ -23,7 +23,7 @@
     "strictNullChecks": true,
     "strictPropertyInitialization": false,
     "target": "esnext",
-    "types": ["@uploadcare/blocks/types/jsx.d.ts"]
+    "types": ["jest"]
   },
   "exclude": ["dist", "node_modules"],
   "include": ["src/**/*"]

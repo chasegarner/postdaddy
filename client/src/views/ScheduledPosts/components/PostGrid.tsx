@@ -23,6 +23,7 @@ import { useIsDesktop } from "@/hooks/desktop";
 import { getFailedPostErrorData } from "@/utilities/post-string";
 import { capitalize } from "@/utilities/string";
 import { FaQuestionCircle } from "react-icons/fa";
+import { createRelativeDateLabel } from "@/utilities/date";
 
 interface Props {
   posts: PostRow[] | undefined;
@@ -290,41 +291,11 @@ function groupPostsByDate(posts: PostRow[], timezone: string = "local") {
 }
 
 function createDateLabel(isoDateString: string, timezone: string = "local") {
-  const userLang = navigator.language;
-  const date = DateTime.fromISO(isoDateString)
-    .setZone(timezone)
-    .setLocale(userLang);
-
-  const now = DateTime.now().setZone(timezone);
-
-  const isThisYear = date.year !== now.year;
-  const isToday = date.hasSame(now, "day");
-  const isTomorrow =
-    date.startOf("day").diff(now.startOf("day"), "days").days === 1;
-
-  const shortDate = date.toLocaleString({
-    weekday: "long",
-    year: isThisYear ? "numeric" : undefined,
-    day: "numeric",
-    month: "long",
+  return createRelativeDateLabel({
+    isoDateString,
+    timezone,
+    locale: navigator.language,
   });
-
-  const weekDayName = date.toFormat("EEEE");
-
-  if (isToday || isTomorrow) {
-    // TODO (PD-411): When the date is tomorrow, but tomorrow is next month,
-    // "Next Month" is displayed instead of tomorrow.
-    const relativeDate = date.toRelativeCalendar() ?? "";
-    return `${
-      isCapitalized(weekDayName) ? capitalize(relativeDate) : relativeDate
-    } (${shortDate})`;
-  }
-
-  return shortDate;
-}
-
-function isCapitalized(value: string) {
-  return value.length > 0 && value.charAt(0) === value.charAt(0).toUpperCase();
 }
 
 const dummyPost: ScheduledPostRow = {

@@ -58,7 +58,8 @@
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx,.cjs,.mjs",
     "nibble": "eslint-nibble . --ext .js,.jsx,.ts,.tsx,.cjs,.mjs",
     "lint-fix": "eslint . --ext .js,.jsx,.ts,.tsx,.cjs,.mjs --fix",
-    "type-check": "tsc --skipLibCheck"
+    "type-check": "tsc --skipLibCheck",
+    "test": "jest"
   },
   "browserslist": {
     "production": [
