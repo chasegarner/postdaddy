@@ -46,7 +46,6 @@ import { SplitMenuButton } from "@/components/filter/button/SplitMenuButton";
 import { FiCopy, FiPlus } from "react-icons/fi";
 import { useDatePreferences } from "@/context/ApplicationStateContext";
 import { buildCleanFormState, getInitialDate } from "./shared";
-import { Crisp } from "crisp-sdk-web";
 import {
   NotificationType,
   showNotification,
@@ -56,6 +55,7 @@ import { FormPostAutoDeletion } from "./controls/FormPostAutoDeletion";
 import { FormScheduledDateInput } from "./controls/FormScheduledDateInput";
 import { FaRegQuestionCircle } from "react-icons/fa";
 import { FormRedditPostOptions } from "./controls/FormRedditPostOptions";
+import { useHideCrispOnMobile } from "@/hooks/crisp";
 
 type ActionType = "create" | "edit";
 
@@ -105,10 +105,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   const singleDateRow = useBreakpointValue({ base: false, lg: true });
 
-  React.useEffect(() => {
-    Crisp.chat.hide();
-    return () => Crisp.chat.show();
-  }, []);
+  useHideCrispOnMobile();
 
   const showAccountDisconnectedError = React.useCallback(
     (account: string) => {

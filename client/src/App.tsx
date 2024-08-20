@@ -13,8 +13,8 @@ import { GeneralApiErrorType } from "./api/base";
 import { OnboardingModal } from "./views/Onboarding/OnboardingModal";
 import { RedditMessageLoader } from "./components/RedditMessageLoader";
 import { SubscriptionConfettiView } from "./components/SubscriptionConfettiView";
-import { Crisp } from "crisp-sdk-web";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLoadCrisp } from "@/hooks/crisp";
 
 export function App() {
   const [problem, setProblem] = React.useState<
@@ -103,16 +103,7 @@ function InnerApp() {
     updateColorMode();
   }, [user.settings.color_mode]);
 
-  React.useEffect(() => {
-    if (!user.spoofed) {
-      Crisp.setTokenId(user.chat.token);
-      Crisp.user.setEmail(user.email, user.chat.signature);
-      Crisp.load();
-      Crisp.setZIndex(1300);
-    } else {
-      Crisp.chat.hide();
-    }
-  }, [user]);
+  useLoadCrisp();
 
   React.useEffect(() => {
     queryClient.resetQueries();

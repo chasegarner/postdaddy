@@ -151,7 +151,7 @@ function ConnectStack(props: ConnectStackProps) {
       )}
       {props.value !== null && (
         <>
-          <Text fontWeight="semibold">{props.value}</Text>
+          <Text fontWeight="semibold">{anonymizeAccountName(props.value)}</Text>
           <Button
             colorScheme="red"
             isLoading={loading}
@@ -184,4 +184,14 @@ async function addRedditAccount(
     setLoading(false);
     showErrorNotification(toast, "Could not connect Reddit account.", response);
   }
+}
+
+function anonymizeAccountName(accountName: string): string {
+  const length = accountName.length;
+
+  if (length <= 4) {
+    return accountName.slice(0, 2) + "*".repeat(3);
+  }
+
+  return accountName.slice(0, 3) + "*".repeat(3);
 }

@@ -8,19 +8,15 @@ import { VerifyEmailBanner } from "@/components/VerifyEmailBanner";
 import { useApplicationData } from "@/context/ApplicationStateContext";
 import { Navbar } from "./Navbar";
 import { Sidebar } from "./Sidebar";
-import { Crisp } from "crisp-sdk-web";
 import { useIsDesktop } from "@/hooks/desktop";
+import { useShowCrisp } from "@/hooks/crisp";
 
 export function CondensedSidebarLayout() {
   const isDesktop = useIsDesktop();
   const { user, subscription } = useApplicationData();
   const spoofDisclosure = useDisclosure();
 
-  React.useEffect(() => {
-    if (!user.spoofed) {
-      Crisp.chat.show();
-    }
-  }, []);
+  useShowCrisp();
 
   useHotkeys("meta+shift+p", () => {
     if (user.spoofer || user.spoofed) {

@@ -33,6 +33,7 @@ import { useSearchParams } from "react-router-dom";
 import { FileUploadReportModal } from "./components/FileUploadReportModal";
 import { setPageTitle } from "@/utilities/title";
 import { sleep } from "@/utilities/async";
+import { useHideCrispOnMobile } from "@/hooks/crisp";
 
 export function MyContentView() {
   const toast = useToast();
@@ -57,6 +58,8 @@ export function MyContentView() {
     searchParams.delete("showUpload");
     setSearchParams(searchParams);
   }, []);
+
+  useHideCrispOnMobile();
 
   const onLoadFilesError = React.useCallback(
     (error: GeneralApiErrorType) => {

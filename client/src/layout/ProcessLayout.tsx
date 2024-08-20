@@ -3,8 +3,8 @@ import * as React from "react";
 import { FaArrowLeft } from "react-icons/fa";
 import { SpooferBanner } from "@/components/SpooferBanner";
 import { useApplicationData } from "@/context/ApplicationStateContext";
-import { Crisp } from "crisp-sdk-web";
 import { useIsDesktop } from "@/hooks/desktop";
+import { useHideCrisp } from "@/hooks/crisp";
 
 interface Props {
   title?: string;
@@ -18,11 +18,7 @@ export function ProcessLayout(props: Props) {
   const { user } = useApplicationData();
   const isDesktop = useIsDesktop();
 
-  React.useEffect(() => {
-    if (!user.spoofed) {
-      Crisp.chat.hide();
-    }
-  }, []);
+  useHideCrisp();
 
   return (
     <Flex

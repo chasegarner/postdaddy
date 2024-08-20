@@ -15,9 +15,8 @@ import {
 import { Paths } from "@/routes";
 import { logout } from "@/api/logout";
 import { useIsDesktop } from "@/hooks/desktop";
-import { Crisp } from "crisp-sdk-web";
 import { useActionModal } from "./ActionDialog";
-import { SwitchColorModeModal } from "./SwitchColorModeModal";
+import { hideCrisp } from "@/hooks/crisp";
 
 interface Props {
   openSpooferWindow: () => void;
@@ -65,9 +64,7 @@ export function UserMenu(props: Props) {
             <MenuItem onClick={() => navigate(Paths.ReferralDashboard)}>
               Referrals dashboard
             </MenuItem>
-            <MenuItem onClick={() => Crisp.chat.hide()}>
-              Hide chat bubble
-            </MenuItem>
+            <MenuItem onClick={() => hideCrisp()}>Hide chat bubble</MenuItem>
           </>
         )}
         {appData.user.spoofer && (

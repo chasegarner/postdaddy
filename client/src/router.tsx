@@ -27,11 +27,11 @@ import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provid
 import App from "./App";
 import "@fontsource-variable/georama";
 import "@fontsource-variable/inter";
-import { Crisp } from "crisp-sdk-web";
 import { ConfirmSubscriptionView } from "./views/Subscription/ConfirmSubscriptionView";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AdminView } from "./views/AdminPortal/AdminView";
 import { ReferralDashboard } from "./views/InternalAnalytics/ReferralDashboard";
+import { useConfigureCrisp } from "./hooks/crisp";
 
 export const router = createBrowserRouter([
   {
@@ -179,10 +179,7 @@ const theTheme = extendTheme(
 const queryClient = new QueryClient();
 
 function TopLevelLayout() {
-  Crisp.configure("ffddcbc9-9a9a-4154-b289-62f1dd9f7f42", {
-    autoload: false,
-  });
-
+  useConfigureCrisp();
   return (
     <QueryClientProvider client={queryClient}>
       <ChakraProvider theme={theTheme}>
