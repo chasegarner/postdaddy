@@ -13,6 +13,7 @@ from shared.all_posts import (
 from shared.date import (
     compute_rounded_date_with_offset,
     get_datetime_from_iso_string,
+    get_iso_time_string,
     now,
 )
 from shared.dynamo import (
@@ -333,7 +334,9 @@ class PostScheduler:
             file_id=None,
             limit=50,
             order="ascending",
-            range_=None,
+            range_={
+                "start": get_iso_time_string(),
+            },
             all_=True,
         )
         self._engine.batch_delete(
