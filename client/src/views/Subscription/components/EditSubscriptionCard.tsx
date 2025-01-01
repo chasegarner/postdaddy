@@ -19,7 +19,7 @@ import { Card } from "@/components/Card";
 import {
   showNotification,
   NotificationType,
-  showErrorNotification,
+  showTypedErrorNotification,
 } from "@/context/NotificationContext";
 import {
   useApplicationData,
@@ -40,6 +40,7 @@ export function EditSubscriptionCard(props: Props) {
   const navigate = useNavigate();
   const toast = useToast();
   const isDesktop = useIsDesktop();
+  const appData = useApplicationData();
 
   const { timezone, use24HourTime } = useDatePreferences();
   const { subscription } = useApplicationData();
@@ -113,8 +114,9 @@ export function EditSubscriptionCard(props: Props) {
               );
               close();
             } else {
-              showErrorNotification(
+              showTypedErrorNotification(
                 toast,
+                appData,
                 "Unable to resume subscription",
                 response,
               );

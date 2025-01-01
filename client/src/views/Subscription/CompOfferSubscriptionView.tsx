@@ -18,12 +18,17 @@ import {
   NotificationType,
   showNotification,
   showErrorNotification,
+  showTypedErrorNotification,
 } from "@/context/NotificationContext";
-import { useReloadApplicationState } from "@/context/ApplicationStateContext";
+import {
+  useApplicationData,
+  useReloadApplicationState,
+} from "@/context/ApplicationStateContext";
 
 export function CompOfferSubscriptionView() {
   const isDesktop = useIsDesktop();
   const toast = useToast();
+  const appData = useApplicationData();
   const { showModal } = useActionModal();
   const reloadApplicationState = useReloadApplicationState();
 
@@ -146,8 +151,9 @@ export function CompOfferSubscriptionView() {
               if (success) {
                 location.href = response.url;
               } else {
-                showErrorNotification(
+                showTypedErrorNotification(
                   toast,
+                  appData,
                   "Failed to accept subscription",
                   response,
                 );

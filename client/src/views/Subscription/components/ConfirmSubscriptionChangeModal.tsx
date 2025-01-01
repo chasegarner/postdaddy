@@ -12,6 +12,7 @@ import {
   showNotification,
   NotificationType,
   showErrorNotification,
+  showTypedErrorNotification,
 } from "@/context/NotificationContext";
 import {
   useApplicationData,
@@ -128,8 +129,9 @@ export function ConfirmSubscriptionChangeModal(
           navigate(Paths.Subscription);
           props.onClose();
         } else {
-          showErrorNotification(
+          showTypedErrorNotification(
             toast,
+            appData,
             "Failed to update subscription",
             response,
           );

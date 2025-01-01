@@ -20,10 +20,12 @@ import { CommonFeaturesView } from "./components/CommonFeaturesView";
 import { useIsDesktop } from "@/hooks/desktop";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/Card";
-import { showErrorNotification } from "@/context/NotificationContext";
+import { showTypedErrorNotification } from "@/context/NotificationContext";
+import { useApplicationData } from "@/context/ApplicationStateContext";
 
 export function PickSubscriptionView() {
   const toast = useToast();
+  const appData = useApplicationData();
   const isDesktop = useIsDesktop();
 
   const { status, data: prices } = useQuery({
@@ -98,7 +100,12 @@ export function PickSubscriptionView() {
           if (success) {
             window.location.href = response.url;
           } else {
-            showErrorNotification(toast, "Checkout Failed", response);
+            showTypedErrorNotification(
+              toast,
+              appData,
+              "Checkout Failed",
+              response,
+            );
           }
         }}
       />
