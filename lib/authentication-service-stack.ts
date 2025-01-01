@@ -34,7 +34,7 @@ import { HttpOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 import { IQueue } from "aws-cdk-lib/aws-sqs";
-import { StageName } from "./types";
+import { getEffectiveStageName, StageName } from "./types";
 import { IBucket } from "aws-cdk-lib/aws-s3";
 
 interface AuthenticationServiceStackProps extends StackProps {
@@ -78,6 +78,7 @@ export class AuthenticationServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
+        EFFECTIVE_STAGE: getEffectiveStageName(props.stage),
         CLIENT_ID: props.userPoolStack.clientId,
         CLIENT_SECRET: props.userPoolStack.clientSecret,
         USER_POOL_ID: props.userPoolStack.userPool.userPoolId,
