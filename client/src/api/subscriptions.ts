@@ -337,6 +337,21 @@ export interface SubscriptionStateOutOfDateError {
   type: "subscription-state-out-of-date-error";
 }
 
+export type NewSubscriptionsDisabledError = {
+  status: "error";
+  type: "new-subscriptions-disabled";
+};
+
+export type UpdateSubscriptionDisabledError = {
+  status: "error";
+  type: "update-subscription-disabled";
+};
+
+export type ResumeSubscriptionDisabledError = {
+  status: "error";
+  type: "resume-subscription-disabled";
+};
+
 function buildChangesNotAllowedError(
   _applicationContext: ApplicationData,
   _error: SubscriptionChangesNotAllowedError,
@@ -348,7 +363,10 @@ export type SubscriptionErrorType =
   | NoSubscriptionError
   | SubscriptionChangesNotAllowedError
   | SubscriptionUpdateInProgressError
-  | SubscriptionStateOutOfDateError;
+  | SubscriptionStateOutOfDateError
+  | NewSubscriptionsDisabledError
+  | UpdateSubscriptionDisabledError
+  | ResumeSubscriptionDisabledError;
 export const subscriptionErrorStringBuilders: Record<
   SubscriptionErrorType["type"],
   (applicationData: ApplicationData, error: any) => string
@@ -359,4 +377,10 @@ export const subscriptionErrorStringBuilders: Record<
     "Can't change your subscription. A scheduled subscription downgrade is already in-progress.",
   "subscription-state-out-of-date-error": () =>
     "Your subscription has changed since loading this page. Please reload the page, and try again.",
+  "update-subscription-disabled": () =>
+    "Subscriptions can't be modified right now. Please see our service bulletin for more details.",
+  "resume-subscription-disabled": () =>
+    "Canceled subscriptions can't be resumed right now. Please see our service bulletin for more details.",
+  "new-subscriptions-disabled": () =>
+    "New subscriptions can't be created right now. Please see our service bulletin for more details.",
 };

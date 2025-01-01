@@ -8,6 +8,7 @@ from api.controller.payments_controller import (
     NoSubscriptionError,
     SubscriptionBillingDateReachedError,
     SubscriptionExistsError,
+    SubscriptionFeatureDisabledError,
     SubscriptionLockedTierError,
     SubscriptionReferenceOutOfDateError,
     SubscriptionUpdateInProgressError,
@@ -100,6 +101,10 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
             HTTPStatus.INTERNAL_SERVER_ERROR,
             "Failed to create a checkout with your special pricing. Please contact support.",
         )
+    except SubscriptionFeatureDisabledError:
+        raise TypedErrorResponse(
+            HTTPStatus.SERVICE_UNAVAILABLE, "new-subscriptions-disabled"
+        )
 
     return success({"url": checkout_url})
 
@@ -128,6 +133,10 @@ def accept_complimentary_subscription(
         )
     except SubscriptionExistsError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+    except SubscriptionFeatureDisabledError:
+        raise TypedErrorResponse(
+            HTTPStatus.SERVICE_UNAVAILABLE, "new-subscriptions-disabled"
+        )
 
     return success({"url": checkout_url})
 
@@ -192,6 +201,10 @@ def undo_cancel_subscription(
             HTTPStatus.BAD_REQUEST,
             "subscription-changes-not-allowed",
             {"reason": "subscription-billing-period-reached"},
+        )
+    except SubscriptionFeatureDisabledError:
+        raise TypedErrorResponse(
+            HTTPStatus.SERVICE_UNAVAILABLE, "resume-subscription-disabled"
         )
     except Exception:
         logger.exception("Error restoring subscription for user %s", principal.user.id)
@@ -259,6 +272,10 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
     except SubscriptionReferenceOutOfDateError:
         raise TypedErrorResponse(
             HTTPStatus.CONFLICT, "subscription-state-out-of-date-error"
+        )
+    except SubscriptionFeatureDisabledError:
+        raise TypedErrorResponse(
+            HTTPStatus.SERVICE_UNAVAILABLE, "update-subscription-disabled"
         )
 
     return success(update_data)

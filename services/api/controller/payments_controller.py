@@ -31,6 +31,7 @@ from shared.payments.churn import ChurnCode, ChurnTracker
 from shared.payments.price import PricingManager
 from shared.principal import Principal
 from shared.subscription import Subscription, SubscriptionManager, SubscriptionPeriod
+from shared.types import EffectiveApplicationStageName
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +47,7 @@ class PaymentsController:
         event_manager: EventManager,
         app_config_getter: AppConfigGetter,
         domain_name: str,
+        stage_name: EffectiveApplicationStageName,
     ):
         self._lemonsqueezy_adapter = lemonsqueezy_adapter
         self._subscription_manager = subscription_manager
@@ -54,6 +56,7 @@ class PaymentsController:
         self._event_manager = event_manager
         self._get_app_config = app_config_getter
         self._domain_name = domain_name
+        self._stage_name: EffectiveApplicationStageName = stage_name
 
     def get_subscription_prices_and_features(self, principal: Principal | None):
         app_config = self._get_app_config()
@@ -108,6 +111,11 @@ class PaymentsController:
         self, principal: Principal, plan_name: str, billing_period: SubscriptionPeriod
     ):
         app_config = self._get_app_config()
+
+        if not app_config["control"][self._stage_name].get(
+            "new_subscriptions_enabled", True
+        ):
+            raise SubscriptionFeatureDisabledError
 
         if plan_name not in get_buyable_plan_types(app_config["pricing"], "personal"):
             error_message = "Invalid subscription type"
@@ -198,6 +206,13 @@ class PaymentsController:
         }
 
     def get_complimentary_subscription_checkout_url(self, principal: Principal):
+        app_config = self._get_app_config()
+
+        if not app_config["control"][self._stage_name].get(
+            "new_subscriptions_enabled", True
+        ):
+            raise SubscriptionFeatureDisabledError
+
         existing_subscription = self._subscription_manager.get_subscription(
             principal.entity_id
         )
@@ -287,6 +302,13 @@ class PaymentsController:
         )
 
     def resume_subscription(self, principal: Principal):
+        app_config = self._get_app_config()
+
+        if not app_config["control"][self._stage_name].get(
+            "resume_subscription_enabled", True
+        ):
+            raise SubscriptionFeatureDisabledError
+
         subscription = self._subscription_manager.get_subscription(principal.entity_id)
 
         if not subscription:
@@ -314,6 +336,11 @@ class PaymentsController:
         confirm: bool,
     ):
         app_config = self._get_app_config()
+
+        if not app_config["control"][self._stage_name].get(
+            "change_subscription_enabled", True
+        ):
+            raise SubscriptionFeatureDisabledError
 
         if plan_name not in get_buyable_plan_types(app_config["pricing"], "personal"):
             error_message = "Invalid subscription type"
@@ -567,4 +594,8 @@ class SubscriptionReferenceOutOfDateError(SubscriptionError):
 
 
 class SubscriptionLockedTierError(SubscriptionError):
+    pass
+
+
+class SubscriptionFeatureDisabledError(SubscriptionError):
     pass

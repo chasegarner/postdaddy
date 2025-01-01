@@ -23,10 +23,11 @@ from authenticator.auth import (
 from authenticator.model import SECONDS_IN_A_MONTH, Credentials, ErrorCodes, Tokens
 from authenticator.password_reset import PasswordUpdater
 from authenticator.validations import validate_reset_password_request
+from shared.config import ConfigGetter
 from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailUpdater
-from shared.environment import require
+from shared.environment import get_effective_application_stage_name, require
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.event_manager import EventManager
 from shared.events.account import SignUpCompletedEvent
@@ -57,6 +58,7 @@ if STAGE == "localstack":
 
     boto3.setup_default_session(region_name="us-west-2")
 
+_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 IN_DEV_STAGE = STAGE == "dev"
 DOMAIN_NAME = require("DOMAIN_NAME")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
@@ -88,6 +90,8 @@ _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 _SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
 _EMAIL_MARKETING_ENABLED = require("EMAIL_MARKETING_ENABLED") == "true"
 
+_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
+STAGE_NAME = get_effective_application_stage_name()
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
@@ -198,6 +202,11 @@ def _format_exception(exception: Exception):
 
 @router.route("/sign-up", method=HttpMethod.POST)
 def sign_up(context: RequestContext):
+    if not _get_app_config()["control"][STAGE_NAME].get("sign_up_enabled", True):
+        raise ErrorResponse(
+            HTTPStatus.SERVICE_UNAVAILABLE, ErrorCodes.NEW_SIGN_UPS_DISABLED
+        )
+
     try:
         credentials = Credentials.from_signup(context.body)
     except ValidationError:
@@ -267,6 +276,11 @@ def sign_up(context: RequestContext):
 
 @router.route("/login", method=HttpMethod.POST)
 def login(context: RequestContext):
+    if not _get_app_config()["control"][STAGE_NAME].get("sign_in_enabled", True):
+        raise ErrorResponse(
+            HTTPStatus.SERVICE_UNAVAILABLE, ErrorCodes.SIGN_INS_DISABLED
+        )
+
     try:
         credentials = Credentials.from_sign_in(context.body)
     except ValidationError:
@@ -532,6 +546,10 @@ def _complete_social_login(context: RequestContext, provider: str):
                 )
                 error_message = UNKNOWN_ERROR_STRING
             else:
+                if not _get_app_config()["control"][STAGE_NAME].get(
+                    "sign_up_enabled", True
+                ):
+                    return _redirect_to_login_page(ErrorCodes.NEW_SIGN_UPS_DISABLED)
                 if error_message.startswith("Already found an entry for username"):
                     return _redirect_to_auth_workaround(provider)
                 if "BT" in error_message:
@@ -551,6 +569,9 @@ def _complete_social_login(context: RequestContext, provider: str):
                 "Unknown error type %s; Request: %s", error_type, context.query_params
             )
         return _redirect_to_login_page(error_message)
+
+    if not _get_app_config()["control"][STAGE_NAME].get("sign_in_enabled", True):
+        return _redirect_to_login_page(ErrorCodes.SIGN_INS_DISABLED)
 
     try:
         code = context.query_params["code"]

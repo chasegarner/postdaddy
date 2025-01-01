@@ -149,8 +149,23 @@ class ServiceConfig(TypedDict):
     reddit_post_submission_service: RedditPostSubmissionServiceConfig
 
 
+class _PerStageControlConfig(TypedDict):
+    change_subscription_enabled: NotRequired[bool]
+    new_subscriptions_enabled: NotRequired[bool]
+    resume_subscription_enabled: NotRequired[bool]
+    sign_in_enabled: NotRequired[bool]
+    sign_up_enabled: NotRequired[bool]
+
+
+class ControlConfig(TypedDict):
+    dev: _PerStageControlConfig
+    beta: _PerStageControlConfig
+    prod: _PerStageControlConfig
+
+
 class _StaticAppConfig(TypedDict):
     access: AccessConfig
+    control: ControlConfig
     indexing: IndexingConfig
     limits: LimitsConfig
     marketing: MarketingConfig

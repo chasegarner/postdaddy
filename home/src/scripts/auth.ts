@@ -13,7 +13,9 @@ type AuthenticationErrorCode =
   | "SOCIAL_LOGIN_ERROR"
   | "FETCH"
   | "UNKNOWN"
-  | "TEMPORARY_SIGN_UP_ERROR";
+  | "TEMPORARY_SIGN_UP_ERROR"
+  | "NEW_SIGN_UPS_DISABLED"
+  | "SIGN_INS_DISABLED";
 
 export const loginFailedMessagesEnUs: Record<AuthenticationErrorCode, string> =
   {
@@ -35,6 +37,10 @@ export const loginFailedMessagesEnUs: Record<AuthenticationErrorCode, string> =
     UNKNOWN: "Could not log in. Check your internet connection.",
     TEMPORARY_SIGN_UP_ERROR:
       "Could not process your sign up. Please wait 15 seconds, then try again.",
+    NEW_SIGN_UPS_DISABLED:
+      "New sign-ups for PostDaddy are currently disabled. Thank you for your interest!",
+    SIGN_INS_DISABLED:
+      "PostDaddy is currently unavailable. We will return in the future!",
   };
 
 interface CodeAuthenticationError {

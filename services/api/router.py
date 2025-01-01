@@ -410,6 +410,7 @@ def _build_payments_controller():
         churn_tracker=_churn_tracker,
         subscription_manager=_subscription_manager,
         domain_name=DOMAIN_NAME,
+        stage_name=_EFFECTIVE_STAGE,
     )
 
 

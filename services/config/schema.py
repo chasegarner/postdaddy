@@ -45,6 +45,16 @@ CONFIGURATION_SCHEMA = {
             },
             "required": ["monthly", "annual"],
         },
+        "controlPerStage": {
+            "type": "object",
+            "properties": {
+                "change_subscription_enabled": {"type": "boolean"},
+                "new_subscriptions_enabled": {"type": "boolean"},
+                "resume_subscription_enabled": {"type": "boolean"},
+                "sign_in_enabled": {"type": "boolean"},
+                "sign_up_enabled": {"type": "boolean"},
+            },
+        },
     },
     "properties": {
         "limits": {
@@ -246,6 +256,29 @@ CONFIGURATION_SCHEMA = {
             },
             "required": ["reddit_post_submission_service"],
         },
+        "control": {
+            "type": "object",
+            "properties": {
+                "dev": {
+                    "$ref": "#/definitions/controlPerStage",
+                },
+                "beta": {
+                    "$ref": "#/definitions/controlPerStage",
+                },
+                "prod": {
+                    "$ref": "#/definitions/controlPerStage",
+                },
+            },
+            "required": ["dev", "beta", "prod"],
+        },
     },
-    "required": ["limits", "indexing", "access", "pricing", "marketing", "service"],
+    "required": [
+        "limits",
+        "indexing",
+        "access",
+        "pricing",
+        "marketing",
+        "service",
+        "control",
+    ],
 }
