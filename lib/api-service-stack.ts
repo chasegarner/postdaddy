@@ -158,13 +158,12 @@ export class ApiServiceStack extends Stack {
     const latest = lambda.addAlias("Live");
 
     if (props.stage === "prod") {
-      const autoScaling = latest.addAutoScaling({
-        maxCapacity: 15,
-      });
-
-      autoScaling.scaleOnUtilization({
-        utilizationTarget: 0.7,
-      });
+      // const autoScaling = latest.addAutoScaling({
+      //   maxCapacity: 15,
+      // });
+      // autoScaling.scaleOnUtilization({
+      //   utilizationTarget: 0.7,
+      // });
     }
 
     profilingGroup.grantPublish(lambda);
