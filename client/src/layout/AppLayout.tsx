@@ -10,6 +10,7 @@ import { Navbar } from "./Navbar";
 import { Sidebar } from "./Sidebar";
 import { useIsDesktop } from "@/hooks/desktop";
 import { useShowCrisp } from "@/hooks/crisp";
+import { TemporaryShutdownBanner } from "@/components/TemporaryShutdownBanner";
 
 export function CondensedSidebarLayout() {
   const isDesktop = useIsDesktop();
@@ -52,6 +53,7 @@ export function CondensedSidebarLayout() {
           overflowY={isDesktop ? "auto" : "visible"}
         >
           {user.spoofed && <SpooferBanner />}
+          <TemporaryShutdownBanner />
           {user.email_verified === false && subscription.current === null && (
             <VerifyEmailBanner mb="6" />
           )}

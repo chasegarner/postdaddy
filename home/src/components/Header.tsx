@@ -10,6 +10,7 @@ import { Logo } from "./Logo";
 import { cn, getCookie } from "@/lib/utils";
 import { redirectToMainApp } from "@/scripts/redirect";
 import { NoScriptWarning } from "./NoScriptWarning";
+import { ShutdownNotice } from "@/components/ShutdownNotice";
 
 function MobileNavLink({
   href,
@@ -132,6 +133,7 @@ export function Header() {
         isInInitialPosition ? "" : "drop-shadow-md",
       )}
     >
+      <ShutdownNotice />
       <NoScriptWarning />
       <Container>
         <nav className="relative z-50 flex justify-between py-6">

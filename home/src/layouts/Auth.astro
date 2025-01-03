@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import BaseHead from "../components/BaseHead.astro";
 import { Logo } from "@/components/Logo";
 import { NoScriptWarning } from "@/components/NoScriptWarning";
+import { ShutdownNotice } from "@/components/ShutdownNotice";
 import { IS_PROD } from "@/scripts/config";
 
 interface Props {
@@ -38,6 +39,9 @@ const showSidePanel = hidePanel === true;
     <!-- End Google Tag Manager (noscript) -->
     <NoScriptWarning />
     <main>
+      <div class="sticky top-0 z-20 bg-white" ,>
+        <ShutdownNotice />
+      </div>
       <div class="flex min-h-screen flex-row">
         <div
           class=`flex flex-col ${showSidePanel ? "min-w-md grow" : "grow-[2]"}`

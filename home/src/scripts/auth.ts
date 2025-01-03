@@ -38,7 +38,7 @@ export const loginFailedMessagesEnUs: Record<AuthenticationErrorCode, string> =
     TEMPORARY_SIGN_UP_ERROR:
       "Could not process your sign up. Please wait 15 seconds, then try again.",
     NEW_SIGN_UPS_DISABLED:
-      "New sign-ups for PostDaddy are currently disabled. Thank you for your interest!",
+      "New sign-ups for PostDaddy are currently disabled. We'll be back at a later date. Thank you for your interest!",
     SIGN_INS_DISABLED:
       "PostDaddy is currently unavailable. We will return in the future!",
   };
