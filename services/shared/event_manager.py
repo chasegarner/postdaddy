@@ -51,7 +51,7 @@ class EventManager:
     def run_event(
         self,
         principal_id: str,
-        event: EventCore[_AnyDict, EventType],
+        event: EventCore[Any, Any],
         *,
         delay_in_seconds: int = 0,
         retry_config: OneTimeRetryConfig | None,
@@ -60,8 +60,8 @@ class EventManager:
 
     def batch_run_events(
         self,
-        principal_id_getter: Callable[[EventCore[_AnyDict, EventType]], str],
-        events: Iterable[EventCore[_AnyDict, EventType]],
+        principal_id_getter: Callable[[EventCore[Any, Any]], str],
+        events: Iterable[EventCore[Any, Any]],
     ):
         self._queue_adapter.batch_enqueue(
             [
@@ -76,7 +76,7 @@ class EventManager:
     def _run_event(
         self,
         principal_id: str,
-        event: EventCore[_AnyDict, Any],
+        event: EventCore[_AnyDict, EventType],
         delay_in_seconds: int,
         retry_config: OneTimeRetryConfig | None,
     ):
@@ -88,7 +88,7 @@ class EventManager:
     def schedule_single_event(
         self,
         principal_id: str,
-        event: EventCore[_AnyDict, EventType],
+        event: EventCore[Any, Any],
         fire_date: datetime,
         *,
         retry_config: ScheduledRetryConfig | None = None,
@@ -449,7 +449,7 @@ def _make_scheduled_event_sort_key_value(
 
 def _make_raw_event(
     principal_id: str,
-    event: EventCore[_AnyDict, Any],
+    event: EventCore[_AnyDict, EventType],
     retry_config: OneTimeRetryConfig | None,
 ):
     raw_event: RawEvent = {

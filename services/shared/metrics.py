@@ -15,6 +15,10 @@ MetricsGenerator = Callable[[], AbstractContextManager[MetricsLogger]]
 def use_metrics():
     try:
         logger = create_metrics_logger()
+    except Exception as e:
+        error_message = "Failed to initialize the metrics logger"
+        raise RuntimeError(error_message) from e
+    try:
         yield logger
     finally:
         loop = asyncio.get_event_loop()
@@ -25,6 +29,10 @@ def use_metrics():
 async def use_async_metrics():
     try:
         logger = create_metrics_logger()
+    except Exception as e:
+        error_message = "Failed to initialize the async metrics logger"
+        raise RuntimeError(error_message) from e
+    try:
         yield logger
     finally:
         await logger.flush()

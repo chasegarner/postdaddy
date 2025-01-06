@@ -53,30 +53,13 @@ class EventType(StrEnum):
     NOP = "nop"
 
 
-# class SystemEventType(StrEnum):
-#     INDEX_SUBREDDIT = "index-subreddit"
-
-
-# AllEventTypes = EventType | SystemEventType
-
-
-def generate_batch_item_failures(failed_ids: list[str]):
-    return {"batchItemFailures": [{"itemIdentifier": id_} for id_ in failed_ids]}
-
-
 EventPayloadType = TypeVar("EventPayloadType", bound=Mapping[str, Any])
 EventTypeLiteral = TypeVar("EventTypeLiteral", bound=EventType)
-# SystemEventTypeLiteral = TypeVar("SystemEventTypeLiteral", bound=SystemEventType)
 
 
 class EventCore(TypedDict, Generic[EventPayloadType, EventTypeLiteral]):
     event_type: EventTypeLiteral
     payload: EventPayloadType
-
-
-# class SystemEventCore(TypedDict, Generic[EventPayloadType, SystemEventTypeLiteral]):
-#     event_type: SystemEventTypeLiteral
-#     payload: EventPayloadType
 
 
 class _FixedTimeRetryStrategy(TypedDict):
@@ -153,3 +136,7 @@ class EventResult:
     start_time: str
     end_time: str
     runtime: float
+
+
+def generate_batch_item_failures(failed_ids: list[str]):
+    return {"batchItemFailures": [{"itemIdentifier": id_} for id_ in failed_ids]}
