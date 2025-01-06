@@ -1,4 +1,3 @@
-from contextlib import suppress
 from datetime import timedelta
 from http import HTTPStatus
 import logging
@@ -121,16 +120,6 @@ class LemonsqueezyAdapter:
             "data": {
                 "type": "checkouts",
                 "attributes": {
-                    "checkout_data": {
-                        "custom": custom_metadata,
-                    },
-                    "product_options": {
-                        "enabled_variants": (
-                            [variant_id]
-                            if enabled_variants is None
-                            else enabled_variants
-                        ),
-                    },
                     "expires_at": get_iso_time_string_with_offset(timedelta(days=1)),
                 },
                 "relationships": {
@@ -146,17 +135,31 @@ class LemonsqueezyAdapter:
         }
 
         if email is not None and email.strip() != "":
-            with suppress(KeyError):
-                request_data["data"]["attributes"]["checkout_data"]["email"] = email
+            request_data["data"]["attributes"]["checkout_data"] = {
+                "custom": custom_metadata,
+                "email": email,
+            }
+        else:
+            request_data["data"]["attributes"]["checkout_data"] = {
+                "custom": custom_metadata,
+            }
 
         if success_redirect_url is not None and success_redirect_url.strip() != "":
             logger.info(
                 "Success redirect URL for checkout is: %s", success_redirect_url
             )
-            with suppress(KeyError):
-                request_data["data"]["attributes"]["product_options"][
-                    "redirect_url"
-                ] = success_redirect_url
+            request_data["data"]["attributes"]["product_options"] = {
+                "enabled_variants": (
+                    [variant_id] if enabled_variants is None else enabled_variants
+                ),
+                "redirect_url": success_redirect_url,
+            }
+        else:
+            request_data["data"]["attributes"]["product_options"] = {
+                "enabled_variants": (
+                    [variant_id] if enabled_variants is None else enabled_variants
+                ),
+            }
 
         request = httpx.Request(
             "POST",

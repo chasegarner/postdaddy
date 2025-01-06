@@ -254,7 +254,7 @@ class QueryArgsBuilder:
         }
 
 
-T = TypeVar("T", bound=TypedDict)
+T = TypeVar("T", bound=Mapping[str, Any])
 
 
 class ShapeError(Exception):
@@ -613,19 +613,12 @@ class DynamoAdapter:
         try:
             self._table.delete_item(Key=primary_key)
         except ClientError as exception:
-            try:
-                error = exception.response["Error"]
-            except KeyError:
-                pass
-            else:
-                try:
-                    code = error["Code"]
-                except KeyError:
-                    pass
-                else:
-                    if code == "ValidationException":
-                        error_message = "Key validation failed"
-                        raise LogicError(error_message, exception)
+            error = exception.response.get("Error")
+            if error is not None:
+                code = error.get("Code")
+                if code == "ValidationException":
+                    error_message = "Key validation failed"
+                    raise LogicError(error_message, exception)
             raise
 
     def delete_with_partition_key_only(

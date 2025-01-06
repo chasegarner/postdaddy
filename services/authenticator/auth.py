@@ -298,18 +298,17 @@ def _get_tokens_from_response(
     except KeyError:
         error_message = "Did not expect a challenge here"
         raise RuntimeError(error_message)
-    try:
-        return Tokens(
-            result["AccessToken"],
-            (
-                existing_refresh_token
-                if existing_refresh_token
-                else result["RefreshToken"]
-            ),
-        )
-    except KeyError:
+
+    access_token = result.get("AccessToken")
+    refresh_token = (
+        existing_refresh_token if existing_refresh_token else result.get("RefreshToken")
+    )
+
+    if access_token is None or refresh_token is None:
         error_message = f"Failed to auth, tokens not in response: {result}"
         raise RuntimeError(error_message)
+
+    return Tokens(access_token, refresh_token)
 
 
 def _make_basic_authentication_header_value(*, client_id: str, client_secret: str):

@@ -98,6 +98,7 @@ _T = TypeVar("_T")
 _VT_co = TypeVar("_VT_co", covariant=True)
 
 
+# ruff: noqa: PYI063
 class CaseInsensitiveStringMapping(Mapping[str, _VT_co], Generic[_VT_co]):
     def __init__(self, raw_headers: dict[str, _VT_co]):
         self._raw_headers = {key.lower(): value for key, value in raw_headers.items()}

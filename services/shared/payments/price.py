@@ -21,10 +21,10 @@ from shared.config import (
 )
 from shared.date import convert_simple_date_to_datetime
 from shared.error import PreconditionError
-from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter
+from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, SimplePrice
 from shared.types import EffectiveApplicationStageName
 
-from .model import SaleDescription, UserFacingPrices
+from .model import Price, SaleDescription, UserFacingPrices
 
 logger = logging.getLogger(__name__)
 
@@ -79,15 +79,19 @@ class PricingManager:
         ret: UserFacingPrices = {
             "prices": {
                 "annual": {
-                    plan_type: variant_id_to_price[
-                        ids["regular_price_keys"]["annual"][plan_type][self._stage]
-                    ]
+                    plan_type: _convert_to_standard_price(
+                        variant_id_to_price[
+                            ids["regular_price_keys"]["annual"][plan_type][self._stage]
+                        ]
+                    )
                     for plan_type in plan_types
                 },
                 "monthly": {
-                    plan_type: variant_id_to_price[
-                        ids["regular_price_keys"]["monthly"][plan_type][self._stage]
-                    ]
+                    plan_type: _convert_to_standard_price(
+                        variant_id_to_price[
+                            ids["regular_price_keys"]["monthly"][plan_type][self._stage]
+                        ]
+                    )
                     for plan_type in plan_types
                 },
             }
@@ -97,19 +101,23 @@ class PricingManager:
                 "info": sales_info["sale_description"],
                 "prices": {
                     "annual": {
-                        plan_type: variant_id_to_price[
-                            sales_info["sale_price_ids"]["annual"][plan_type][
-                                self._stage
+                        plan_type: _convert_to_standard_price(
+                            variant_id_to_price[
+                                sales_info["sale_price_ids"]["annual"][plan_type][
+                                    self._stage
+                                ]
                             ]
-                        ]
+                        )
                         for plan_type in plan_types
                     },
                     "monthly": {
-                        plan_type: variant_id_to_price[
-                            sales_info["sale_price_ids"]["monthly"][plan_type][
-                                self._stage
+                        plan_type: _convert_to_standard_price(
+                            variant_id_to_price[
+                                sales_info["sale_price_ids"]["monthly"][plan_type][
+                                    self._stage
+                                ]
                             ]
-                        ]
+                        )
                         for plan_type in plan_types
                     },
                 },
@@ -137,15 +145,19 @@ class PricingManager:
         ret: UserFacingPrices = {
             "prices": {
                 "annual": {
-                    plan_type: regular_variant_id_to_price[
-                        regular_prices["annual"][plan_type][self._stage]
-                    ]
+                    plan_type: _convert_to_standard_price(
+                        regular_variant_id_to_price[
+                            regular_prices["annual"][plan_type][self._stage]
+                        ]
+                    )
                     for plan_type in personal_plan_types
                 },
                 "monthly": {
-                    plan_type: regular_variant_id_to_price[
-                        regular_prices["monthly"][plan_type][self._stage]
-                    ]
+                    plan_type: _convert_to_standard_price(
+                        regular_variant_id_to_price[
+                            regular_prices["monthly"][plan_type][self._stage]
+                        ]
+                    )
                     for plan_type in personal_plan_types
                 },
             },
@@ -156,15 +168,19 @@ class PricingManager:
                 },
                 "prices": {
                     "annual": {
-                        plan_type: locked_variant_id_to_price[
-                            locked_prices["annual"][plan_type][self._stage]
-                        ]
+                        plan_type: _convert_to_standard_price(
+                            locked_variant_id_to_price[
+                                locked_prices["annual"][plan_type][self._stage]
+                            ]
+                        )
                         for plan_type in personal_plan_types
                     },
                     "monthly": {
-                        plan_type: locked_variant_id_to_price[
-                            locked_prices["monthly"][plan_type][self._stage]
-                        ]
+                        plan_type: _convert_to_standard_price(
+                            locked_variant_id_to_price[
+                                locked_prices["monthly"][plan_type][self._stage]
+                            ]
+                        )
                         for plan_type in personal_plan_types
                     },
                 },
@@ -199,15 +215,15 @@ class PricingManager:
         ret: UserFacingPrices = {
             "prices": {
                 "annual": {
-                    plan_type: variant_id_to_price[
-                        prices["annual"][plan_type][self._stage]
-                    ]
+                    plan_type: _convert_to_standard_price(
+                        variant_id_to_price[prices["annual"][plan_type][self._stage]]
+                    )
                     for plan_type in personal_plan_types
                 },
                 "monthly": {
-                    plan_type: variant_id_to_price[
-                        prices["monthly"][plan_type][self._stage]
-                    ]
+                    plan_type: _convert_to_standard_price(
+                        variant_id_to_price[prices["monthly"][plan_type][self._stage]]
+                    )
                     for plan_type in personal_plan_types
                 },
             }
@@ -461,3 +477,10 @@ def _get_price_ids_from_chunk(
     return [
         variant_id_per_stage[stage] for variant_id_per_stage in pricing_data.values()
     ]
+
+
+def _convert_to_standard_price(simple_price: SimplePrice) -> Price:
+    return {
+        "amount": simple_price["amount"],
+        "currency": simple_price["currency"],
+    }

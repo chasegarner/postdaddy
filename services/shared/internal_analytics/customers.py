@@ -161,9 +161,15 @@ class CustomerAnalyticsManager:
             location = None
         else:
             try:
-                region = ip_info["subdivisions"][0]["names"]["en"]
+                subdivision = ip_info["subdivisions"][0]
             except IndexError:
                 region = None
+            else:
+                subdivision_names = subdivision.get("names")
+                if subdivision_names is None:
+                    region = None
+                else:
+                    region = subdivision_names["en"]
 
             using_proxy = (
                 ip_info["traits"].get("is_public_proxy", False)

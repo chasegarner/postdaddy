@@ -28,6 +28,7 @@ from shared.emails import EmailSender
 from shared.environment import require
 from shared.event_manager import (
     EventManager,
+    is_one_time_event,
     is_recurring_scheduled_event,
     is_scheduled_event,
 )
@@ -215,5 +216,5 @@ def _handle_event(event: SqsMessage):
             )
     elif scheduled_event := is_scheduled_event(body):
         run_scheduled_event(_runner_context, scheduled_event, handlers, use_metrics)
-    else:
-        run_one_time_event(_runner_context, body, handlers, use_metrics)
+    elif one_time_event := is_one_time_event(body):
+        run_one_time_event(_runner_context, one_time_event, handlers, use_metrics)

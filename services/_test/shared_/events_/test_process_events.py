@@ -161,8 +161,8 @@ def _retryable_error_event_handler(
 
 
 def _next_time_handler(
-    _context: RunnerContext,
-    _event: RawRecurringScheduledEvent,
+    runner_context: RunnerContext,  # noqa: ARG001
+    event: RawRecurringScheduledEvent,  # noqa: ARG001
     *,
     event_ran: bool,  # noqa: ARG001
     event_result: bool | None,  # noqa: ARG001

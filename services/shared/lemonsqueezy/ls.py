@@ -51,7 +51,7 @@ class _LemonsqueezyCachedPriceData(TypedDict):
     unit_amount: int | Decimal
 
 
-class _SimplePrice(TypedDict):
+class SimplePrice(TypedDict):
     id: str
     amount: int
     currency: Literal["usd"]
@@ -73,7 +73,7 @@ class HighLevelLemonsqueezyAdapter:
         self._lemonsqueezy = lemonsqueezy_adapter
         # Should be the subscriptions table
         self._data_table_adapter = data_table_adapter
-        self._simple_price_by_variant_id: dict[str, _SimplePrice] = {}
+        self._simple_price_by_variant_id: dict[str, SimplePrice] = {}
 
     def create_customer(self, user_id: str, customer_id: str):
         customer_row: _CustomerRow = {
@@ -292,7 +292,7 @@ class HighLevelLemonsqueezyAdapter:
             },
         )
 
-    def get_price_by_variant_id(self, variant_id: str) -> _SimplePrice:
+    def get_price_by_variant_id(self, variant_id: str) -> SimplePrice:
         if locally_cached_price := self._simple_price_by_variant_id.get(variant_id):
             return locally_cached_price
 
@@ -310,7 +310,7 @@ class HighLevelLemonsqueezyAdapter:
             else self._get_unit_amount_by_variant_id_and_cache(variant_id)
         )
 
-        price: _SimplePrice = {
+        price: SimplePrice = {
             "id": variant_id,
             "amount": unit_amount,
             "currency": "usd",
@@ -343,10 +343,10 @@ class HighLevelLemonsqueezyAdapter:
 
     def get_prices_by_variant_ids(
         self, variant_ids: Iterable[str]
-    ) -> dict[str, _SimplePrice]:
+    ) -> dict[str, SimplePrice]:
         variant_ids = list(variant_ids)
 
-        local_cache_loaded_price_data: dict[str, _SimplePrice] = {}
+        local_cache_loaded_price_data: dict[str, SimplePrice] = {}
         variant_ids_to_read_from_table: list[str] = []
 
         for variant_id in variant_ids:
@@ -370,7 +370,7 @@ class HighLevelLemonsqueezyAdapter:
             ),
         )
 
-        table_loaded_price_data: dict[str, _SimplePrice] = {
+        table_loaded_price_data: dict[str, SimplePrice] = {
             price_item[_SORT_KEY_NAME]: {
                 "id": price_item[_SORT_KEY_NAME],
                 "amount": int(price_item["unit_amount"]),

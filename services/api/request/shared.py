@@ -170,6 +170,7 @@ def clean_data(data: dict[str, Any]):
 
 
 def strip_strings_in_place(data: dict[str, Any]):
+    # ruff: noqa: PLC0206
     for key in data:
         if isinstance(value := data[key], str):
             data[key] = value.strip()

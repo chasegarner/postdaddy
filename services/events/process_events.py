@@ -7,6 +7,7 @@ from shared.events.model import (
     EventInfo,
     EventResult,
     RawEvent,
+    RawEvents,
     RawRecurringScheduledEvent,
     RawScheduledEvent,
 )
@@ -33,7 +34,7 @@ def run_one_time_event(
 
 def _run_event(
     context: RunnerContext,
-    event: RawEvent,
+    event: RawEvents,
     handlers: list[EventHandler],
     metrics_generator: MetricsGenerator,
 ):
@@ -166,7 +167,7 @@ def run_recurring_scheduled_event(
             context.event_manager.schedule_next_event(event, next_event_delta)
 
 
-def _is_event_retryable(event: RawEvent):
+def _is_event_retryable(event: RawEvents):
     return event["retry_data"] is not None and (
         event["retry_data"]["current_retries"] < event["retry_data"]["max_retries"]
     )

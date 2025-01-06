@@ -494,6 +494,12 @@ def is_scheduled_event(event: RawEvents) -> RawScheduledEvent | None:
     return None
 
 
+def is_one_time_event(event: RawEvents) -> RawEvent | None:
+    if "sort_key" not in event:
+        return event
+    return None
+
+
 def get_exponential_backoff_interval(
     attempt: int,
     *,

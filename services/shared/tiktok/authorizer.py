@@ -7,7 +7,6 @@ from typing import Any, Literal, TypedDict, cast
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import OauthAccountConnectionAdapter
 from shared.principal import Principal, SimplePrincipal
-from shared.tc import trycast
 from shared.tiktok.api import (
     TikTokAccessTokenResponseSuccess,
     TikTokAdapter,
@@ -112,7 +111,7 @@ class TikTokAuthorizer:
         return f"https://www.tiktok.com/v2/auth/authorize/?client_key={self._secret['key']}&response_type=code&scope={self._REQUESTED_SCOPES}&redirect_uri={_make_redirect_url(self._api_endpoint)}&state={state}"
 
     def build_authorization_using_code(self, response: Mapping[str, str]):
-        auth_response = trycast(_TikTokAuthorizationResponse | None, response)
+        auth_response = cast(_TikTokAuthorizationResponse | None, response)
 
         if not auth_response:
             error_message = "application_error"

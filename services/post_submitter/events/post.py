@@ -7,6 +7,7 @@ import traceback
 from typing import Any
 import uuid
 
+import anyio
 import asyncpraw
 from asyncpraw import models as praw_models
 import httpx
@@ -682,8 +683,8 @@ async def _does_flair_exist(
 async def _get_file_path_or_download(file_id: str, file_url: str, file_mime_type: str):
     file_info_path = pathlib.Path(f"/tmp/{file_id}.path")  # noqa: S108
     try:
-        with file_info_path.open(mode="r") as file_path_info:
-            matching_path_name = pathlib.Path(file_path_info.read().strip())
+        async with await anyio.open_file(file_info_path, mode="r") as file_path_info:
+            matching_path_name = pathlib.Path((await file_path_info.read()).strip())
     except FileNotFoundError:
         pass
     else:
@@ -700,8 +701,8 @@ async def _get_file_path_or_download(file_id: str, file_url: str, file_mime_type
         )
     )
 
-    with file_info_path.open(mode="w") as file_path_info:
-        file_path_info.write(str(matching_path_name))
+    async with await anyio.open_file(file_info_path, mode="w") as file_path_info:
+        await file_path_info.write(str(matching_path_name))
 
     return matching_path_name
 

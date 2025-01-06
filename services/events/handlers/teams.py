@@ -30,6 +30,7 @@ def _send_email_to_invitee(
     invite = context.team_manager.get_invite(
         invite_event["app_user_id_or_email"], invite_event["team_id"]
     )
+    # ruff: noqa: SIM103
     if not invite:
         return False
     # context.email_sender.send_email(

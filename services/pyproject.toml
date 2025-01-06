@@ -170,6 +170,7 @@ dependencies = [
     "trycast",
     "types-cachetools",
     "types-boto3>=1.0.2",
+    "anyio>=4.8.0",
 ]
 requires-python = "==3.13.*"
 readme = "README.md"
