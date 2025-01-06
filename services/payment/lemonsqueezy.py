@@ -73,7 +73,7 @@ class _ValidationFailure(TypedDict):
 _ValidationResult = _ValidationSuccess | _ValidationFailure
 
 
-@tracer.capture_lambda_handler  # type: ignore
+@tracer.capture_lambda_handler
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     messages = event["Records"]
 

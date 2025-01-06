@@ -463,10 +463,10 @@ class UsageLimitTracker:
             self._entity_start_date, scheduled_datetime
         )
         if window_offset not in self._windows:
-            self._windows[
-                window_offset
-            ] = self._usage_manager.get_post_count_for_period(
-                self._entity_id, scheduled_datetime, "scheduled"
+            self._windows[window_offset] = (
+                self._usage_manager.get_post_count_for_period(
+                    self._entity_id, scheduled_datetime, "scheduled"
+                )
             )
         if self._windows[window_offset] >= self._entity_post_limit:
             error_data = _get_usage_period_dates_and_offset(

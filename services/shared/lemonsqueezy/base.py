@@ -226,9 +226,9 @@ class LemonsqueezyAdapter:
                     "mode": pause_options["mode"]
                 }
                 if pause_options["resumes_at"] is not None:
-                    request_data["data"]["attributes"]["pause"][
-                        "resumes_at"
-                    ] = pause_options["resumes_at"]
+                    request_data["data"]["attributes"]["pause"]["resumes_at"] = (
+                        pause_options["resumes_at"]
+                    )
 
         logger.warning(
             "Sending an update subscription request to Lemonsqueezy; %s", request_data

@@ -351,9 +351,9 @@ class HighLevelLemonsqueezyAdapter:
 
         for variant_id in variant_ids:
             if variant_id in self._simple_price_by_variant_id:
-                local_cache_loaded_price_data[
-                    variant_id
-                ] = self._simple_price_by_variant_id[variant_id]
+                local_cache_loaded_price_data[variant_id] = (
+                    self._simple_price_by_variant_id[variant_id]
+                )
             else:
                 variant_ids_to_read_from_table.append(variant_id)
 

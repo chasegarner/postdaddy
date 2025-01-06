@@ -112,7 +112,7 @@ class DeleteAfterField(fields.Integer):
             error_message = f'Unknown time interval {value}; must use suffix "h" for hours or "d" for days'
             raise MValidationError(error_message)
 
-        return super()._deserialize(int_value, attr, data, **kwargs)  # type: ignore
+        return super()._deserialize(int_value, attr, data, **kwargs)
 
 
 class PostAtField(fields.String):
@@ -318,7 +318,7 @@ def _validate_csv_row(
         try:
             errors = e.messages_dict
         except TypeError:
-            logger.exception("Expected messages to be a dict, got %s", e.messages)  # type: ignore
+            logger.exception("Expected messages to be a dict, got %s", e.messages)
             error_message = "Errors should be in a dict format"
             raise PreconditionError(error_message)
         valid_data = cast(Any, e.valid_data)

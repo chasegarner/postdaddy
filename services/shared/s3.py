@@ -17,13 +17,18 @@ class PostFields(TypedDict):
 
 class S3Adapter:
     def __init__(self, bucket_name: str):
-        self._s3: S3Client = boto3.client("s3")  # type: ignore
+        self._s3: S3Client = boto3.client("s3")
         self._bucket_name = bucket_name
         region = self._s3.get_bucket_location(Bucket=self._bucket_name)[
             "LocationConstraint"
         ]
-        region_str = "" if region is None else f"{region}."  # type: ignore
-        self._s3: S3Client = boto3.client("s3", region_name=region, endpoint_url=f"https://s3.{region_str}amazonaws.com", config=Config(signature_version="s3v4"))  # type: ignore
+        region_str = "" if region is None else f"{region}."
+        self._s3: S3Client = boto3.client(
+            "s3",
+            region_name=region,
+            endpoint_url=f"https://s3.{region_str}amazonaws.com",
+            config=Config(signature_version="s3v4"),
+        )
 
     def read_file(self, file_path: str):
         if file_path.startswith("/"):

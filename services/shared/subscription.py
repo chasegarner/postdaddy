@@ -404,9 +404,9 @@ class SubscriptionManager:
             {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
         )
         subscription_row = cast(dict[str, Any], subscription_row)
-        subscription_row[
-            _SORT_KEY_NAME
-        ] = f"subscription_expired_{get_iso_time_string()}"
+        subscription_row[_SORT_KEY_NAME] = (
+            f"subscription_expired_{get_iso_time_string()}"
+        )
         self._data_handle.write(subscription_row)
         # TODO: Move customer to NONE marketing tier via SUBSCRIPTION_DELETED event
 

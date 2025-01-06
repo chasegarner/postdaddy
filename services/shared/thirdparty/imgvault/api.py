@@ -165,11 +165,7 @@ class Imgvault:
 
     def delete_media(self, user_key: ImgvaultKey, file_id: str):
         response = _delete_media(self._client, user_key, file_id)
-
-        if response is None:
-            return False
-
-        return True
+        return response is not None
 
     async def was_media_deleted(self, user_key: ImgvaultKey, file_id: str):
         upload_status_response = await _get_file_info(

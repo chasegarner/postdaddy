@@ -54,16 +54,12 @@ def get_subreddit_inspiration_data(context: RequestContext, _principal: Principa
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad page request")
 
     try:
-        size = int(request["size"])
-    except KeyError:
-        size = 25
+        size = int(request.get("size", 25))
     except (ValueError, TypeError):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad size")
 
     try:
-        page = int(request["page"])
-    except KeyError:
-        page = 0
+        page = int(request.get("page", 0))
     except (ValueError, TypeError):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad page")
 

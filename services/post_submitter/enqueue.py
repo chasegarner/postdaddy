@@ -35,7 +35,7 @@ class PostEnqueuer:
         reddit_connections_accessor: ReadOnlyRedditConnectionsAccessor,
     ):
         self._scheduler = scheduler
-        self._sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
+        self._sqs_adapter: SQSClient = boto3.client("sqs")
         self._queue_url = queue_url
         self._usage_manager = usage_manager
         self._subscription_manager = subscription_manager
@@ -46,7 +46,7 @@ class PostEnqueuer:
         accounts_posting_in_timeslot: set[str] = set()
         # TODO: Metric the number of pages per run event
         last_key = self._enqueue_page(iso_timestamp, accounts_posting_in_timeslot)
-        while last_key is not None:  # type: ignore
+        while last_key is not None:
             last_key = self._enqueue_page(
                 iso_timestamp, accounts_posting_in_timeslot, last_key
             )

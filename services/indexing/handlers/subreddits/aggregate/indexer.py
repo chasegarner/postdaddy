@@ -208,7 +208,7 @@ def _get_listings_wrapped(
     subreddit: str,
     category: str,
     timeframe: str,
-) -> Generator[Any, Any, None]:
+) -> Generator[Any, Any]:
     try:
         yield from raw_subreddit.get_listings(
             reddit_client, access_token, subreddit, category, timeframe

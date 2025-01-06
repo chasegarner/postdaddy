@@ -2,7 +2,7 @@ from dataclasses import dataclass
 import logging
 
 from aws_lambda_powertools import Tracer
-from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
+from codeguru_profiler_agent import with_lambda_profiler
 
 from shared.deletion import (
     DELETE_ALL_SCHEDULED_REDDIT_POSTS_OPERATION_NAME,
@@ -59,7 +59,7 @@ _context = _CleanupContext(
 )
 
 
-@tracer.capture_lambda_handler  # type: ignore
+@tracer.capture_lambda_handler
 @with_lambda_profiler("CleanupService")
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     return router.run(event)

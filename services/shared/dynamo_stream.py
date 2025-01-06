@@ -87,19 +87,19 @@ class DynamoStreamHandler:
 
 
 def get_new_image(record: DynamoRecordInfo):
-    try:
-        return record["NewImage"]
-    except KeyError:
+    new_image = record.get("NewImage")
+    if new_image is None:
         error_message = "Record does not include the new image"
         raise RuntimeError(error_message)
+    return new_image
 
 
 def get_old_image(record: DynamoRecordInfo):
-    try:
-        return record["OldImage"]
-    except KeyError:
+    old_image = record.get("OldImage")
+    if old_image is None:
         error_message = "Record does not include the old image"
         raise RuntimeError(error_message)
+    return old_image
 
 
 def _get_table_name_from_arn(arn: str):

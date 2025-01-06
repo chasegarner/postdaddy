@@ -44,8 +44,6 @@ _QueryReturnType = Generator[
         | Mapping[str, Any]
         | None,
     ],
-    None,
-    None,
 ]
 
 
@@ -265,9 +263,9 @@ class ShapeError(Exception):
 
 class DynamoAdapter:
     def __init__(self, table_name: str):
-        self._dynamodb = boto3.resource("dynamodb")  # type: ignore
+        self._dynamodb = boto3.resource("dynamodb")
         # Maybe lazy initialize this...
-        self._client = boto3.client("dynamodb")  # type: ignore
+        self._client = boto3.client("dynamodb")
         self._table_name = table_name
         self._table = self._dynamodb.Table(table_name)
         self._type_serializer = TypeSerializer()
@@ -290,7 +288,7 @@ class DynamoAdapter:
         consistent: bool = False,
     ) -> T | None:
         data = self._table.get_item(Key=keys, ConsistentRead=consistent).get("Item")
-        if data is None:  # type: ignore
+        if data is None:
             return None
         # TODO: Only run trycast in beta? And normal cast in prod? Or maybe emit a log error but keep going?
         ob = trycast(type_, data)
@@ -1181,6 +1179,6 @@ class ConditionError(Exception):
 U = TypeVar("U")
 
 
-def _chunk(list_to_chunk: list[U], chunk_size: int) -> Generator[list[U], None, None]:
+def _chunk(list_to_chunk: list[U], chunk_size: int) -> Generator[list[U]]:
     for i in range(0, len(list_to_chunk), chunk_size):
         yield list_to_chunk[i : i + chunk_size]

@@ -41,7 +41,7 @@ def get_info_for_subreddit(
             logger.error("Failed to load subreddit data: %s", data)
             raise error.SubredditError
         else:
-            raise
+            raise RuntimeError
 
     return data["data"]
 

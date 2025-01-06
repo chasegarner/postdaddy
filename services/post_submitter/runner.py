@@ -4,7 +4,7 @@ import logging
 
 from asyncpraw import Reddit
 from aws_lambda_powertools import Tracer
-from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
+from codeguru_profiler_agent import with_lambda_profiler
 
 from shared.alerts import send_alert
 from shared.analytics import AnalyticsManager
@@ -138,7 +138,7 @@ _user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 # copy this timeout handler code from Shreddit.)
 
 
-@tracer.capture_lambda_handler  # type: ignore
+@tracer.capture_lambda_handler
 @with_lambda_profiler("PostSubmitter")
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]

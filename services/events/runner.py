@@ -2,7 +2,7 @@ import json
 import logging
 
 from aws_lambda_powertools import Tracer
-from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
+from codeguru_profiler_agent import with_lambda_profiler
 
 from events.handlers import (
     account,
@@ -141,7 +141,7 @@ _all_event_handlers: dict[EventType, list[EventHandler]] = _build_event_handler_
 _next_runtime_handlers: dict[EventType, NextEventTimeHandler] = {}
 
 
-@tracer.capture_lambda_handler  # type: ignore
+@tracer.capture_lambda_handler
 @with_lambda_profiler("EventRunner")
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]

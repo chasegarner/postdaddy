@@ -377,7 +377,7 @@ class RedditValidationPipeline:
         entries: list[CsvCreateRedditPostRequest],
         import_id: str,
         target_timezone: str,
-    ) -> Generator[CsvValidatedRedditPostStub, None, None]:
+    ) -> Generator[CsvValidatedRedditPostStub]:
         for entry in self._validate_csv_posts(
             principal, entries, import_id, target_timezone
         ):
@@ -395,7 +395,7 @@ class RedditValidationPipeline:
         entries: list[CsvCreateRedditPostRequest],
         import_id: str,
         target_timezone: str,
-    ) -> Generator[DisplayCsvValidatedRedditPostStub, None, None]:
+    ) -> Generator[DisplayCsvValidatedRedditPostStub]:
         for entry in self._validate_csv_posts(
             principal, entries, import_id, target_timezone
         ):
@@ -416,7 +416,7 @@ class RedditValidationPipeline:
         entries: list[CsvCreateRedditPostRequest],
         import_id: str,
         target_timezone: str,
-    ) -> Generator[AllCsvValidatedRedditPostStub, None, None]:
+    ) -> Generator[AllCsvValidatedRedditPostStub]:
         logger.debug("Loading cached subreddit rules for import ID %s", import_id)
         self._content_validator.preload_rules(
             cast(list[CreateRedditPostRequest], entries)

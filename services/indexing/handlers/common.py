@@ -130,9 +130,7 @@ def is_media(submission: dict[str, Any]):
 
 
 def transform_source_if_necessary(submission: dict[str, Any]):
-    source: str | None = submission.get(
-        "url_overridden_by_dest", submission.get("url", None)
-    )
+    source: str | None = submission.get("url_overridden_by_dest", submission.get("url"))
 
     if not source:
         return None

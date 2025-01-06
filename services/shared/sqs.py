@@ -24,7 +24,7 @@ class SqsAdapter:
         self,
         queue_url: str,
     ):
-        self._sqs: SQSClient = boto3.client("sqs")  # type: ignore
+        self._sqs: SQSClient = boto3.client("sqs")
         self._queue_url = queue_url
 
     def enqueue(
@@ -125,7 +125,7 @@ def _make_batch_queue_entries(chunk: list[BatchQueueMessage], delay_in_seconds: 
 T = TypeVar("T")
 
 
-def chunks(items: list[T], size: int) -> Generator[list[T], None, None]:
+def chunks(items: list[T], size: int) -> Generator[list[T]]:
     """Yield successive n-sized chunks from lst."""
     for i in range(0, len(items), size):
         yield items[i : i + size]

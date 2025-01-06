@@ -105,7 +105,7 @@ route_resolver = StringDictionaryRouteResolver(_resolve_route)
 router = SqsRouter(route_resolver, validator=_validate_hook)
 
 
-@tracer.capture_lambda_handler  # type: ignore
+@tracer.capture_lambda_handler
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     return router.run(event)
 

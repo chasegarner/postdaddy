@@ -209,11 +209,7 @@ class Redgifs:
 
     def delete_media(self, access_token: str, redgifs_id: str):
         response = _delete_media(self._client, access_token, redgifs_id)
-
-        if response is None:
-            return False
-
-        return True
+        return response is not None
 
     async def check_if_gif_deleted(self, access_token: str, redgifs_id: str):
         return await _check_if_gif_deleted(self._async_client, access_token, redgifs_id)

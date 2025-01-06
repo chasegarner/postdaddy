@@ -117,6 +117,4 @@ def _is_likely_verification_flair(flair_text: str):
     flair_text = flair_text.lower()
     if "verified" in flair_text or "approved" in flair_text:
         return True
-    if flair_text in _KNOWN_LIKELY_VERIFICATION_FLAIR:
-        return True
-    return False
+    return flair_text in _KNOWN_LIKELY_VERIFICATION_FLAIR

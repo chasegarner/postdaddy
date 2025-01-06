@@ -2,7 +2,7 @@ import json
 import logging
 from typing import Any
 
-from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
+from codeguru_profiler_agent import with_lambda_profiler
 
 from indexing.handlers.autocomplete import (
     SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE,

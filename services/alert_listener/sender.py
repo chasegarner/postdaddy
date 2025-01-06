@@ -10,7 +10,7 @@ class NotificationSender:
     def __init__(
         self, *, notification_topic_arn: str, alert_topic_arn: str, alarm_topic_arn: str
     ):
-        self._sns: SNSClient = boto3.client("sns")  # type: ignore
+        self._sns: SNSClient = boto3.client("sns")
         self._notification_topic_arn = notification_topic_arn
         self._alert_topic_arn = alert_topic_arn
         self._alarm_topic_arn = alarm_topic_arn

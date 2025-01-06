@@ -157,7 +157,7 @@ def update_account_settings(context: RequestContext, principal: Principal):
     new_settings = context.body
     if not isinstance(new_settings, dict):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
-    for name, value in new_settings.items():  # type: ignore
+    for name, value in new_settings.items():
         if not isinstance(name, str):
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
         if not isinstance(value, (int | str | bool)) and value is not None:

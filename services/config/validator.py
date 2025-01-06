@@ -106,7 +106,7 @@ class CodePipelineEvent(
 def handler(event: CodePipelineEvent, _context: Any):
     logger.error(event)
 
-    code_pipeline: CodePipelineClient = boto3.client("codepipeline")  # type: ignore
+    code_pipeline: CodePipelineClient = boto3.client("codepipeline")
 
     try:
         built_artifact = event["CodePipeline.job"]["data"]["inputArtifacts"][0]
@@ -124,7 +124,7 @@ def handler(event: CodePipelineEvent, _context: Any):
 
     os.chdir("/tmp")  # noqa: S108
 
-    s3: S3Client = boto3.client("s3")  # type: ignore
+    s3: S3Client = boto3.client("s3")
     try:
         s3.download_file(
             Bucket=s3_location["bucketName"],

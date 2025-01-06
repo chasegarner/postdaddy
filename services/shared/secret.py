@@ -43,7 +43,7 @@ def get_optional_typed_secret(secret_name: str, type_: type[T]) -> T | None:
 
 
 def _get_secret_impl(secret_name: str, *, ignore_permissions: bool = False):
-    secret_manager_client: SecretsManagerClient = boto3.client("secretsmanager")  # type: ignore
+    secret_manager_client: SecretsManagerClient = boto3.client("secretsmanager")
     try:
         secret_response = secret_manager_client.get_secret_value(SecretId=secret_name)
     except secret_manager_client.exceptions.ResourceNotFoundException:

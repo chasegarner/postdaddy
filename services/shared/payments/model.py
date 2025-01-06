@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import NotRequired, TypedDict
 
@@ -10,8 +11,8 @@ class Price(TypedDict):
 
 
 class Prices(TypedDict):
-    monthly: dict[SubscriptionTypeLiteral, Price]
-    annual: dict[SubscriptionTypeLiteral, Price]
+    monthly: Mapping[SubscriptionTypeLiteral, Price]
+    annual: Mapping[SubscriptionTypeLiteral, Price]
 
 
 class SaleDescription(TypedDict):

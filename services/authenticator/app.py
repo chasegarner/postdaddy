@@ -132,7 +132,7 @@ _event_manager = EventManager(
 router = Router(development=IN_DEV_STAGE, handle_exceptions=False)
 
 
-@tracer.capture_lambda_handler  # type: ignore
+@tracer.capture_lambda_handler
 def handler(event: LambdaApiGatewayEvent, _context: Any):
     tracer.put_annotation(
         "operation", f'{event["requestContext"]["http"]["method"]} {event["rawPath"]}'

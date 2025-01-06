@@ -141,7 +141,7 @@ _LoadSubredditResult = (
 async def load_subreddit(
     client: Reddit, subreddit_name: str, *, entity_id: str, account_name: str
 ) -> _LoadSubredditResult:
-    subreddit = cast(praw_models.Subreddit, await client.subreddit(subreddit_name))
+    subreddit = await client.subreddit(subreddit_name)
     async with get_reddit_operation_metrics(
         operation_name="LoadSubredditInfo",
         method_name="Subreddit.load",
@@ -269,7 +269,10 @@ async def _submit_image_post(
         properties=metric_properties,
     ) as metrics_operation:
         try:
-            submission = cast(praw_models.Submission, await subreddit.submit_image(**submission_arguments))  # type: ignore
+            submission = cast(
+                praw_models.Submission,
+                await subreddit.submit_image(**submission_arguments),
+            )
         except praw_exceptions.RedditAPIException as e:
             return _handle_submission_reddit_api_exception(metrics_operation, e)
         except (
@@ -300,7 +303,10 @@ async def _submit_video_post(
         properties=metric_properties,
     ) as metrics_operation:
         try:
-            submission = cast(praw_models.Submission, await subreddit.submit_video(**submission_arguments))  # type: ignore
+            submission = cast(
+                praw_models.Submission,
+                await subreddit.submit_video(**submission_arguments),
+            )
         except praw_exceptions.RedditAPIException as e:
             return _handle_submission_reddit_api_exception(metrics_operation, e)
         except (
@@ -442,7 +448,7 @@ async def load_submission(
         },
     ) as metrics_operation:
         try:
-            submission = await client.submission(id=reddit_submission_id)  # type: ignore
+            submission = await client.submission(id=reddit_submission_id)
         except (
             praw_exceptions.AsyncPRAWException,
             prawcore_exceptions.AsyncPrawcoreException,
@@ -527,7 +533,7 @@ async def post_comment_on_submission(
         },
     ) as metrics_operation:
         try:
-            await submission.reply(body)  # type: ignore
+            await submission.reply(body)
         except (
             praw_exceptions.AsyncPRAWException,
             prawcore_exceptions.AsyncPrawcoreException,

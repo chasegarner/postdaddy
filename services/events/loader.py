@@ -43,13 +43,13 @@ class EventEnqueuer:
     ):
         self._dynamo_adapter = table_adapter
         self._date_index_name = date_index_name
-        self._sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
+        self._sqs_adapter: SQSClient = boto3.client("sqs")
         self._queue_url = queue_url
 
     def enqueue_for_timestamp(self, iso_timestamp: str):
         # TODO: Metric the number of pages per run event
         last_key = self._enqueue_page(iso_timestamp)
-        while last_key is not None:  # type: ignore
+        while last_key is not None:
             last_key = self._enqueue_page(iso_timestamp, last_key)
 
     def _enqueue_page(self, iso_timestamp: str, last_key: dict[str, Any] | None = None):

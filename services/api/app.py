@@ -11,12 +11,12 @@ logging.getLogger("botocore.credentials").setLevel(logging.WARNING)
 logging.getLogger("codeguru_profiler_agent").setLevel(logging.WARNING)
 
 from aws_lambda_powertools import Tracer
-from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
+from codeguru_profiler_agent import with_lambda_profiler
 
 from shared.environment import get_application_stage_name
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 
-from . import routes  # type: ignore
+from . import routes
 from .router import router
 
 if get_application_stage_name() == "localstack":
@@ -27,7 +27,7 @@ if get_application_stage_name() == "localstack":
 tracer = Tracer(service="MainApiService")
 
 
-@tracer.capture_lambda_handler  # type: ignore
+@tracer.capture_lambda_handler
 @with_lambda_profiler("MainApi")
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
     tracer.put_annotation(

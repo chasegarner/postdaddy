@@ -45,7 +45,7 @@ router = SqsRouter(route_resolver)
 _email_sender = EmailSender(SqsAdapter(_SEND_EMAIL_QUEUE_URL))
 
 
-@tracer.capture_lambda_handler  # type: ignore
+@tracer.capture_lambda_handler
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     return router.run(event)
 

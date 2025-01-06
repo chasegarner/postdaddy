@@ -10,8 +10,8 @@ from marshmallow import Schema, ValidationError as MValidationError, fields, val
 from shared.date import is_in_future_with_minute_offset
 from shared.reddit import SUBREDDIT_NAME_REGEX
 
-_TRUTHY = {True, "true", 1, "1", "yes"}
-_FALSY = {False, "false", 0, "0", "no", ""}
+_TRUTHY = {True, "true", "1", "yes"}
+_FALSY = {False, "false", "0", "no", ""}
 
 _TITLE_SIZE_LIMIT = 300
 _CONTENT_SIZE_LIMIT = 40_000
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 class DelimitedListField(fields.List):
     def __init__(self, cls_or_instance: fields.Field | type, **kwargs: Any):
-        super().__init__(cls_or_instance, **kwargs)  # type: ignore
+        super().__init__(cls_or_instance, **kwargs)
 
     def _deserialize(
         self,
@@ -35,7 +35,7 @@ class DelimitedListField(fields.List):
         **kwargs: Any,
     ) -> list[Any]:
         try:
-            return super()._deserialize(value.split(","), attr, data, **kwargs)  # type: ignore
+            return super()._deserialize(value.split(","), attr, data, **kwargs)
         except AttributeError:
             logger.error("Field %s is not a delimited list (value: %s)", attr, value)
             error_message = "Failed to parse string list"
@@ -52,7 +52,7 @@ class CaseInsensitiveBooleanField(fields.Boolean):
     ):
         if isinstance(value, str):
             value = value.lower().strip()
-        return super()._deserialize(value, attr, data, **kwargs)  # type: ignore
+        return super()._deserialize(value, attr, data, **kwargs)
 
 
 def generic_boolean_field(*, required: bool = True):
@@ -96,7 +96,7 @@ class SubredditField(fields.String):
                 value = "u_" + value[3:]
             elif value.startswith("u/"):
                 value = "u_" + value[2:]
-        return super()._deserialize(value, attr, data, **kwargs)  # type: ignore
+        return super()._deserialize(value, attr, data, **kwargs)
 
 
 def subreddit_field():

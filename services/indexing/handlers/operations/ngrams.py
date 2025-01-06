@@ -123,7 +123,7 @@ def _remove_punctuation(words: list[str]):
 
 def _get_ngrams(text: list[str], n: int, limit: int) -> list[NGram]:
     common_ngrams = collections.Counter(_make_ngrams(text, n)).most_common(limit + 20)
-    filtered_ngrams: Generator[NGram, None, None] = (
+    filtered_ngrams: Generator[NGram] = (
         {"phrase": " ".join(words), "count": count}
         for words, count in common_ngrams
         if count > 2 and len(_STOP_WORDS.intersection(words)) != len(set(words))

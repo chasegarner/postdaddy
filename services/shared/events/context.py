@@ -186,5 +186,4 @@ class NextEventTimeHandler(Protocol):
         *,
         event_ran: bool,
         event_result: bool | None,
-    ) -> timedelta:
-        ...
+    ) -> timedelta: ...

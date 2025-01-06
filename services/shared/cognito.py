@@ -47,7 +47,7 @@ class HighLevelCognitoClient:
         self,
         pool_id: str,
     ):
-        self._client: CognitoIdentityProviderClient = boto3.client("cognito-idp")  # type: ignore
+        self._client: CognitoIdentityProviderClient = boto3.client("cognito-idp")
         self._pool_id = pool_id
 
     def delete_user(self, username: str, unique_user_id: str):

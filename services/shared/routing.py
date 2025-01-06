@@ -120,12 +120,10 @@ class CaseInsensitiveStringMapping(Mapping[str, _VT_co], Generic[_VT_co]):
         return str(self._raw_headers.items())
 
     @overload
-    def get(self, __key: str) -> None | _VT_co:
-        ...
+    def get(self, __key: str) -> None | _VT_co: ...
 
     @overload
-    def get(self, __key: str, default: None | _T) -> _VT_co | _T:
-        ...
+    def get(self, __key: str, default: None | _T) -> _VT_co | _T: ...
 
     def get(self, key: str, default: _T | None = None) -> _VT_co | _T | None:
         try:

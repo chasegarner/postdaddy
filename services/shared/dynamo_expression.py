@@ -196,7 +196,7 @@ class CompoundExpressionBase(metaclass=abc.ABCMeta):
             raise PreconditionError(error_message)
         if len(self.filters) == 1:
             the_filter = self.filters[0]
-            return the_filter.build(attribute_helper)  # type: ignore
+            return the_filter.build(attribute_helper)
         return f" {self.operator} ".join(
             f"({filter_.build(attribute_helper)})" for filter_ in self.filters
         )
