@@ -3,7 +3,7 @@
 
 import base64
 import json
-from typing import Final
+from typing import Any, Final, cast
 
 import pytest
 
@@ -88,7 +88,7 @@ def test_decrypt_cursor_wrong_cursor_structure(cursor_manager: CursorManager):
 
 def test_decrypt_cursor_wrong_payload(cursor_manager: CursorManager):
     # Create a cursor with payload that cannot be decoded
-    encrypted_cursor = cursor_manager.encrypt_cursor("non-decodable")  # type: ignore
+    encrypted_cursor = cursor_manager.encrypt_cursor(cast(Any, "non-decodable"))
 
     with pytest.raises(IntegrityError):
         cursor_manager.decrypt_cursor(encrypted_cursor, dict)

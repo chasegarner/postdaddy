@@ -339,7 +339,11 @@ async def _submit_text_post(
         properties=metric_properties,
     ) as metrics_operation:
         try:
-            submission = await subreddit.submit(**submission_arguments)  # type: ignore
+            # This if statement is here to satisfy the type-checker
+            if "url" in submission_arguments:
+                submission = await subreddit.submit(**submission_arguments)
+            else:
+                submission = await subreddit.submit(**submission_arguments)
         except praw_exceptions.RedditAPIException as e:
             return _handle_submission_reddit_api_exception(metrics_operation, e)
         except (

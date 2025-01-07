@@ -175,9 +175,21 @@ def validate_get_posts_request(context: RequestContext):
 def _compute_range_from_date_bounds(
     validated_request: dict[str, Any]
 ) -> SimpleDateRange:
+    utc_offset = validated_request.get("utc_offset")
+    year = validated_request.get("utc_offset")
+
+    if (
+        utc_offset is None
+        or not isinstance(utc_offset, int)
+        or year is None
+        or not isinstance(year, int)
+    ):
+        error_message = "Bad date format"
+        raise InvalidInputError(error_message)
+
     min_date, max_date = compute_local_date_bounds(
-        validated_request.get("utc_offset"),  # type: ignore
-        validated_request.get("year"),  # type: ignore
+        utc_offset,
+        year,
         validated_request.get("month"),
         validated_request.get("day"),
     )

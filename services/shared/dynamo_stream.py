@@ -1,11 +1,25 @@
 import abc
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 import logging
-from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, TypeVar
+from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, TypeVar, cast
 
 from boto3.dynamodb.types import TypeDeserializer
 
 logger: Final = logging.getLogger(__name__)
+
+
+# Whitelisted because it needs to match internal type stubs
+class AttributeValueTypeDef(TypedDict, total=False):
+    S: str
+    N: str
+    B: bytes
+    SS: Sequence[str]
+    NS: Sequence[str]
+    BS: Sequence[bytes]
+    M: Mapping[str, Any]
+    L: Sequence[Any]
+    NULL: bool
+    BOOL: bool
 
 
 class DynamoRecordInfo(TypedDict):
@@ -52,8 +66,8 @@ class DynamoStreamHandler:
     def __init__(self, handlers_per_table: dict[str, TableEventHandler]):
         self._handlers = handlers_per_table
 
-    def process_records(self, stream_event: StreamEvent):
-        events = deserialize(stream_event)
+    def process_records(self, stream_event: AttributeValueTypeDef):
+        events = deserialize(stream_event, StreamEvent)
 
         failures: list[str] = []
 
@@ -128,16 +142,20 @@ def _make_failure_response(failures: list[str]):
 T = TypeVar("T")
 
 
-def deserialize(data: T) -> T:
+def deserialize(data: AttributeValueTypeDef, type_: type[T]) -> T:
     serializer = TypeDeserializer()
+    return cast(type_, _deserialize(data, serializer))
 
+
+def _deserialize(data: Any, serializer: TypeDeserializer) -> Any:
+    # TODO (Immut): The types are not perfect here...
     if isinstance(data, list):
-        return [deserialize(v) for v in data]  # type: ignore
+        return [_deserialize(v, serializer) for v in data]
 
     if isinstance(data, Mapping):
         try:
-            return serializer.deserialize(data)  # type: ignore
+            return serializer.deserialize(cast(AttributeValueTypeDef, data))
         except TypeError:
-            return {k: deserialize(v) for k, v in data.items()}  # type: ignore
+            return {k: _deserialize(v, serializer) for k, v in data.items()}
     else:
         return data

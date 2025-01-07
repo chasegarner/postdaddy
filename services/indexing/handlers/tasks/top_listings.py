@@ -27,10 +27,10 @@ class TopListingsDataRow(TypedDict):
     id: ReadOnly[str]
     sort_key: ReadOnly[str]
     data: ReadOnly[TitleInfo]
-    sk2: ReadOnly[NotRequired[str]]
+    sk2: NotRequired[str]  # Whitelisted
 
 
-@dataclass(frozen=True)
+@dataclass  # Whitelisted
 class RowCounts:
     total: int
     media: int

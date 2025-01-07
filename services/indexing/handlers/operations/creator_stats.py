@@ -6,12 +6,12 @@ T = TypeVar("T")
 
 class CreatorStats(TypedDict):
     author: ReadOnly[str]
-    total_score: ReadOnly[int]
-    total_posts: ReadOnly[int]
+    total_score: int  # Whitelisted (accumulator)
+    total_posts: int  # Whitelisted
     post_ranks: ReadOnly[list[int]]
-    has_assigned_flair: ReadOnly[bool]
-    verified: ReadOnly[bool]
-    nsfw: ReadOnly[bool]
+    has_assigned_flair: bool  # Whitelisted
+    verified: bool  # Whitelisted
+    nsfw: bool  # Whitelisted
 
 
 class TopCreatorData(TypedDict):

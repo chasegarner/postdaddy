@@ -85,10 +85,10 @@ class ComputedRedditPostRequestInfoForScheduler(TypedDict):
 
 class UserVisibleComputedRedditPostRequestInfo(TypedDict):
     subreddit_display_name: ReadOnly[str]
-    flair: ReadOnly[NotRequired[UserVisibleLinkFlair]]
-    media_file_info: ReadOnly[NotRequired[_MediaFileInfoForUiDisplay]]
-    computed_time: ReadOnly[NotRequired[Literal[True]]]
-    loading_time: ReadOnly[NotRequired[Literal[True]]]
+    flair: NotRequired[UserVisibleLinkFlair]  # Whitelisted
+    media_file_info: NotRequired[_MediaFileInfoForUiDisplay]  # Whitelisted
+    computed_time: NotRequired[Literal[True]]  # Whitelisted
+    loading_time: NotRequired[Literal[True]]  # Whitelisted
 
 
 class AllComputedRedditPostRequestInfo(TypedDict):

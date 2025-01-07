@@ -427,17 +427,30 @@ def _get_file_attributes_from_uc_file(
             error_message = "Uploadcare image message contains no image payload"
             raise RuntimeError(error_message)
         is_animated = image_properties["sequence"]
-        attributes: NewFileAttributes = {
-            **attributes_base,
-            "type": "animation" if is_animated else "image",
-            "image": {
-                "resolution": {
-                    "x": image_properties["width"],
-                    "y": image_properties["height"],
+        if is_animated:
+            attributes: NewFileAttributes = {
+                **attributes_base,
+                "type": "animation",
+                "image": {
+                    "resolution": {
+                        "x": image_properties["width"],
+                        "y": image_properties["height"],
+                    },
+                    "transforms": None,
                 },
-                "transforms": None,
-            },
-        }  # type: ignore
+            }
+        else:
+            attributes: NewFileAttributes = {
+                **attributes_base,
+                "type": "image",
+                "image": {
+                    "resolution": {
+                        "x": image_properties["width"],
+                        "y": image_properties["height"],
+                    },
+                    "transforms": None,
+                },
+            }
     elif content_type == "video":
         video_properties = payload["data"]["content_info"].get("video")
         if video_properties is None:

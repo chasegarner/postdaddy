@@ -5,9 +5,9 @@ from shared.all_posts import AllPostsType
 from shared.content.filesystem import RawFileRecord
 from shared.dynamo import DynamoAdapter
 from shared.dynamo_stream import (
+    AttributeValueTypeDef,
     DynamoRecordInfo,
     DynamoStreamHandler,
-    StreamEvent,
     TableEventHandler,
     get_new_image,
     get_old_image,
@@ -227,7 +227,7 @@ class ImportSessionHandler(TableEventHandler):
         return cast(ImportSessionRecord, record)
 
 
-def handler(event: StreamEvent, _context: LambdaContext):
+def handler(event: AttributeValueTypeDef, _context: LambdaContext):
     return _stream_hander.process_records(event)
 
 

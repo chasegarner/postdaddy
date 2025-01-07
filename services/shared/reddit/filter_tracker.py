@@ -84,7 +84,8 @@ class CategoryFilterTracker:
         if not row:
             return 0
         row = cast(_FilterCountRow, row)
-        count = cast(int | Decimal, row[status])  # type: ignore
+        # TODO (Immut): Need to test this
+        count = cast(int | Decimal, row[str(status)])
         return int(count)
 
     def get_categories(

@@ -49,9 +49,9 @@ class PostDetails(PostStats):
 
 
 class BaseAnalytics(TypedDict):
-    posts: ReadOnly[int | Decimal]
-    score: ReadOnly[int | Decimal]
-    comments: ReadOnly[int | Decimal]
+    posts: int | Decimal  # Whitelisted (used as an accumulator)
+    score: int | Decimal  # Whitelisted
+    comments: int | Decimal  # Whitelisted
 
 
 class _TimeAnalytics(TypedDict):

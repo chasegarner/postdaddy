@@ -1,5 +1,6 @@
 # pyright: reportUnknownMemberType=false
 
+from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -81,4 +82,6 @@ def test_get_categories_for_lifecycle_status(
 
 def test_invalid_category_type(principal: SimplePrincipal, dynamo_adapter: MagicMock):
     with pytest.raises(ValueError, match="Invalid category_type"):
-        CategoryFilterTracker(dynamo_adapter, "invalid_type").get_categories(principal)  # type: ignore
+        CategoryFilterTracker(dynamo_adapter, cast(Any, "invalid_type")).get_categories(
+            principal
+        )

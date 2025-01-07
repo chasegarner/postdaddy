@@ -124,18 +124,20 @@ def get_all_content(context: RequestContext, principal: Principal):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid sort parameters")
 
     if submission_status := request.get("submission_status"):
-        subreddit_filter: RedditPostDestinationFilter | None = {  # type: ignore
-            "status": (
-                "unused"
-                if submission_status == "unused"
-                else [
+        if submission_status == "unused":
+            subreddit_filter: RedditPostDestinationFilter | None = {
+                "status": "unused",
+                "subreddit": request.get("submission_subreddit"),
+            }
+        else:
+            subreddit_filter = {
+                "status": [
                     LifecycleStatus.ATTENTION,
                     LifecycleStatus.COMPLETED,
                     LifecycleStatus.SCHEDULED,
-                ]
-            ),
-            "subreddit": request.get("submission_subreddit"),
-        }
+                ],
+                "subreddit": request.get("submission_subreddit"),
+            }
     else:
         subreddit_filter = None
 
