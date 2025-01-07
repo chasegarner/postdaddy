@@ -8,7 +8,7 @@ from http import HTTPStatus
 import json
 import logging
 import traceback
-from typing import Any, Generic, NamedTuple, TypeVar, cast, overload
+from typing import Any, Final, Generic, NamedTuple, TypeVar, cast, overload
 
 from shared.error import (
     ConflictError,
@@ -23,7 +23,7 @@ from shared.error import (
 )
 from shared.types import LambdaApiGatewayEvent
 
-SECONDS_IN_A_MONTH = 2_628_288
+SECONDS_IN_A_MONTH: Final = 2_628_288
 
 
 class AuthSpot(StrEnum):
@@ -75,7 +75,7 @@ class TypedErrorResponse(Exception):
         self.body = body
 
 
-@dataclass
+@dataclass(frozen=True)
 class Cookie:
     # SameSite is hardcoded since variation is not required for this use case.
     value: str
@@ -175,7 +175,7 @@ Routes = dict[str, dict[HttpMethod, RouteOptions]]
 RequestValidator = Callable[[RequestContext], tuple[bool, str]]
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class Router:

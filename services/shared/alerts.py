@@ -1,8 +1,9 @@
 import logging
+from typing import Final
 
-_TRIGGER_PATTERN = "29A7xJ_Uc_Np"
+_TRIGGER_PATTERN: Final = "29A7xJ_Uc_Np"
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def send_notification(message: str):

@@ -1,11 +1,11 @@
 import abc
 from collections.abc import Mapping
 import logging
-from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, TypeVar
+from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, TypeVar
 
 from boto3.dynamodb.types import TypeDeserializer
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class DynamoRecordInfo(TypedDict):

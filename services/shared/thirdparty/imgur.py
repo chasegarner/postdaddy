@@ -1,7 +1,7 @@
 from http import HTTPStatus
 import logging
 from pathlib import Path
-from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 import httpx
 
@@ -11,7 +11,7 @@ from shared.thirdparty.uploader import Uploader, UploadInformation
 # TODO (Launch): images cannot be > 10MB for Imgur
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class _Processing(TypedDict):

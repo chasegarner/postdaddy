@@ -1,12 +1,12 @@
 from http import HTTPStatus
 import logging
-from typing import Any, Literal, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, ReadOnly, TypedDict, cast
 
 import httpx
 
 from shared.reddit.client import RedditClient
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class RichTextFlairItemText(TypedDict):

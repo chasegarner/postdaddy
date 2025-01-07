@@ -1,5 +1,5 @@
 import abc
-from typing import Generic, ReadOnly, TypedDict, TypeVar
+from typing import Final, Generic, ReadOnly, TypedDict, TypeVar
 
 T = TypeVar("T")
 
@@ -110,7 +110,7 @@ class CreatorStatisticsPerSubreddit(Generic[T]):
             stats["nsfw"] = True
 
 
-_KNOWN_LIKELY_VERIFICATION_FLAIR = frozenset(["ver", "vreq", "."])
+_KNOWN_LIKELY_VERIFICATION_FLAIR: Final = frozenset(["ver", "vreq", "."])
 
 
 def _is_likely_verification_flair(flair_text: str):

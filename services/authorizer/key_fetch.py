@@ -2,12 +2,12 @@ import functools
 from http import HTTPStatus
 import json
 import logging
-from typing import Any
+from typing import Any, Final
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
-KNOWN_KEYS = {
+KNOWN_KEYS: Final = {
     # Dev Keys
     "m2KtOknpamXyCfydQ4g2n6Xa2FF035YDk3CyUhnJ2TU=": {
         "alg": "RS256",

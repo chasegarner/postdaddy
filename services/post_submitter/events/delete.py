@@ -1,4 +1,5 @@
 import logging
+from typing import Final
 
 import asyncpraw
 
@@ -8,7 +9,7 @@ from post_submitter.model import ConditionalDeletePostPayload
 from shared.analytics import RedditDeletionCause
 from shared.reddit.post_model import AutomatedDeletionFailureCode
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 # TODO: Currently if a deletion fails for any reason, it will fail without retrying. In some cases, attempt
 # a retry.

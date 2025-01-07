@@ -1,5 +1,5 @@
 import logging
-from typing import Literal
+from typing import Final, Literal
 
 from shared.date import get_iso_time_string_from_epoch
 from shared.reddit import error
@@ -13,7 +13,7 @@ from shared.reddit.validator_model import (
     SubredditSpecificRules,
 )
 
-_USER_SUBREDDIT_SPECIFIC_RULES: SubredditSpecificRules = {
+_USER_SUBREDDIT_SPECIFIC_RULES: Final[SubredditSpecificRules] = {
     "title_blacklist": [],
     "title_required_words": [],
     "title_min_length": None,
@@ -42,7 +42,7 @@ _USER_SUBREDDIT_SPECIFIC_RULES: SubredditSpecificRules = {
 }
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def provide_rules_using_subreddit(

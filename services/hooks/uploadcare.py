@@ -1,5 +1,5 @@
 import logging
-from typing import ReadOnly, TypedDict, cast
+from typing import Final, ReadOnly, TypedDict, cast
 
 from aws_lambda_powertools import Tracer
 
@@ -31,7 +31,7 @@ from shared.types import LambdaContext, LambdaSqsEvent
 from shared.usage import UsageManager
 from shared.user import NativeUserManager, UserDoesNotExistError
 
-_STAGE = get_application_stage_name()
+_STAGE: Final = get_application_stage_name()
 
 if _STAGE == "localstack":
     import boto3
@@ -40,23 +40,23 @@ if _STAGE == "localstack":
 
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
-tracer = Tracer(service="UcHookService")
+logger: Final = logging.getLogger(__name__)
+tracer: Final = Tracer(service="UcHookService")
 
 
-_DOMAIN_NAME = require("DOMAIN_NAME")
-_CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
-_UC_SECRET_NAME = require("UC_SECRET_NAME")
-_USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
-_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
-_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
-_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
-_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
-_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
-_ALLOWED_CONTENT_TYPES: frozenset[ContentType] = frozenset(
+_DOMAIN_NAME: Final = require("DOMAIN_NAME")
+_CONTENT_FILESYSTEM_TABLE_NAME: Final = require("CONTENT_FILESYSTEM_TABLE_NAME")
+_UC_SECRET_NAME: Final = require("UC_SECRET_NAME")
+_USAGE_TABLE_NAME: Final = require("USAGE_TABLE_NAME")
+_SUBSCRIPTION_TABLE_NAME: Final = require("SUBSCRIPTION_TABLE_NAME")
+_USERS_TABLE_NAME: Final = require("USERS_TABLE_NAME")
+_EVENT_QUEUE_URL: Final = require("EVENT_QUEUE_URL")
+_EVENT_TABLE_NAME: Final = require("EVENT_TABLE_NAME")
+_APP_CONFIG_BUCKET: Final = require("APP_CONFIG_BUCKET")
+_ALLOWED_CONTENT_TYPES: Final[frozenset[ContentType]] = frozenset(
     ["image", "animation", "video"]
 )
-_ALLOWED_MIME_TYPES = frozenset(
+_ALLOWED_MIME_TYPES: Final = frozenset(
     [
         "image/jpeg",
         "image/gif",
@@ -73,24 +73,24 @@ _ALLOWED_MIME_TYPES = frozenset(
         "video/quicktime",
     ]
 )
-_FIFTEEN_MINUTES_IN_MILLISECONDS = 900000
-_ONE_HUNDRED_MEGABYTES_IN_BYTES = int(1e8)
-_TWENTY_MEGABYTES_IN_BYTES = int(2e7)
-_ONE_GIGABYTE_IN_BYTES = int(1e9)
+_FIFTEEN_MINUTES_IN_MILLISECONDS: Final = 900000
+_ONE_HUNDRED_MEGABYTES_IN_BYTES: Final = int(1e8)
+_TWENTY_MEGABYTES_IN_BYTES: Final = int(2e7)
+_ONE_GIGABYTE_IN_BYTES: Final = int(1e9)
 
-_uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
-_uc_authorizer = UcAuthorizer(_uc_keys, _STAGE)
-_content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
-_tag_manager = TagManager(_content_dynamo_adapter)
-_content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None)
-_uc_deleter = UploadcareAdapter(_uc_keys)
-_usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
-_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
-_subscription_manager = SubscriptionManager(
+_uc_keys: Final = get_typed_secret(_UC_SECRET_NAME, UcKeys)
+_uc_authorizer: Final = UcAuthorizer(_uc_keys, _STAGE)
+_content_dynamo_adapter: Final = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
+_tag_manager: Final = TagManager(_content_dynamo_adapter)
+_content_manager: Final = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None)
+_uc_deleter: Final = UploadcareAdapter(_uc_keys)
+_usage_manager: Final = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
+_get_app_config: Final = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
+_subscription_manager: Final = SubscriptionManager(
     DynamoAdapter(_SUBSCRIPTION_TABLE_NAME), _get_app_config
 )
-_user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
-_event_manager = EventManager(
+_user_manager: Final = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
+_event_manager: Final = EventManager(
     SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
 )
 
@@ -167,8 +167,8 @@ def _resolve_route(message: Message):
     return resolved_path
 
 
-route_resolver = StringDictionaryRouteResolver(_resolve_route)
-router = SqsRouter(route_resolver, validator=_validate_hook)
+route_resolver: Final = StringDictionaryRouteResolver(_resolve_route)
+router: Final = SqsRouter(route_resolver, validator=_validate_hook)
 
 
 @tracer.capture_lambda_handler

@@ -1,9 +1,10 @@
 import logging
+from typing import Final
 
 import boto3
 from mypy_boto3_sns import SNSClient
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class NotificationSender:

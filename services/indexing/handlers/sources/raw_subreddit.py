@@ -1,6 +1,7 @@
 from http import HTTPStatus
 import json
 import logging
+from typing import Final
 
 import httpx
 
@@ -8,7 +9,7 @@ from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import error
 from shared.reddit.client import RedditClient
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def get_listings(

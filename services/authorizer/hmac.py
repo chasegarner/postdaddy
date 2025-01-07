@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Any
+from typing import Any, Final
 
 from shared.environment import get_application_stage_name, require
 from shared.routing import CaseInsensitiveStringMapping
@@ -8,9 +8,9 @@ from shared.secret import get_secret
 from shared.simple_hmac import validate_hmac
 from shared.types import LambdaApiGatewayEvent
 
-STAGE = get_application_stage_name()
-APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
-_ORIGIN_VERIFY_TOKEN = require("ORIGIN_VERIFY_TOKEN")
+STAGE: Final = get_application_stage_name()
+APP_SECRET_KEY_NAME: Final = require("APP_SECRET_KEY_NAME")
+_ORIGIN_VERIFY_TOKEN: Final = require("ORIGIN_VERIFY_TOKEN")
 
 if STAGE == "localstack":
     import boto3
@@ -18,10 +18,10 @@ if STAGE == "localstack":
     boto3.setup_default_session(region_name="us-west-2")
 
 
-_secret_key = get_secret(APP_SECRET_KEY_NAME)["key"]
+_secret_key: Final = get_secret(APP_SECRET_KEY_NAME)["key"]
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: Any):

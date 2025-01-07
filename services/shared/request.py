@@ -1,12 +1,12 @@
 from http import HTTPStatus
 import logging
-from typing import Any
+from typing import Any, Final
 
 import httpx
 
 from shared.metrics import MetricConstants, MetricsGenerator, Timer
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def run_api_operation_with_metrics(

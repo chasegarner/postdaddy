@@ -2,7 +2,7 @@ from collections.abc import Callable, Mapping
 from datetime import timedelta
 import json
 import logging
-from typing import Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from cachetools import TTLCache, cached
 from cachetools.keys import hashkey
@@ -12,7 +12,7 @@ from shared.date import convert_friendly_interval_to_hours
 from shared.reddit import ContentPeriod
 from shared.s3 import S3Adapter
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 PricingCategories = Literal["business", "personal"]

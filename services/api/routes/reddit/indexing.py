@@ -1,6 +1,6 @@
 from http import HTTPStatus
 import logging
-from typing import Literal, NotRequired, ReadOnly, TypedDict
+from typing import Final, Literal, NotRequired, ReadOnly, TypedDict
 
 from api.router import reddit_indexing_controller, router, user_operations_controller
 from shared.common_routing import resolve_timezone
@@ -9,7 +9,7 @@ from shared.reddit import ContentPeriod
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.tc import trycast
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class SubredditDataRequest(TypedDict):

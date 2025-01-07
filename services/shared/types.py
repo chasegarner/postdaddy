@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from functools import wraps
-from typing import Any, Literal, NotRequired, ReadOnly, TypedDict
+from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict
 
 
 class SimpleDateRange(TypedDict):
@@ -149,7 +149,7 @@ class SocialAccountTokenRotationRecord(TypedDict):
     directive: ReadOnly[str]
 
 
-TOKEN_ROTATION_DIRECTIVE = "token_rotation"  # noqa: S105
+TOKEN_ROTATION_DIRECTIVE: Final = "token_rotation"  # noqa: S105
 
 
 ApplicationStageName = Literal["dev", "beta", "prod", "localstack"]

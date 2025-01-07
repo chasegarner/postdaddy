@@ -4,7 +4,7 @@ from enum import IntEnum
 from http import HTTPStatus
 import logging
 import sys
-from typing import Literal, NotRequired, ReadOnly, TypedDict
+from typing import Final, Literal, NotRequired, ReadOnly, TypedDict
 
 import httpx
 
@@ -27,7 +27,7 @@ from shared.marketing.exceptions import (
 )
 from shared.metrics import MetricConstants, MetricsGenerator, Timer
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 logger.addHandler(logging.StreamHandler(sys.stderr))
 
 

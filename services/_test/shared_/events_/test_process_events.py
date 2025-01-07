@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from dataclasses import fields
 from datetime import timedelta
-from typing import Any, cast
+from typing import Any, Final, cast
 from unittest.mock import MagicMock, create_autospec
 
 import pytest
@@ -27,7 +27,7 @@ def create_dataclass_spec(
     )
 
 
-_non_retryable_scheduled_event: RawScheduledEvent = {
+_non_retryable_scheduled_event: Final[RawScheduledEvent] = {
     "principal_id": "entity_context",
     "sort_key": "event1",
     "fire_date": "2023-11-25T09:22:27Z",
@@ -43,7 +43,7 @@ _non_retryable_scheduled_event: RawScheduledEvent = {
     "lookup_key": "find_me",
 }
 
-_retryable_scheduled_event: RawScheduledEvent = {
+_retryable_scheduled_event: Final[RawScheduledEvent] = {
     "principal_id": "entity_context",
     "sort_key": "event1",
     "fire_date": "2023-11-25T09:22:27Z",
@@ -63,7 +63,7 @@ _retryable_scheduled_event: RawScheduledEvent = {
     "lookup_key": "find_me",
 }
 
-_non_retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
+_non_retryable_recurring_scheduled_event: Final[RawRecurringScheduledEvent] = {
     "principal_id": "entity_context",
     "sort_key": "event1",
     "fire_date": "2023-11-25T09:22:27Z",
@@ -82,7 +82,7 @@ _non_retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
     "lookup_key": "find_me",
 }
 
-_retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
+_retryable_recurring_scheduled_event: Final[RawRecurringScheduledEvent] = {
     "principal_id": "entity_context",
     "sort_key": "event1",
     "fire_date": "2023-11-25T09:22:27Z",
@@ -105,7 +105,7 @@ _retryable_recurring_scheduled_event: RawRecurringScheduledEvent = {
     "lookup_key": "find_me",
 }
 
-_non_retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = {
+_non_retryable_recurring_disabled_scheduled_event: Final[RawRecurringScheduledEvent] = {
     "principal_id": "entity_context",
     "sort_key": "event1",
     "fire_date": "2023-11-25T09:22:27Z",
@@ -124,7 +124,7 @@ _non_retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = 
     "lookup_key": "find_me",
 }
 
-_retryable_recurring_disabled_scheduled_event: RawRecurringScheduledEvent = {
+_retryable_recurring_disabled_scheduled_event: Final[RawRecurringScheduledEvent] = {
     "principal_id": "entity_context",
     "sort_key": "event1",
     "fire_date": "2023-11-25T09:22:27Z",

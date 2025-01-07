@@ -2,10 +2,11 @@ import argparse
 import json
 import pathlib
 import subprocess
+from typing import Final
 
 
-APP_NAME = "postdaddy"
-DEPENDENCIES = ["node", "docker", "awslocal", "cdk", "cdklocal"]
+APP_NAME: Final = "postdaddy"
+DEPENDENCIES: Final = ["node", "docker", "awslocal", "cdk", "cdklocal"]
 
 
 def main():

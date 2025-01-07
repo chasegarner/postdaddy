@@ -1,6 +1,6 @@
 from collections.abc import Iterable, Sequence
 import logging
-from typing import Any, Literal, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, ReadOnly, TypedDict, cast
 
 from shared.all_posts import (
     AllDeletionParameterTypes,
@@ -50,7 +50,7 @@ from shared.scheduling.transformer import (
 )
 from shared.types import SimpleDateRange
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class AllPosts(TypedDict):

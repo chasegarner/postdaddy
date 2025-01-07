@@ -1,5 +1,5 @@
 import logging
-from typing import Any, cast
+from typing import Any, Final, cast
 
 from shared.all_posts import AllPostsType
 from shared.content.filesystem import RawFileRecord
@@ -37,17 +37,17 @@ if get_application_stage_name() == "localstack":
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
-_POST_TABLE_NAME = require("POST_TABLE_NAME")
-_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
-_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
-_CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
-_USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
-_REDDIT_POST_IMPORT_TABLE_NAME = require("REDDIT_POST_IMPORT_TABLE_NAME")
-_EVENTS_QUEUE_URL = require("EVENTS_QUEUE_URL")
-_EVENTS_TABLE_NAME = require("EVENTS_TABLE_NAME")
+_POST_TABLE_NAME: Final = require("POST_TABLE_NAME")
+_SOCIAL_ACCOUNTS_TABLE_NAME: Final = require("SOCIAL_ACCOUNTS_TABLE_NAME")
+_SUBSCRIPTION_TABLE_NAME: Final = require("SUBSCRIPTION_TABLE_NAME")
+_CONTENT_FILESYSTEM_TABLE_NAME: Final = require("CONTENT_FILESYSTEM_TABLE_NAME")
+_USAGE_TABLE_NAME: Final = require("USAGE_TABLE_NAME")
+_REDDIT_POST_IMPORT_TABLE_NAME: Final = require("REDDIT_POST_IMPORT_TABLE_NAME")
+_EVENTS_QUEUE_URL: Final = require("EVENTS_QUEUE_URL")
+_EVENTS_TABLE_NAME: Final = require("EVENTS_TABLE_NAME")
 
-_usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
-_event_manager = EventManager(
+_usage_manager: Final = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
+_event_manager: Final = EventManager(
     SqsAdapter(_EVENTS_QUEUE_URL),
     DynamoAdapter(_EVENTS_TABLE_NAME),
 )
@@ -239,4 +239,4 @@ _TABLE_NAMES_TO_HANDLERS: dict[str, TableEventHandler] = {
     _REDDIT_POST_IMPORT_TABLE_NAME: ImportSessionHandler(_usage_manager),
 }
 
-_stream_hander = DynamoStreamHandler(_TABLE_NAMES_TO_HANDLERS)
+_stream_hander: Final = DynamoStreamHandler(_TABLE_NAMES_TO_HANDLERS)

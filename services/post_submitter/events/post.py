@@ -4,7 +4,7 @@ import pathlib
 import subprocess
 import time
 import traceback
-from typing import Any
+from typing import Any, Final
 import uuid
 
 import anyio
@@ -41,9 +41,9 @@ from shared.reddit.post_model import (
     SubmitPostFailureCode,
 )
 
-_RETRYABLE_REDDIT_ERRORS = {"RATELIMIT", "SUBREDDIT_RATELIMIT"}
+_RETRYABLE_REDDIT_ERRORS: Final = {"RATELIMIT", "SUBREDDIT_RATELIMIT"}
 
-_NONRETRYABLE_REDDIT_ERRORS = {
+_NONRETRYABLE_REDDIT_ERRORS: Final = {
     "ALREADY_SUB",
     "BAD_URL",
     "BAD_SR_NAME",
@@ -92,11 +92,11 @@ _NONRETRYABLE_REDDIT_ERRORS = {
     "USERNAME_OUTBOUND_MENTIONS_DISALLOWED",
     "VERIFIED_USER_REQUIRED",
 }
-_DEFAULT_VIDEO_THUMBNAIL_PATH = pathlib.Path(
+_DEFAULT_VIDEO_THUMBNAIL_PATH: Final = pathlib.Path(
     "/var/task/resources/video-placeholder.png"
 )
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 async def post_to_reddit(

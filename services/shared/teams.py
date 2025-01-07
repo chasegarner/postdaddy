@@ -9,6 +9,7 @@ import logging
 from typing import (
     Any,
     Concatenate,
+    Final,
     Literal,
     ParamSpec,
     ReadOnly,
@@ -34,10 +35,10 @@ from shared.util import make_short_uuid
 # TODO (PD-10): Limit how many teams a user can join to 10.
 
 
-_PARTITION_KEY_NAME = "id"
-_SORT_KEY_NAME = "sk"
-METADATA_ROW_KEY = "METADATA"
-MEMBERSHIP_CONTROL_ROW_KEY = "MEMBERSHIP"
+_PARTITION_KEY_NAME: Final = "id"
+_SORT_KEY_NAME: Final = "sk"
+METADATA_ROW_KEY: Final = "METADATA"
+MEMBERSHIP_CONTROL_ROW_KEY: Final = "MEMBERSHIP"
 
 
 class UserTeamRole(StrEnum):
@@ -46,14 +47,14 @@ class UserTeamRole(StrEnum):
     MEMBER = "member"
 
 
-@dataclass
+@dataclass(frozen=True)
 class TeamMetadata:
     name: str
     description: str
     # domain_name: str  # To restrict a team to a domain (this should be one level up)
 
 
-@dataclass
+@dataclass(frozen=True)
 class ContextMetadata:
     name: str
     description: str
@@ -146,7 +147,7 @@ class TeamMembershipRow(TypedDict):
     date_joined: ReadOnly[str | None]
 
 
-@dataclass
+@dataclass(frozen=True)
 class Invite:
     requesting_team_id: str
     requesting_team_name: str
@@ -156,14 +157,14 @@ class Invite:
     requestor_email: str | None = None
 
 
-@dataclass
+@dataclass(frozen=True)
 class ContextMembership:
     context_name: str
     context_id: str
     permissions: ContextPermissions
 
 
-@dataclass
+@dataclass(frozen=True)
 class TeamMembership:
     team_name: str
     team_description: str
@@ -172,7 +173,7 @@ class TeamMembership:
     contexts: list[ContextMembership]
 
 
-@dataclass
+@dataclass(frozen=True)
 class TeamUser:
     name: str
     email: str
@@ -247,7 +248,7 @@ class _MembershipsAndInvites(TypedDict):
     teams: ReadOnly[list[TeamMembership]]
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class TeamManager:

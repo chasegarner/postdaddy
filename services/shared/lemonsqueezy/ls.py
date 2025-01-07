@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 from datetime import timedelta
 from decimal import Decimal
-from typing import Literal, ReadOnly, TypedDict, cast
+from typing import Final, Literal, ReadOnly, TypedDict, cast
 
 from shared.config import PricingCategories
 from shared.date import get_epoch_with_offset
@@ -14,11 +14,11 @@ from shared.lemonsqueezy.base import (
     LemonsqueezyResponseClientError,
 )
 
-_PARTITION_KEY_NAME = "id"
-_SORT_KEY_NAME = "sk"
-_CUSTOMER_KEY = "customer"
-_SUBSCRIPTION_PRICE_PARTITION_KEY_VALUE = "ls_subscription-price"
-_UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE = "ls_update-payment-method"
+_PARTITION_KEY_NAME: Final = "id"
+_SORT_KEY_NAME: Final = "sk"
+_CUSTOMER_KEY: Final = "customer"
+_SUBSCRIPTION_PRICE_PARTITION_KEY_VALUE: Final = "ls_subscription-price"
+_UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE: Final = "ls_update-payment-method"
 
 
 class PostDaddySubscriptionMetadata(TypedDict):

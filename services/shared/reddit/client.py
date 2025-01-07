@@ -3,19 +3,19 @@ import contextlib
 from http import HTTPStatus
 import json
 import logging
-from typing import Any, Literal, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, ReadOnly, TypedDict, cast
 
 import httpx
 
 from shared.metrics import MetricConstants, Timer, use_metrics
 from shared.reddit import MAIN_APP_USER_AGENT
 
-_REDDIT_API_URL_BASE = "https://oauth.reddit.com"
-_REDDIT_ACCESS_TOKEN_ENDPOINT = (
+_REDDIT_API_URL_BASE: Final = "https://oauth.reddit.com"
+_REDDIT_ACCESS_TOKEN_ENDPOINT: Final = (
     "https://www.reddit.com/api/v1/access_token"  # noqa: S105
 )
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class RedditAccessTokenPayload(TypedDict):

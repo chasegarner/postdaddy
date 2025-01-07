@@ -2,7 +2,7 @@ import contextlib
 from dataclasses import dataclass
 import logging
 from time import time
-from typing import Any, Literal, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, ReadOnly, TypedDict, cast
 
 from shared.date import get_iso_time_string, get_iso_time_string_from_epoch
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -17,16 +17,16 @@ from shared.reddit.client import (
     RedditServiceUnavaliableError,
 )
 
-_PARTITION_KEY_NAME = "id"
-_SORT_KEY_NAME = "sk"
-_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_reddit_"
-_ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "settings_reddit_"
-_ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_reddit_"
-_SERVICE_IDENTIFIER = "PostDaddy"
+_PARTITION_KEY_NAME: Final = "id"
+_SORT_KEY_NAME: Final = "sk"
+_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX: Final = "account_reddit_"
+_ACCOUNT_SETTINGS_SORT_KEY_PREFIX: Final = "settings_reddit_"
+_ACCOUNT_TOKENS_SORT_KEY_PREFIX: Final = "tokens_reddit_"
+_SERVICE_IDENTIFIER: Final = "PostDaddy"
 
-_SCOPES = "submit identity flair read edit privatemessages modposts mysubreddits"
+_SCOPES: Final = "submit identity flair read edit privatemessages modposts mysubreddits"
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def _make_redirect_url(base_api_endpoint: str):
@@ -55,13 +55,13 @@ RedditAuthorizationResponse = (
 )
 
 
-@dataclass
+@dataclass(frozen=True)
 class _RefreshToken:
     token: str
     account_name: str
 
 
-@dataclass
+@dataclass(frozen=True)
 class AuthorizedRedditSession:
     access_token: str
     account_name: str
@@ -335,7 +335,7 @@ class RedditConnectionsAccessor(ReadOnlyRedditConnectionsAccessor):
         user_id: str,
         authorization_response: RedditAuthorizationResponse,
         *,
-        blacklist: set[str],
+        blacklist: frozenset[str],
         relink_only: bool = False,
     ):
         access_token_payload = self._get_token_payload(authorization_response)

@@ -1,11 +1,11 @@
 import abc
 from collections.abc import Iterator
 import logging
-from typing import Generic
+from typing import Final, Generic
 
 from indexing.task import DataEntry, IndexingTask, RunInfo, Writer
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class IndexRunner(Generic[Writer, DataEntry, RunInfo], metaclass=abc.ABCMeta):

@@ -1,5 +1,6 @@
 from collections.abc import Callable
 import logging
+from typing import Final
 
 from shared.alerts import send_alert
 from shared.config import MarketingConfig
@@ -8,7 +9,7 @@ from shared.marketing.active_campaign import ActiveCampaignAdapter
 from shared.marketing.model import MarketingEmailType, MarketingTier
 from shared.user import User
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 # TODO (PD-404): Before re-enabling email marketing, add code here to handle users
 # without a valid ActiveCampaign ID. Maybe run a backfill script?

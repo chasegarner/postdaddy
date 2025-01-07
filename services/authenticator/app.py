@@ -4,7 +4,7 @@ import os
 import re
 import time
 import traceback
-from typing import Any, ReadOnly, TypedDict, cast
+from typing import Any, Final, ReadOnly, TypedDict, cast
 from urllib.parse import quote_plus
 
 from aws_lambda_powertools import Tracer
@@ -51,31 +51,31 @@ from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent
 from shared.user import NativeUserManager
 
-STAGE = os.environ.get("STAGE", "prod")
+STAGE: Final = os.environ.get("STAGE", "prod")
 
 if STAGE == "localstack":
     import boto3
 
     boto3.setup_default_session(region_name="us-west-2")
 
-_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
-IN_DEV_STAGE = STAGE == "dev"
-DOMAIN_NAME = require("DOMAIN_NAME")
-_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
-COGNITO_DOMAIN_NAME = f"federate.{DOMAIN_NAME}"
-SOCIAL_AUTH_REDIRECT_URL = f"https://auth.{DOMAIN_NAME}/complete-social-login"
-FIRST_TIME_SOCIAL_LOGIN_URL = f"https://auth.{DOMAIN_NAME}/first-login"
-MAIN_APPLICATION_URL = f"https://app.{DOMAIN_NAME}/"
-LOGIN_URL = f"https://{DOMAIN_NAME}/sign-in"
-CLIENT_ID = require("CLIENT_ID")
-CLIENT_SECRET = require("CLIENT_SECRET")
-ANTI_CSRF_COOKIE_NAME = "csrf"
-LOGGED_IN_COOKIE_NAME = "logged-in"
-USER_POOL_ID = require("USER_POOL_ID")
-EMAIL_VERIFICATION_TABLE_NAME = require("EMAIL_VERIFICATION_TABLE_NAME")
-MISC_AUTH_TABLE_NAME = require("MISC_AUTH_TABLE_NAME")
-APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
-EMPTY_COOKIES = {
+_APP_CONFIG_BUCKET: Final = require("APP_CONFIG_BUCKET")
+IN_DEV_STAGE: Final = STAGE == "dev"
+DOMAIN_NAME: Final = require("DOMAIN_NAME")
+_USERS_TABLE_NAME: Final = require("USERS_TABLE_NAME")
+COGNITO_DOMAIN_NAME: Final = f"federate.{DOMAIN_NAME}"
+SOCIAL_AUTH_REDIRECT_URL: Final = f"https://auth.{DOMAIN_NAME}/complete-social-login"
+FIRST_TIME_SOCIAL_LOGIN_URL: Final = f"https://auth.{DOMAIN_NAME}/first-login"
+MAIN_APPLICATION_URL: Final = f"https://app.{DOMAIN_NAME}/"
+LOGIN_URL: Final = f"https://{DOMAIN_NAME}/sign-in"
+CLIENT_ID: Final = require("CLIENT_ID")
+CLIENT_SECRET: Final = require("CLIENT_SECRET")
+ANTI_CSRF_COOKIE_NAME: Final = "csrf"
+LOGGED_IN_COOKIE_NAME: Final = "logged-in"
+USER_POOL_ID: Final = require("USER_POOL_ID")
+EMAIL_VERIFICATION_TABLE_NAME: Final = require("EMAIL_VERIFICATION_TABLE_NAME")
+MISC_AUTH_TABLE_NAME: Final = require("MISC_AUTH_TABLE_NAME")
+APP_SECRET_KEY_NAME: Final = require("APP_SECRET_KEY_NAME")
+EMPTY_COOKIES: Final = {
     **Tokens.empty().as_cookies(DOMAIN_NAME, expire=True),
     LOGGED_IN_COOKIE_NAME: Cookie(
         "", DOMAIN_NAME, http_only=False, max_age=0, path="/"
@@ -84,16 +84,16 @@ EMPTY_COOKIES = {
         "", DOMAIN_NAME, http_only=False, max_age=0, path="/"
     ),
 }
-UNKNOWN_ERROR_STRING = "An unknown error occurred. Please try again later."
-_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
-_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
-_SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
-_EMAIL_MARKETING_ENABLED = require("EMAIL_MARKETING_ENABLED") == "true"
+UNKNOWN_ERROR_STRING: Final = "An unknown error occurred. Please try again later."
+_EVENT_QUEUE_URL: Final = require("EVENT_QUEUE_URL")
+_EVENT_TABLE_NAME: Final = require("EVENT_TABLE_NAME")
+_SEND_EMAIL_QUEUE_URL: Final = require("SEND_EMAIL_QUEUE_URL")
+_EMAIL_MARKETING_ENABLED: Final = require("EMAIL_MARKETING_ENABLED") == "true"
 
-_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
-STAGE_NAME = get_effective_application_stage_name()
+_get_app_config: Final = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
+STAGE_NAME: Final = get_effective_application_stage_name()
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
 logging.getLogger("aws_embedded_metrics").setLevel(logging.WARNING)
@@ -101,35 +101,35 @@ logging.getLogger("aws_xray_sdk").setLevel(logging.ERROR)
 logging.getLogger("botocore.credentials").setLevel(logging.WARNING)
 logging.getLogger("codeguru_profiler_agent").setLevel(logging.WARNING)
 
-tracer = Tracer(service="AuthenticationService")
-_secret_key = get_secret(APP_SECRET_KEY_NAME)["key"]
+tracer: Final = Tracer(service="AuthenticationService")
+_secret_key: Final = get_secret(APP_SECRET_KEY_NAME)["key"]
 
 
-_users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
-_email_verification_table_adapter = DynamoAdapter(EMAIL_VERIFICATION_TABLE_NAME)
-_client = AuthSpecificHighLevelCognitoClient(
+_users_table_adapter: Final = DynamoAdapter(_USERS_TABLE_NAME)
+_email_verification_table_adapter: Final = DynamoAdapter(EMAIL_VERIFICATION_TABLE_NAME)
+_client: Final = AuthSpecificHighLevelCognitoClient(
     pool_id=USER_POOL_ID,
     client_id=CLIENT_ID,
     client_secret=CLIENT_SECRET,
     cognito_domain=COGNITO_DOMAIN_NAME,
 )
-_user_manager = UserSignUpManager(
+_user_manager: Final = UserSignUpManager(
     NativeUserManager(_users_table_adapter),
     _client,
 )
-_email_queue_adapter = SqsAdapter(_SEND_EMAIL_QUEUE_URL)
-_password_updater = PasswordUpdater(
+_email_queue_adapter: Final = SqsAdapter(_SEND_EMAIL_QUEUE_URL)
+_password_updater: Final = PasswordUpdater(
     DynamoAdapter(MISC_AUTH_TABLE_NAME),
     DynamoAdapter(EMAIL_VERIFICATION_TABLE_NAME),
     _user_manager,
     DOMAIN_NAME,
     EmailSender(_email_queue_adapter),
 )
-_id_builder = VerifiedUniqueUuidBuilder(DynamoAdapter(MISC_AUTH_TABLE_NAME))
-_event_manager = EventManager(
+_id_builder: Final = VerifiedUniqueUuidBuilder(DynamoAdapter(MISC_AUTH_TABLE_NAME))
+_event_manager: Final = EventManager(
     SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)
 )
-router = Router(development=IN_DEV_STAGE, handle_exceptions=False)
+router: Final = Router(development=IN_DEV_STAGE, handle_exceptions=False)
 
 
 @tracer.capture_lambda_handler
@@ -481,10 +481,10 @@ def complete_password_reset(context: RequestContext):
     return success()
 
 
-VALID_SOCIAL_LOGIN_TYPES = frozenset(["google", "facebook"])
+VALID_SOCIAL_LOGIN_TYPES: Final = frozenset(["google", "facebook"])
 
 
-SOCIAL_TYPES_TO_VALUES: dict[str, str] = {
+SOCIAL_TYPES_TO_VALUES: Final[dict[str, str]] = {
     "facebook": "Facebook",
     "google": "Google",
     "apple": "SignInWithApple",

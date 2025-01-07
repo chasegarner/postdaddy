@@ -1,6 +1,6 @@
 import logging
 from time import time
-from typing import ReadOnly, TypedDict, cast
+from typing import Final, ReadOnly, TypedDict, cast
 
 from shared.date import get_iso_time_string, was_at_least_x_minutes_ago_iso
 from shared.dynamo import DynamoAdapter
@@ -10,10 +10,10 @@ from shared.sqs import SqsAdapter
 from shared.user import User, UserManager
 from shared.util import make_short_uuid
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
-SECONDS_IN_A_DAY = 86_400
-THREE_MINUTES_IN_SECONDS = 60 * 3
+SECONDS_IN_A_DAY: Final = 86_400
+THREE_MINUTES_IN_SECONDS: Final = 60 * 3
 
 
 class EmailConfirmRecord(TypedDict):

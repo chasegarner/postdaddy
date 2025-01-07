@@ -7,7 +7,7 @@ AuthorizationInfo = TypeVar("AuthorizationInfo")
 DeletionInfo = TypeVar("DeletionInfo")
 
 
-@dataclass
+@dataclass(frozen=True)
 class UploadInformation(Generic[DeletionInfo]):
     link: str
     deletion_info: DeletionInfo | None

@@ -1,6 +1,6 @@
 from http import HTTPStatus
 import logging
-from typing import ReadOnly, TypedDict
+from typing import Final, ReadOnly, TypedDict
 
 from api.controller.controller import Controller
 from api.request import create_standalone_post, get_posts_request
@@ -23,7 +23,7 @@ from shared.routing import (
 from shared.tc import trycast
 from shared.usage import LimitExceededError
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 @router.authorized_route("/reddit/posts", method=HttpMethod.GET)

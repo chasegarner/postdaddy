@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Any, cast
+from typing import Any, Final, cast
 
 import jwt
 from jwt import exceptions as jwt_exceptions
@@ -13,22 +13,22 @@ from shared.types import LambdaApiGatewayEvent
 
 from .key_fetch import UnknownKeyError, get_known_key
 
-STAGE = get_application_stage_name()
+STAGE: Final = get_application_stage_name()
 
 if STAGE == "localstack":
     import boto3
 
     boto3.setup_default_session(region_name="us-west-2")
 
-REGION = require("REGION")
-USER_POOL_ID = require("USER_POOL_ID")
-APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
-ISSUER = f"https://cognito-idp.{REGION}.amazonaws.com/{USER_POOL_ID}"
-DEBUG = STAGE != "prod"
-_ORIGIN_VERIFY_TOKEN = require("ORIGIN_VERIFY_TOKEN")
+REGION: Final = require("REGION")
+USER_POOL_ID: Final = require("USER_POOL_ID")
+APP_SECRET_KEY_NAME: Final = require("APP_SECRET_KEY_NAME")
+ISSUER: Final = f"https://cognito-idp.{REGION}.amazonaws.com/{USER_POOL_ID}"
+DEBUG: Final = STAGE != "prod"
+_ORIGIN_VERIFY_TOKEN: Final = require("ORIGIN_VERIFY_TOKEN")
 
-logger = logging.getLogger(__name__)
-_secret_key = get_secret(APP_SECRET_KEY_NAME)["key"]
+logger: Final = logging.getLogger(__name__)
+_secret_key: Final = get_secret(APP_SECRET_KEY_NAME)["key"]
 
 
 def handler(event: LambdaApiGatewayEvent, _context: Any):

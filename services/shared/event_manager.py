@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 import logging
 import math
 import random
-from typing import Any, ReadOnly, TypedDict, cast
+from typing import Any, Final, ReadOnly, TypedDict, cast
 
 from shared.date import get_epoch_with_offset, get_iso_time_string, now
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -27,10 +27,10 @@ from shared.util import make_short_uuid
 _AnyDict = Mapping[str, Any]
 
 
-_SYSTEM_PRINCIPAL_ID = "system"
-_MINIMUM_DELAY = timedelta(minutes=2)
+_SYSTEM_PRINCIPAL_ID: Final = "system"
+_MINIMUM_DELAY: Final = timedelta(minutes=2)
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class OneTimeRetryConfig(TypedDict):

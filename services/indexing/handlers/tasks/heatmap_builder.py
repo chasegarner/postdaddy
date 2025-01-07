@@ -1,7 +1,7 @@
 import abc
 from collections.abc import Callable
 from datetime import datetime
-from typing import ReadOnly, TypedDict
+from typing import Final, ReadOnly, TypedDict
 
 from indexing.handlers.operations.heatmap import WeekIntervalHeatmap
 from indexing.task import DataEntry, IndexingTask, RunInfo
@@ -70,7 +70,7 @@ class BaseHeatmapBuilderTask(
         self._failed = True
 
 
-_TOTAL_5_MINUTE_SEGMENTS_IN_1_HOUR = 12
+_TOTAL_5_MINUTE_SEGMENTS_IN_1_HOUR: Final = 12
 
 
 # Here results are returned in a list of numbers 0 through 19 where 0 = :00 and 11 = :55

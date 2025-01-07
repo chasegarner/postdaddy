@@ -1,7 +1,7 @@
 from dataclasses import KW_ONLY, dataclass
 from decimal import Decimal
 import logging
-from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from shared.cognito import HighLevelCognitoClient
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -16,7 +16,7 @@ from shared.events.account import (
 from shared.events.model import EventType
 from shared.marketing.model import MarketingEmailType, MarketingTier
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 _MARKETING_EMAIL_TYPE_TO_KEY_NAME: dict[MarketingEmailType, str] = {

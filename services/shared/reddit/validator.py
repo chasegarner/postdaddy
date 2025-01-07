@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 import logging
-from typing import ReadOnly, TypedDict, cast
+from typing import Final, ReadOnly, TypedDict, cast
 
 import regex as re
 
@@ -21,10 +21,10 @@ from shared.reddit.validator_model import (
     SubredditSpecificRules,
 )
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
-@dataclass
+@dataclass(frozen=True)
 class PostData:
     subreddit_name: str
     subreddit_content_rules: SubredditContentRules | None

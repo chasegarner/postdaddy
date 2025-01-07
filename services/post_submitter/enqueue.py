@@ -1,5 +1,6 @@
 import json
 import logging
+from typing import Final
 
 import boto3
 from mypy_boto3_sqs import SQSClient
@@ -19,9 +20,9 @@ from shared.util import default_type_error_handler
 
 from .model import ConditionalDeletePostPayload, NewPostPayload, UpdateStatsPayload
 
-_ENTITY_ID_LITERAL = "entity_id"
+_ENTITY_ID_LITERAL: Final = "entity_id"
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class PostEnqueuer:

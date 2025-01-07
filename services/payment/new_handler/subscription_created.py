@@ -1,5 +1,5 @@
 import logging
-from typing import Any, cast
+from typing import Any, Final, cast
 
 from shared.alerts import send_notification
 from shared.config import AppConfig
@@ -20,7 +20,7 @@ from shared.lemonsqueezy.webhooks.subscription_created import (
 from shared.marketing.model import MarketingTier
 from shared.subscription import SubscriptionManager
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def handle(

@@ -1,15 +1,15 @@
 import base64
 from http import HTTPStatus
 import logging
-from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 import httpx
 
 # https://dev.maxmind.com/geoip/docs/web-services/responses
 
-_COUNTRY_API_PATH = "https://geoip.maxmind.com/geoip/v2.1/country/{}"
-_CITY_PLUS_API_PATH = "https://geoip.maxmind.com/geoip/v2.1/city/{}"
-_INSIGHTS_API_PATH = "https://geoip.maxmind.com/geoip/v2.1/insights/{}"
+_COUNTRY_API_PATH: Final = "https://geoip.maxmind.com/geoip/v2.1/country/{}"
+_CITY_PLUS_API_PATH: Final = "https://geoip.maxmind.com/geoip/v2.1/city/{}"
+_INSIGHTS_API_PATH: Final = "https://geoip.maxmind.com/geoip/v2.1/insights/{}"
 
 
 IpUserType = Literal[
@@ -43,13 +43,13 @@ _ErrorCode = Literal[
     "IP_ADDRESS_NOT_FOUND",  # 404
 ]
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class _Names(
     TypedDict(
         "_Names",
-        {"pt-BR": ReadOnly[NotRequired[str]], "zh-CN": ReadOnly[NotRequired[str]]},
+        {"pt-BR": NotRequired[ReadOnly[str]], "zh-CN": NotRequired[ReadOnly[str]]},
     ),
 ):
     en: ReadOnly[str]

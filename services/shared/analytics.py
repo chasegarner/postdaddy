@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal
 import logging
-from typing import Literal, ReadOnly, TypedDict, cast
+from typing import Final, Literal, ReadOnly, TypedDict, cast
 
 from shared import dynamo_expression
 from shared.date import (
@@ -26,19 +26,19 @@ from shared.reddit.post_model import (
 )
 from shared.scheduling.scheduler import PostScheduler
 
-_PARTITION_KEY_NAME = "entity_id"
-_SORT_KEY_NAME = "sort_key"
+_PARTITION_KEY_NAME: Final = "entity_id"
+_SORT_KEY_NAME: Final = "sort_key"
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
-@dataclass
+@dataclass(frozen=True)
 class PostStats:
     score: int
     comment_count: int
 
 
-@dataclass
+@dataclass(frozen=True)
 class PostDetails(PostStats):
     account: str
     title: str

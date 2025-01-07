@@ -2,7 +2,7 @@
 
 from http import HTTPStatus
 import logging
-from typing import Any, ReadOnly, TypedDict, cast
+from typing import Any, Final, ReadOnly, TypedDict, cast
 
 from api.controller.payments_controller import (
     NoSubscriptionError,
@@ -26,7 +26,7 @@ from shared.routing import (
 from shared.subscription import SubscriptionPeriod
 from shared.tc import trycast
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 @router.route("/public/subscription/prices", method=HttpMethod.GET)

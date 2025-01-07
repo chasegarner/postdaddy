@@ -1,14 +1,14 @@
 from collections import Counter
-from typing import Any
+from typing import Any, Final
 
 from shared.error import PreconditionError
 
-REQUIRED_COLUMNS = frozenset(
+REQUIRED_COLUMNS: Final = frozenset(
     ["title", "text", "link", "file", "subreddit", "account", "post_at"]
 )
 
 
-OPTIONAL_COLUMNS = frozenset(
+OPTIONAL_COLUMNS: Final = frozenset(
     [
         "comment",
         "send_replies",
@@ -24,7 +24,7 @@ OPTIONAL_COLUMNS = frozenset(
 )
 
 
-KNOWN_COLUMNS = REQUIRED_COLUMNS.union(OPTIONAL_COLUMNS)
+KNOWN_COLUMNS: Final = REQUIRED_COLUMNS.union(OPTIONAL_COLUMNS)
 
 
 class HeaderNormalizer:

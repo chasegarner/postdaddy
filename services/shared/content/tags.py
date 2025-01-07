@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Literal, ReadOnly, TypedDict, cast
+from typing import Final, Literal, ReadOnly, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import InvalidInputError
@@ -13,10 +13,10 @@ class _TagsRecord(TypedDict):
     data: ReadOnly[dict[str, int | Decimal]]
 
 
-_PARTITION_KEY_NAME = "pid"
-_SORT_KEY_NAME = "sk"
+_PARTITION_KEY_NAME: Final = "pid"
+_SORT_KEY_NAME: Final = "sk"
 
-_MAXIMUM_TAG_NAME_LENGTH = 32
+_MAXIMUM_TAG_NAME_LENGTH: Final = 32
 
 
 class TagManager:

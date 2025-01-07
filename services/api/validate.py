@@ -1,6 +1,6 @@
 from collections.abc import Callable, Generator
 import logging
-from typing import Literal, ReadOnly, TypedDict, cast
+from typing import Final, Literal, ReadOnly, TypedDict, cast
 
 from indexing.handlers.subreddits.handler import SubredditPostsHandler
 from shared.config import BusinessLimits, PersonalLimits
@@ -27,9 +27,9 @@ from shared.reddit.validator import RedditContentValidator
 from shared.subscription import Subscription
 from shared.usage import UsageLimitTracker, UsageManager
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
-_media_url_resolver = UploadcareUrlGetter()
+_media_url_resolver: Final = UploadcareUrlGetter()
 
 
 class _ValidationSuccess(TypedDict):

@@ -1,7 +1,7 @@
 from datetime import timedelta
 from http import HTTPStatus
 import logging
-from typing import Literal, cast
+from typing import Final, Literal, cast
 
 import httpx
 
@@ -27,15 +27,19 @@ from shared.lemonsqueezy.responses.get_subscription import (
 )
 from shared.metrics import MetricConstants, MetricsGenerator, Timer
 
-_LEMONSQUEEZY_CHECKOUTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/checkouts"
-_LEMONSQUEEZY_CUSTOMERS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/customers"
-_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT = (
+_LEMONSQUEEZY_CHECKOUTS_API_ENDPOINT: Final = (
+    "https://api.lemonsqueezy.com/v1/checkouts"
+)
+_LEMONSQUEEZY_CUSTOMERS_API_ENDPOINT: Final = (
+    "https://api.lemonsqueezy.com/v1/customers"
+)
+_LEMONSQUEEZY_SUBSCRIPTIONS_API_ENDPOINT: Final = (
     "https://api.lemonsqueezy.com/v1/subscriptions"
 )
-_LEMONSQUEEZY_VARIANTS_API_ENDPOINT = "https://api.lemonsqueezy.com/v1/variants"
+_LEMONSQUEEZY_VARIANTS_API_ENDPOINT: Final = "https://api.lemonsqueezy.com/v1/variants"
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class LemonsqueezyAdapter:

@@ -3,7 +3,7 @@ from decimal import Decimal
 import functools
 import logging
 import time
-from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
 from shared.date import get_iso_time_string
@@ -28,11 +28,11 @@ from shared.error import InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
 from shared.util import chain_functions
 
-_PARTITION_KEY_NAME = "pid"
-_SORT_KEY_NAME = "sk"
-_ONE_HUNDRED_MEGABYTES_IN_BYTES = int(1e8)
+_PARTITION_KEY_NAME: Final = "pid"
+_SORT_KEY_NAME: Final = "sk"
+_ONE_HUNDRED_MEGABYTES_IN_BYTES: Final = int(1e8)
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 ContentType = Literal["image", "animation", "video", "audio", "other"]
@@ -273,10 +273,10 @@ _INDEX_NAME_TO_SORT_KEY: dict[str | None, str | None] = {
     "ByUploadDate": "upload_date",
     "ByLastPostedDate": "last_posted",
 }
-_MAXIMUM_COMMENT_CHARACTERS = 255
-_MAXIMUM_FILENAME_LENGTH = 255
-_MAXIMUM_TAGS_PER_FILE = 20
-_MAXIMUM_TAGS_PER_PRINCIPAL = 1000
+_MAXIMUM_COMMENT_CHARACTERS: Final = 255
+_MAXIMUM_FILENAME_LENGTH: Final = 255
+_MAXIMUM_TAGS_PER_FILE: Final = 20
+_MAXIMUM_TAGS_PER_PRINCIPAL: Final = 1000
 
 
 class ContentFilters(TypedDict, total=False):
@@ -1277,7 +1277,7 @@ def _unnamespace_metadata(metadata: dict[str, Any], *, retain_keys: bool = False
     return unnamespaced_data
 
 
-_INVALID_FILENAME_CHARACTERS = set("/\\")
+_INVALID_FILENAME_CHARACTERS: Final = frozenset("/\\")
 
 
 def _validate_filename(input_filename: str):

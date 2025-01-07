@@ -1,5 +1,6 @@
 import json
 import logging
+from typing import Final
 
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler
@@ -43,50 +44,52 @@ from shared.sqs import SqsAdapter
 from shared.thirdparty.redgifs.authorizer import RedgifsSecret
 from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 
-_REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
-_REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
-_ACTIVE_CAMPAIGN_SECRET_NAME = require("ACTIVE_CAMPAIGN_SECRET_NAME")
-_LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
-_DOMAIN_NAME = require("DOMAIN_NAME")
-_BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
-_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
-_POST_TABLE_NAME = require("POST_TABLE_NAME")
-_POST_TABLE_INDEX_NAME = require("POST_TABLE_INDEX_NAME")
-_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
-_TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
-_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
-_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
-_ALARM_TOPIC_ARN = require("ALARM_TOPIC_ARN")
-_IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
-_UC_SECRET_NAME = require("UC_SECRET_NAME")
-_CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
-_SUBREDDIT_MANAGER_TABLE_NAME = require("SUBREDDIT_MANAGER_TABLE_NAME")
-_FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
-_USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
-_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
-_USER_POOL_ID = require("USER_POOL_ID")
-_CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
-_MAXMIND_SECRET_NAME = require("MAXMIND_SECRET_NAME")
-_SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
-_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
-_EMAIL_MARKETING_ENABLED = require("EMAIL_MARKETING_ENABLED") == "true"
+_REDDIT_SECRET_NAME: Final = require("REDDIT_SECRET_NAME")
+_REDGIFS_SECRET_NAME: Final = require("REDGIFS_SECRET_NAME")
+_ACTIVE_CAMPAIGN_SECRET_NAME: Final = require("ACTIVE_CAMPAIGN_SECRET_NAME")
+_LEMONSQUEEZY_SECRET_NAME: Final = require("LEMONSQUEEZY_SECRET_NAME")
+_DOMAIN_NAME: Final = require("DOMAIN_NAME")
+_BASE_API_ENDPOINT: Final = require("BASE_API_ENDPOINT")
+_SOCIAL_ACCOUNTS_TABLE_NAME: Final = require("SOCIAL_ACCOUNTS_TABLE_NAME")
+_POST_TABLE_NAME: Final = require("POST_TABLE_NAME")
+_POST_TABLE_INDEX_NAME: Final = require("POST_TABLE_INDEX_NAME")
+_USERS_TABLE_NAME: Final = require("USERS_TABLE_NAME")
+_TEAM_TABLE_NAME: Final = require("TEAM_TABLE_NAME")
+_EVENT_QUEUE_URL: Final = require("EVENT_QUEUE_URL")
+_EVENT_TABLE_NAME: Final = require("EVENT_TABLE_NAME")
+_ALARM_TOPIC_ARN: Final = require("ALARM_TOPIC_ARN")
+_IMPORT_REDDIT_POST_TABLE_NAME: Final = require("IMPORT_REDDIT_POST_TABLE_NAME")
+_UC_SECRET_NAME: Final = require("UC_SECRET_NAME")
+_CONTENT_FILESYSTEM_TABLE_NAME: Final = require("CONTENT_FILESYSTEM_TABLE_NAME")
+_SUBREDDIT_MANAGER_TABLE_NAME: Final = require("SUBREDDIT_MANAGER_TABLE_NAME")
+_FILTER_TRACKER_TABLE_NAME: Final = require("FILTER_TRACKER_TABLE_NAME")
+_USAGE_TABLE_NAME: Final = require("USAGE_TABLE_NAME")
+_SUBSCRIPTION_TABLE_NAME: Final = require("SUBSCRIPTION_TABLE_NAME")
+_USER_POOL_ID: Final = require("USER_POOL_ID")
+_CUSTOMER_ANALYTICS_TABLE_NAME: Final = require("CUSTOMER_ANALYTICS_TABLE_NAME")
+_MAXMIND_SECRET_NAME: Final = require("MAXMIND_SECRET_NAME")
+_SEND_EMAIL_QUEUE_URL: Final = require("SEND_EMAIL_QUEUE_URL")
+_APP_CONFIG_BUCKET: Final = require("APP_CONFIG_BUCKET")
+_EMAIL_MARKETING_ENABLED: Final = require("EMAIL_MARKETING_ENABLED") == "true"
 
-_lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
-_reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
-_redgifs_secret = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
-_active_campaign_secret = get_optional_typed_secret(
+_lemonsqueezy_secret: Final = get_typed_secret(
+    _LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys
+)
+_reddit_secret: Final = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
+_redgifs_secret: Final = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
+_active_campaign_secret: Final = get_optional_typed_secret(
     _ACTIVE_CAMPAIGN_SECRET_NAME, ActiveCampaignSecret
 )
-_ip_resolver_secret = get_secret(_MAXMIND_SECRET_NAME)
-_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
+_ip_resolver_secret: Final = get_secret(_MAXMIND_SECRET_NAME)
+_get_app_config: Final = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
-tracer = Tracer(service="EventRunnerService")
+logger: Final = logging.getLogger(__name__)
+tracer: Final = Tracer(service="EventRunnerService")
 
 
-_runner_context = RunnerContext(
+_runner_context: Final = RunnerContext(
     reddit_secret=_reddit_secret,
     redgifs_secret=_redgifs_secret,
     active_campaign_secret=_active_campaign_secret,

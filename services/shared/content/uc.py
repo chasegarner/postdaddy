@@ -1,6 +1,6 @@
 import logging
 import time
-from typing import ReadOnly, TypedDict
+from typing import Final, ReadOnly, TypedDict
 
 from pyuploadcare import Uploadcare
 
@@ -10,10 +10,10 @@ from shared.principal import Principal
 from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
 from shared.simple_hmac import generate_hmac
 
-_THIRTY_MINUTES_IN_SECONDS = 60 * 30
-_USER_TOKEN_SEPARATOR = "_pls-sep_"  # noqa: S105
+_THIRTY_MINUTES_IN_SECONDS: Final = 60 * 30
+_USER_TOKEN_SEPARATOR: Final = "_pls-sep_"  # noqa: S105
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class UcUploadRequestParameters(TypedDict):

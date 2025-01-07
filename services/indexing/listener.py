@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Any
+from typing import Any, Final
 
 from codeguru_profiler_agent import with_lambda_profiler
 
@@ -28,26 +28,26 @@ from shared.reddit.client import RedditClient, RedditSecret
 from shared.secret import get_typed_secret
 from shared.types import LambdaContext, LambdaSqsEvent
 
-_INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
-_REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
-_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
+_INDEX_TABLE_NAME: Final = require("INDEX_TABLE_NAME")
+_REDDIT_SECRET_NAME: Final = require("REDDIT_SECRET_NAME")
+_SOCIAL_ACCOUNTS_TABLE_NAME: Final = require("SOCIAL_ACCOUNTS_TABLE_NAME")
 
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
-_index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
-_accounts_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
-_reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
-_reddit_client = RedditClient(_reddit_secret)
-_reddit_authorizer = RedditConnectionsAccessor(
+_index_table_adapter: Final = DynamoAdapter(_INDEX_TABLE_NAME)
+_accounts_table_adapter: Final = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
+_reddit_secret: Final = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
+_reddit_client: Final = RedditClient(_reddit_secret)
+_reddit_authorizer: Final = RedditConnectionsAccessor(
     reddit_table_adapter=_accounts_table_adapter,
     reddit_secret=_reddit_secret,
     reddit_client=_reddit_client,
     account_connection_adapter=None,
     base_api_endpoint="",
 )
-_token_getter = TokenGetter(_reddit_authorizer)
+_token_getter: Final = TokenGetter(_reddit_authorizer)
 
 
 @with_lambda_profiler("IndexingLambda")

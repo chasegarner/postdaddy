@@ -1,11 +1,12 @@
 import logging
+from typing import Final
 
 from shared.events.account_token_rotation import RotateConnectionTokenEventPayload
 from shared.events.context import RunnerContext
 from shared.events.model import EventInfo, EventType
 from shared.principal import SimplePrincipal
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def register_event_types():

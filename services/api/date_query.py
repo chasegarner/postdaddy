@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 import re
-from typing import Literal, cast, get_args
+from typing import Final, Literal, cast, get_args
 from zoneinfo import ZoneInfo
 
 from shared.date import now
@@ -24,13 +24,13 @@ QueryLiteral = Literal[
     "next_sunday",
 ]
 
-_KNOWN_LITERALS: frozenset[str] = frozenset(get_args(QueryLiteral))
-_IN_N_DAYS_RE = re.compile(r"(?:in_)?([0-9]+)_day(?:s)?")
-_EXACT_DATE_RE = re.compile(r"([0-9]{4})(?:-|/)([0-1]?[0-9])(?:-|/)([0-9]{1,2})")
-_OFFSET_WEEKDAY_RE = re.compile(
+_KNOWN_LITERALS: Final[frozenset[str]] = frozenset(get_args(QueryLiteral))
+_IN_N_DAYS_RE: Final = re.compile(r"(?:in_)?([0-9]+)_day(?:s)?")
+_EXACT_DATE_RE: Final = re.compile(r"([0-9]{4})(?:-|/)([0-1]?[0-9])(?:-|/)([0-9]{1,2})")
+_OFFSET_WEEKDAY_RE: Final = re.compile(
     r"(?:in_)?([0-9]+)_(monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:s)?"
 )
-_WEEKDAY_NAME_TO_INT = {
+_WEEKDAY_NAME_TO_INT: Final = {
     "monday": 0,
     "tuesday": 1,
     "wednesday": 2,

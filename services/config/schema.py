@@ -1,4 +1,6 @@
-CONFIGURATION_SCHEMA = {
+from typing import Final
+
+CONFIGURATION_SCHEMA: Final = {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "definitions": {

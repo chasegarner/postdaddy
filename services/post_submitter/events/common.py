@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from http import HTTPStatus
 import logging
-from typing import Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 import aiohttp
 from asyncpraw import Reddit, exceptions as praw_exceptions, models as praw_models
@@ -15,7 +15,7 @@ from asyncprawcore import exceptions as prawcore_exceptions
 from post_submitter.prawwrap import MetricsOperation, get_reddit_operation_metrics
 from shared.metrics import MetricConstants
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class PrawSubmitArgumentsBase(TypedDict):
@@ -118,15 +118,15 @@ async def initialize_client(
 
 
 class _LoadSubredditSuccess(_Success):
-    subreddit: praw_models.Subreddit
+    subreddit: ReadOnly[praw_models.Subreddit]
 
 
 class _LoadSubredditUserNotAuthorizedError(_Error):
-    code: Literal["user_not_authorized"]
+    code: ReadOnly[Literal["user_not_authorized"]]
 
 
 class _LoadSubredditNoExistError(_Error):
-    code: Literal["subreddit_noexist"]
+    code: ReadOnly[Literal["subreddit_noexist"]]
 
 
 _LoadSubredditResult = (
@@ -191,7 +191,7 @@ async def load_subreddit(
 
 
 class _GetPostFlairSuccess(_Success):
-    choices: list[dict[str, str | bool]]
+    choices: ReadOnly[list[dict[str, str | bool]]]
 
 
 _GetPostFlairResult = _GetPostFlairSuccess | _Failure | _TransientFailure
@@ -228,14 +228,14 @@ async def get_post_flair(
 
 
 class _SubmissionSuccess(TypedDict):
-    type: Literal["success"]
-    submission: praw_models.Submission
+    type: ReadOnly[Literal["success"]]
+    submission: ReadOnly[praw_models.Submission]
 
 
 class _SubmissionCodesFailure(_Error):
-    code: Literal["failure-codes"]
-    codes: list[str]
-    exception: praw_exceptions.RedditAPIException
+    code: ReadOnly[Literal["failure-codes"]]
+    codes: ReadOnly[list[str]]
+    exception: ReadOnly[praw_exceptions.RedditAPIException]
 
 
 _SubmissionFailure = _SubmissionCodesFailure | _Failure | _TransientFailure
@@ -371,7 +371,7 @@ def _handle_submission_reddit_api_exception(
 
 
 class _SetOcOnPostDisallowedError(_Error):
-    code: Literal["disallowed"]
+    code: ReadOnly[Literal["disallowed"]]
 
 
 _SetOcFlagOnPostResult = (
@@ -425,7 +425,7 @@ async def set_oc_flag_on_post(
 
 
 class _LoadSubmissionSuccess(_Success):
-    submission: praw_models.Submission
+    submission: ReadOnly[praw_models.Submission]
 
 
 _LoadSubmissionResult = _LoadSubmissionSuccess | _Failure | _TransientFailure
@@ -463,8 +463,8 @@ async def load_submission(
 
 
 class _LoadRedditorSuspended(TypedDict):
-    type: Literal["error"]
-    code: Literal["suspended"]
+    type: ReadOnly[Literal["error"]]
+    code: ReadOnly[Literal["suspended"]]
 
 
 _LoadRedditorResult = _Success | _Failure | _TransientFailure | _LoadRedditorSuspended

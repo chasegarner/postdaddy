@@ -1,5 +1,6 @@
 from datetime import timedelta
 import logging
+from typing import Final
 
 from shared.alerts import send_notification
 from shared.config import (
@@ -33,7 +34,7 @@ from shared.principal import Principal
 from shared.subscription import Subscription, SubscriptionManager, SubscriptionPeriod
 from shared.types import EffectiveApplicationStageName
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class PaymentsController:

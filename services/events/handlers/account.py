@@ -1,4 +1,5 @@
 import logging
+from typing import Final
 
 from shared.config import normalize_and_validate_referral
 from shared.events.account import (
@@ -14,7 +15,7 @@ from shared.events.context import RunnerContext
 from shared.events.model import EventInfo, EventType
 from shared.marketing.model import MarketingTier
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def register_event_types():

@@ -1,4 +1,5 @@
 import logging
+from typing import Final
 
 from shared.events.content import (
     CreateFileEventPayload,
@@ -8,7 +9,7 @@ from shared.events.content import (
 from shared.events.context import RunnerContext
 from shared.events.model import EventInfo, EventType
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def _increment_tag_counters(

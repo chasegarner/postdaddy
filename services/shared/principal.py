@@ -1,5 +1,6 @@
 import abc
 from dataclasses import dataclass
+from typing import Final
 
 from shared.error import PreconditionError
 from shared.marketing.model import MarketingTier
@@ -91,7 +92,8 @@ class UserIdPrincipal(SimplePrincipal):
         return self._user_id
 
 
-POSTDADDY_USER = User(
+# TODO: This is a hack, should be removed and replaced with a better solution
+POSTDADDY_USER: Final = User(
     id="postdaddy",
     email="support@postdaddy.com",
     email_verified=True,
@@ -109,7 +111,7 @@ POSTDADDY_USER = User(
 )
 
 
-POSTDADDY_PRINCIPAL = ProxyPrincipal(
+POSTDADDY_PRINCIPAL: Final = ProxyPrincipal(
     "postdaddy",
     "postdaddy",
     POSTDADDY_USER,

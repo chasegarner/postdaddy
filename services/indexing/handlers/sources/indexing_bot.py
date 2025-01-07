@@ -1,11 +1,12 @@
 import logging
+from typing import Final
 
 from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import flair as flair_lib
 from shared.reddit.client import RedditClient
 from shared.reddit.rules import SubredditErrorCode, provide_rules_using_subreddit
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def get_subreddit_about(reddit_client: RedditClient, subreddit: str, access_token: str):

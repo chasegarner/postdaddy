@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 import logging
 from time import time
-from typing import Any, Literal, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, ReadOnly, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import OauthAccountConnectionAdapter
@@ -18,14 +18,14 @@ from shared.tiktok.api import (
 # TODO: Update user info when updating access token in case a user changes their info
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
-_PARTITION_KEY_NAME = "id"
-_SORT_KEY_NAME = "sk"
-_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_tiktok_"
-_ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "settings_tiktok_"
-_ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_tiktok_"
-_FIVE_MINUTES_IN_SECONDS = 60 * 5
+_PARTITION_KEY_NAME: Final = "id"
+_SORT_KEY_NAME: Final = "sk"
+_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX: Final = "account_tiktok_"
+_ACCOUNT_SETTINGS_SORT_KEY_PREFIX: Final = "settings_tiktok_"
+_ACCOUNT_TOKENS_SORT_KEY_PREFIX: Final = "tokens_tiktok_"
+_FIVE_MINUTES_IN_SECONDS: Final = 60 * 5
 
 
 class _TikTokAuthorizationResponseSuccess(TypedDict):

@@ -2,7 +2,7 @@ from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass
 from datetime import timedelta
 import logging
-from typing import Literal, ReadOnly, TypedDict, TypeVar, cast
+from typing import Final, Literal, ReadOnly, TypedDict, TypeVar, cast
 
 from indexing.handlers.sources.error import StopIndexing
 from indexing.runner import IndexRunner
@@ -17,14 +17,14 @@ from shared.reddit.client import (
 )
 from shared.sqs import SqsAdapter
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 T = TypeVar("T")
 
-_AUTOCOMPLETE_SFW_SORT_KEY = "sfw"
-_AUTOCOMPLETE_NSFW_SORT_KEY = "nsfw"
-SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE = "sr-ac"
+_AUTOCOMPLETE_SFW_SORT_KEY: Final = "sfw"
+_AUTOCOMPLETE_NSFW_SORT_KEY: Final = "nsfw"
+SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE: Final = "sr-ac"
 
 
 class _AutoCompleteResult(TypedDict):
@@ -42,7 +42,7 @@ class AutocompleteDataRow(TypedDict):
     results: ReadOnly[list[_AutoCompleteResult]]
 
 
-@dataclass
+@dataclass(frozen=True)
 class AutocompleteInfo(RunInfoProtocol):
     _: KW_ONLY
     done: bool
@@ -254,7 +254,7 @@ class SubredditAutocompleteHandler:
         )
 
 
-_PUNCTUATION = r"""!"#$%&()*+,./:;<=>?@[\]^`{|}~- """
+_PUNCTUATION: Final = r"""!"#$%&()*+,./:;<=>?@[\]^`{|}~- """
 
 
 def _sanitize_subreddit_query(query: str):

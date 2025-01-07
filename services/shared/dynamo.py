@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 import itertools
 import logging
-from typing import Any, NamedTuple, ReadOnly, TypedDict, TypeVar, cast
+from typing import Any, Final, NamedTuple, ReadOnly, TypedDict, TypeVar, cast
 
 import boto3
 from boto3.dynamodb.types import TypeSerializer
@@ -23,7 +23,7 @@ from shared.metrics import MetricConstants, use_metrics
 from shared.tc import trycast
 from shared.util import make_short_uuid
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 _QueryReturnType = Generator[
@@ -106,7 +106,7 @@ class ParallelQueryOpArgs(TypedDict):
     predicate_extension: ReadOnly[str]
 
 
-@dataclass
+@dataclass(frozen=True)
 class QueryArgsBuilder:
     partition_key: DynamoKey
     limit: int | None = None

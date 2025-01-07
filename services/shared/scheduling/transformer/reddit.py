@@ -1,4 +1,4 @@
-from typing import Any, cast
+from typing import Any, Final, cast
 
 from shared.content.filesystem import UploadcareUrlGetter
 from shared.post_model import LifecycleStatus
@@ -11,7 +11,7 @@ from shared.reddit.post_model import (
 )
 from shared.scheduling.shared import encode_post_id
 
-_media_url_resolver = UploadcareUrlGetter()
+_media_url_resolver: Final = UploadcareUrlGetter()
 
 
 def make_user_visible_post(post: RedditPost) -> UserVisibleRedditPost:

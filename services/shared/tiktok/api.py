@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Literal, ReadOnly, TypedDict
+from typing import Any, Final, Literal, ReadOnly, TypedDict
 from urllib.parse import unquote
 
 import httpx
@@ -7,7 +7,7 @@ import httpx
 from shared.metrics import MetricConstants, MetricsGenerator
 from shared.request import run_api_operation_with_metrics
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class TikTokSecret(TypedDict):

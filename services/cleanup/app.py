@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 import logging
+from typing import Final
 
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler
@@ -17,16 +18,16 @@ from shared.sqs import SqsAdapter
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.types import LambdaContext, LambdaSqsEvent
 
-_EVENT_TYPE_ATTRIBUTE_NAME = "event"
+_EVENT_TYPE_ATTRIBUTE_NAME: Final = "event"
 
-_POST_TABLE_NAME = require("POST_TABLE_NAME")
-_POST_TABLE_INDEX_NAME = require("POST_TABLE_INDEX_NAME")
-_OPERATION_LOCK_TABLE_NAME = require("OPERATION_LOCK_TABLE_NAME")
-_CLEANUP_QUEUE_URL = require("CLEANUP_QUEUE_URL")
+_POST_TABLE_NAME: Final = require("POST_TABLE_NAME")
+_POST_TABLE_INDEX_NAME: Final = require("POST_TABLE_INDEX_NAME")
+_OPERATION_LOCK_TABLE_NAME: Final = require("OPERATION_LOCK_TABLE_NAME")
+_CLEANUP_QUEUE_URL: Final = require("CLEANUP_QUEUE_URL")
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
-tracer = Tracer(service="CleanupService")
+logger: Final = logging.getLogger(__name__)
+tracer: Final = Tracer(service="CleanupService")
 
 
 @dataclass(frozen=True)
@@ -49,9 +50,9 @@ def _resolve_route(message: Message):
     return resolved_path
 
 
-route_resolver = StringDictionaryRouteResolver(_resolve_route)
-router = SqsRouter(route_resolver)
-_context = _CleanupContext(
+route_resolver: Final = StringDictionaryRouteResolver(_resolve_route)
+router: Final = SqsRouter(route_resolver)
+_context: Final = _CleanupContext(
     ContentDeleter(
         DynamoAdapter(_OPERATION_LOCK_TABLE_NAME), SqsAdapter(_CLEANUP_QUEUE_URL)
     ),

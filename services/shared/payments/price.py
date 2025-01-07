@@ -2,7 +2,7 @@ from datetime import datetime
 import itertools
 import json
 import logging
-from typing import Any, NotRequired, ReadOnly, TypedDict
+from typing import Any, Final, NotRequired, ReadOnly, TypedDict
 import zoneinfo
 
 from cachetools import TTLCache, cached
@@ -26,7 +26,7 @@ from shared.types import EffectiveApplicationStageName
 
 from .model import Price, SaleDescription, UserFacingPrices
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class _IntermediateSaleInfo(TypedDict):

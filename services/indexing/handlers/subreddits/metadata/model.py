@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Literal, ReadOnly, TypedDict, TypeVar
+from typing import Final, Literal, ReadOnly, TypedDict, TypeVar
 
 from indexing.task import RunInfoProtocol
 from shared.reddit.flair import UserVisibleLinkFlair
@@ -7,8 +7,8 @@ from shared.reddit.validator_model import SubredditMetadata
 
 T = TypeVar("T")
 
-SUBREDDIT_METADATA_SORT_KEY = "metadata"
-SUBREDDIT_METADATA_QUEUE_EVENT_TYPE = "subreddit_metadata"
+SUBREDDIT_METADATA_SORT_KEY: Final = "metadata"
+SUBREDDIT_METADATA_QUEUE_EVENT_TYPE: Final = "subreddit_metadata"
 
 
 class IndexedSubredditMetadataRow(TypedDict):
@@ -32,10 +32,10 @@ class PendingSubredditMetadataRow(TypedDict):
 
 
 SubredditMetadataRow = IndexedSubredditMetadataRow | PendingSubredditMetadataRow
-LATEST_SUBREDDIT_METADATA_ROW_VERSION = 3
+LATEST_SUBREDDIT_METADATA_ROW_VERSION: Final = 3
 
 
-@dataclass
+@dataclass(frozen=True)
 class SubredditMetadataInfo(RunInfoProtocol):
     def is_non_indexable(self):
         return False

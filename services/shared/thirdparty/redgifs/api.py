@@ -4,23 +4,27 @@ from http import HTTPStatus
 import logging
 from pathlib import Path
 from types import TracebackType
-from typing import Literal, ReadOnly, TypedDict, TypeVar, cast
+from typing import Final, Literal, ReadOnly, TypedDict, TypeVar, cast
 
 import httpx
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
-_ACCESS_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/oauth/token"  # noqa: S105
-_DELETE_GIF_ENDPOINT_TEMPLATE = "https://api.redgifs.com/v1/me/gifs/{}"
-_DIRECT_IMAGE_LINK_TEMPLATE = "https://i.redgifs.com/i/{}.jpg"
-_GET_GIF_ENDPOINT_TEMPLATE = "https://api.redgifs.com/v2/gifs/{}"
-_GET_GIFS_ENCODE_STATUS_TEMPLATE = "https://api.redgifs.com/v1/gifs/fetch/status/{}"
-_GET_UPLOAD_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/upload"  # noqa: S105
-_GET_UPLOAD_STATUS_ENDPOINT_TEMPLATE = "https://api.redgifs.com/v2/upload/{}/status"
-_GIF_PAGE_TEMPLATE = "https://www.redgifs.com/watch/{}"
-_SUBMIT_GIFS_ENDPOINT = "https://api.redgifs.com/v2/gifs/submit"
-_USER_INFORMATION_ENDPOINT = "https://api.redgifs.com/v1/me"
+_ACCESS_TOKEN_ENDPOINT: Final = "https://api.redgifs.com/v2/oauth/token"  # noqa: S105
+_DELETE_GIF_ENDPOINT_TEMPLATE: Final = "https://api.redgifs.com/v1/me/gifs/{}"
+_DIRECT_IMAGE_LINK_TEMPLATE: Final = "https://i.redgifs.com/i/{}.jpg"
+_GET_GIF_ENDPOINT_TEMPLATE: Final = "https://api.redgifs.com/v2/gifs/{}"
+_GET_GIFS_ENCODE_STATUS_TEMPLATE: Final = (
+    "https://api.redgifs.com/v1/gifs/fetch/status/{}"
+)
+_GET_UPLOAD_TOKEN_ENDPOINT: Final = "https://api.redgifs.com/v2/upload"  # noqa: S105
+_GET_UPLOAD_STATUS_ENDPOINT_TEMPLATE: Final = (
+    "https://api.redgifs.com/v2/upload/{}/status"
+)
+_GIF_PAGE_TEMPLATE: Final = "https://www.redgifs.com/watch/{}"
+_SUBMIT_GIFS_ENDPOINT: Final = "https://api.redgifs.com/v2/gifs/submit"
+_USER_INFORMATION_ENDPOINT: Final = "https://api.redgifs.com/v1/me"
 
 
 _T = TypeVar("_T")

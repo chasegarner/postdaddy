@@ -3,7 +3,7 @@ from collections.abc import Iterator
 from dataclasses import KW_ONLY, dataclass
 from datetime import timedelta
 import logging
-from typing import Any, Literal, ReadOnly, TypedDict, TypeVar, cast
+from typing import Any, Final, Literal, ReadOnly, TypedDict, TypeVar, cast
 
 from indexing.handlers.common import (
     CommentInfoGetter,
@@ -29,20 +29,20 @@ from shared.sqs import SqsAdapter
 T = TypeVar("T")
 
 # TODO (PD-18): Add this to dynamic config when adding Redditor insights
-_REDDITOR_REINDEXING_TIME_PERIOD = timedelta(days=3)
+_REDDITOR_REINDEXING_TIME_PERIOD: Final = timedelta(days=3)
 
-_COMMENT_TIMES_SORT_KEY = "comment-times"
-_COMMENT_WORD_ANALYSIS_SORT_KEY = "comment-word-analysis"
-_METADATA_SORT_KEY = "metadata"
-_POST_TIMES_SORT_KEY = "post-times"
-_POST_TITLE_ANALYSIS_SORT_KEY = "post-title-analysis"
-_TOP_COMMENTS_SORT_KEY = "top-comments"
-_TOP_POSTS_SORT_KEY = "top-posts"
-COMMENTS_QUEUE_EVENT_TYPE = "redditor_comments"
-POSTS_QUEUE_EVENT_TYPE = "redditor_posts"
+_COMMENT_TIMES_SORT_KEY: Final = "comment-times"
+_COMMENT_WORD_ANALYSIS_SORT_KEY: Final = "comment-word-analysis"
+_METADATA_SORT_KEY: Final = "metadata"
+_POST_TIMES_SORT_KEY: Final = "post-times"
+_POST_TITLE_ANALYSIS_SORT_KEY: Final = "post-title-analysis"
+_TOP_COMMENTS_SORT_KEY: Final = "top-comments"
+_TOP_POSTS_SORT_KEY: Final = "top-posts"
+COMMENTS_QUEUE_EVENT_TYPE: Final = "redditor_comments"
+POSTS_QUEUE_EVENT_TYPE: Final = "redditor_posts"
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class RedditorMetadataRow(TypedDict):
@@ -232,7 +232,7 @@ def _find(rows: Any, sort_key: str, type_: type[T]) -> T | None:
     return None
 
 
-@dataclass
+@dataclass(frozen=True)
 class RedditorInfo(RunInfoProtocol):
     _: KW_ONLY
     banned: bool

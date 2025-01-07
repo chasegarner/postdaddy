@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Any
+from typing import Any, Final
 
 import boto3
 from mypy_boto3_sqs import SQSClient
@@ -14,13 +14,13 @@ from shared.types import (
 )
 from shared.util import default_type_error_handler
 
-DEBUG = get_application_stage_name() != "prod"
-EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
-FIRE_DATE_INDEX_NAME = require("FIRE_DATE_INDEX_NAME")
-EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+DEBUG: Final = get_application_stage_name() != "prod"
+EVENT_TABLE_NAME: Final = require("EVENT_TABLE_NAME")
+FIRE_DATE_INDEX_NAME: Final = require("FIRE_DATE_INDEX_NAME")
+EVENT_QUEUE_URL: Final = require("EVENT_QUEUE_URL")
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 # TODO: Metric the total time of this operation

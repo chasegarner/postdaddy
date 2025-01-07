@@ -1,6 +1,6 @@
 from datetime import timedelta
 import logging
-from typing import ReadOnly, TypedDict, cast
+from typing import Final, ReadOnly, TypedDict, cast
 
 from shared.date import get_iso_time_string, now, was_at_least_x_minutes_ago_iso
 from shared.dynamo import DynamoAdapter
@@ -9,7 +9,7 @@ from shared.error import ResourceNotFoundError
 from shared.user import UserDoesNotExistError, UserManager
 from shared.util import make_short_uuid
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class _PasswordResetRecord(TypedDict):

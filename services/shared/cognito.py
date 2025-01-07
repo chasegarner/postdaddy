@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 import json
 import logging
-from typing import Any, TypedDict, cast
+from typing import Any, Final, ReadOnly, TypedDict, cast
 
 import boto3
 from botocore import exceptions
@@ -17,29 +17,33 @@ from mypy_boto3_cognito_idp.type_defs import (
 
 from shared.error import InvalidInputError, PreconditionError, RateLimitError
 
-ADMIN_ATTRIBUTE_NAME = "custom:admin"
-USER_ID_ATTRIBUTE_NAME = "custom:uid"
-SPOOFER_ATTRIBUTE_NAME = "custom:spoofer"
+ADMIN_ATTRIBUTE_NAME: Final = "custom:admin"
+USER_ID_ATTRIBUTE_NAME: Final = "custom:uid"
+SPOOFER_ATTRIBUTE_NAME: Final = "custom:spoofer"
 
 
 class _KnownUserAttributesBase(
     TypedDict(
         "_DifficultAttributeNames",
-        {"custom:admin": str, "custom:spoofer": str, "custom:uid": str},
+        {
+            "custom:admin": ReadOnly[str],
+            "custom:spoofer": ReadOnly[str],
+            "custom:uid": ReadOnly[str],
+        },
     ),
     total=False,
 ):
-    name: str
-    email_verified: str
-    identities: str
+    name: ReadOnly[str]
+    email_verified: ReadOnly[str]
+    identities: ReadOnly[str]
 
 
 class KnownUserAttributes(_KnownUserAttributesBase):
-    email: str
-    sub: str
+    email: ReadOnly[str]
+    sub: ReadOnly[str]
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class HighLevelCognitoClient:

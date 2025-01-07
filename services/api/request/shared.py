@@ -3,24 +3,24 @@ import contextlib
 from datetime import datetime
 import logging
 import re
-from typing import Any
+from typing import Any, Final
 
 from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 
 from shared.date import is_in_future_with_minute_offset
 from shared.reddit import SUBREDDIT_NAME_REGEX
 
-_TRUTHY = {True, "true", "1", "yes"}
-_FALSY = {False, "false", "0", "no", ""}
+_TRUTHY: Final = {True, "true", "1", "yes"}
+_FALSY: Final = {False, "false", "0", "no", ""}
 
-_TITLE_SIZE_LIMIT = 300
-_CONTENT_SIZE_LIMIT = 40_000
+_TITLE_SIZE_LIMIT: Final = 300
+_CONTENT_SIZE_LIMIT: Final = 40_000
 
 # https://github.com/reddit-archive/reddit/blob/753b17407e9a9dca09558526805922de24133d53/r2/r2/lib/validator/validator.py#L1570
-_USERNAME_REGEX = re.compile(r"\A[\w-]{3,20}\Z")
+_USERNAME_REGEX: Final = re.compile(r"\A[\w-]{3,20}\Z")
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class DelimitedListField(fields.List):

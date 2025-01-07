@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 import logging
-from typing import Literal, ReadOnly, TypedDict, cast
+from typing import Final, Literal, ReadOnly, TypedDict, cast
 
 from shared.content.filesystem import ContentFilesystem, FileRecord
 from shared.principal import Principal
@@ -17,7 +17,7 @@ from shared.reddit.validator import RedditContentValidator
 from shared.reddit.validator_model import SubredditContentRules, SubredditSpecificRules
 from shared.subscription import Subscription
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class BulkPost(TypedDict):

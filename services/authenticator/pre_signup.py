@@ -1,7 +1,7 @@
 import base64
 import logging
 import os
-from typing import Any, NotRequired, ReadOnly, TypedDict, cast
+from typing import Any, Final, NotRequired, ReadOnly, TypedDict, cast
 
 from authenticator.model import LinkageRequest
 from shared.cognito import HighLevelCognitoClient
@@ -39,9 +39,9 @@ class CognitoPreSignUpEvent(TypedDict):
     response: ReadOnly[_CognitoPreSignUpResponse]
 
 
-_STAGE = os.environ.get("STAGE", "prod")
-_LINKAGE_QUEUE_URL = require("LINKAGE_QUEUE_URL")
-_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
+_STAGE: Final = os.environ.get("STAGE", "prod")
+_LINKAGE_QUEUE_URL: Final = require("LINKAGE_QUEUE_URL")
+_APP_CONFIG_BUCKET: Final = require("APP_CONFIG_BUCKET")
 
 if _STAGE == "localstack":
     import boto3
@@ -49,15 +49,15 @@ if _STAGE == "localstack":
     boto3.setup_default_session(region_name="us-west-2")
 
 
-_EXTERNAL_PROVIDER_TRIGGER_SOURCE = "PreSignUp_ExternalProvider"
+_EXTERNAL_PROVIDER_TRIGGER_SOURCE: Final = "PreSignUp_ExternalProvider"
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
 
-_sqs_queue = SqsAdapter(_LINKAGE_QUEUE_URL)
-_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
+_sqs_queue: Final = SqsAdapter(_LINKAGE_QUEUE_URL)
+_get_app_config: Final = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 
 
 def handler(event: CognitoPreSignUpEvent, _context: Any):

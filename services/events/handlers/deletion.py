@@ -1,4 +1,5 @@
 import logging
+from typing import Final
 
 from shared.content.uc import UploadcareAdapter
 from shared.content.uc_types import UcKeys
@@ -6,7 +7,7 @@ from shared.events.content import DelayedDeleteFileEventPayload, DeleteFileEvent
 from shared.events.context import RunnerContext
 from shared.events.model import EventInfo, EventType
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def register_event_types():

@@ -14,7 +14,7 @@ class ExpressionData(TypedDict):
     expression_string: ReadOnly[str]
 
 
-@dataclass
+@dataclass(frozen=True)
 class _AttributeHelper:
     attribute_names: dict[str, str] = field(default_factory=dict)
     _reverse_name: dict[str, str] = field(default_factory=dict)
@@ -56,7 +56,7 @@ class _AttributeHelper:
         return unique_attribute_key
 
 
-@dataclass
+@dataclass(frozen=True)
 class BinaryExpressionBase(metaclass=abc.ABCMeta):
     attribute_name: str
     test: DynamoDbBaseTypes
@@ -117,7 +117,7 @@ BinaryExpression = (
 )
 
 
-@dataclass
+@dataclass(frozen=True)
 class BetweenExpression(Generic[T]):
     attribute_name: str
     min_value: T
@@ -138,7 +138,7 @@ class BetweenExpression(Generic[T]):
         return f"{name_key} BETWEEN {min_key} AND {max_key}"
 
 
-@dataclass
+@dataclass(frozen=True)
 class InExpression:
     attribute_name: str
     values: list[DynamoDbBaseTypes]
@@ -154,7 +154,7 @@ class InExpression:
 RangeExpression = BetweenExpression[str] | BetweenExpression[int] | InExpression
 
 
-@dataclass
+@dataclass(frozen=True)
 class BeginsWithFunctionExpression:
     attribute_name: str
     value: str
@@ -164,7 +164,7 @@ class BeginsWithFunctionExpression:
         return f"begins_with ({name_key}, {value_key})"
 
 
-@dataclass
+@dataclass(frozen=True)
 class ContainsFunctionExpression(Generic[T]):
     attribute_name: str
     value: T
@@ -181,7 +181,7 @@ FunctionExpression = (
 )
 
 
-@dataclass
+@dataclass(frozen=True)
 class CompoundExpressionBase(metaclass=abc.ABCMeta):
     filters: list["Expression"]
 

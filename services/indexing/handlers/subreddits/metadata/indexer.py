@@ -1,6 +1,7 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
 import logging
+from typing import Final
 
 from indexing.handlers.sources.indexing_bot import (
     get_subreddit_about,
@@ -15,10 +16,10 @@ from shared.reddit.client import RedditClient
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditMetadata
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
-@dataclass
+@dataclass(frozen=True)
 class _SubredditMetadataContents:
     metadata: SubredditMetadata
     flair: list[UserVisibleLinkFlair]

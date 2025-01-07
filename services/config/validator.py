@@ -4,7 +4,7 @@ import logging
 import os
 from pathlib import Path
 import shutil
-from typing import Any, Literal, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, ReadOnly, TypedDict, cast
 import zoneinfo
 
 import boto3
@@ -31,12 +31,14 @@ from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKey
 from shared.metrics import use_metrics
 from shared.secret import get_typed_secret
 
-_EFFECTIVE_STAGE = get_effective_application_stage_name()
-_LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
-_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+_EFFECTIVE_STAGE: Final = get_effective_application_stage_name()
+_LEMONSQUEEZY_SECRET_NAME: Final = require("LEMONSQUEEZY_SECRET_NAME")
+_SUBSCRIPTION_TABLE_NAME: Final = require("SUBSCRIPTION_TABLE_NAME")
 
-_lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
-_lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
+_lemonsqueezy_secret: Final = get_typed_secret(
+    _LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys
+)
+_lemonsqueezy_adapter: Final = HighLevelLemonsqueezyAdapter(
     LemonsqueezyAdapter(
         api_key=_lemonsqueezy_secret["api_key"],
         store_id=_lemonsqueezy_secret["store_id"],
@@ -46,7 +48,7 @@ _lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
 )
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
 

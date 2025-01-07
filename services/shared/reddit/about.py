@@ -1,13 +1,13 @@
 from http import HTTPStatus
 import json
 import logging
-from typing import Any
+from typing import Any, Final
 
 from shared.reddit import SUBREDDIT_NAME_REGEX, error
 from shared.reddit.client import RedditClient
 from shared.reddit.validator_model import AboutSubreddit
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def get_info_for_subreddit(

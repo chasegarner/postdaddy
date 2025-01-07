@@ -1,6 +1,6 @@
 from decimal import Decimal
 import logging
-from typing import Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from shared import dynamo_expression
 from shared.alerts import send_alert
@@ -14,12 +14,12 @@ from shared.internal_analytics.ip_resolver import (
     IpUserType,
 )
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
-_PARTITION_KEY_NAME = "id"
-_PRIMARY_SORT_KEY_NAME = "sk"
-_GSI2_PARTITION_KEY_NAME = "sk2"
-_SIGN_UP_ROW_SORT_KEY_VALUE = "sign-up"
+_PARTITION_KEY_NAME: Final = "id"
+_PRIMARY_SORT_KEY_NAME: Final = "sk"
+_GSI2_PARTITION_KEY_NAME: Final = "sk2"
+_SIGN_UP_ROW_SORT_KEY_VALUE: Final = "sign-up"
 
 
 class _AccountDeletedInfo(TypedDict):

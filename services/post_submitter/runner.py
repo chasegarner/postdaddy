@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from typing import Final
 
 from asyncpraw import Reddit
 from aws_lambda_powertools import Tracer
@@ -54,31 +55,33 @@ from .events.post import cancel_post, post_to_reddit, reschedule_post
 from .events.stats import update_post_stats, update_post_stats_no_op
 from .model import SubmissionServiceMessageTypes
 
-STAGE = get_application_stage_name()
+STAGE: Final = get_application_stage_name()
 
 if STAGE == "localstack":
     import boto3
 
     boto3.setup_default_session(region_name="us-west-2")
 
-SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
-BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
-DEBUG = STAGE != "prod"
-POST_TABLE_NAME = require("POST_TABLE_NAME")
-REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
-CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
-SUBSCRIPTIONS_TABLE_NAME = require("SUBSCRIPTIONS_TABLE_NAME")
-IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
-DATE_INDEX_NAME = require("DATE_INDEX_NAME")
-THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require("THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME")
-REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
-IMGVAULT_SECRET_NAME = require("IMGVAULT_SECRET_NAME")
-_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
-_SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
-_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
+SOCIAL_ACCOUNTS_TABLE_NAME: Final = require("SOCIAL_ACCOUNTS_TABLE_NAME")
+BASE_API_ENDPOINT: Final = require("BASE_API_ENDPOINT")
+DEBUG: Final = STAGE != "prod"
+POST_TABLE_NAME: Final = require("POST_TABLE_NAME")
+REDDIT_SECRET_NAME: Final = require("REDDIT_SECRET_NAME")
+CONTENT_FILESYSTEM_TABLE_NAME: Final = require("CONTENT_FILESYSTEM_TABLE_NAME")
+SUBSCRIPTIONS_TABLE_NAME: Final = require("SUBSCRIPTIONS_TABLE_NAME")
+IMGUR_CLIENT_ID: Final = require("IMGUR_CLIENT_ID")
+DATE_INDEX_NAME: Final = require("DATE_INDEX_NAME")
+THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME: Final = require(
+    "THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME"
+)
+REDGIFS_SECRET_NAME: Final = require("REDGIFS_SECRET_NAME")
+IMGVAULT_SECRET_NAME: Final = require("IMGVAULT_SECRET_NAME")
+_APP_CONFIG_BUCKET: Final = require("APP_CONFIG_BUCKET")
+_SEND_EMAIL_QUEUE_URL: Final = require("SEND_EMAIL_QUEUE_URL")
+_USERS_TABLE_NAME: Final = require("USERS_TABLE_NAME")
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 # These are really noisy and have distracting messages
 logging.getLogger("aws_embedded_metrics").setLevel(logging.WARNING)
@@ -86,52 +89,52 @@ logging.getLogger("aws_xray_sdk").setLevel(logging.ERROR)
 logging.getLogger("botocore.credentials").setLevel(logging.WARNING)
 logging.getLogger("codeguru_profiler_agent").setLevel(logging.WARNING)
 
-tracer = Tracer(service="PostSubmitterService")
+tracer: Final = Tracer(service="PostSubmitterService")
 
 
-_social_accounts_adapter = DynamoAdapter(SOCIAL_ACCOUNTS_TABLE_NAME)
-_reddit_secret = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
-_redgifs_secret = get_typed_secret(REDGIFS_SECRET_NAME, RedgifsSecret)
-_imgvault_secret = get_typed_secret(IMGVAULT_SECRET_NAME, ImgvaultSecret)
-_accessor = RedditConnectionsAccessor(
+_social_accounts_adapter: Final = DynamoAdapter(SOCIAL_ACCOUNTS_TABLE_NAME)
+_reddit_secret: Final = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
+_redgifs_secret: Final = get_typed_secret(REDGIFS_SECRET_NAME, RedgifsSecret)
+_imgvault_secret: Final = get_typed_secret(IMGVAULT_SECRET_NAME, ImgvaultSecret)
+_accessor: Final = RedditConnectionsAccessor(
     reddit_table_adapter=_social_accounts_adapter,
     base_api_endpoint=BASE_API_ENDPOINT,
     reddit_secret=_reddit_secret,
     reddit_client=RedditClient(_reddit_secret),
 )
-_imgur_upload_client = ImgurClient(IMGUR_CLIENT_ID)
-_post_table_adapter = DynamoAdapter(POST_TABLE_NAME)
-_scheduler = PostScheduler(_post_table_adapter, DATE_INDEX_NAME)
-_analytics_manager = AnalyticsManager(_post_table_adapter, _scheduler)
-_content_dynamo_adapter = DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME)
-_content_filesystem = ContentFilesystem(
+_imgur_upload_client: Final = ImgurClient(IMGUR_CLIENT_ID)
+_post_table_adapter: Final = DynamoAdapter(POST_TABLE_NAME)
+_scheduler: Final = PostScheduler(_post_table_adapter, DATE_INDEX_NAME)
+_analytics_manager: Final = AnalyticsManager(_post_table_adapter, _scheduler)
+_content_dynamo_adapter: Final = DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME)
+_content_filesystem: Final = ContentFilesystem(
     _content_dynamo_adapter, TagManager(_content_dynamo_adapter), None
 )
-_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
-_subscription_manager = SubscriptionManager(
+_get_app_config: Final = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
+_subscription_manager: Final = SubscriptionManager(
     DynamoAdapter(SUBSCRIPTIONS_TABLE_NAME), _get_app_config
 )
-_third_party_upload_tracker_table_adapter = DynamoAdapter(
+_third_party_upload_tracker_table_adapter: Final = DynamoAdapter(
     THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME
 )
-_imgur_uploader = UploadHandler(
+_imgur_uploader: Final = UploadHandler(
     inner_uploader=_imgur_upload_client,
     provider_name="imgur",
     table_adapter=_third_party_upload_tracker_table_adapter,
 )
-_redgifs_account_accessor = RedgifsConnectionsAccessor(
+_redgifs_account_accessor: Final = RedgifsConnectionsAccessor(
     social_accounts_table_adapter=_social_accounts_adapter,
     authorizer=RedgifsAuthorizer(
         redgifs_secret=_redgifs_secret, own_base_api_endpoint=BASE_API_ENDPOINT
     ),
 )
-_imgvault_account_accessor = ImgvaultConnectionsAccessor(
+_imgvault_account_accessor: Final = ImgvaultConnectionsAccessor(
     broker_key=ImgvaultKey(_imgvault_secret["id"], _imgvault_secret["secret"]),
     social_accounts_table_adapter=_social_accounts_adapter,
 )
-_email_queue_adapter = SqsAdapter(_SEND_EMAIL_QUEUE_URL)
-_email_sender = EmailSender(_email_queue_adapter)
-_user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
+_email_queue_adapter: Final = SqsAdapter(_SEND_EMAIL_QUEUE_URL)
+_email_sender: Final = EmailSender(_email_queue_adapter)
+_user_manager: Final = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 
 # TODO: There is no AWS Lambda timeout handling here to keep events in a clean state. If the event hits the timeout,
 # any events still running will be in an inconsistent state, and all messages processed will hit the DLQ. (I can

@@ -2,7 +2,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import Any, Literal, ReadOnly, TypedDict, TypeVar, cast
+from typing import Any, Final, Literal, ReadOnly, TypedDict, TypeVar, cast
 
 from indexing.best import (
     BestTimeCondensed,
@@ -46,13 +46,13 @@ from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditErrorCode, SubredditMetadata
 from shared.sqs import SqsAdapter
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 T = TypeVar("T")
 
 
-@dataclass
+@dataclass(frozen=True)
 class GroupedSubredditData:
     metadata: SubredditMetadata
     flair: list[UserVisibleLinkFlair]
@@ -261,7 +261,8 @@ class SubredditMetadataHandler:
         )
 
 
-_PUNCTUATION = r"""!"#$%&()*+,./:;<=>?@[\]^`{|}~- """
+# TODO: This is repeated elsewhere
+_PUNCTUATION: Final = r"""!"#$%&()*+,./:;<=>?@[\]^`{|}~- """
 
 
 def _sanitize_subreddit_query(query: str):

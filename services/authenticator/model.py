@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 import logging
-from typing import Any, ReadOnly, TypedDict, cast
+from typing import Any, Final, ReadOnly, TypedDict, cast
 
 from marshmallow import (
     EXCLUDE,
@@ -15,10 +15,10 @@ from marshmallow import (
 from shared.error import ValidationError
 from shared.routing import Cookie
 
-SECONDS_IN_A_MONTH = 2_628_288
+SECONDS_IN_A_MONTH: Final = 2_628_288
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class _EmailSchema(Schema):
@@ -38,7 +38,7 @@ class _SignInSchema(_EmailSchema):
     password = fields.String(required=True, allow_none=False)
 
 
-@dataclass
+@dataclass(frozen=True)
 class Credentials:
     username: str
     password: str
@@ -75,7 +75,7 @@ class Credentials:
         return cls(validated_data["username"].strip().lower(), "")
 
 
-@dataclass
+@dataclass(frozen=True)
 class Tokens:
     auth: str
     refresh: str

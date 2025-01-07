@@ -3,6 +3,7 @@
 
 import base64
 import json
+from typing import Final
 
 import pytest
 
@@ -15,8 +16,8 @@ from shared.pagination import (
     IntegrityError,
 )
 
-_TEST_ENC_KEY = b"Pycu77ctvYmGgJGwveQvAEdGR1BOXQC3y7KQqtfREjk="
-_TEST_HMAC_SECRET = "test_hmac_secret"  # noqa: S105
+_TEST_ENC_KEY: Final = b"Pycu77ctvYmGgJGwveQvAEdGR1BOXQC3y7KQqtfREjk="
+_TEST_HMAC_SECRET: Final = "test_hmac_secret"  # noqa: S105
 
 
 @pytest.fixture

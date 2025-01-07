@@ -2,7 +2,7 @@ from collections.abc import Mapping
 import contextlib
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Literal, cast, get_args
+from typing import Any, Final, Literal, cast, get_args
 
 from marshmallow import (
     Schema,
@@ -28,13 +28,13 @@ Status = Literal[
     LifecycleStatus.ATTENTION,
     LifecycleStatus.DRAFT,
 ]
-STATUSES = get_args(Status)
+STATUSES: Final = get_args(Status)
 
 Order = Literal["ascending", "descending"]
-ORDERS = get_args(Order)
+ORDERS: Final = get_args(Order)
 
 
-@dataclass
+@dataclass(frozen=True)
 class NewGetPostsRequest:
     all: bool = False
     order: Order = "ascending"
@@ -48,7 +48,7 @@ class NewGetPostsRequest:
         self.subreddits = [subreddit.lower() for subreddit in self.subreddits]
 
 
-@dataclass
+@dataclass(frozen=True)
 class SubsequentGetPostsRequest:
     cursor: str
 

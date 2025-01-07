@@ -1,6 +1,6 @@
 from datetime import timedelta
 import logging
-from typing import Any, cast
+from typing import Any, Final, cast
 
 from shared.config import AppConfig
 from shared.date import get_datetime_from_iso_string
@@ -18,7 +18,7 @@ from shared.lemonsqueezy.webhooks.subscription_updated import (
 )
 from shared.subscription import SubscriptionManager
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def handle(

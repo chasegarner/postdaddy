@@ -1,21 +1,21 @@
 from collections.abc import Iterable
 import contextlib
 import functools
-from typing import Any, Literal, ReadOnly, TypedDict, cast, get_args
+from typing import Any, Final, Literal, ReadOnly, TypedDict, cast, get_args
 from zoneinfo import available_timezones
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 
 ViewType = Literal["list", "calendar"]
-VIEW_TYPES = get_args(ViewType)
+VIEW_TYPES: Final = get_args(ViewType)
 
 ColorMode = Literal["light", "dark", "system"]
-COLOR_MODES = get_args(ColorMode)
+COLOR_MODES: Final = get_args(ColorMode)
 
 FirstDay = Literal["sunday", "monday"]
-FIRST_DAYS = get_args(FirstDay)
+FIRST_DAYS: Final = get_args(FirstDay)
 
-_ALL_TIMEZONES = available_timezones()
+_ALL_TIMEZONES: Final = available_timezones()
 
 
 class UserSettings(TypedDict):
@@ -41,7 +41,7 @@ def _is_timezone(x: Any):
     return x is None or x in _ALL_TIMEZONES
 
 
-DEFAULT_SETTINGS: UserSettings = {
+DEFAULT_SETTINGS: Final[UserSettings] = {
     "use_24_hour_time": False,
     "default_view": "list",
     "timezone": None,
@@ -51,7 +51,7 @@ DEFAULT_SETTINGS: UserSettings = {
     "censor_nsfw": True,
     "first_day": "sunday",
 }
-VALIDATORS = {
+VALIDATORS: Final = {
     "use_24_hour_time": _is_bool,
     "default_view": functools.partial(_in, VIEW_TYPES),
     "timezone": _is_timezone,
@@ -63,8 +63,8 @@ VALIDATORS = {
 }
 
 
-_PARTITION_KEY_NAME = "entity_id"
-_SORT_KEY_NAME = "sk"
+_PARTITION_KEY_NAME: Final = "entity_id"
+_SORT_KEY_NAME: Final = "sk"
 
 
 class SettingsAccessor:

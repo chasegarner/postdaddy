@@ -1,14 +1,16 @@
 from datetime import timedelta
 from decimal import Decimal
-from typing import Literal, ReadOnly, TypedDict, cast
+from typing import Final, Literal, ReadOnly, TypedDict, cast
 
 from shared.date import get_epoch_with_offset, get_iso_time_string, now
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey
 from shared.sqs import SqsAdapter
 
-_PARTITION_KEY_NAME = "id"
-_SORT_KEY_NAME = "sk"
-DELETE_ALL_SCHEDULED_REDDIT_POSTS_OPERATION_NAME = "delete-all-scheduled-reddit-posts"
+_PARTITION_KEY_NAME: Final = "id"
+_SORT_KEY_NAME: Final = "sk"
+DELETE_ALL_SCHEDULED_REDDIT_POSTS_OPERATION_NAME: Final = (
+    "delete-all-scheduled-reddit-posts"
+)
 
 
 class _LockRecordContents(TypedDict):

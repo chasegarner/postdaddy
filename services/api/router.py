@@ -1,6 +1,7 @@
 import functools
 from http import HTTPStatus
 import logging
+from typing import Final
 
 from api.admin_controller import AdminController
 from api.controller.controller import Controller
@@ -85,96 +86,100 @@ from shared.uploads import UploadHandler
 from shared.usage import UsageManager
 from shared.user import NativeUserManager, UserManager
 
-_STAGE = get_application_stage_name()
+_STAGE: Final = get_application_stage_name()
 # TODO: Should not be public
-IN_DEV_STAGE = _STAGE != "prod"
-DOMAIN_NAME = require("DOMAIN_NAME")
-_BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
-_POST_TABLE_NAME = require("POST_TABLE_NAME")
-_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
-_SETTINGS_TABLE_NAME = require("SETTINGS_TABLE_NAME")
-_REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
-_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
-_USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
-_CURSOR_ENC_KEY_NAME = require("CURSOR_ENC_KEY_NAME")
-_USER_POOL_ID = require("USER_POOL_ID")
+IN_DEV_STAGE: Final = _STAGE != "prod"
+DOMAIN_NAME: Final = require("DOMAIN_NAME")
+_BASE_API_ENDPOINT: Final = require("BASE_API_ENDPOINT")
+_POST_TABLE_NAME: Final = require("POST_TABLE_NAME")
+_SOCIAL_ACCOUNTS_TABLE_NAME: Final = require("SOCIAL_ACCOUNTS_TABLE_NAME")
+_SETTINGS_TABLE_NAME: Final = require("SETTINGS_TABLE_NAME")
+_REDDIT_SECRET_NAME: Final = require("REDDIT_SECRET_NAME")
+_SUBSCRIPTION_TABLE_NAME: Final = require("SUBSCRIPTION_TABLE_NAME")
+_USAGE_TABLE_NAME: Final = require("USAGE_TABLE_NAME")
+_CURSOR_ENC_KEY_NAME: Final = require("CURSOR_ENC_KEY_NAME")
+_USER_POOL_ID: Final = require("USER_POOL_ID")
 # TODO: Should not be public
-PENDING_AUTHORIZATIONS_TABLE_NAME = require("PENDING_AUTHORIZATIONS_TABLE_NAME")
-_IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
-_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
-_TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
-_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
-_INDEXING_QUEUE_URL = require("INDEXING_QUEUE_URL")
-_INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
-_SUBREDDIT_MANAGEMENT_TABLE_NAME = require("SUBREDDIT_MANAGEMENT_TABLE_NAME")
-_CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
-_UC_SECRET_NAME = require("UC_SECRET_NAME")
-_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
-_FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
-_CRISP_SECRET_NAME = require("CRISP_SECRET_NAME")
-_DATE_INDEX_NAME = require("DATE_INDEX_NAME")
-_REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
-_TIKTOK_SECRET_NAME = require("TIKTOK_SECRET_NAME")
-_IMGVAULT_SECRET_NAME = require("IMGVAULT_SECRET_NAME")
-_IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
-_THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require(
+PENDING_AUTHORIZATIONS_TABLE_NAME: Final = require("PENDING_AUTHORIZATIONS_TABLE_NAME")
+_IMPORT_REDDIT_POST_TABLE_NAME: Final = require("IMPORT_REDDIT_POST_TABLE_NAME")
+_EVENT_QUEUE_URL: Final = require("EVENT_QUEUE_URL")
+_TEAM_TABLE_NAME: Final = require("TEAM_TABLE_NAME")
+_EVENT_TABLE_NAME: Final = require("EVENT_TABLE_NAME")
+_INDEXING_QUEUE_URL: Final = require("INDEXING_QUEUE_URL")
+_INDEX_TABLE_NAME: Final = require("INDEX_TABLE_NAME")
+_SUBREDDIT_MANAGEMENT_TABLE_NAME: Final = require("SUBREDDIT_MANAGEMENT_TABLE_NAME")
+_CONTENT_FILESYSTEM_TABLE_NAME: Final = require("CONTENT_FILESYSTEM_TABLE_NAME")
+_UC_SECRET_NAME: Final = require("UC_SECRET_NAME")
+_USERS_TABLE_NAME: Final = require("USERS_TABLE_NAME")
+_FILTER_TRACKER_TABLE_NAME: Final = require("FILTER_TRACKER_TABLE_NAME")
+_CRISP_SECRET_NAME: Final = require("CRISP_SECRET_NAME")
+_DATE_INDEX_NAME: Final = require("DATE_INDEX_NAME")
+_REDGIFS_SECRET_NAME: Final = require("REDGIFS_SECRET_NAME")
+_TIKTOK_SECRET_NAME: Final = require("TIKTOK_SECRET_NAME")
+_IMGVAULT_SECRET_NAME: Final = require("IMGVAULT_SECRET_NAME")
+_IMGUR_CLIENT_ID: Final = require("IMGUR_CLIENT_ID")
+_THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME: Final = require(
     "THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME"
 )
-_OPERATION_LOCK_TABLE_NAME = require("OPERATION_LOCK_TABLE_NAME")
-_CLEANUP_QUEUE_URL = require("CLEANUP_QUEUE_URL")
-_MAXMIND_SECRET_NAME = require("MAXMIND_SECRET_NAME")
-_CUSTOMER_ANALYTICS_TABLE_NAME = require("CUSTOMER_ANALYTICS_TABLE_NAME")
-_LEMONSQUEEZY_SECRET_NAME = require("LEMONSQUEEZY_SECRET_NAME")
-_EFFECTIVE_STAGE = get_effective_application_stage_name()
-_CHURN_TABLE_NAME = require("CHURN_TABLE_NAME")
-_SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
-_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
-EMAIL_MARKETING_ENABLED = require("EMAIL_MARKETING_ENABLED") == "true"
+_OPERATION_LOCK_TABLE_NAME: Final = require("OPERATION_LOCK_TABLE_NAME")
+_CLEANUP_QUEUE_URL: Final = require("CLEANUP_QUEUE_URL")
+_MAXMIND_SECRET_NAME: Final = require("MAXMIND_SECRET_NAME")
+_CUSTOMER_ANALYTICS_TABLE_NAME: Final = require("CUSTOMER_ANALYTICS_TABLE_NAME")
+_LEMONSQUEEZY_SECRET_NAME: Final = require("LEMONSQUEEZY_SECRET_NAME")
+_EFFECTIVE_STAGE: Final = get_effective_application_stage_name()
+_CHURN_TABLE_NAME: Final = require("CHURN_TABLE_NAME")
+_SEND_EMAIL_QUEUE_URL: Final = require("SEND_EMAIL_QUEUE_URL")
+_APP_CONFIG_BUCKET: Final = require("APP_CONFIG_BUCKET")
+EMAIL_MARKETING_ENABLED: Final = require("EMAIL_MARKETING_ENABLED") == "true"
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
-get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
-_app_secrets = get_secret(_CURSOR_ENC_KEY_NAME)
-_enc_key = _app_secrets["key"].encode("ascii")
-_hmac_secret = _app_secrets["hmac"]
-crisp_key = get_secret(_CRISP_SECRET_NAME)["key"]
-_redgifs_secret = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
-_tiktok_secret = get_typed_secret(_TIKTOK_SECRET_NAME, TikTokSecret)
-_event_queue = SqsAdapter(_EVENT_QUEUE_URL)
-_event_manager = EventManager(_event_queue, DynamoAdapter(_EVENT_TABLE_NAME))
-_post_table_adapter = DynamoAdapter(_POST_TABLE_NAME)
-_post_scheduler = PostScheduler(
+get_app_config: Final = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
+_app_secrets: Final = get_secret(_CURSOR_ENC_KEY_NAME)
+_enc_key: Final = _app_secrets["key"].encode("ascii")
+_hmac_secret: Final = _app_secrets["hmac"]
+crisp_key: Final = get_secret(_CRISP_SECRET_NAME)["key"]
+_redgifs_secret: Final = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
+_tiktok_secret: Final = get_typed_secret(_TIKTOK_SECRET_NAME, TikTokSecret)
+_event_queue: Final = SqsAdapter(_EVENT_QUEUE_URL)
+_event_manager: Final = EventManager(_event_queue, DynamoAdapter(_EVENT_TABLE_NAME))
+_post_table_adapter: Final = DynamoAdapter(_POST_TABLE_NAME)
+_post_scheduler: Final = PostScheduler(
     _post_table_adapter,
     _DATE_INDEX_NAME,
 )
-_reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
-_social_accounts_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
-_pending_authorizations_table_adapter = DynamoAdapter(PENDING_AUTHORIZATIONS_TABLE_NAME)
-_users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
-_native_user_manager = NativeUserManager(_users_table_adapter)
-_user_manager = UserManager(
+_reddit_secret: Final = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
+_social_accounts_table_adapter: Final = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
+_pending_authorizations_table_adapter: Final = DynamoAdapter(
+    PENDING_AUTHORIZATIONS_TABLE_NAME
+)
+_users_table_adapter: Final = DynamoAdapter(_USERS_TABLE_NAME)
+_native_user_manager: Final = NativeUserManager(_users_table_adapter)
+_user_manager: Final = UserManager(
     _native_user_manager, HighLevelCognitoClient(_USER_POOL_ID), _event_manager
 )
-_oauth_account_connection_adapter = OauthAccountConnectionAdapter(
+_oauth_account_connection_adapter: Final = OauthAccountConnectionAdapter(
     _pending_authorizations_table_adapter, _user_manager
 )
-_reddit_client = RedditClient(_reddit_secret)
-_reddit_connections_accessor = RedditConnectionsAccessor(
+_reddit_client: Final = RedditClient(_reddit_secret)
+_reddit_connections_accessor: Final = RedditConnectionsAccessor(
     reddit_table_adapter=_social_accounts_table_adapter,
     base_api_endpoint=_BASE_API_ENDPOINT,
     account_connection_adapter=_oauth_account_connection_adapter,
     reddit_secret=_reddit_secret,
     reddit_client=_reddit_client,
 )
-_redgifs_connections_accessor = RedgifsConnectionsAccessor(
+_redgifs_connections_accessor: Final = RedgifsConnectionsAccessor(
     social_accounts_table_adapter=_social_accounts_table_adapter,
     account_connection_adapter=_oauth_account_connection_adapter,
     authorizer=RedgifsAuthorizer(
         redgifs_secret=_redgifs_secret, own_base_api_endpoint=_BASE_API_ENDPOINT
     ),
 )
-_tiktok_adapter = TikTokAdapter(secret=_tiktok_secret, metrics_generator=use_metrics)
-_tiktok_connections_accessor = TikTokConnectionsAccessor(
+_tiktok_adapter: Final = TikTokAdapter(
+    secret=_tiktok_secret, metrics_generator=use_metrics
+)
+_tiktok_connections_accessor: Final = TikTokConnectionsAccessor(
     social_accounts_table_adapter=_social_accounts_table_adapter,
     tiktok_adapter=_tiktok_adapter,
     authorizer=TikTokAuthorizer(
@@ -184,37 +189,39 @@ _tiktok_connections_accessor = TikTokConnectionsAccessor(
     ),
     account_connection_adapter=_oauth_account_connection_adapter,
 )
-_imgvault_secret = get_typed_secret(_IMGVAULT_SECRET_NAME, ImgvaultSecret)
-_imgvault_connecitons_accessor = ImgvaultConnectionsAccessor(
+_imgvault_secret: Final = get_typed_secret(_IMGVAULT_SECRET_NAME, ImgvaultSecret)
+_imgvault_connecitons_accessor: Final = ImgvaultConnectionsAccessor(
     broker_key=ImgvaultKey(_imgvault_secret["id"], _imgvault_secret["secret"]),
     social_accounts_table_adapter=_social_accounts_table_adapter,
 )
-_reddit_post_importer = RedditPostImporter(
+_reddit_post_importer: Final = RedditPostImporter(
     DynamoAdapter(_IMPORT_REDDIT_POST_TABLE_NAME)
 )
-_settings_table_adapter = DynamoAdapter(_SETTINGS_TABLE_NAME)
-_settings_accessor = SettingsAccessor(_settings_table_adapter)
-_flag_accessor = FlagAccessor(_settings_table_adapter)
-_subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
-_subscription_manager = SubscriptionManager(_subscription_table_adapter, get_app_config)
-_team_manager = TeamManager(
+_settings_table_adapter: Final = DynamoAdapter(_SETTINGS_TABLE_NAME)
+_settings_accessor: Final = SettingsAccessor(_settings_table_adapter)
+_flag_accessor: Final = FlagAccessor(_settings_table_adapter)
+_subscription_table_adapter: Final = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
+_subscription_manager: Final = SubscriptionManager(
+    _subscription_table_adapter, get_app_config
+)
+_team_manager: Final = TeamManager(
     DynamoAdapter(_TEAM_TABLE_NAME),
     _native_user_manager,
     _event_manager,
 )
-_usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
-_email_queue_adapter = SqsAdapter(_SEND_EMAIL_QUEUE_URL)
-_email_sender = EmailSender(_email_queue_adapter)
-_email_updater = EmailUpdater(
+_usage_manager: Final = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
+_email_queue_adapter: Final = SqsAdapter(_SEND_EMAIL_QUEUE_URL)
+_email_sender: Final = EmailSender(_email_queue_adapter)
+_email_updater: Final = EmailUpdater(
     _pending_authorizations_table_adapter,
     _user_manager,
     DOMAIN_NAME,
     _email_sender,
 )
-_indexing_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
-_indexing_sqs_adapter = SqsAdapter(_INDEXING_QUEUE_URL)
-_service_token_getter = TokenGetter(_reddit_connections_accessor)
-_subreddit_rules_handler = SubredditMetadataHandler(
+_indexing_table_adapter: Final = DynamoAdapter(_INDEX_TABLE_NAME)
+_indexing_sqs_adapter: Final = SqsAdapter(_INDEXING_QUEUE_URL)
+_service_token_getter: Final = TokenGetter(_reddit_connections_accessor)
+_subreddit_rules_handler: Final = SubredditMetadataHandler(
     _indexing_table_adapter,
     _indexing_sqs_adapter,
     _reddit_client,
@@ -226,24 +233,30 @@ _subreddit_rules_handler = SubredditMetadataHandler(
         _service_token_getter.get_latest_token, "indexing"
     ),
 )
-_analytics_manager = AnalyticsManager(_post_table_adapter, _post_scheduler)
-_subreddit_table_adapter = DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME)
-_subreddit_manager = SubredditManager(
+_analytics_manager: Final = AnalyticsManager(_post_table_adapter, _post_scheduler)
+_subreddit_table_adapter: Final = DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME)
+_subreddit_manager: Final = SubredditManager(
     _subreddit_table_adapter, _subreddit_rules_handler
 )
-_filter_table_adapter = DynamoAdapter(_FILTER_TRACKER_TABLE_NAME)
-_reddit_account_filter_tracker = CategoryFilterTracker(_filter_table_adapter, "user")
-_subreddit_filter_tracker = CategoryFilterTracker(_filter_table_adapter, "subreddit")
-_uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
-_uc_authorizer = UcAuthorizer(_uc_keys, _STAGE)
-_content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
-_tag_manager = TagManager(_content_dynamo_adapter)
-_content_manager = ContentFilesystem(
+_filter_table_adapter: Final = DynamoAdapter(_FILTER_TRACKER_TABLE_NAME)
+_reddit_account_filter_tracker: Final = CategoryFilterTracker(
+    _filter_table_adapter, "user"
+)
+_subreddit_filter_tracker: Final = CategoryFilterTracker(
+    _filter_table_adapter, "subreddit"
+)
+_uc_keys: Final = get_typed_secret(_UC_SECRET_NAME, UcKeys)
+_uc_authorizer: Final = UcAuthorizer(_uc_keys, _STAGE)
+_content_dynamo_adapter: Final = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
+_tag_manager: Final = TagManager(_content_dynamo_adapter)
+_content_manager: Final = ContentFilesystem(
     _content_dynamo_adapter, _tag_manager, _event_manager
 )
-_reddit_metadata_manager = RedditMetadataManager(_content_manager)
-_content_validator = RedditContentValidator(_reddit_client, _subreddit_rules_handler)
-_subreddit_posts_handler = SubredditPostsHandler(
+_reddit_metadata_manager: Final = RedditMetadataManager(_content_manager)
+_content_validator: Final = RedditContentValidator(
+    _reddit_client, _subreddit_rules_handler
+)
+_subreddit_posts_handler: Final = SubredditPostsHandler(
     _indexing_table_adapter,
     _indexing_sqs_adapter,
     _reddit_client,
@@ -253,37 +266,39 @@ _subreddit_posts_handler = SubredditPostsHandler(
         lambda: get_subreddit_posts_indexing_period(get_app_config())
     ),
 )
-_validation_pipeline = RedditValidationPipeline(
+_validation_pipeline: Final = RedditValidationPipeline(
     _content_validator,
     FileValidator(_content_manager),
     _reddit_secret,
     _reddit_connections_accessor,
     _subreddit_posts_handler,
 )
-_third_party_upload_tracker_table_adapter = DynamoAdapter(
+_third_party_upload_tracker_table_adapter: Final = DynamoAdapter(
     _THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME
 )
-_imgur_upload_client = ImgurClient(_IMGUR_CLIENT_ID)
-_imgur_uploader = UploadHandler(
+_imgur_upload_client: Final = ImgurClient(_IMGUR_CLIENT_ID)
+_imgur_uploader: Final = UploadHandler(
     inner_uploader=_imgur_upload_client,
     provider_name="imgur",
     table_adapter=_third_party_upload_tracker_table_adapter,
 )
-_redgifs_uploader = RedgifsUploader()
-_cursor_manager = CursorManager(_enc_key, _hmac_secret)
-_content_deleter = ContentDeleter(
+_redgifs_uploader: Final = RedgifsUploader()
+_cursor_manager: Final = CursorManager(_enc_key, _hmac_secret)
+_content_deleter: Final = ContentDeleter(
     DynamoAdapter(_OPERATION_LOCK_TABLE_NAME),
     SqsAdapter(_CLEANUP_QUEUE_URL),
 )
-_ip_resolver_secret = get_secret(_MAXMIND_SECRET_NAME)
-_customer_analytics_manager = CustomerAnalyticsManager(
+_ip_resolver_secret: Final = get_secret(_MAXMIND_SECRET_NAME)
+_customer_analytics_manager: Final = CustomerAnalyticsManager(
     DynamoAdapter(_CUSTOMER_ANALYTICS_TABLE_NAME),
     IpInfoResolver(
         _ip_resolver_secret["account_id"], _ip_resolver_secret["license_key"]
     ),
 )
-_lemonsqueezy_secret = get_typed_secret(_LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys)
-_lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
+_lemonsqueezy_secret: Final = get_typed_secret(
+    _LEMONSQUEEZY_SECRET_NAME, LemonsqueezyKeys
+)
+_lemonsqueezy_adapter: Final = HighLevelLemonsqueezyAdapter(
     LemonsqueezyAdapter(
         api_key=_lemonsqueezy_secret["api_key"],
         store_id=_lemonsqueezy_secret["store_id"],
@@ -291,9 +306,11 @@ _lemonsqueezy_adapter = HighLevelLemonsqueezyAdapter(
     ),
     _subscription_table_adapter,
 )
-_pricing_manager = PricingManager(_lemonsqueezy_adapter, _EFFECTIVE_STAGE)
-_churn_tracker = ChurnTracker(DynamoAdapter(_CHURN_TABLE_NAME), _subscription_manager)
-_subreddit_autocomplete_handler = SubredditAutocompleteHandler(
+_pricing_manager: Final = PricingManager(_lemonsqueezy_adapter, _EFFECTIVE_STAGE)
+_churn_tracker: Final = ChurnTracker(
+    DynamoAdapter(_CHURN_TABLE_NAME), _subscription_manager
+)
+_subreddit_autocomplete_handler: Final = SubredditAutocompleteHandler(
     _indexing_table_adapter,
     _indexing_sqs_adapter,
     has_indexing_account=has_service_tokens_for(
@@ -307,7 +324,7 @@ _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
         lambda: get_subreddit_autocomplete_indexing_period(get_app_config())
     ),
 )
-_redditor_handler = RedditorHandler(
+_redditor_handler: Final = RedditorHandler(
     _indexing_table_adapter, _indexing_sqs_adapter, allow_new_indexing=True
 )
 
@@ -435,13 +452,13 @@ def _build_reddit_indexing_controller():
     )
 
 
-controller = _build_controller()
-admin_controller = _build_admin_controller()
-files_controller = _build_files_controller()
-payments_controller = _build_payments_controller()
-user_operations_controller = _build_user_operations_controller()
-team_operations_controller = _build_team_operations_controller()
-reddit_indexing_controller = _build_reddit_indexing_controller()
-router = PrincipalRouter(
+controller: Final = _build_controller()
+admin_controller: Final = _build_admin_controller()
+files_controller: Final = _build_files_controller()
+payments_controller: Final = _build_payments_controller()
+user_operations_controller: Final = _build_user_operations_controller()
+team_operations_controller: Final = _build_team_operations_controller()
+reddit_indexing_controller: Final = _build_reddit_indexing_controller()
+router: Final = PrincipalRouter(
     make_principal_builder(_user_manager, _team_manager), development=IN_DEV_STAGE
 )

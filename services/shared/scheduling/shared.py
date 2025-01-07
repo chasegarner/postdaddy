@@ -1,9 +1,11 @@
+from typing import Final
+
 from shared.all_posts import AllPostsType
 from shared.dynamo import DynamoKey
 from shared.principal import SimplePrincipal
 
-PARTITION_KEY_NAME = "entity_id"
-SORT_KEY_NAME = "sort_key"
+PARTITION_KEY_NAME: Final = "entity_id"
+SORT_KEY_NAME: Final = "sort_key"
 
 
 def encode_post_id(post: AllPostsType):
@@ -17,9 +19,9 @@ def decode_post_id(id_: str):
     return f"{type_}_{short_post_id}"
 
 
-_TYPE_TO_ENCODING_PREFIX = {"standalone": "s"}
+_TYPE_TO_ENCODING_PREFIX: Final = {"standalone": "s"}
 
-_ENCODING_PREFIX_TO_TYPE = {
+_ENCODING_PREFIX_TO_TYPE: Final = {
     value: key for key, value in _TYPE_TO_ENCODING_PREFIX.items()
 }
 

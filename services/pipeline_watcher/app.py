@@ -1,11 +1,11 @@
 import logging
-from typing import cast
+from typing import Final, cast
 
 from shared.metrics import MetricConstants, use_metrics
 from shared.types import LambdaContext, LambdaEventBridgeEvent
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def handler(event: LambdaEventBridgeEvent, _context: LambdaContext) -> None:

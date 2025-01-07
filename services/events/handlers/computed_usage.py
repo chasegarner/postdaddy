@@ -1,10 +1,11 @@
 import logging
+from typing import Final
 
 from shared.events.computed_usage import UpdateEntityStartDateEventPayload
 from shared.events.context import RunnerContext
 from shared.events.model import EventInfo, EventType
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def register_event_types():

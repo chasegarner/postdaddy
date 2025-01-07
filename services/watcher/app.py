@@ -1,5 +1,5 @@
 import logging
-from typing import Any, cast
+from typing import Any, Final, cast
 
 from shared.all_posts import AllPostsType
 from shared.content.filesystem import RawFileRecord
@@ -39,15 +39,15 @@ if get_application_stage_name() == "localstack":
 
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
-_POST_TABLE_NAME = require("POST_TABLE_NAME")
-_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
-_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
-_CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
+_POST_TABLE_NAME: Final = require("POST_TABLE_NAME")
+_EVENT_QUEUE_URL: Final = require("EVENT_QUEUE_URL")
+_EVENT_TABLE_NAME: Final = require("EVENT_TABLE_NAME")
+_CONTENT_FILESYSTEM_TABLE_NAME: Final = require("CONTENT_FILESYSTEM_TABLE_NAME")
 
-_sqs_adapter = SqsAdapter(_EVENT_QUEUE_URL)
-_event_manager = EventManager(_sqs_adapter, DynamoAdapter(_EVENT_TABLE_NAME))
+_sqs_adapter: Final = SqsAdapter(_EVENT_QUEUE_URL)
+_event_manager: Final = EventManager(_sqs_adapter, DynamoAdapter(_EVENT_TABLE_NAME))
 
 
 class PostHandler(TableEventHandler):
@@ -199,9 +199,9 @@ def handler(event: StreamEvent, _context: LambdaContext):
     return _stream_hander.process_records(event)
 
 
-_TABLE_NAMES_TO_HANDLERS: dict[str, TableEventHandler] = {
+_TABLE_NAMES_TO_HANDLERS: Final[dict[str, TableEventHandler]] = {
     _POST_TABLE_NAME: PostHandler(_event_manager),
     _CONTENT_FILESYSTEM_TABLE_NAME: FileHandler(_event_manager),
 }
 
-_stream_hander = DynamoStreamHandler(_TABLE_NAMES_TO_HANDLERS)
+_stream_hander: Final = DynamoStreamHandler(_TABLE_NAMES_TO_HANDLERS)

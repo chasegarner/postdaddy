@@ -28,7 +28,7 @@ from shared.reddit import ContentPeriod, error
 from shared.reddit.client import RedditClient
 
 
-@dataclass
+@dataclass(frozen=True)
 class SubredditInfo(RunInfoProtocol):
     _: KW_ONLY
     banned: bool

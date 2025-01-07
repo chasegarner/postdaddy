@@ -2,13 +2,13 @@ from collections.abc import Mapping
 import contextlib
 from decimal import Decimal
 import logging
-from typing import Literal, ReadOnly, TypedDict, cast
+from typing import Final, Literal, ReadOnly, TypedDict, cast
 
 from shared.content.filesystem import ContentFilesystem
 from shared.events.reddit import PostInfo, PostInstance
 from shared.post_model import LifecycleStatus
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 _DEPENDENCY_LIFECYCLE_STATUSES = frozenset(
     [LifecycleStatus.DRAFT, LifecycleStatus.SCHEDULED]

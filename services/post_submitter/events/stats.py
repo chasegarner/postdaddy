@@ -1,4 +1,5 @@
 import logging
+from typing import Final
 
 import aiohttp
 import asyncpraw
@@ -9,9 +10,9 @@ from post_submitter.events.common import load_submission
 from post_submitter.model import UpdateStatsPayload
 from shared.analytics import PostStats, RedditDeletionCause
 
-_KNOWN_ERROR_CODES = frozenset([503])
+_KNOWN_ERROR_CODES: Final = frozenset([503])
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 async def update_post_stats(

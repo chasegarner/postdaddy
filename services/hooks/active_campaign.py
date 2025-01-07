@@ -1,5 +1,5 @@
 import logging
-from typing import ReadOnly, TypedDict
+from typing import Final, ReadOnly, TypedDict
 
 from aws_lambda_powertools import Tracer
 
@@ -18,11 +18,11 @@ if get_application_stage_name() == "localstack":
 
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
-tracer = Tracer(service="UcHookService")
+logger: Final = logging.getLogger(__name__)
+tracer: Final = Tracer(service="UcHookService")
 
-_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
-_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
+_USERS_TABLE_NAME: Final = require("USERS_TABLE_NAME")
+_APP_CONFIG_BUCKET: Final = require("APP_CONFIG_BUCKET")
 
 
 class _List(TypedDict):
@@ -77,8 +77,8 @@ def _get_fields(data: dict[str, str]):
         current += 1
 
 
-_user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
-_get_app_config = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
+_user_manager: Final = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
+_get_app_config: Final = ConfigGetter(_APP_CONFIG_BUCKET).get_app_config
 
 
 def _validate_hook(_message: Message):
@@ -101,8 +101,8 @@ def _resolve_route(message: Message):
     return resolved_path
 
 
-route_resolver = StringDictionaryRouteResolver(_resolve_route)
-router = SqsRouter(route_resolver, validator=_validate_hook)
+route_resolver: Final = StringDictionaryRouteResolver(_resolve_route)
+router: Final = SqsRouter(route_resolver, validator=_validate_hook)
 
 
 @tracer.capture_lambda_handler

@@ -2,13 +2,14 @@ from enum import Enum, auto
 from http import HTTPStatus
 import json
 import logging
+from typing import Final
 
 import httpx
 
 from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import MAIN_APP_USER_AGENT
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def get_posts(username: str, category: str, timeframe: str):

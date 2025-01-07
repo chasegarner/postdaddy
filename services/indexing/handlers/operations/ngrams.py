@@ -1,13 +1,13 @@
 import collections
 from itertools import islice
 import re
-from typing import TYPE_CHECKING, ReadOnly, TypedDict
+from typing import TYPE_CHECKING, Final, ReadOnly, TypedDict
 import unicodedata
 
 if TYPE_CHECKING:
     from collections.abc import Generator
 
-_STOP_WORDS = frozenset(
+_STOP_WORDS: Final = frozenset(
     [
         "in",
         "the",
@@ -50,12 +50,12 @@ _STOP_WORDS = frozenset(
         "me",
     ]
 )
-_PUNCTUATION = r"""!"#$%&()*+,./:;<=>?@[\]^_`{|}~…"""
+_PUNCTUATION: Final = r"""!"#$%&()*+,./:;<=>?@[\]^_`{|}~…"""
 
 # Added because subs like GoneWild include a gender notation
 # Not the most robust way to handle this, but there's not much of a reason
 # anyone would use "m" or "f" in the middle of a title
-_NON_WORDS = frozenset(["", "m", "f", "-"])
+_NON_WORDS: Final = frozenset(["", "m", "f", "-"])
 
 
 class NGram(TypedDict):

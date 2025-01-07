@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import time
+from typing import Final
 
 from authenticator.auth import AuthSpecificHighLevelCognitoClient, UserSignUpManager
 from authenticator.model import LinkageRequest
@@ -12,12 +13,14 @@ from shared.id_builder import VerifiedUniqueUuidBuilder
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.user import NativeUserManager
 
-_STAGE = os.environ.get("STAGE", "prod")
-_CLIENT_ID = require("CLIENT_ID")
-_CLIENT_SECRET = require("CLIENT_SECRET")
-_TEMPORARY_AUTHORIZATION_TABLE_NAME = require("TEMPORARY_AUTHORIZATION_TABLE_NAME")
-_MISC_AUTH_TABLE_NAME = require("MISC_AUTH_TABLE_NAME")
-_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
+_STAGE: Final = os.environ.get("STAGE", "prod")
+_CLIENT_ID: Final = require("CLIENT_ID")
+_CLIENT_SECRET: Final = require("CLIENT_SECRET")
+_TEMPORARY_AUTHORIZATION_TABLE_NAME: Final = require(
+    "TEMPORARY_AUTHORIZATION_TABLE_NAME"
+)
+_MISC_AUTH_TABLE_NAME: Final = require("MISC_AUTH_TABLE_NAME")
+_USERS_TABLE_NAME: Final = require("USERS_TABLE_NAME")
 
 if _STAGE == "localstack":
     import boto3
@@ -25,13 +28,13 @@ if _STAGE == "localstack":
     boto3.setup_default_session(region_name="us-west-2")
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
 
-_dynamo_adapter = DynamoAdapter(_TEMPORARY_AUTHORIZATION_TABLE_NAME)
-_id_builder = VerifiedUniqueUuidBuilder(DynamoAdapter(_MISC_AUTH_TABLE_NAME))
-_native_user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
+_dynamo_adapter: Final = DynamoAdapter(_TEMPORARY_AUTHORIZATION_TABLE_NAME)
+_id_builder: Final = VerifiedUniqueUuidBuilder(DynamoAdapter(_MISC_AUTH_TABLE_NAME))
+_native_user_manager: Final = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
 
 
 def handler(event: LambdaSqsEvent, _context: LambdaContext):

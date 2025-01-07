@@ -1,6 +1,8 @@
+from typing import Final
+
 from shared import simple_enc
 
-SAMPLE_KEY = b"qLrHAON6pvUVn7wUo_S1GlFJ5lacIHQnFtN8LUhlJS4="
+SAMPLE_KEY: Final = b"qLrHAON6pvUVn7wUo_S1GlFJ5lacIHQnFtN8LUhlJS4="
 
 
 def test_input_output_equivalence():

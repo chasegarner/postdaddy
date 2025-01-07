@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 import json
 import logging
-from typing import Any, ReadOnly, TypedDict
+from typing import Any, Final, ReadOnly, TypedDict
 
 from shared.dynamo import DynamoAdapter
 from shared.environment import get_application_stage_name, require
@@ -13,11 +13,11 @@ if get_application_stage_name() == "localstack":
     boto3.setup_default_session(region_name="us-west-2")
 
 
-_BOUNCE_COMPLAINT_TABLE_NAME = require("BOUNCE_COMPLAINT_TABLE_NAME")
-_table_adapter = DynamoAdapter(_BOUNCE_COMPLAINT_TABLE_NAME)
+_BOUNCE_COMPLAINT_TABLE_NAME: Final = require("BOUNCE_COMPLAINT_TABLE_NAME")
+_table_adapter: Final = DynamoAdapter(_BOUNCE_COMPLAINT_TABLE_NAME)
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
 

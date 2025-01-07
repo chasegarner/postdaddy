@@ -1,13 +1,11 @@
 import logging
-from typing import ReadOnly, TypedDict
+from typing import Final, ReadOnly, TypedDict
 
 import boto3
 from botocore.client import Config
 from mypy_boto3_s3 import S3Client
 
-_FIVE_MINUTES_IN_SECONDS = 60 * 5
-
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class PostFields(TypedDict):

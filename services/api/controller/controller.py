@@ -1,7 +1,7 @@
 from collections.abc import Callable, Mapping
 from datetime import datetime
 import logging
-from typing import Literal
+from typing import Final, Literal
 from zoneinfo import ZoneInfo
 
 from api.validate import LimitChecker, RedditValidationPipeline
@@ -59,7 +59,7 @@ from shared.types import SimpleDateRange
 from shared.uploads import UploadHandler
 from shared.usage import UsageManager
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class Controller:
@@ -324,7 +324,7 @@ class Controller:
         principal: Principal,
         authorization_response: RedditAuthorizationResponse,
         limits_config: LimitsConfig,
-        blacklist: set[str],
+        blacklist: frozenset[str],
     ):
         relink_only = not self.can_link_new_social_account(
             principal, limits_config, "reddit"

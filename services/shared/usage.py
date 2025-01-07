@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from dateutil.relativedelta import relativedelta
 
@@ -10,21 +10,21 @@ from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.principal import SimplePrincipal
 from shared.scheduling.scheduler import PostScheduler
 
-_PARTITION_KEY_NAME = "id"
-_SORT_KEY_NAME = "usage_type"
-_SOCIAL_ACCOUNTS_COLUMN_NAME = "accounts"
-_FILES_SORT_KEY_VALUE = "files"
-_FILES_COUNT_COLUMN_NAME = "count"
-_FILES_SIZE_COLUMN_NAME = "size"
-_TEAM_MEMBER_COUNT_COLUMN_NAME = "members"
-_TEAM_SORT_KEY_VALUE = "team"
-_SCHEDULED_POST_COUNT_COLUMN_NAME = "scheduled_post_count"
-_COMPLETED_POST_COUNT_COLUMN_NAME = "completed_post_count"
-_IMPORT_SESSION_COLUMN_NAME = "open_sessions"
-_IMPORT_SESSION_SORT_KEY_VALUE = "import_post_session"
-_ACTIVE_CONNECTIONS_COLUMN_NAME = "active_connections"
-_START_DATE_SORT_KEY_VALUE = "start_date"
-_AGGREGATABLE_ACCOUNT_TYPES = frozenset(["reddit", "tiktok"])
+_PARTITION_KEY_NAME: Final = "id"
+_SORT_KEY_NAME: Final = "usage_type"
+_SOCIAL_ACCOUNTS_COLUMN_NAME: Final = "accounts"
+_FILES_SORT_KEY_VALUE: Final = "files"
+_FILES_COUNT_COLUMN_NAME: Final = "count"
+_FILES_SIZE_COLUMN_NAME: Final = "size"
+_TEAM_MEMBER_COUNT_COLUMN_NAME: Final = "members"
+_TEAM_SORT_KEY_VALUE: Final = "team"
+_SCHEDULED_POST_COUNT_COLUMN_NAME: Final = "scheduled_post_count"
+_COMPLETED_POST_COUNT_COLUMN_NAME: Final = "completed_post_count"
+_IMPORT_SESSION_COLUMN_NAME: Final = "open_sessions"
+_IMPORT_SESSION_SORT_KEY_VALUE: Final = "import_post_session"
+_ACTIVE_CONNECTIONS_COLUMN_NAME: Final = "active_connections"
+_START_DATE_SORT_KEY_VALUE: Final = "start_date"
+_AGGREGATABLE_ACCOUNT_TYPES: Final = frozenset(["reddit", "tiktok"])
 
 
 class _FileQuotaInfo(TypedDict):

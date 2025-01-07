@@ -1,4 +1,4 @@
-from typing import ReadOnly, TypedDict
+from typing import Final, ReadOnly, TypedDict
 
 
 class _RedditPostSubmissionServiceSuspensionDetectionConfig(TypedDict):
@@ -11,7 +11,7 @@ class RedditPostSubmissionServiceConfig(TypedDict):
     ]
 
 
-DEFAULT_CONFIG: RedditPostSubmissionServiceConfig = {
+DEFAULT_CONFIG: Final[RedditPostSubmissionServiceConfig] = {
     "suspension_detection": {
         "enabled": False,
     }

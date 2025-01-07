@@ -5,15 +5,15 @@ from http import HTTPStatus
 import logging
 from pathlib import Path
 from types import TracebackType
-from typing import Literal, ReadOnly, TypedDict, TypeVar, cast
+from typing import Final, Literal, ReadOnly, TypedDict, TypeVar, cast
 
 import httpx
 
-_USER_ENDPOINT = "https://api.imgvau.lt/v1/broker/user"
-_FILE_ENDPOINT = "https://api.imgvau.lt/v1/file"
+_USER_ENDPOINT: Final = "https://api.imgvau.lt/v1/broker/user"
+_FILE_ENDPOINT: Final = "https://api.imgvau.lt/v1/file"
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 _T = TypeVar("_T")

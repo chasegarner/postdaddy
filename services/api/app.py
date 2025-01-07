@@ -1,9 +1,10 @@
 # ruff: noqa: E402, F401
 
 import logging
+from typing import Final
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 logging.getLogger("aws_embedded_metrics").setLevel(logging.WARNING)
 logging.getLogger("aws_xray_sdk").setLevel(logging.ERROR)
@@ -24,7 +25,7 @@ if get_application_stage_name() == "localstack":
 
     boto3.setup_default_session(region_name="us-west-2")
 
-tracer = Tracer(service="MainApiService")
+tracer: Final = Tracer(service="MainApiService")
 
 
 @tracer.capture_lambda_handler

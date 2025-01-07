@@ -1,4 +1,5 @@
 import logging
+from typing import Final
 
 from shared.alerts import send_alarm
 from shared.date import get_iso_time_string
@@ -13,7 +14,7 @@ from shared.events.model import (
 )
 from shared.metrics import MetricConstants, MetricsGenerator, Timer
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def run_one_time_event(

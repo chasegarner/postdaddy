@@ -1,6 +1,7 @@
 from collections.abc import Callable
 import logging
 import time
+from typing import Final
 
 from shared.alerts import send_alarm, send_alert
 from shared.date import get_iso_time_string
@@ -12,7 +13,7 @@ from shared.lemonsqueezy.ls import (
     PaymentServiceUnavailableError,
 )
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def register_event_types():
@@ -86,7 +87,7 @@ def run_subscription_downgraded_event(
 # We shouldn't wait for more than 3 seconds because the lambda has a timeout of 30s, and the service
 # blocks on time.sleep. When we move to async/await, we can use a real exponential backoff since
 # sleep only blocks one task.
-_ATTEMPT_TIMES = [0, 1, 3]
+_ATTEMPT_TIMES: Final = (0, 1, 3)
 
 
 def _attempt_with_retries(operation: Callable[[], None], operation_name: str):

@@ -1,4 +1,5 @@
 import logging
+from typing import Final
 
 from aws_lambda_powertools import Tracer
 
@@ -17,13 +18,13 @@ if get_application_stage_name() == "localstack":
 
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
-_DOMAIN_NAME = require("DOMAIN_NAME")
-_SEND_EMAIL_QUEUE_URL = require("SEND_EMAIL_QUEUE_URL")
+_DOMAIN_NAME: Final = require("DOMAIN_NAME")
+_SEND_EMAIL_QUEUE_URL: Final = require("SEND_EMAIL_QUEUE_URL")
 
 
-tracer = Tracer(service="NotificationService")
+tracer: Final = Tracer(service="NotificationService")
 
 
 def _resolve_route(message: Message):
@@ -40,9 +41,9 @@ def _resolve_route(message: Message):
     return resolved_path
 
 
-route_resolver = StringDictionaryRouteResolver(_resolve_route)
-router = SqsRouter(route_resolver)
-_email_sender = EmailSender(SqsAdapter(_SEND_EMAIL_QUEUE_URL))
+route_resolver: Final = StringDictionaryRouteResolver(_resolve_route)
+router: Final = SqsRouter(route_resolver)
+_email_sender: Final = EmailSender(SqsAdapter(_SEND_EMAIL_QUEUE_URL))
 
 
 @tracer.capture_lambda_handler

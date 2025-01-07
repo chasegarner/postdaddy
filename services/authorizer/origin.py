@@ -1,12 +1,12 @@
 import logging
-from typing import Any
+from typing import Any, Final
 
 from shared.environment import get_application_stage_name, require
 from shared.routing import CaseInsensitiveStringMapping
 from shared.types import LambdaApiGatewayEvent
 
-STAGE = get_application_stage_name()
-_ORIGIN_VERIFY_TOKEN = require("ORIGIN_VERIFY_TOKEN")
+STAGE: Final = get_application_stage_name()
+_ORIGIN_VERIFY_TOKEN: Final = require("ORIGIN_VERIFY_TOKEN")
 
 if STAGE == "localstack":
     import boto3
@@ -15,7 +15,7 @@ if STAGE == "localstack":
 
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: Any):

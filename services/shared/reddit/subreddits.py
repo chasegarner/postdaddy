@@ -37,12 +37,12 @@ PostCategoryLookupKeys = Literal[
 
 
 class SubredditManagementRow(_SubredditManagementFilterLookupsIndexRow):
-    last_touched: str
-    verified_status: VerifiedStatus
-    favorited: bool
-    tags: set[str] | None
-    note: str
-    hidden_from_manager: bool
+    last_touched: ReadOnly[str]
+    verified_status: ReadOnly[VerifiedStatus]
+    favorited: ReadOnly[bool]
+    tags: ReadOnly[set[str] | None]
+    note: ReadOnly[str]
+    hidden_from_manager: ReadOnly[bool]
 
 
 class UserVisibleSubredditData(TypedDict):

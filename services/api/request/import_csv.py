@@ -1,7 +1,7 @@
 from collections.abc import Callable, Mapping
 import csv
 import logging
-from typing import Any, NotRequired, ReadOnly, TypedDict, cast
+from typing import Any, Final, NotRequired, ReadOnly, TypedDict, cast
 
 from dateutil import parser as du_parser
 from marshmallow import (
@@ -21,7 +21,7 @@ from shared.routing import RequestContext
 
 from . import normalize_csv, shared as shared_fields
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class GetCsvImportResultsRequest(TypedDict, total=False):
@@ -90,8 +90,8 @@ class _DeleteRestorePendingPostSchema(Schema):
     index = fields.Integer(required=True)
 
 
-REQUIRED_COLUMNS = frozenset(["title", "subreddit", "account", "post_at"])
-_MAXIMUM_ALLOWED_ROWS_PER_IMPORT = 500
+REQUIRED_COLUMNS: Final = frozenset(["title", "subreddit", "account", "post_at"])
+_MAXIMUM_ALLOWED_ROWS_PER_IMPORT: Final = 500
 
 
 class DeleteAfterField(fields.Integer):

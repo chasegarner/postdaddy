@@ -1,22 +1,22 @@
 import contextlib
-from typing import Any
+from typing import Any, Final
 
 from indexing.handlers.operations.top_listings import InfoGetter
 from shared.date import get_datetime_from_epoch
 
 # Known excluded: link, self
-_POST_HINT_MEDIA_TYPES = frozenset(
+_POST_HINT_MEDIA_TYPES: Final = frozenset(
     [
         "image",
         "rich:video",
     ]
 )
 
-_KNOWN_MEDIA_DOMAINS = frozenset(
+_KNOWN_MEDIA_DOMAINS: Final = frozenset(
     ["i.redd.it", "preview.redd.it", "i.imgur.com", "gfycat.com", "redgifs.com"]
 )
 
-_KNOWN_MEDIA_EXTENSIONS = frozenset(
+_KNOWN_MEDIA_EXTENSIONS: Final = frozenset(
     [
         "png",
         "jpg",

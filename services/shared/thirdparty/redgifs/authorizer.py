@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 import logging
 from time import time
-from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from shared.date import get_iso_time_string_from_epoch
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -11,17 +11,17 @@ from shared.principal import Principal, SimplePrincipal
 from shared.thirdparty.redgifs.api import Redgifs, RedgifsUserInfoResponse, get_tokens
 from shared.types import TOKEN_ROTATION_DIRECTIVE, SocialAccountTokenRotationRecord
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
-_SCOPES = "read upload"
-_PARTITION_KEY_NAME = "id"
-_SORT_KEY_NAME = "sk"
-_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_redgifs_"
-_ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "settings_redgifs_"
-_ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_redgifs_"
-_ONE_HOUR_IN_SECONDS = 60 * 60
-_FIVE_MINUTES_IN_SECONDS = 60 * 5
+_SCOPES: Final = "read upload"
+_PARTITION_KEY_NAME: Final = "id"
+_SORT_KEY_NAME: Final = "sk"
+_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX: Final = "account_redgifs_"
+_ACCOUNT_SETTINGS_SORT_KEY_PREFIX: Final = "settings_redgifs_"
+_ACCOUNT_TOKENS_SORT_KEY_PREFIX: Final = "tokens_redgifs_"
+_ONE_HOUR_IN_SECONDS: Final = 60 * 60
+_FIVE_MINUTES_IN_SECONDS: Final = 60 * 5
 
 
 _GrantType = Literal["authorization_code", "refresh_token"]

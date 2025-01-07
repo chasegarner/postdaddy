@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 from decimal import Decimal
 import logging
-from typing import Any, Literal, ReadOnly, TypedDict, TypeVar, cast
+from typing import Any, Final, Literal, ReadOnly, TypedDict, TypeVar, cast
 
 from shared.date import get_iso_time_string
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -10,12 +10,12 @@ from shared.error import ConflictError, PreconditionError
 from shared.principal import Principal, SimplePrincipal
 from shared.reddit.post_model import CreateRedditPostRequest, CsvCreateRedditPostRequest
 
-_PARTITION_KEY_NAME = "principal_id"
-_SORT_KEY_NAME = "session_key"
-_IMPORT_SESSION_KEY_PREFIX = "session_"
+_PARTITION_KEY_NAME: Final = "principal_id"
+_SORT_KEY_NAME: Final = "session_key"
+_IMPORT_SESSION_KEY_PREFIX: Final = "session_"
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class _ImportTableKeys(TypedDict):

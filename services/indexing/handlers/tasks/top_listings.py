@@ -30,7 +30,7 @@ class TopListingsDataRow(TypedDict):
     sk2: ReadOnly[NotRequired[str]]
 
 
-@dataclass
+@dataclass(frozen=True)
 class RowCounts:
     total: int
     media: int

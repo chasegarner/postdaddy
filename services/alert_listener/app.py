@@ -2,7 +2,7 @@ import base64
 import gzip
 import json
 import logging
-from typing import ReadOnly, TypedDict, cast
+from typing import Final, ReadOnly, TypedDict, cast
 
 from alert_listener.sender import NotificationSender
 from shared.environment import get_application_stage_name, require
@@ -14,14 +14,14 @@ if get_application_stage_name() == "localstack":
     boto3.setup_default_session(region_name="us-west-2")
 
 
-_NOTIFICATION_TOPIC_ARN = require("NOTIFICATION_TOPIC_ARN")
-_ALERT_TOPIC_ARN = require("ALERT_TOPIC_ARN")
-_ALARM_TOPIC_ARN = require("ALARM_TOPIC_ARN")
+_NOTIFICATION_TOPIC_ARN: Final = require("NOTIFICATION_TOPIC_ARN")
+_ALERT_TOPIC_ARN: Final = require("ALERT_TOPIC_ARN")
+_ALARM_TOPIC_ARN: Final = require("ALARM_TOPIC_ARN")
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
-_notification_sender = NotificationSender(
+_notification_sender: Final = NotificationSender(
     notification_topic_arn=_NOTIFICATION_TOPIC_ARN,
     alert_topic_arn=_ALERT_TOPIC_ARN,
     alarm_topic_arn=_ALARM_TOPIC_ARN,

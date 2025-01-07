@@ -129,7 +129,7 @@ class EventInfo:
     max_attempts: int
 
 
-@dataclass
+@dataclass(frozen=True)
 class EventResult:
     _: KW_ONLY
     success: bool

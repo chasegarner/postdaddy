@@ -7,7 +7,7 @@ import os
 import pathlib
 import sys
 import time
-from typing import Any, Generic, Iterable, Literal, ReadOnly, TypedDict, TypeVar, cast, get_args
+from typing import Any, Final, Generic, Iterable, Literal, ReadOnly, TypedDict, TypeVar, cast, get_args
 
 import httpx
 from loguru import logger
@@ -33,12 +33,12 @@ BASE_URLS: dict[Stage, str] = {
     "beta": "https://api.pdapp-beta.xyz",
     "prod": "https://api.postdaddy.com",
 }
-BACKFILL_TYPES = get_args(BackfillType)
-INSIGHT_PERIODS = get_args(InsightPeriod)
-STAGES = get_args(Stage)
-MAX_RETRY_COUNT = 5
-DEFAULT_PAUSE_TIME_BETWEEN_ITEMS_IN_SECONDS = 1
-DEFALT_PAUSE_TIME_BETWEEN_REQUESTS_IN_SECONDS = 5
+BACKFILL_TYPES: Final = get_args(BackfillType)
+INSIGHT_PERIODS: Final = get_args(InsightPeriod)
+STAGES: Final = get_args(Stage)
+MAX_RETRY_COUNT: Final = 5
+DEFAULT_PAUSE_TIME_BETWEEN_ITEMS_IN_SECONDS: Final = 1
+DEFALT_PAUSE_TIME_BETWEEN_REQUESTS_IN_SECONDS: Final = 5
 
 try:
     SECRET_KEY = os.environ["POSTDADDY_ADMIN_SECRET_KEY"]

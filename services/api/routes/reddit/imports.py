@@ -1,7 +1,7 @@
 import hashlib
 from http import HTTPStatus
 import logging
-from typing import NotRequired, ReadOnly, TypedDict
+from typing import Final, NotRequired, ReadOnly, TypedDict
 
 from api.request import create_standalone_post, import_csv, normalize_csv
 from api.router import (
@@ -25,7 +25,7 @@ from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
 from shared.tc import trycast
 from shared.util import make_short_uuid
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 @router.authorized_route("/reddit/posts/import", method=HttpMethod.GET)

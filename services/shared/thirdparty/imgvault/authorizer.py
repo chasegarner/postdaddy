@@ -1,12 +1,12 @@
-from typing import ReadOnly, TypedDict, cast
+from typing import Final, ReadOnly, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.principal import SimplePrincipal
 from shared.thirdparty.imgvault.api import Imgvault, ImgvaultKey
 
-_PARTITION_KEY_NAME = "id"
-_SORT_KEY_NAME = "sk"
-_ACCOUNT_TOKENS_SORT_KEY = "tokens_imgvault"
+_PARTITION_KEY_NAME: Final = "id"
+_SORT_KEY_NAME: Final = "sk"
+_ACCOUNT_TOKENS_SORT_KEY: Final = "tokens_imgvault"
 
 
 class ImgvaultSecret(TypedDict):

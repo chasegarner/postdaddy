@@ -1,6 +1,6 @@
 from datetime import timedelta
 import logging
-from typing import cast
+from typing import Final, cast
 
 from shared.date import compute_local_date_bounds, now
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
@@ -20,7 +20,7 @@ from shared.types import (
     verify_running_in_eventbridge,
 )
 
-_STAGE = get_application_stage_name()
+_STAGE: Final = get_application_stage_name()
 
 
 if _STAGE == "localstack":
@@ -29,23 +29,23 @@ if _STAGE == "localstack":
     boto3.setup_default_session(region_name="us-west-2")
 
 
-_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
-_SOCIAL_ACCOUNTS_TABLE_TOKEN_ROTATION_INDEX_NAME = require(
+_SOCIAL_ACCOUNTS_TABLE_NAME: Final = require("SOCIAL_ACCOUNTS_TABLE_NAME")
+_SOCIAL_ACCOUNTS_TABLE_TOKEN_ROTATION_INDEX_NAME: Final = require(
     "SOCIAL_ACCOUNTS_TABLE_TOKEN_ROTATION_INDEX_NAME"
 )
-_EVENTS_QUEUE_URL = require("EVENTS_QUEUE_URL")
-_EVENTS_TABLE_NAME = require("EVENTS_TABLE_NAME")
-_INDEX_PARTITION_KEY_NAME = "directive"
-_INDEX_SORT_KEY_NAME = "token_expiry_date"
+_EVENTS_QUEUE_URL: Final = require("EVENTS_QUEUE_URL")
+_EVENTS_TABLE_NAME: Final = require("EVENTS_TABLE_NAME")
+_INDEX_PARTITION_KEY_NAME: Final = "directive"
+_INDEX_SORT_KEY_NAME: Final = "token_expiry_date"
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
-_social_accounts_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
-_events_queue_adapter = SqsAdapter(_EVENTS_QUEUE_URL)
-_events_table_adapter = DynamoAdapter(_EVENTS_TABLE_NAME)
-_event_manager = EventManager(_events_queue_adapter, _events_table_adapter)
+_social_accounts_table_adapter: Final = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
+_events_queue_adapter: Final = SqsAdapter(_EVENTS_QUEUE_URL)
+_events_table_adapter: Final = DynamoAdapter(_EVENTS_TABLE_NAME)
+_event_manager: Final = EventManager(_events_queue_adapter, _events_table_adapter)
 
 
 @verify_running_in_eventbridge

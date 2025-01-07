@@ -2,7 +2,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import IntFlag, auto
-from typing import Literal, ReadOnly, TypedDict, cast
+from typing import Final, Literal, ReadOnly, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 
@@ -17,16 +17,16 @@ class UserFlag(IntFlag):
     ONBOARDING = auto()
 
 
-@dataclass
+@dataclass(frozen=True)
 class _Flags:
     flags: UserFlag
 
 
-_DEFAULT_FLAGS = 0
+_DEFAULT_FLAGS: Final = 0
 
-_PARTITION_KEY_NAME = "entity_id"
-_SORT_KEY_NAME = "sk"
-_SORT_KEY_VALUE = "flags"
+_PARTITION_KEY_NAME: Final = "entity_id"
+_SORT_KEY_NAME: Final = "sk"
+_SORT_KEY_VALUE: Final = "flags"
 
 
 class FlagAccessor:

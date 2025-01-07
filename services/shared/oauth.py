@@ -1,5 +1,5 @@
 from time import time
-from typing import Any, ReadOnly, TypedDict, cast
+from typing import Any, Final, ReadOnly, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter
 from shared.principal import Principal, ProxyPrincipal
@@ -15,11 +15,11 @@ class _TempAuthRecord(TypedDict):
     ttl: ReadOnly[int]
 
 
-_AUTH_ID_KEY_NAME = "auth_id"
-_CONTEXT_ID_KEY_NAME = "context_id"
-_ENTITY_ID_KEY_NAME = "entity_id"
-_SECONDS_IN_AN_HOUR = 3600
-_USER_ID_KEY_NAME = "user_id"
+_AUTH_ID_KEY_NAME: Final = "auth_id"
+_CONTEXT_ID_KEY_NAME: Final = "context_id"
+_ENTITY_ID_KEY_NAME: Final = "entity_id"
+_SECONDS_IN_AN_HOUR: Final = 3600
+_USER_ID_KEY_NAME: Final = "user_id"
 
 
 class OauthAccountConnectionAdapter:

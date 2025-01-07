@@ -1,7 +1,7 @@
 from collections.abc import Callable
 import functools
 from http import HTTPStatus
-from typing import Any, Literal, ReadOnly, TypedDict
+from typing import Any, Final, Literal, ReadOnly, TypedDict
 import zoneinfo
 
 from aws_lambda_powertools import Tracer
@@ -13,10 +13,10 @@ from shared.settings import UserSettings
 from shared.teams import TeamManager
 from shared.user import ReadOnlyUserManager, User, UserDoesNotExistError
 
-_PERSONAL_CONTEXT_UUID_STRING = "00000000-0000-0000-0000-000000000000"
+_PERSONAL_CONTEXT_UUID_STRING: Final = "00000000-0000-0000-0000-000000000000"
 
 
-tracer = Tracer()
+tracer: Final = Tracer()
 
 
 class _SpoofedUser(TypedDict):

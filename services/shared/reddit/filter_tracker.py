@@ -1,7 +1,7 @@
 """Provides up-to-date account filters for post and post analytics views."""
 
 from decimal import Decimal
-from typing import Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -15,9 +15,9 @@ from shared.dynamo_expression import (
 from shared.post_model import LifecycleStatus
 from shared.principal import SimplePrincipal
 
-_SORT_KEY_NAME = "sk"
-_USER_SORT_KEY_PREFIX = "usr_"
-_SUBREDDIT_SORT_KEY_PREFIX = "sr_"
+_SORT_KEY_NAME: Final = "sk"
+_USER_SORT_KEY_PREFIX: Final = "usr_"
+_SUBREDDIT_SORT_KEY_PREFIX: Final = "sr_"
 
 KnownCategoryTypes = Literal["user", "subreddit"]
 

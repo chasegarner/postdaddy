@@ -3,7 +3,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 import json
 import logging
-from typing import Any, Generic, TypeVar
+from typing import Any, Final, Generic, TypeVar
 from urllib.parse import parse_qs
 
 from shared.tc import trycast
@@ -11,7 +11,7 @@ from shared.types import LambdaSqsEvent, SqsMessage, SqsMessageAttributes
 
 T = TypeVar("T")
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)

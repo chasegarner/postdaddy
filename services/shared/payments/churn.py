@@ -1,15 +1,15 @@
 from enum import StrEnum, auto
 import logging
-from typing import Literal, ReadOnly, TypedDict, cast
+from typing import Final, Literal, ReadOnly, TypedDict, cast
 
 from shared.config import PaymentPeriod as SubscriptionPeriod, SubscriptionTypeLiteral
 from shared.date import get_iso_time_string
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.subscription import SubscriptionManager
 
-_MAX_FEEDBACK_LENGTH = 4096
-_PARTITION_KEY_NAME = "id"
-_SORT_KEY_NAME = "sk"
+_MAX_FEEDBACK_LENGTH: Final = 4096
+_PARTITION_KEY_NAME: Final = "id"
+_SORT_KEY_NAME: Final = "sk"
 
 EntityType = Literal["personal", "team"]
 
@@ -46,7 +46,7 @@ class _ChurnRecord(TypedDict):
     version: ReadOnly[Literal["v1"]]
 
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class ChurnTracker:

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from dateutil.relativedelta import relativedelta
 
@@ -12,10 +12,10 @@ from shared.date import get_datetime_from_iso_string, get_iso_time_string
 from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError, PreconditionError
 
-_PARTITION_KEY_NAME = "id"
-_SORT_KEY_NAME = "sk"
-_SUBSCRIPTION_KEY = "subscription"
-_COMPLIMENTARY_SUBSCRIPTION_KEY = "comp"
+_PARTITION_KEY_NAME: Final = "id"
+_SORT_KEY_NAME: Final = "sk"
+_SUBSCRIPTION_KEY: Final = "subscription"
+_COMPLIMENTARY_SUBSCRIPTION_KEY: Final = "comp"
 
 
 class BasicCardPaymentInfo(TypedDict):

@@ -6,7 +6,7 @@ import json
 import logging
 import secrets
 import string
-from typing import Any, ReadOnly, TypedDict
+from typing import Any, Final, ReadOnly, TypedDict
 
 from botocore import exceptions
 import httpx
@@ -20,7 +20,7 @@ from shared.id_builder import IdBuilder
 from shared.marketing.model import MarketingTier
 from shared.user import NativeUserManager, UserManager
 
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
 
 class SuccessTokenReponse(TypedDict):

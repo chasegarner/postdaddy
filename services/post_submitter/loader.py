@@ -1,4 +1,5 @@
 import logging
+from typing import Final
 
 from shared.config import ConfigGetter
 from shared.dynamo import DynamoAdapter
@@ -16,30 +17,30 @@ from shared.user import NativeUserManager
 
 from .enqueue import PostEnqueuer
 
-STAGE = get_application_stage_name()
+STAGE: Final = get_application_stage_name()
 
 if STAGE == "localstack":
     import boto3
 
     boto3.setup_default_session(region_name="us-west-2")
 
-DEBUG = STAGE != "prod"
-POST_TABLE_NAME = require("POST_TABLE_NAME")
-DATE_INDEX_NAME = require("DATE_INDEX_NAME")
-REDDIT_POST_QUEUE_URL = require("REDDIT_POST_QUEUE_URL")
-USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
-SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
-_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
-_APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
-_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
+DEBUG: Final = STAGE != "prod"
+POST_TABLE_NAME: Final = require("POST_TABLE_NAME")
+DATE_INDEX_NAME: Final = require("DATE_INDEX_NAME")
+REDDIT_POST_QUEUE_URL: Final = require("REDDIT_POST_QUEUE_URL")
+USAGE_TABLE_NAME: Final = require("USAGE_TABLE_NAME")
+SUBSCRIPTION_TABLE_NAME: Final = require("SUBSCRIPTION_TABLE_NAME")
+_USERS_TABLE_NAME: Final = require("USERS_TABLE_NAME")
+_APP_CONFIG_BUCKET: Final = require("APP_CONFIG_BUCKET")
+_SOCIAL_ACCOUNTS_TABLE_NAME: Final = require("SOCIAL_ACCOUNTS_TABLE_NAME")
 
 logging.getLogger().setLevel(logging.INFO)
-logger = logging.getLogger(__name__)
+logger: Final = logging.getLogger(__name__)
 
-_config_getter = ConfigGetter(_APP_CONFIG_BUCKET)
-_user_manager = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
-_post_scheduler = PostScheduler(DynamoAdapter(POST_TABLE_NAME), DATE_INDEX_NAME)
-_reddit_connections_accessor = ReadOnlyRedditConnectionsAccessor(
+_config_getter: Final = ConfigGetter(_APP_CONFIG_BUCKET)
+_user_manager: Final = NativeUserManager(DynamoAdapter(_USERS_TABLE_NAME))
+_post_scheduler: Final = PostScheduler(DynamoAdapter(POST_TABLE_NAME), DATE_INDEX_NAME)
+_reddit_connections_accessor: Final = ReadOnlyRedditConnectionsAccessor(
     DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
 )
 
