@@ -17,7 +17,7 @@ class UserFlag(IntFlag):
     ONBOARDING = auto()
 
 
-@dataclass(frozen=True)
+@dataclass  # Whitelisted
 class _Flags:
     flags: UserFlag
 

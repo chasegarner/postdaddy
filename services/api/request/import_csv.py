@@ -339,8 +339,17 @@ def _build_stub(
     else:
         scheduled_date = row["scheduled_date"]
         use_best = False
+
+    if (interval := row.get("delete_after")) is not None:
+        deletion_options: RedditDeletionOptions | None = {
+            "interval_in_hours": interval,
+            "karma_threshold": row.get("delete_if_below"),
+        }
+    else:
+        deletion_options = None
+
     request: CsvCreateRedditPostRequest = {
-        "deletion_options": None,
+        "deletion_options": deletion_options,
         "account": row["account"],
         "scheduled_date": scheduled_date,
         "use_best_time": use_best,
@@ -366,13 +375,6 @@ def _build_stub(
         "marked_as_scheduled": False,
         "marked_as_deleted": False,
     }
-
-    if (interval := row.get("delete_after")) is not None:
-        deletion_options: RedditDeletionOptions = {
-            "interval_in_hours": interval,
-            "karma_threshold": row.get("delete_if_below"),
-        }
-        request["deletion_options"] = deletion_options
 
     return request
 

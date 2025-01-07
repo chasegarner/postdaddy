@@ -44,9 +44,6 @@ class NewGetPostsRequest:
     subreddits: list[str] = field(default_factory=list)
     range: SimpleDateRange | None = None
 
-    def __post_init__(self):
-        self.subreddits = [subreddit.lower() for subreddit in self.subreddits]
-
 
 @dataclass(frozen=True)
 class SubsequentGetPostsRequest:
@@ -144,6 +141,7 @@ def _split_on_comma(data: str):
 
 
 def validate_get_posts_request(context: RequestContext):
+    # TODO (Immut): This is not type safe at all
     try:
         validated_body = cast(
             dict[str, Any], _GetPostsRequestSchema().load(context.query_params)
@@ -165,6 +163,11 @@ def validate_get_posts_request(context: RequestContext):
         validated_body["range"] = _make_range(validated_body)
 
     _remove_keys(validated_body, ["utc_offset", "year", "month", "day", "start", "end"])
+
+    if "subreddits" in validated_body:
+        validated_body["subreddits"] = [
+            subreddit.lower() for subreddit in validated_body["subreddits"]
+        ]
 
     return NewGetPostsRequest(**validated_body)
 

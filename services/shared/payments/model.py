@@ -27,4 +27,4 @@ class Sale(TypedDict):
 
 class UserFacingPrices(TypedDict):
     prices: ReadOnly[Prices]
-    sale: ReadOnly[NotRequired[Sale]]
+    sale: NotRequired[Sale]  # Whitelisted

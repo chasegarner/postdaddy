@@ -25,6 +25,7 @@ from shared.reddit.post_model import (
     OptionalRedditSummarizedPostAnalytics,
     RawRedditPostContent,
     RedditAutoPostDeletionInfo,
+    RedditDeletionOptions,
     RedditPost,
     RedditPostCaveats,
     RedditPostContentUploadInfo,
@@ -433,6 +434,14 @@ def _create_post_from_request(
     else:
         flair_id = None
 
+    if deletion_options is not None:
+        deletion_options_value: RedditDeletionOptions | None = {
+            "karma_threshold": deletion_options.get("karma_threshold"),
+            "interval_in_hours": deletion_options["interval_in_hours"],
+        }
+    else:
+        deletion_options_value = None
+
     if draft:
         dict_version: DraftRedditPost | ScheduledRedditPost = {
             PARTITION_KEY_NAME: make_standalone_post_partition_key_value(principal),
@@ -452,7 +461,7 @@ def _create_post_from_request(
             "type": post_type,
             "service": "reddit",
             "url": None,
-            "deletion_options": None,
+            "deletion_options": deletion_options_value,
             "content": {
                 "account": request["account"],
                 "normalized_account": request["account"].lower(),
@@ -470,11 +479,6 @@ def _create_post_from_request(
             "from_csv": from_csv,
             "caveats": [],
         }
-        if deletion_options is not None:
-            dict_version["deletion_options"] = {
-                "karma_threshold": deletion_options.get("karma_threshold"),
-                "interval_in_hours": deletion_options["interval_in_hours"],
-            }
     else:
         dict_version: DraftRedditPost | ScheduledRedditPost = {
             PARTITION_KEY_NAME: make_standalone_post_partition_key_value(principal),
@@ -495,7 +499,7 @@ def _create_post_from_request(
             "type": post_type,
             "service": "reddit",
             "url": None,
-            "deletion_options": None,
+            "deletion_options": deletion_options_value,
             "content": {
                 "account": request["account"],
                 "normalized_account": request["account"].lower(),
@@ -513,9 +517,5 @@ def _create_post_from_request(
             "from_csv": from_csv,
             "caveats": [],
         }
-        if deletion_options is not None:
-            dict_version["deletion_options"] = {
-                "karma_threshold": deletion_options.get("karma_threshold"),
-                "interval_in_hours": deletion_options["interval_in_hours"],
-            }
+
     return dict_version

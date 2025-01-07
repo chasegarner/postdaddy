@@ -5,7 +5,7 @@ class _LemonsqueezyCreateCheckoutRequestProductOptions(TypedDict):
     name: ReadOnly[NotRequired[str]]
     description: ReadOnly[NotRequired[str]]
     media: ReadOnly[NotRequired[list[str]]]
-    redirect_url: ReadOnly[NotRequired[str]]
+    redirect_url: NotRequired[str]  # Whitelisted
     receipt_button_text: ReadOnly[NotRequired[str]]
     receipt_link_url: ReadOnly[NotRequired[str]]
     receipt_thank_you_note: ReadOnly[NotRequired[str]]
@@ -34,7 +34,7 @@ class _LemonsqueezyCreateCheckoutRequestCheckoutDataVariantQuantities(TypedDict)
 
 
 class _LemonsqueezyCreateCheckoutRequestCheckoutData(TypedDict):
-    email: ReadOnly[NotRequired[str]]
+    email: NotRequired[str]  # Whitelisted
     name: ReadOnly[NotRequired[str]]
     billing_address: ReadOnly[
         NotRequired[_LemonsqueezyCreateCheckoutRequestCheckoutDataBillingAddress]
@@ -51,13 +51,13 @@ class _LemonsqueezyCreateCheckoutRequestCheckoutData(TypedDict):
 
 class _LemonsqueezyCreateCheckoutRequestAttributes(TypedDict):
     custom_price: ReadOnly[NotRequired[int]]
-    product_options: ReadOnly[
-        NotRequired[_LemonsqueezyCreateCheckoutRequestProductOptions]
-    ]
+    # Technically NotRequired, but required for this use case
+    product_options: ReadOnly[_LemonsqueezyCreateCheckoutRequestProductOptions]
     checkout_options: ReadOnly[
         NotRequired[_LemonsqueezyCreateCheckoutRequestCheckoutOptions]
     ]
-    checkout_data: ReadOnly[NotRequired[_LemonsqueezyCreateCheckoutRequestCheckoutData]]
+    # Technically NotRequired, but required for this use case
+    checkout_data: ReadOnly[_LemonsqueezyCreateCheckoutRequestCheckoutData]
     preview: ReadOnly[NotRequired[bool]]
     test_mode: ReadOnly[NotRequired[bool]]
     expires_at: ReadOnly[str | None]

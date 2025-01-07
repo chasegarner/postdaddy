@@ -27,8 +27,8 @@ class _TikTokAppContext(TypedDict):
 
 class _AppContext(TypedDict):
     reddit: ReadOnly[_RedditAppContext]
-    redgifs: ReadOnly[NotRequired[_RedgifsAppContext]]
-    tiktok: ReadOnly[NotRequired[_TikTokAppContext]]
+    redgifs: NotRequired[_RedgifsAppContext]  # Whitelisted
+    tiktok: NotRequired[_TikTokAppContext]  # Whitelisted
 
 
 class _ChatInfo(TypedDict):
@@ -50,9 +50,9 @@ class _User(TypedDict):
     emails: ReadOnly[_MarketingEmailSubscriptions]
     chat: ReadOnly[_ChatInfo]
     settings: ReadOnly[UserSettings]
-    admin: ReadOnly[NotRequired[bool]]
-    spoofer: ReadOnly[NotRequired[bool]]
-    spoofed: ReadOnly[NotRequired[bool]]
+    admin: NotRequired[bool]  # Whitelisted
+    spoofer: NotRequired[bool]  # Whitelisted
+    spoofed: NotRequired[bool]  # Whitelisted
 
 
 class _RedditSubscriptionLimits(TypedDict):
@@ -75,7 +75,7 @@ class _CurrentSubscriptionTerms(SubscriptionTerms):
     end_date: ReadOnly[str]
     capped: ReadOnly[bool]
     status: ReadOnly[ExternalSubscriptionStatus]
-    comp: ReadOnly[NotRequired[Literal[True]]]
+    comp: NotRequired[Literal[True]]  # Whitelisted
 
 
 class _RenewalSubscriptionTerms(SubscriptionTerms):
@@ -89,11 +89,11 @@ class _UsagePeriod(TypedDict):
 
 
 class _Subscription(TypedDict):
-    current: ReadOnly[_CurrentSubscriptionTerms | None]
+    current: _CurrentSubscriptionTerms | None  # Whitelisted due to complicated logic
     renewal: ReadOnly[_RenewalSubscriptionTerms | None]
     limits: ReadOnly[_SubscriptionLimits]
     usage_period: ReadOnly[_UsagePeriod]
-    comp: ReadOnly[NotRequired[Literal[True]]]
+    comp: NotRequired[Literal[True]]  # Whitelisted
 
 
 class _Features(TypedDict):
@@ -104,6 +104,6 @@ class ApplicationContextResponse(TypedDict):
     user: ReadOnly[_User]
     context: ReadOnly[_AppContext]
     subscription: ReadOnly[_Subscription]
-    flags: ReadOnly[NotRequired[list[str]]]
-    experiments: ReadOnly[NotRequired[list[str]]]
+    flags: NotRequired[list[str]]  # Whitelisted
+    experiments: NotRequired[list[str]]  # Whitelisted
     features: ReadOnly[_Features]

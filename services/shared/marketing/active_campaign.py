@@ -46,10 +46,10 @@ class _RequestFieldValue(TypedDict):
 
 class _CreateContactRequestData(TypedDict):
     email: ReadOnly[str]
-    firstName: ReadOnly[NotRequired[str]]
-    lastName: ReadOnly[NotRequired[str]]
-    phone: ReadOnly[NotRequired[str]]
-    fieldValues: ReadOnly[NotRequired[list[_RequestFieldValue]]]
+    firstName: NotRequired[str]  # Whitelisted
+    lastName: NotRequired[str]  # Whitelisted
+    phone: NotRequired[str]  # Whitelisted
+    fieldValues: NotRequired[list[_RequestFieldValue]]  # Whitelisted
 
 
 class _CreateContactRequest(TypedDict):
@@ -57,11 +57,11 @@ class _CreateContactRequest(TypedDict):
 
 
 class _UpdateContactRequestData(TypedDict):
-    email: ReadOnly[NotRequired[str]]
-    firstName: ReadOnly[NotRequired[str]]
-    lastName: ReadOnly[NotRequired[str]]
-    phone: ReadOnly[NotRequired[str]]
-    fieldValues: ReadOnly[NotRequired[list[_RequestFieldValue]]]
+    email: NotRequired[str]  # Whitelisted
+    firstName: NotRequired[str]  # Whitelisted
+    lastName: NotRequired[str]  # Whitelisted
+    phone: NotRequired[str]  # Whitelisted
+    fieldValues: NotRequired[list[_RequestFieldValue]]  # Whitelisted
 
 
 class _UpdateContactRequest(TypedDict):
@@ -120,12 +120,12 @@ _CustomFieldAssociatedService = Literal[
 class _CreateCustomFieldRequestData(TypedDict):
     title: ReadOnly[str]
     type: ReadOnly[_CustomFieldType]
-    descript: ReadOnly[NotRequired[str]]
-    perstag: ReadOnly[NotRequired[str]]
-    defval: ReadOnly[NotRequired[str]]
+    descript: NotRequired[str]  # Whitelisted
+    perstag: NotRequired[str]  # Whitelisted
+    defval: NotRequired[str]  # Whitelisted
     visible: ReadOnly[NotRequired[bool]]
-    service: ReadOnly[NotRequired[_CustomFieldAssociatedService]]
-    ordernum: ReadOnly[NotRequired[int]]
+    service: NotRequired[_CustomFieldAssociatedService]  # Whitelisted
+    ordernum: NotRequired[int]  # Whitelisted
     isrequired: ReadOnly[bool]  # NotRequired? textarea?
 
 

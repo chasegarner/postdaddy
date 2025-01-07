@@ -188,7 +188,7 @@ RedditThirdPartyUploadProvider = Literal["imgur", "redgifs", "imgvault"]
 class RedditPostContentUploadInfo(TypedDict):
     url: ReadOnly[str]
     provider: ReadOnly[RedditThirdPartyUploadProvider]
-    username: ReadOnly[NotRequired[str]]
+    username: NotRequired[str]  # Whitelisted
     deleted: ReadOnly[NotRequired[Literal[True]]]
 
 

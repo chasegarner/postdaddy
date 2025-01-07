@@ -18,8 +18,8 @@ class _CognitoPreSignUpRequest(TypedDict):
 
 
 class _CognitoPreSignUpResponse(TypedDict, total=False):
-    autoConfirmUser: ReadOnly[bool]
-    autoVerifyEmail: ReadOnly[bool]
+    autoConfirmUser: bool  # Whitelisted
+    autoVerifyEmail: bool  # Whitelisted
     autoVerifyPhone: ReadOnly[bool]
 
 

@@ -84,7 +84,7 @@ EmailTemplate = (
 
 class _Recipient(TypedDict):
     email: ReadOnly[str]
-    name: ReadOnly[NotRequired[str]]
+    name: NotRequired[str]  # Whitelisted
 
 
 class EmailPayload(TypedDict):

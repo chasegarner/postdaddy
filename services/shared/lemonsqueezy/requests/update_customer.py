@@ -2,12 +2,12 @@ from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 
 class _LemonsqueezyUpdateCustomerRequestAttributes(TypedDict):
-    name: ReadOnly[NotRequired[str]]
-    email: ReadOnly[NotRequired[str]]
-    city: ReadOnly[NotRequired[str]]
-    region: ReadOnly[NotRequired[str]]
-    country: ReadOnly[NotRequired[str]]
-    status: ReadOnly[NotRequired[Literal["archived"]]]
+    name: NotRequired[str]  # Whitelisted
+    email: NotRequired[str]  # Whitelisted
+    city: NotRequired[str]  # Whitelisted
+    region: NotRequired[str]  # Whitelisted
+    country: NotRequired[str]  # Whitelisted
+    status: NotRequired[Literal["archived"]]  # Whitelisted
 
 
 class _LemonsqueezyUpdateCustomerRequestInner(TypedDict):

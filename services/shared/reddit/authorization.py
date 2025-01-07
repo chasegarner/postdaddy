@@ -698,8 +698,10 @@ class TokenGetter:
                 return None
             if session is None:
                 return None
-            last_access_token["token"] = session.access_token
-            last_access_token["expiry"] = session.expiry_time
+            last_access_token = {
+                "token": session.access_token,
+                "expiry": session.expiry_time,
+            }
 
         self._stored_tokens[account_identifier] = last_access_token
 

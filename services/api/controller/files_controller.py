@@ -83,13 +83,15 @@ class FilesController:
         content_classification: ContentClassification | None,
         subreddit_filter: RedditPostDestinationFilter | None,
     ) -> _FilesCursor:
-        filters: ContentFilters = {}
-        if tag:
-            filters["tags"] = [tag]
-        if content_type:
-            filters["types"] = [content_type]
-        if content_classification:
-            filters["classifications"] = [content_classification]
+        filters: ContentFilters = {
+            "classifications": (
+                None if content_classification is None else [content_classification]
+            ),
+            "filename_starts_with": None,
+            "mime_types": None,
+            "tags": None if tag is None else [tag],
+            "types": None if content_type is None else [content_type],
+        }
 
         if subreddit_filter:
             filter_function = functools.partial(

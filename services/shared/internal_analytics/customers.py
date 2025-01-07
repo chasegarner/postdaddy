@@ -42,7 +42,7 @@ class _UserLocationData(TypedDict):
     continent: ReadOnly[str]
     country: ReadOnly[str]
     city: ReadOnly[str]
-    region: ReadOnly[NotRequired[str]]
+    region: ReadOnly[str | None]
     in_eu: ReadOnly[bool]
     timezone: ReadOnly[str]
     is_anonymous: ReadOnly[bool]
@@ -91,15 +91,15 @@ class _SignUpRow(TypedDict):
 
 class _UserVisibleInnerSignUpData(TypedDict):
     source: ReadOnly[str]
-    medium: ReadOnly[NotRequired[str]]
-    campaign: ReadOnly[NotRequired[str]]
-    term: ReadOnly[NotRequired[str]]
-    user_agent: ReadOnly[NotRequired[str]]
+    medium: NotRequired[str]  # Whitelisted
+    campaign: NotRequired[str]  # Whitelisted
+    term: NotRequired[str]  # Whitelisted
+    user_agent: NotRequired[str]  # Whitelisted
     ip: ReadOnly[str]
-    language: ReadOnly[NotRequired[str]]
-    timezone: ReadOnly[NotRequired[str]]
-    screen_size: ReadOnly[NotRequired[_ScreenSize]]
-    location: ReadOnly[NotRequired[_UserLocationData]]
+    language: NotRequired[str]  # Whitelisted
+    timezone: NotRequired[str]  # Whitelisted
+    screen_size: NotRequired[_ScreenSize]  # Whitelisted
+    location: NotRequired[_UserLocationData]  # Whitelisted
     initial_email_address: ReadOnly[str]
     marketing_opt_in: ReadOnly[bool]
     using_social: ReadOnly[bool]
@@ -110,9 +110,9 @@ class _UserVisibleSignUpRow(TypedDict):
     email_address: ReadOnly[str]
     timestamp: ReadOnly[str]
     sign_up: ReadOnly[_UserVisibleInnerSignUpData]
-    conversion_considered: ReadOnly[NotRequired[_ConversionConsideredInfo]]
-    conversion: ReadOnly[NotRequired[_ConversionInfo]]
-    account_deletion: ReadOnly[NotRequired[_AccountDeletedInfo]]
+    conversion_considered: NotRequired[_ConversionConsideredInfo]  # Whitelisted
+    conversion: NotRequired[_ConversionInfo]  # Whitelisted
+    account_deletion: NotRequired[_AccountDeletedInfo]  # Whitelisted
 
 
 # class _AccountDeletionRow(TypedDict):
@@ -186,12 +186,26 @@ class CustomerAnalyticsManager:
                 "user_type": ip_info["traits"]["user_type"],
                 "timezone": ip_info["location"]["time_zone"],
                 "using_proxy": using_proxy,
+                "region": region,
             }
 
-            if region:
-                location["region"] = region
-
         source_value = source.lower() if source is not None else "direct"
+
+        if (
+            screen_x is not None
+            and screen_y is not None
+            and pixel_ratio is not None
+            and screen_x > 0
+            and screen_y > 0
+            and pixel_ratio > 0
+        ):
+            screen_size: _ScreenSize | None = {
+                "width": screen_x,
+                "height": screen_y,
+                "ratio": pixel_ratio,
+            }
+        else:
+            screen_size = None
 
         sign_up_record: _SignUpRow = {
             _PARTITION_KEY_NAME: user_id,
@@ -208,7 +222,7 @@ class CustomerAnalyticsManager:
             "ip": ip,
             "language": language,
             "timezone": timezone,
-            "screen_size": None,
+            "screen_size": screen_size,
             "initial_email_address": email_address.lower(),
             "location": location,
             "email_address": email_address.lower(),
@@ -216,20 +230,6 @@ class CustomerAnalyticsManager:
             "conversion": None,
             "conversion_considered": {"latest_timestamp": None, "times": 0},
         }
-
-        if (
-            screen_x is not None
-            and screen_y is not None
-            and pixel_ratio is not None
-            and screen_x > 0
-            and screen_y > 0
-            and pixel_ratio > 0
-        ):
-            sign_up_record["screen_size"] = {
-                "width": screen_x,
-                "height": screen_y,
-                "ratio": pixel_ratio,
-            }
 
         self._table_adapter.write(sign_up_record)
 

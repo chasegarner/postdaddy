@@ -43,7 +43,7 @@ class _PeriodTerms(_TermsBase):
 class SubscriptionTerms(TypedDict):
     plan: ReadOnly[_PlanTerms]
     period: ReadOnly[_PeriodTerms]
-    pricing_tier: ReadOnly[NotRequired[str]]
+    pricing_tier: NotRequired[str]  # Whitelisted
 
 
 class _StagedDowngrade(TypedDict):

@@ -23,7 +23,7 @@ class PrawSubmitArgumentsBase(TypedDict):
     send_replies: ReadOnly[bool]
     nsfw: ReadOnly[bool]
     spoiler: ReadOnly[bool]
-    flair_id: ReadOnly[NotRequired[str]]
+    flair_id: NotRequired[str]  # Whitelisted
 
 
 class PrawSubmitTextContentArguments(PrawSubmitArgumentsBase):

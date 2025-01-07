@@ -1,6 +1,6 @@
 import abc
 from dataclasses import dataclass, field
-from typing import Generic, ReadOnly, TypedDict, TypeVar
+from typing import Final, Generic, ReadOnly, TypedDict, TypeVar
 
 from shared.error import PreconditionError
 
@@ -14,11 +14,11 @@ class ExpressionData(TypedDict):
     expression_string: ReadOnly[str]
 
 
-@dataclass(frozen=True)
+@dataclass  # Whitelisted
 class _AttributeHelper:
-    attribute_names: dict[str, str] = field(default_factory=dict)
-    _reverse_name: dict[str, str] = field(default_factory=dict)
-    attribute_values: dict[str, DynamoDbBaseTypes] = field(default_factory=dict)
+    attribute_names: Final[dict[str, str]] = field(default_factory=dict)
+    _reverse_name: Final[dict[str, str]] = field(default_factory=dict)
+    attribute_values: Final[dict[str, DynamoDbBaseTypes]] = field(default_factory=dict)
     _current_name: int = 0
     _current_value: int = 0
 

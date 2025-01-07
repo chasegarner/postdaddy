@@ -291,7 +291,9 @@ def get_access_checker(config: AppConfig, stage: str):
 
 
 def get_reddit_blacklist(config: AppConfig):
-    return {account.lower() for account in config["access"]["reddit_blacklist"]}
+    return frozenset(
+        account.lower() for account in config["access"]["reddit_blacklist"]
+    )
 
 
 def get_plan_types(config: PricingConfig, category: PricingCategories):

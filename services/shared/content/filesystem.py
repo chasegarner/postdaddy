@@ -78,7 +78,7 @@ class _BaseRawFileRecord(_ContentRowKeys):
     uploaded_by: ReadOnly[str]
     source: ReadOnly[ContentSource]
     comment: ReadOnly[str]
-    tags: ReadOnly[NotRequired[set[str]]]
+    tags: NotRequired[set[str]]  # Whitelisted
 
 
 class _AnimationImageRawFileRecord(_BaseRawFileRecord):
@@ -279,12 +279,12 @@ _MAXIMUM_TAGS_PER_FILE: Final = 20
 _MAXIMUM_TAGS_PER_PRINCIPAL: Final = 1000
 
 
-class ContentFilters(TypedDict, total=False):
-    filename_starts_with: ReadOnly[str]
-    classifications: ReadOnly[list[ContentClassification]]
-    tags: ReadOnly[list[str]]
-    mime_types: ReadOnly[list[str]]
-    types: ReadOnly[list[ContentType]]
+class ContentFilters(TypedDict):
+    filename_starts_with: ReadOnly[str | None]
+    classifications: ReadOnly[list[ContentClassification] | None]
+    tags: ReadOnly[list[str] | None]
+    mime_types: ReadOnly[list[str] | None]
+    types: ReadOnly[list[ContentType] | None]
     # TODO: Future filters
     # uploaded_date_range: ReadOnly[list[str]]
     # last_posted_range: ReadOnly[list[str]]
@@ -310,29 +310,36 @@ class ContentFilesystem:
         self, principal_id: str, file_id: str, file_attributes: NewFileAttributes
     ):
         try:
-            self._attempt_add_file(principal_id, file_id, file_attributes)
+            self._attempt_add_file(
+                principal_id, file_id, file_attributes["filename"], file_attributes
+            )
         except FilenameInUseError as e:
-            original_filename = file_attributes["filename"]
             date_suffix = f"_{get_iso_time_string()}"
-            file_attributes["filename"] = (
-                original_filename[: (_MAXIMUM_FILENAME_LENGTH - len(date_suffix))]
+            new_filename = (
+                file_attributes["filename"][
+                    : (_MAXIMUM_FILENAME_LENGTH - len(date_suffix))
+                ]
                 + date_suffix
             )
             try:
-                self._attempt_add_file(principal_id, file_id, file_attributes)
+                self._attempt_add_file(
+                    principal_id, file_id, new_filename, file_attributes
+                )
             except FilenameInUseError:
                 raise e
 
     def _attempt_add_file(
-        self, principal_id: str, file_id: str, file_attributes: NewFileAttributes
+        self,
+        principal_id: str,
+        file_id: str,
+        filename: str,
+        file_attributes: NewFileAttributes,
     ):
-        filename = _validate_filename(file_attributes["filename"])
+        filename = _validate_filename(filename)
         base_record: _BaseRawFileRecord = {
             _PARTITION_KEY_NAME: principal_id,
             _SORT_KEY_NAME: _make_skey_value(file_id),
-            "sk2": _compute_filename_sort_key(
-                file_attributes["filename"], file_attributes["upload_date"]
-            ),
+            "sk2": _compute_filename_sort_key(filename, file_attributes["upload_date"]),
             "v": "v1",
             "upload_date": file_attributes["upload_date"],
             "last_modified": file_attributes["upload_date"],
@@ -623,6 +630,7 @@ class ContentFilesystem:
     def _resolve_initial_tags_for_file(
         self, principal_id: str, tags_to_add: frozenset[str]
     ):
+        # TODO (Immut): This is kind of fucked
         if not tags_to_add:
             return None
 
@@ -724,7 +732,13 @@ class ContentFilesystem:
                 principal_id,
                 sort_by="upload_date",
                 ascending=True,
-                filters={},
+                filters={
+                    "classifications": None,
+                    "filename_starts_with": None,
+                    "mime_types": None,
+                    "tags": None,
+                    "types": None,
+                },
                 metadata_filters={},
             )
 
@@ -858,7 +872,7 @@ class ContentFilesystem:
 
         filter_contents: list[Expression] = []
 
-        filename_starts_with = filters.get("filename_starts_with")
+        filename_starts_with = filters["filename_starts_with"]
         if filename_starts_with:
             filename_starts_with = f"file_{filename_starts_with}"
         else:
@@ -869,7 +883,7 @@ class ContentFilesystem:
                 BeginsWithFunctionExpression("sk2", filename_starts_with.lower())
             )
 
-        if (classification_values := filters.get("classifications")) is not None:
+        if (classification_values := filters["classifications"]) is not None:
             filter_contents.append(
                 OrExpression(
                     [
@@ -879,19 +893,19 @@ class ContentFilesystem:
                 )
             )
 
-        if (mime_types := filters.get("mime_types")) is not None:
+        if (mime_types := filters["mime_types"]) is not None:
             filter_contents.append(
                 InExpression("mime", [mime_type.lower() for mime_type in mime_types])
             )
 
-        if (content_types := filters.get("types")) is not None:
+        if (content_types := filters["types"]) is not None:
             filter_contents.append(
                 InExpression(
                     "type", [content_type.lower() for content_type in content_types]
                 )
             )
 
-        if (tags := filters.get("tags")) is not None:
+        if (tags := filters["tags"]) is not None:
             filter_contents.append(
                 AndExpression([ContainsFunctionExpression("tags", tag) for tag in tags])
             )

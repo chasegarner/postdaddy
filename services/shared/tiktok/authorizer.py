@@ -266,13 +266,15 @@ class TikTokConnectionsAccessor:
         user_information = self._tiktok_adapter.get_user_info(
             authorization_data["access_token"],
             # {"avatar_url", "display_name", "is_verified", "profile_deep_link"},
-            {
-                "open_id",
-                "avatar_url",
-                "display_name",
-                "profile_deep_link",
-                "is_verified",
-            },
+            frozenset(
+                [
+                    "open_id",
+                    "avatar_url",
+                    "display_name",
+                    "profile_deep_link",
+                    "is_verified",
+                ]
+            ),
         )
 
         if not user_information:
