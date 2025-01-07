@@ -1,7 +1,7 @@
 from dataclasses import KW_ONLY, dataclass
 from decimal import Decimal
 import logging
-from typing import Any, Literal, NotRequired, TypedDict, cast
+from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from shared.cognito import HighLevelCognitoClient
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -27,25 +27,25 @@ _MARKETING_EMAIL_TYPE_TO_KEY_NAME: dict[MarketingEmailType, str] = {
 
 
 class _MarketingEmailPreferences(TypedDict):
-    product_updates: bool
-    product_offers: bool
-    product_feedback: NotRequired[bool]
+    product_updates: ReadOnly[bool]
+    product_offers: ReadOnly[bool]
+    product_feedback: ReadOnly[NotRequired[bool]]
 
 
 class _UserMarketingInfo(TypedDict):
-    contact_id: int | Decimal | None
-    tier: MarketingTier
-    preferences: _MarketingEmailPreferences
+    contact_id: ReadOnly[int | Decimal | None]
+    tier: ReadOnly[MarketingTier]
+    preferences: ReadOnly[_MarketingEmailPreferences]
 
 
 class _UserRecord(TypedDict):
-    id: str
-    sk: Literal["user"]
-    email: str
-    verified: bool
-    name: str
-    marketing: _UserMarketingInfo
-    banned: NotRequired[bool]
+    id: ReadOnly[str]
+    sk: ReadOnly[Literal["user"]]
+    email: ReadOnly[str]
+    verified: ReadOnly[bool]
+    name: ReadOnly[str]
+    marketing: ReadOnly[_UserMarketingInfo]
+    banned: ReadOnly[NotRequired[bool]]
 
 
 @dataclass(frozen=True)

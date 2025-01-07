@@ -1,7 +1,7 @@
 import abc
 from collections.abc import Mapping
 import logging
-from typing import Any, Literal, NotRequired, TypedDict, TypeVar
+from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, TypeVar
 
 from boto3.dynamodb.types import TypeDeserializer
 
@@ -9,27 +9,29 @@ logger = logging.getLogger(__name__)
 
 
 class DynamoRecordInfo(TypedDict):
-    ApproximateCreationDateTime: int
-    SequenceNumber: str
-    SizeBytes: int
-    StreamViewType: Literal["KEYS_ONLY", "NEW_IMAGE", "OLD_IMAGE", "NEW_AND_OLD_IMAGES"]
-    Keys: NotRequired[dict[str, Any]]
-    NewImage: NotRequired[dict[str, Any]]
-    OldImage: NotRequired[dict[str, Any]]
+    ApproximateCreationDateTime: ReadOnly[int]
+    SequenceNumber: ReadOnly[str]
+    SizeBytes: ReadOnly[int]
+    StreamViewType: ReadOnly[
+        Literal["KEYS_ONLY", "NEW_IMAGE", "OLD_IMAGE", "NEW_AND_OLD_IMAGES"]
+    ]
+    Keys: ReadOnly[NotRequired[dict[str, Any]]]
+    NewImage: ReadOnly[NotRequired[dict[str, Any]]]
+    OldImage: ReadOnly[NotRequired[dict[str, Any]]]
 
 
 class StreamRecord(TypedDict):
-    eventID: str
-    eventName: Literal["INSERT", "MODIFY", "REMOVE"]
-    eventVersion: str
-    eventSource: Literal["aws:dynamodb"]
-    awsRegion: str
-    dynamodb: DynamoRecordInfo
-    eventSourceARN: str
+    eventID: ReadOnly[str]
+    eventName: ReadOnly[Literal["INSERT", "MODIFY", "REMOVE"]]
+    eventVersion: ReadOnly[str]
+    eventSource: ReadOnly[Literal["aws:dynamodb"]]
+    awsRegion: ReadOnly[str]
+    dynamodb: ReadOnly[DynamoRecordInfo]
+    eventSourceARN: ReadOnly[str]
 
 
 class StreamEvent(TypedDict):
-    Records: list[StreamRecord]
+    Records: ReadOnly[list[StreamRecord]]
 
 
 class TableEventHandler(metaclass=abc.ABCMeta):

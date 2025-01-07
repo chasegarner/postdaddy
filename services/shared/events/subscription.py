@@ -1,11 +1,11 @@
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 from shared.events.model import EventCore, EventType
 
 
 class SubscriptionDowngradedEventPayload(TypedDict):
-    subscription_id: str
-    new_variant_id: str
+    subscription_id: ReadOnly[str]
+    new_variant_id: ReadOnly[str]
 
 
 class SubscriptionDowngradedEvent(

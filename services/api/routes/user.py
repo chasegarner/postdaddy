@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 from api.admin_controller import UserNotFoundError
 from api.router import admin_controller, router, user_operations_controller
@@ -11,7 +11,7 @@ from shared.tc import trycast
 
 
 class _UpdateNameRequest(TypedDict):
-    name: str
+    name: ReadOnly[str]
 
 
 @router.authorized_route("/user/name", method=HttpMethod.PUT)
@@ -81,7 +81,7 @@ def update_password(context: RequestContext, principal: Principal):
 
 
 class _UpdateSubscriptionRequest(TypedDict):
-    type: Literal["product_updates", "product_offers", "product_feedback"]
+    type: ReadOnly[Literal["product_updates", "product_offers", "product_feedback"]]
 
 
 @router.authorized_route("/user/marketing/subscribe", method=HttpMethod.PUT)
@@ -115,7 +115,7 @@ def unsubscribe_user_from_markering_email(
 
 
 class _FindIdRequest(TypedDict):
-    id: str
+    id: ReadOnly[str]
 
 
 @router.authorized_route(
@@ -136,7 +136,7 @@ def find_entity_id_or_email(context: RequestContext, _principal: Principal):
 
 
 class _BanUnbanRequest(TypedDict):
-    id: str
+    id: ReadOnly[str]
 
 
 @router.authorized_route("/admin/user/ban", method=HttpMethod.PUT, authorizer=is_admin)

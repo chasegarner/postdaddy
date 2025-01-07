@@ -3,7 +3,7 @@ import contextlib
 from http import HTTPStatus
 import json
 import logging
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, ReadOnly, TypedDict, cast
 
 import httpx
 
@@ -19,73 +19,73 @@ logger = logging.getLogger(__name__)
 
 
 class RedditAccessTokenPayload(TypedDict):
-    access_token: str
-    refresh_token: str | None
-    token_type: str
-    expires_in: int
-    scope: str
+    access_token: ReadOnly[str]
+    refresh_token: ReadOnly[str | None]
+    token_type: ReadOnly[str]
+    expires_in: ReadOnly[int]
+    scope: ReadOnly[str]
 
 
 class RedditIdentityResponse(TypedDict):
-    snoovatar_img: str
-    created_utc: float
-    comment_karma: int
-    link_karma: int
-    is_suspended: bool
-    verified: bool
-    name: str
+    snoovatar_img: ReadOnly[str]
+    created_utc: ReadOnly[float]
+    comment_karma: ReadOnly[int]
+    link_karma: ReadOnly[int]
+    is_suspended: ReadOnly[bool]
+    verified: ReadOnly[bool]
+    name: ReadOnly[str]
 
 
 class RedditSecret(TypedDict):
-    client_id: str
-    client_secret: str
+    client_id: ReadOnly[str]
+    client_secret: ReadOnly[str]
 
 
 class _AllowedPostTypes(TypedDict):
-    images: bool
-    text: bool
-    videos: bool
-    links: bool
-    spoilers: bool
+    images: ReadOnly[bool]
+    text: ReadOnly[bool]
+    videos: ReadOnly[bool]
+    links: ReadOnly[bool]
+    spoilers: ReadOnly[bool]
 
 
 class RedditAutocompleteV1Entry(TypedDict):
-    numSubscribers: int
-    name: str
-    allowedPostTypes: _AllowedPostTypes
-    id: str
-    primaryColor: str
-    communityIcon: str
-    icon: str
+    numSubscribers: ReadOnly[int]
+    name: ReadOnly[str]
+    allowedPostTypes: ReadOnly[_AllowedPostTypes]
+    id: ReadOnly[str]
+    primaryColor: ReadOnly[str]
+    communityIcon: ReadOnly[str]
+    icon: ReadOnly[str]
 
 
 class RedditAutocompleteV1Response(TypedDict):
-    subreddits: list[RedditAutocompleteV1Entry]
+    subreddits: ReadOnly[list[RedditAutocompleteV1Entry]]
 
 
 class RedditPostRequirementsV1Response(TypedDict):
-    body_blacklisted_strings: list[str]
-    body_regexes: list[str]
-    body_required_strings: list[str]
-    body_restriction_policy: Literal["none", "notAllowed", "required"]
-    body_text_max_length: int | None
-    body_text_min_length: int | None
-    domain_blacklist: list[str]
-    domain_whitelist: list[str]
-    gallery_captions_requirement: Literal["none"]
-    gallery_max_items: int | None
-    gallery_min_items: int | None
-    gallery_urls_requirement: Literal["none"]
-    guidelines_display_policy: None
-    guidelines_text: str | None
-    is_flair_required: bool
-    link_repost_age: int | None
-    link_restriction_policy: Literal["none", "blacklist", "whitelist"]
-    title_blacklisted_strings: list[str]
-    title_regexes: list[str]
-    title_required_strings: list[str]
-    title_text_max_length: int | None
-    title_text_min_length: int | None
+    body_blacklisted_strings: ReadOnly[list[str]]
+    body_regexes: ReadOnly[list[str]]
+    body_required_strings: ReadOnly[list[str]]
+    body_restriction_policy: ReadOnly[Literal["none", "notAllowed", "required"]]
+    body_text_max_length: ReadOnly[int | None]
+    body_text_min_length: ReadOnly[int | None]
+    domain_blacklist: ReadOnly[list[str]]
+    domain_whitelist: ReadOnly[list[str]]
+    gallery_captions_requirement: ReadOnly[Literal["none"]]
+    gallery_max_items: ReadOnly[int | None]
+    gallery_min_items: ReadOnly[int | None]
+    gallery_urls_requirement: ReadOnly[Literal["none"]]
+    guidelines_display_policy: ReadOnly[None]
+    guidelines_text: ReadOnly[str | None]
+    is_flair_required: ReadOnly[bool]
+    link_repost_age: ReadOnly[int | None]
+    link_restriction_policy: ReadOnly[Literal["none", "blacklist", "whitelist"]]
+    title_blacklisted_strings: ReadOnly[list[str]]
+    title_regexes: ReadOnly[list[str]]
+    title_required_strings: ReadOnly[list[str]]
+    title_text_max_length: ReadOnly[int | None]
+    title_text_min_length: ReadOnly[int | None]
 
 
 class RedditClient:

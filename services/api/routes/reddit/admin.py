@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 from api.router import admin_controller, controller, router
 from shared.common_routing import is_admin
@@ -10,7 +10,7 @@ from shared.tc import trycast
 
 
 class _ConnectServiceAccountRequest(TypedDict):
-    type: Literal["indexing", "indexing_sfw"]
+    type: ReadOnly[Literal["indexing", "indexing_sfw"]]
 
 
 @router.authorized_route(
@@ -51,9 +51,9 @@ def get_service_reddit_accounts(_context: RequestContext, _principal: Principal)
 
 
 class _GrantComplimentarySubscriptionOfferRequest(TypedDict):
-    email: str
-    plan: str
-    period: SubscriptionPeriod
+    email: ReadOnly[str]
+    plan: ReadOnly[str]
+    period: ReadOnly[SubscriptionPeriod]
 
 
 @router.authorized_route(
@@ -77,7 +77,7 @@ def grant_complimentary_subscription_offer(
 
 
 class _RevokeComplimentarySubscriptionOfferRequest(TypedDict):
-    email: str
+    email: ReadOnly[str]
 
 
 @router.authorized_route(
@@ -101,8 +101,8 @@ def revoke_complimentary_subscription_offer(
 
 
 class _GrantSubscriptionPricingTierLock(TypedDict):
-    email: str
-    tier: str
+    email: ReadOnly[str]
+    tier: ReadOnly[str]
 
 
 @router.authorized_route(
@@ -130,7 +130,7 @@ def grant_pricing_tier_lock(
 
 
 class _RevokeSubscriptionPricingTierLock(TypedDict):
-    email: str
+    email: ReadOnly[str]
 
 
 @router.authorized_route(

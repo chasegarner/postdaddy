@@ -1,5 +1,5 @@
 import functools
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 from shared.content.filesystem import (
     ContentClassification,
@@ -30,13 +30,13 @@ from shared.usage import UsageManager
 
 
 class _InnerFilesCursor(TypedDict):
-    query: QueryOpArgs
-    sr: None
+    query: ReadOnly[QueryOpArgs]
+    sr: ReadOnly[None]
 
 
 class _FilesCursor(TypedDict):
-    files: list[FileRecord]
-    cursor: str | None
+    files: ReadOnly[list[FileRecord]]
+    cursor: ReadOnly[str | None]
 
 
 class FilesController:

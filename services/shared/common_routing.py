@@ -1,7 +1,7 @@
 from collections.abc import Callable
 import functools
 from http import HTTPStatus
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, ReadOnly, TypedDict
 import zoneinfo
 
 from aws_lambda_powertools import Tracer
@@ -20,15 +20,15 @@ tracer = Tracer()
 
 
 class _SpoofedUser(TypedDict):
-    spoofed: Literal[True]
-    user: User
-    spoofing_user: User
+    spoofed: ReadOnly[Literal[True]]
+    user: ReadOnly[User]
+    spoofing_user: ReadOnly[User]
 
 
 class _NonSpoofedUser(TypedDict):
-    spoofed: Literal[False]
-    user: User
-    spoofing_user: None
+    spoofed: ReadOnly[Literal[False]]
+    user: ReadOnly[User]
+    spoofing_user: ReadOnly[None]
 
 
 AuthorizedUser = _SpoofedUser | _NonSpoofedUser

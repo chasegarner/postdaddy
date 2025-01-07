@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, ReadOnly, TypedDict
 
 from aws_lambda_powertools import Tracer
 
@@ -56,18 +56,18 @@ _dlq_adapter = SqsAdapter(_PAYMENT_WEBHOOK_DLQ_URL)
 
 
 class _WebhookData(TypedDict):
-    name: str
-    body: dict[str, Any]
+    name: ReadOnly[str]
+    body: ReadOnly[dict[str, Any]]
 
 
 class _ValidationSuccess(TypedDict):
-    type: Literal["success"]
-    webhook: _WebhookData
+    type: ReadOnly[Literal["success"]]
+    webhook: ReadOnly[_WebhookData]
 
 
 class _ValidationFailure(TypedDict):
-    type: Literal["error"]
-    reason: str
+    type: ReadOnly[Literal["error"]]
+    reason: ReadOnly[str]
 
 
 _ValidationResult = _ValidationSuccess | _ValidationFailure

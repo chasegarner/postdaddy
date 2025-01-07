@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 import logging
 import math
 import random
-from typing import Any, TypedDict, cast
+from typing import Any, ReadOnly, TypedDict, cast
 
 from shared.date import get_epoch_with_offset, get_iso_time_string, now
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -34,13 +34,13 @@ logger = logging.getLogger(__name__)
 
 
 class OneTimeRetryConfig(TypedDict):
-    max_retries: int
-    # delay_in_seconds: NotRequired[int]
+    max_retries: ReadOnly[int]
+    # delay_in_seconds: ReadOnly[NotRequired[int]]
 
 
 class ScheduledRetryConfig(TypedDict):
-    max_retries: int
-    strategy: RetryStrategy
+    max_retries: ReadOnly[int]
+    strategy: ReadOnly[RetryStrategy]
 
 
 class EventManager:

@@ -1,7 +1,7 @@
 import abc
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any, NotRequired, TypedDict, cast
+from typing import Any, NotRequired, ReadOnly, TypedDict, cast
 
 from indexing.handlers.operations.top_listings import (
     InfoGetter,
@@ -14,20 +14,20 @@ from shared.dynamo import DynamoAdapter
 
 
 class TopListingsIndexRow(TypedDict):
-    id: str
-    sort_key: str
-    last_updated: str
-    failed: bool
-    index_version: int | Decimal
-    row_count: int | Decimal
-    media_row_count: int | Decimal
+    id: ReadOnly[str]
+    sort_key: ReadOnly[str]
+    last_updated: ReadOnly[str]
+    failed: ReadOnly[bool]
+    index_version: ReadOnly[int | Decimal]
+    row_count: ReadOnly[int | Decimal]
+    media_row_count: ReadOnly[int | Decimal]
 
 
 class TopListingsDataRow(TypedDict):
-    id: str
-    sort_key: str
-    data: TitleInfo
-    sk2: NotRequired[str]
+    id: ReadOnly[str]
+    sort_key: ReadOnly[str]
+    data: ReadOnly[TitleInfo]
+    sk2: ReadOnly[NotRequired[str]]
 
 
 @dataclass

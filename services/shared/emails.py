@@ -1,6 +1,6 @@
 import logging
 from time import time
-from typing import TypedDict, cast
+from typing import ReadOnly, TypedDict, cast
 
 from shared.date import get_iso_time_string, was_at_least_x_minutes_ago_iso
 from shared.dynamo import DynamoAdapter
@@ -17,17 +17,17 @@ THREE_MINUTES_IN_SECONDS = 60 * 3
 
 
 class EmailConfirmRecord(TypedDict):
-    auth_id: str
-    confirmation_id: str
-    time_last_sent: str
-    email_address: str
+    auth_id: ReadOnly[str]
+    confirmation_id: ReadOnly[str]
+    time_last_sent: ReadOnly[str]
+    email_address: ReadOnly[str]
 
 
 class EmailChangeRecord(TypedDict):
-    auth_id: str
-    ttl: int
-    confirmation_id: str
-    new_email: str
+    auth_id: ReadOnly[str]
+    ttl: ReadOnly[int]
+    confirmation_id: ReadOnly[str]
+    new_email: ReadOnly[str]
 
 
 class EmailSender:

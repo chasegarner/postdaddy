@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 import logging
 from time import time
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, ReadOnly, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import OauthAccountConnectionAdapter
@@ -29,14 +29,14 @@ _FIVE_MINUTES_IN_SECONDS = 60 * 5
 
 
 class _TikTokAuthorizationResponseSuccess(TypedDict):
-    code: str
-    scopes: str
-    state: str
+    code: ReadOnly[str]
+    scopes: ReadOnly[str]
+    state: ReadOnly[str]
 
 
 class _TikTokAuthorizationResponseFailure(TypedDict):
-    error: str
-    error_description: str
+    error: ReadOnly[str]
+    error_description: ReadOnly[str]
 
 
 _TikTokAuthorizationResponse = (
@@ -45,52 +45,52 @@ _TikTokAuthorizationResponse = (
 
 
 class _TikTokAuthorization(TypedDict):
-    access_token: str
-    access_token_expiry: int | Decimal
-    refresh_token: str
-    refresh_token_expiry: int | Decimal
-    scope: set[str]
-    expired: bool
-    authorized: bool
+    access_token: ReadOnly[str]
+    access_token_expiry: ReadOnly[int | Decimal]
+    refresh_token: ReadOnly[str]
+    refresh_token_expiry: ReadOnly[int | Decimal]
+    scope: ReadOnly[set[str]]
+    expired: ReadOnly[bool]
+    authorized: ReadOnly[bool]
 
 
 class _TikTokTokensRecord(_TikTokAuthorization):
-    id: str
-    sk: str
-    open_id: str
-    service: Literal["tiktok"]
-    directive: Literal[
-        "tiktok_expiry_warning"
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    open_id: ReadOnly[str]
+    service: ReadOnly[Literal["tiktok"]]
+    directive: ReadOnly[
+        Literal["tiktok_expiry_warning"]
     ]  # TODO: Send an email when refresh_token is 1 month from expiration
 
 
 class _TikTokSettingsRecord(TypedDict):
-    id: str
-    sk: str
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
 
 
 class TikTokAccountInfoRecord(TypedDict):
-    service: Literal["tiktok"]
-    id: str
-    sk: str
-    open_id: str
-    display_name: str
-    avatar: str
-    url: str
+    service: ReadOnly[Literal["tiktok"]]
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    open_id: ReadOnly[str]
+    display_name: ReadOnly[str]
+    avatar: ReadOnly[str]
+    url: ReadOnly[str]
     ## DUNNO if I need all these
-    verified: bool
-    expired: bool
-    authorized: bool
+    verified: ReadOnly[bool]
+    expired: ReadOnly[bool]
+    authorized: ReadOnly[bool]
 
 
 class UserFacingTikTokAccountInfo(TypedDict):
-    id: str
-    name: str
-    avatar: str
-    url: str
-    verified: bool
-    expired: bool
-    authorized: bool
+    id: ReadOnly[str]
+    name: ReadOnly[str]
+    avatar: ReadOnly[str]
+    url: ReadOnly[str]
+    verified: ReadOnly[bool]
+    expired: ReadOnly[bool]
+    authorized: ReadOnly[bool]
 
 
 class TikTokAuthorizer:

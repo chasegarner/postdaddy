@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import StrEnum
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 PostType = Literal["standalone", "content"]
 
@@ -22,72 +22,74 @@ class PostStatus(StrEnum):
 
 
 class PostMetadataBase(TypedDict):
-    entity_id: str
-    context_id: str
-    sort_key: str
-    composite_key: str
-    calendar_key: str
-    date_updated: str
-    created_by: str
-    last_updated_by: str
-    date_created: str
-    posted_date: str | None
-    id: str
-    type: PostType
-    url: str | None
-    caveats: list[str]
+    entity_id: ReadOnly[str]
+    context_id: ReadOnly[str]
+    sort_key: ReadOnly[str]
+    composite_key: ReadOnly[str]
+    calendar_key: ReadOnly[str]
+    date_updated: ReadOnly[str]
+    created_by: ReadOnly[str]
+    last_updated_by: ReadOnly[str]
+    date_created: ReadOnly[str]
+    posted_date: ReadOnly[str | None]
+    id: ReadOnly[str]
+    type: ReadOnly[PostType]
+    url: ReadOnly[str | None]
+    caveats: ReadOnly[list[str]]
 
 
 class CompletedPostMixin(TypedDict):
-    lifecycle: Literal[LifecycleStatus.COMPLETED]
-    fire_date: str
-    status: Literal[PostStatus.COMPLETED]
+    lifecycle: ReadOnly[Literal[LifecycleStatus.COMPLETED]]
+    fire_date: ReadOnly[str]
+    status: ReadOnly[Literal[PostStatus.COMPLETED]]
 
 
 class AttentionPostMixin(TypedDict):
-    lifecycle: Literal[LifecycleStatus.ATTENTION]
-    fire_date: str
-    status: Literal[PostStatus.CANCELED, PostStatus.FAILED]
-    failure_codes: list[str]
+    lifecycle: ReadOnly[Literal[LifecycleStatus.ATTENTION]]
+    fire_date: ReadOnly[str]
+    status: ReadOnly[Literal[PostStatus.CANCELED, PostStatus.FAILED]]
+    failure_codes: ReadOnly[list[str]]
 
 
 class ScheduledPostMixin(TypedDict):
-    lifecycle: Literal[LifecycleStatus.SCHEDULED]
-    fire_date: str
-    status: Literal[PostStatus.PENDING, PostStatus.RESCHEDULED, PostStatus.SCHEDULED]
+    lifecycle: ReadOnly[Literal[LifecycleStatus.SCHEDULED]]
+    fire_date: ReadOnly[str]
+    status: ReadOnly[
+        Literal[PostStatus.PENDING, PostStatus.RESCHEDULED, PostStatus.SCHEDULED]
+    ]
 
 
 class DraftPostMixin(TypedDict):
-    lifecycle: Literal[LifecycleStatus.DRAFT]
-    status: Literal["draft"]
+    lifecycle: ReadOnly[Literal[LifecycleStatus.DRAFT]]
+    status: ReadOnly[Literal["draft"]]
 
 
 class AnalyticsMetadataBase(TypedDict):
     # The user or team ID
-    entity_id: str
+    entity_id: ReadOnly[str]
     # Used for generating the analytics view
     # "analytics_<context_id>_<post_date>_<post_uuid>"
-    sort_key: str
+    sort_key: ReadOnly[str]
     # composite_key required for fire_date index
-    composite_key: str
-    post_sort_key: str
-    posted_date: str
-    last_refreshed: str
-    times_refreshed: int | Decimal
-    deleted: bool
-    fire_date: str | None
-    type: Literal["analytics"]
+    composite_key: ReadOnly[str]
+    post_sort_key: ReadOnly[str]
+    posted_date: ReadOnly[str]
+    last_refreshed: ReadOnly[str]
+    times_refreshed: ReadOnly[int | Decimal]
+    deleted: ReadOnly[bool]
+    fire_date: ReadOnly[str | None]
+    type: ReadOnly[Literal["analytics"]]
 
 
 class DeletionMetadataBase(TypedDict):
-    entity_id: str
-    sort_key: str
+    entity_id: ReadOnly[str]
+    sort_key: ReadOnly[str]
     # composite_key required for fire_date index
-    composite_key: str
-    post_sort_key: str
-    analytics_sort_key: str
-    fire_date: str
-    type: Literal["deletion"]
+    composite_key: ReadOnly[str]
+    post_sort_key: ReadOnly[str]
+    analytics_sort_key: ReadOnly[str]
+    fire_date: ReadOnly[str]
+    type: ReadOnly[Literal["deletion"]]
 
 
 CancelPostFailureCode = Literal[

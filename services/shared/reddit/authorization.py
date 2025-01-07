@@ -2,7 +2,7 @@ import contextlib
 from dataclasses import dataclass
 import logging
 from time import time
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, ReadOnly, TypedDict, cast
 
 from shared.date import get_iso_time_string, get_iso_time_string_from_epoch
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -34,14 +34,19 @@ def _make_redirect_url(base_api_endpoint: str):
 
 
 class _AuthorizationSuccessResponse(TypedDict):
-    state: str
-    code: str
+    state: ReadOnly[str]
+    code: ReadOnly[str]
 
 
 class _AuthorizationErrorResponse(TypedDict):
-    state: str
-    error: Literal[
-        "access_denied", "unsupported_response_type", "invalid_scope", "invalid_request"
+    state: ReadOnly[str]
+    error: ReadOnly[
+        Literal[
+            "access_denied",
+            "unsupported_response_type",
+            "invalid_scope",
+            "invalid_request",
+        ]
     ]
 
 
@@ -64,64 +69,64 @@ class AuthorizedRedditSession:
 
 
 class _AccessTokenPayload(TypedDict):
-    access_token: str
-    refresh_token: str | None
-    token_type: str
-    expires_in: int
-    scope: str
+    access_token: ReadOnly[str]
+    refresh_token: ReadOnly[str | None]
+    token_type: ReadOnly[str]
+    expires_in: ReadOnly[int]
+    scope: ReadOnly[str]
 
 
 class RawRedditAccountInfoRow(TypedDict):
-    service: Literal["reddit"]
-    id: str
-    sk: str
-    username: str
-    date_added: str
-    authorized_by: str
-    avatar: str
-    link_karma: int
-    comment_karma: int
-    date_account_created: str
-    last_updated: str
-    is_suspended: bool
-    is_verified: bool
-    linked: bool
+    service: ReadOnly[Literal["reddit"]]
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    username: ReadOnly[str]
+    date_added: ReadOnly[str]
+    authorized_by: ReadOnly[str]
+    avatar: ReadOnly[str]
+    link_karma: ReadOnly[int]
+    comment_karma: ReadOnly[int]
+    date_account_created: ReadOnly[str]
+    last_updated: ReadOnly[str]
+    is_suspended: ReadOnly[bool]
+    is_verified: ReadOnly[bool]
+    linked: ReadOnly[bool]
 
 
 class RedditAccountInfo(TypedDict):
-    username: str
-    avatar: str
-    comment_karma: int
-    link_karma: int
-    is_verified: bool
-    is_suspended: bool
-    date_created: str
-    # score: str
-    last_updated: str
-    linked: bool
+    username: ReadOnly[str]
+    avatar: ReadOnly[str]
+    comment_karma: ReadOnly[int]
+    link_karma: ReadOnly[int]
+    is_verified: ReadOnly[bool]
+    is_suspended: ReadOnly[bool]
+    date_created: ReadOnly[str]
+    # score: ReadOnly[str]
+    last_updated: ReadOnly[str]
+    linked: ReadOnly[bool]
 
 
 class RedditAccountSettings(TypedDict):
-    username: str
-    redgifs_account: str | None
+    username: ReadOnly[str]
+    redgifs_account: ReadOnly[str | None]
 
 
 class _RawRedditAccountSettingsRow(TypedDict):
-    id: str
-    sk: str
-    account_name: str
-    redgifs_account: str | None
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    account_name: ReadOnly[str]
+    redgifs_account: ReadOnly[str | None]
 
 
 class _RawRedditAccountTokenRow(TypedDict):
-    id: str
-    sk: str
-    account_name: str
-    access_token: str
-    access_token_expiry: int
-    refresh_token: str
-    scope: set[str]
-    linked: bool
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    account_name: ReadOnly[str]
+    access_token: ReadOnly[str]
+    access_token_expiry: ReadOnly[int]
+    refresh_token: ReadOnly[str]
+    scope: ReadOnly[set[str]]
+    linked: ReadOnly[bool]
 
 
 _AccountConnectionError = Literal["banned", "denied", "quota", "unknown"]
@@ -665,8 +670,8 @@ class NonExistentConnectionError(Exception):
 
 
 class _TempToken(TypedDict):
-    token: str | None
-    expiry: int | None
+    token: ReadOnly[str | None]
+    expiry: ReadOnly[int | None]
 
 
 class TokenGetter:

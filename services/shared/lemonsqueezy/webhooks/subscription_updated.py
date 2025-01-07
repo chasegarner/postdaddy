@@ -1,4 +1,4 @@
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 from shared.lemonsqueezy.objects.subscription import (
     LemonsqueezySubscriptionWithRelationships,
@@ -6,10 +6,10 @@ from shared.lemonsqueezy.objects.subscription import (
 
 
 class _LemonsqueezySubscriptionCreatedWebhookMeta(TypedDict):
-    event_name: Literal["subscription_updated"]
-    custom_data: NotRequired[dict[str, str]]
+    event_name: ReadOnly[Literal["subscription_updated"]]
+    custom_data: ReadOnly[NotRequired[dict[str, str]]]
 
 
 class LemonsqueezySubscriptionUpdatedWebhook(TypedDict):
-    meta: _LemonsqueezySubscriptionCreatedWebhookMeta
-    data: LemonsqueezySubscriptionWithRelationships
+    meta: ReadOnly[_LemonsqueezySubscriptionCreatedWebhookMeta]
+    data: ReadOnly[LemonsqueezySubscriptionWithRelationships]

@@ -1,7 +1,7 @@
 import base64
 import logging
 import os
-from typing import Any, NotRequired, TypedDict, cast
+from typing import Any, NotRequired, ReadOnly, TypedDict, cast
 
 from authenticator.model import LinkageRequest
 from shared.cognito import HighLevelCognitoClient
@@ -12,31 +12,31 @@ from shared.sqs import SqsAdapter
 
 
 class _CognitoPreSignUpRequest(TypedDict):
-    userAttributes: dict[str, str]
-    validationData: NotRequired[dict[str, str]]
-    clientMetadata: NotRequired[dict[str, str]]
+    userAttributes: ReadOnly[dict[str, str]]
+    validationData: ReadOnly[NotRequired[dict[str, str]]]
+    clientMetadata: ReadOnly[NotRequired[dict[str, str]]]
 
 
 class _CognitoPreSignUpResponse(TypedDict, total=False):
-    autoConfirmUser: bool
-    autoVerifyEmail: bool
-    autoVerifyPhone: bool
+    autoConfirmUser: ReadOnly[bool]
+    autoVerifyEmail: ReadOnly[bool]
+    autoVerifyPhone: ReadOnly[bool]
 
 
 class _CallerContext(TypedDict):
-    awsSdkVersion: str
-    clientId: str
+    awsSdkVersion: ReadOnly[str]
+    clientId: ReadOnly[str]
 
 
 class CognitoPreSignUpEvent(TypedDict):
-    version: str
-    triggerSource: str
-    region: str
-    userPoolId: str
-    userName: str
-    callerContext: _CallerContext
-    request: _CognitoPreSignUpRequest
-    response: _CognitoPreSignUpResponse
+    version: ReadOnly[str]
+    triggerSource: ReadOnly[str]
+    region: ReadOnly[str]
+    userPoolId: ReadOnly[str]
+    userName: ReadOnly[str]
+    callerContext: ReadOnly[_CallerContext]
+    request: ReadOnly[_CognitoPreSignUpRequest]
+    response: ReadOnly[_CognitoPreSignUpResponse]
 
 
 _STAGE = os.environ.get("STAGE", "prod")

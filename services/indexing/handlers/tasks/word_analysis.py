@@ -1,6 +1,6 @@
 import abc
 from collections.abc import Callable
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 from indexing.handlers.operations.words import WordAnalysis, WordFrequency
 from indexing.task import DataEntry, IndexingTask, RunInfo
@@ -9,13 +9,13 @@ from shared.dynamo import DynamoAdapter
 
 
 class WordAnalysisRow(TypedDict):
-    id: str
-    sort_key: str
-    top_words: list[WordFrequency]
-    seen: int
-    last_updated: str
-    failed: bool
-    index_version: int
+    id: ReadOnly[str]
+    sort_key: ReadOnly[str]
+    top_words: ReadOnly[list[WordFrequency]]
+    seen: ReadOnly[int]
+    last_updated: ReadOnly[str]
+    failed: ReadOnly[bool]
+    index_version: ReadOnly[int]
 
 
 class BaseWordAnalysisTask(

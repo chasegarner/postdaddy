@@ -1,12 +1,14 @@
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 
 class _RedditPostSubmissionServiceSuspensionDetectionConfig(TypedDict):
-    enabled: bool
+    enabled: ReadOnly[bool]
 
 
 class RedditPostSubmissionServiceConfig(TypedDict):
-    suspension_detection: _RedditPostSubmissionServiceSuspensionDetectionConfig
+    suspension_detection: ReadOnly[
+        _RedditPostSubmissionServiceSuspensionDetectionConfig
+    ]
 
 
 DEFAULT_CONFIG: RedditPostSubmissionServiceConfig = {

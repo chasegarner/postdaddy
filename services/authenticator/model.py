@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 import logging
-from typing import Any, TypedDict, cast
+from typing import Any, ReadOnly, TypedDict, cast
 
 from marshmallow import (
     EXCLUDE,
@@ -51,7 +51,7 @@ class Credentials:
             )
         except MValidationError as e:
             logger.exception("Failed to parse credentials")
-            raise ValidationError(e.messages)  # type: ignore
+            raise ValidationError(e.messages)
         return cls(
             validated_data["username"].strip().lower(), validated_data["password"]
         )
@@ -61,7 +61,7 @@ class Credentials:
         try:
             validated_data = cast(dict[str, str], _SignInSchema().load(body))
         except MValidationError as e:
-            raise ValidationError(e.messages)  # type: ignore
+            raise ValidationError(e.messages)
         return cls(
             validated_data["username"].strip().lower(), validated_data["password"]
         )
@@ -71,7 +71,7 @@ class Credentials:
         try:
             validated_data = cast(dict[str, str], _EmailSchema().load(body))
         except MValidationError as e:
-            raise ValidationError(e.messages)  # type: ignore
+            raise ValidationError(e.messages)
         return cls(validated_data["username"].strip().lower(), "")
 
 
@@ -119,14 +119,14 @@ class ErrorCodes(StrEnum):
 
 
 class LinkageRequest(TypedDict):
-    user_pool_id: str
-    email_address: str
-    federated_username: str
-    token: str
+    user_pool_id: ReadOnly[str]
+    email_address: ReadOnly[str]
+    federated_username: ReadOnly[str]
+    token: ReadOnly[str]
 
 
 class TemporaryTokenRow(TypedDict):
-    auth_id: str
-    auth: str
-    refresh: str
-    ttl: int
+    auth_id: ReadOnly[str]
+    auth: ReadOnly[str]
+    refresh: ReadOnly[str]
+    ttl: ReadOnly[int]

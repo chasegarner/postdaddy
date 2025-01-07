@@ -2,7 +2,7 @@ from collections.abc import Callable, Mapping
 from datetime import timedelta
 import json
 import logging
-from typing import Literal, NotRequired, TypedDict, cast
+from typing import Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from cachetools import TTLCache, cached
 from cachetools.keys import hashkey
@@ -21,167 +21,169 @@ SubscriptionTypeLiteral = str
 
 
 class LookupKeyPerStage(TypedDict):
-    dev: str
-    beta: str
-    prod: str
+    dev: ReadOnly[str]
+    beta: ReadOnly[str]
+    prod: ReadOnly[str]
 
 
 class PriceLookupKeys(TypedDict):
-    monthly: dict[SubscriptionTypeLiteral, LookupKeyPerStage]
-    annual: dict[SubscriptionTypeLiteral, LookupKeyPerStage]
+    monthly: ReadOnly[dict[SubscriptionTypeLiteral, LookupKeyPerStage]]
+    annual: ReadOnly[dict[SubscriptionTypeLiteral, LookupKeyPerStage]]
 
 
 class Sale(TypedDict):
-    title: str
-    description: str
-    start_date: str
-    end_date: str
-    tier: str
+    title: ReadOnly[str]
+    description: ReadOnly[str]
+    start_date: ReadOnly[str]
+    end_date: ReadOnly[str]
+    tier: ReadOnly[str]
 
 
 class PricingTier(TypedDict):
-    name: str
-    recurring: bool
-    prices: PriceLookupKeys
+    name: ReadOnly[str]
+    recurring: ReadOnly[bool]
+    prices: ReadOnly[PriceLookupKeys]
 
 
 class PricesField(TypedDict):
-    default: PriceLookupKeys
-    complimentary: PriceLookupKeys
-    tiers: list[PricingTier]
+    default: ReadOnly[PriceLookupKeys]
+    complimentary: ReadOnly[PriceLookupKeys]
+    tiers: ReadOnly[list[PricingTier]]
 
 
 class _PlanAttributes(TypedDict):
-    name: str
-    buyable: bool
+    name: ReadOnly[str]
+    buyable: ReadOnly[bool]
 
 
 class PricingCategory(TypedDict):
-    plans: list[_PlanAttributes]
-    prices: PricesField
-    sales: list[Sale]
+    plans: ReadOnly[list[_PlanAttributes]]
+    prices: ReadOnly[PricesField]
+    sales: ReadOnly[list[Sale]]
 
 
 class PricingConfig(TypedDict):
-    # business: PricingCategory
-    personal: PricingCategory
-    sale_timezone: str
+    # business: ReadOnly[PricingCategory]
+    personal: ReadOnly[PricingCategory]
+    sale_timezone: ReadOnly[str]
 
 
 class StageList(TypedDict):
-    dev: list[str] | None
-    beta: list[str] | None
-    prod: list[str] | None
+    dev: ReadOnly[list[str] | None]
+    beta: ReadOnly[list[str] | None]
+    prod: ReadOnly[list[str] | None]
 
 
 class AccessConfig(TypedDict):
-    whitelist: StageList
-    blacklist: StageList
-    reddit_blacklist: list[str]
+    whitelist: ReadOnly[StageList]
+    blacklist: ReadOnly[StageList]
+    reddit_blacklist: ReadOnly[list[str]]
 
 
 class PersonalLimits(TypedDict):
-    monthly_posts: int | None
-    reddit_accounts: int | None
-    storage_bytes: int | None
-    support: Literal["none", "basic", "premium"]
+    monthly_posts: ReadOnly[int | None]
+    reddit_accounts: ReadOnly[int | None]
+    storage_bytes: ReadOnly[int | None]
+    support: ReadOnly[Literal["none", "basic", "premium"]]
 
 
 class BusinessLimits(PersonalLimits):
-    team_members: int
+    team_members: ReadOnly[int]
 
 
 class LimitsConfig(TypedDict):
-    business: Mapping[SubscriptionTypeLiteral, BusinessLimits]
-    personal: Mapping[
-        SubscriptionTypeLiteral,
-        PersonalLimits,
+    business: ReadOnly[Mapping[SubscriptionTypeLiteral, BusinessLimits]]
+    personal: ReadOnly[
+        Mapping[
+            SubscriptionTypeLiteral,
+            PersonalLimits,
+        ]
     ]
 
 
 class _PostIndexingConfig(TypedDict):
-    all_time: str
-    year: str
-    month: str
+    all_time: ReadOnly[str]
+    year: ReadOnly[str]
+    month: ReadOnly[str]
 
 
 class _SubredditIndexingConfig(TypedDict):
-    autocomplete: str
-    metadata: str
-    posts: _PostIndexingConfig
+    autocomplete: ReadOnly[str]
+    metadata: ReadOnly[str]
+    posts: ReadOnly[_PostIndexingConfig]
 
 
 class IndexingConfig(TypedDict):
-    subreddit: _SubredditIndexingConfig
+    subreddit: ReadOnly[_SubredditIndexingConfig]
 
 
 class _MarketingListConfig(TypedDict):
-    product_updates_id: int
-    leads_id: int
-    personal_customers_id: int
-    enterprise_customers_id: int
-    service_terms_updates_id: int
-    retargeting_id: int
-    product_feedback_id: int
+    product_updates_id: ReadOnly[int]
+    leads_id: ReadOnly[int]
+    personal_customers_id: ReadOnly[int]
+    enterprise_customers_id: ReadOnly[int]
+    service_terms_updates_id: ReadOnly[int]
+    retargeting_id: ReadOnly[int]
+    product_feedback_id: ReadOnly[int]
 
 
 class _MarketingFieldsConfig(TypedDict):
-    user_id: int
+    user_id: ReadOnly[int]
 
 
 class _MarketingReferralsSourceConfig(TypedDict):
-    name: str
-    mediums: list[str]
-    campaigns: list[str] | None
+    name: ReadOnly[str]
+    mediums: ReadOnly[list[str]]
+    campaigns: ReadOnly[list[str] | None]
 
 
 class _MarketingReferralsConfig(TypedDict):
-    sources: list[_MarketingReferralsSourceConfig]
+    sources: ReadOnly[list[_MarketingReferralsSourceConfig]]
 
 
 class MarketingConfig(TypedDict):
-    lists: _MarketingListConfig
-    fields: _MarketingFieldsConfig
-    referrals: _MarketingReferralsConfig
+    lists: ReadOnly[_MarketingListConfig]
+    fields: ReadOnly[_MarketingFieldsConfig]
+    referrals: ReadOnly[_MarketingReferralsConfig]
 
 
 class ServiceConfig(TypedDict):
-    reddit_post_submission_service: RedditPostSubmissionServiceConfig
+    reddit_post_submission_service: ReadOnly[RedditPostSubmissionServiceConfig]
 
 
 class _PerStageControlConfig(TypedDict):
-    change_subscription_enabled: NotRequired[bool]
-    new_subscriptions_enabled: NotRequired[bool]
-    resume_subscription_enabled: NotRequired[bool]
-    sign_in_enabled: NotRequired[bool]
-    sign_up_enabled: NotRequired[bool]
+    change_subscription_enabled: ReadOnly[NotRequired[bool]]
+    new_subscriptions_enabled: ReadOnly[NotRequired[bool]]
+    resume_subscription_enabled: ReadOnly[NotRequired[bool]]
+    sign_in_enabled: ReadOnly[NotRequired[bool]]
+    sign_up_enabled: ReadOnly[NotRequired[bool]]
 
 
 class ControlConfig(TypedDict):
-    dev: _PerStageControlConfig
-    beta: _PerStageControlConfig
-    prod: _PerStageControlConfig
+    dev: ReadOnly[_PerStageControlConfig]
+    beta: ReadOnly[_PerStageControlConfig]
+    prod: ReadOnly[_PerStageControlConfig]
 
 
 class _StaticAppConfig(TypedDict):
-    access: AccessConfig
-    control: ControlConfig
-    indexing: IndexingConfig
-    limits: LimitsConfig
-    marketing: MarketingConfig
-    pricing: PricingConfig
-    service: ServiceConfig
+    access: ReadOnly[AccessConfig]
+    control: ReadOnly[ControlConfig]
+    indexing: ReadOnly[IndexingConfig]
+    limits: ReadOnly[LimitsConfig]
+    marketing: ReadOnly[MarketingConfig]
+    pricing: ReadOnly[PricingConfig]
+    service: ReadOnly[ServiceConfig]
 
 
 class _PricingData(TypedDict):
-    pricing_tier: str | None
-    plan: SubscriptionTypeLiteral
-    period: PaymentPeriod
-    comp: NotRequired[Literal[True]]
+    pricing_tier: ReadOnly[str | None]
+    plan: ReadOnly[SubscriptionTypeLiteral]
+    period: ReadOnly[PaymentPeriod]
+    comp: ReadOnly[NotRequired[Literal[True]]]
 
 
 class AppConfig(_StaticAppConfig):
-    variant_id_to_pricing_data: dict[str, _PricingData]
+    variant_id_to_pricing_data: ReadOnly[dict[str, _PricingData]]
 
 
 AppConfigGetter = Callable[[], AppConfig]
@@ -347,9 +349,9 @@ class ConfigurationLoadError(Exception):
 
 
 class _Referral(TypedDict):
-    source: str | None
-    medium: str | None
-    campaign: str | None
+    source: ReadOnly[str | None]
+    medium: ReadOnly[str | None]
+    campaign: ReadOnly[str | None]
 
 
 def normalize_and_validate_referral(

@@ -1,18 +1,18 @@
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 from shared.events.model import EventCore, EventType
 
 
 # This is used instead of the entire file record since sets cannot be serialized (tags field)
 class FileRecordData(TypedDict):
-    pid: str
-    sk: str
-    tags: list[str]
-    filename: str
+    pid: ReadOnly[str]
+    sk: ReadOnly[str]
+    tags: ReadOnly[list[str]]
+    filename: ReadOnly[str]
 
 
 class CreateFileEventPayload(TypedDict):
-    created_file: FileRecordData
+    created_file: ReadOnly[FileRecordData]
 
 
 class CreateFileEvent(
@@ -22,7 +22,7 @@ class CreateFileEvent(
 
 
 class DeleteFileEventPayload(TypedDict):
-    deleted_file: FileRecordData
+    deleted_file: ReadOnly[FileRecordData]
 
 
 class DeleteFileEvent(
@@ -32,7 +32,7 @@ class DeleteFileEvent(
 
 
 class DelayedDeleteFileEventPayload(TypedDict):
-    uuid: str
+    uuid: ReadOnly[str]
 
 
 class DelayedDeleteFileEvent(
@@ -42,8 +42,8 @@ class DelayedDeleteFileEvent(
 
 
 class UpdateFileEventPayload(TypedDict):
-    previous_version: FileRecordData
-    current_version: FileRecordData
+    previous_version: ReadOnly[FileRecordData]
+    current_version: ReadOnly[FileRecordData]
 
 
 class UpdateFileEvent(

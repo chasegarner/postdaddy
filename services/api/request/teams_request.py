@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import NotRequired, TypedDict, cast
+from typing import NotRequired, ReadOnly, TypedDict, cast
 
 from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 
@@ -13,27 +13,27 @@ class Choice(StrEnum):
 
 
 class _CreateTeamRequest(TypedDict):
-    name: str
-    description: str
+    name: ReadOnly[str]
+    description: ReadOnly[str]
 
 
 class _DeleteTeamRequest(TypedDict):
-    team_id: str
+    team_id: ReadOnly[str]
 
 
 class _UpdateTeamRequest(TypedDict):
-    team_id: str
-    name: NotRequired[str]
-    description: NotRequired[str]
+    team_id: ReadOnly[str]
+    name: ReadOnly[NotRequired[str]]
+    description: ReadOnly[NotRequired[str]]
 
 
 class _InviteUsersRequest(_DeleteTeamRequest):
-    emails: list[str]
-    contexts: list[str]
+    emails: ReadOnly[list[str]]
+    contexts: ReadOnly[list[str]]
 
 
 class _AcceptDenyInviteRequest(_DeleteTeamRequest):
-    choice: Choice
+    choice: ReadOnly[Choice]
 
 
 class _GetTeamUsersRequest(_DeleteTeamRequest):
@@ -41,7 +41,7 @@ class _GetTeamUsersRequest(_DeleteTeamRequest):
 
 
 class _DeleteTeamUsersRequest(_DeleteTeamRequest):
-    emails: list[str]
+    emails: ReadOnly[list[str]]
 
 
 class _LeaveTeamRequest(_DeleteTeamRequest):
@@ -49,7 +49,7 @@ class _LeaveTeamRequest(_DeleteTeamRequest):
 
 
 class _PremoteDemoteUserRequest(_DeleteTeamRequest):
-    user_id: str
+    user_id: ReadOnly[str]
 
 
 class _CreateTeamSchema(Schema):
@@ -98,7 +98,7 @@ def validate_create_team_request(context: RequestContext):
             _CreateTeamSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_update_team_request(context: RequestContext):
@@ -108,7 +108,7 @@ def validate_update_team_request(context: RequestContext):
             _UpdateTeamSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_delete_team_request(context: RequestContext):
@@ -118,7 +118,7 @@ def validate_delete_team_request(context: RequestContext):
             _DeleteTeamSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_invite_users_request(context: RequestContext):
@@ -128,7 +128,7 @@ def validate_invite_users_request(context: RequestContext):
             _InviteUsersSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_accept_deny_invite_request(context: RequestContext):
@@ -138,7 +138,7 @@ def validate_accept_deny_invite_request(context: RequestContext):
             _AcceptDenyInviteSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_get_team_users_request(context: RequestContext):
@@ -148,7 +148,7 @@ def validate_get_team_users_request(context: RequestContext):
             _GetTeamUsersSchema().load(context.query_params),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_delete_team_users_request(context: RequestContext):
@@ -158,7 +158,7 @@ def validate_delete_team_users_request(context: RequestContext):
             _DeleteTeamUsersSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_leave_team_request(context: RequestContext):
@@ -168,7 +168,7 @@ def validate_leave_team_request(context: RequestContext):
             _LeaveTeamSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_promote_demote_user_request(context: RequestContext):
@@ -177,4 +177,4 @@ def validate_promote_demote_user_request(context: RequestContext):
             _PremoteDemoteUserRequest, _PromoteDemoteUserSchema().load(context.body)
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)

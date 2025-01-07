@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 import json
 import logging
-from typing import Any, TypedDict
+from typing import Any, ReadOnly, TypedDict
 
 from shared.dynamo import DynamoAdapter
 from shared.environment import get_application_stage_name, require
@@ -22,64 +22,64 @@ logging.getLogger().setLevel(logging.INFO)
 
 
 class _BouncedRecipient(TypedDict):
-    emailAddress: str
-    action: str
-    status: str
-    diagnosticCode: str
+    emailAddress: ReadOnly[str]
+    action: ReadOnly[str]
+    status: ReadOnly[str]
+    diagnosticCode: ReadOnly[str]
 
 
 class _Bounce(TypedDict):
-    bounceType: str
-    bounceSubType: str
-    bouncedRecipients: list[_BouncedRecipient]
-    timestamp: str
-    feedbackId: str
-    reportingMTA: str
+    bounceType: ReadOnly[str]
+    bounceSubType: ReadOnly[str]
+    bouncedRecipients: ReadOnly[list[_BouncedRecipient]]
+    timestamp: ReadOnly[str]
+    feedbackId: ReadOnly[str]
+    reportingMTA: ReadOnly[str]
 
 
 class _ComplainedRecipient(TypedDict):
-    emailAddress: str
+    emailAddress: ReadOnly[str]
 
 
 class _Complaint(TypedDict):
-    complainedRecipients: list[_ComplainedRecipient]
-    timestamp: str
-    feedbackId: str
-    userAgent: str
-    complaintFeedbackType: str
-    arrivalDate: str
+    complainedRecipients: ReadOnly[list[_ComplainedRecipient]]
+    timestamp: ReadOnly[str]
+    feedbackId: ReadOnly[str]
+    userAgent: ReadOnly[str]
+    complaintFeedbackType: ReadOnly[str]
+    arrivalDate: ReadOnly[str]
 
 
 class _Mail(TypedDict):
-    timestamp: str
-    messageId: str
-    source: str
-    sourceArn: str
-    sourceIp: str
-    sendingAccountId: str
-    destination: list[str]
-    headersTruncated: bool
-    headers: list[Mapping[str, str]]
-    commonHeaders: Mapping[str, Any]
+    timestamp: ReadOnly[str]
+    messageId: ReadOnly[str]
+    source: ReadOnly[str]
+    sourceArn: ReadOnly[str]
+    sourceIp: ReadOnly[str]
+    sendingAccountId: ReadOnly[str]
+    destination: ReadOnly[list[str]]
+    headersTruncated: ReadOnly[bool]
+    headers: ReadOnly[list[Mapping[str, str]]]
+    commonHeaders: ReadOnly[Mapping[str, Any]]
 
 
 class _SnsMessage(TypedDict):
-    notificationType: str
-    bounce: _Bounce
-    complaint: _Complaint
-    mail: _Mail
+    notificationType: ReadOnly[str]
+    bounce: ReadOnly[_Bounce]
+    complaint: ReadOnly[_Complaint]
+    mail: ReadOnly[_Mail]
 
 
 class _Sns(TypedDict):
-    Message: str
+    Message: ReadOnly[str]
 
 
 class _Record(TypedDict):
-    Sns: _Sns
+    Sns: ReadOnly[_Sns]
 
 
 class _Event(TypedDict):
-    Records: list[_Record]
+    Records: ReadOnly[list[_Record]]
 
 
 def handler(event: _Event, _context: LambdaContext):

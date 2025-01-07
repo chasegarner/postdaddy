@@ -1,5 +1,5 @@
 import logging
-from typing import TypedDict, cast
+from typing import ReadOnly, TypedDict, cast
 
 from aws_lambda_powertools import Tracer
 
@@ -96,10 +96,10 @@ _event_manager = EventManager(
 
 
 class ExpectedMetadata(TypedDict):
-    token: str
-    classification: ContentClassification
-    # initial_tags: list[str]
-    # nsfw: bool
+    token: ReadOnly[str]
+    classification: ReadOnly[ContentClassification]
+    # initial_tags: ReadOnly[list[str]]
+    # nsfw: ReadOnly[bool]
 
 
 # TODO: This is wrong because we can't trust the identity source coming
@@ -422,7 +422,10 @@ def _get_file_attributes_from_uc_file(
     }
 
     if content_type == "image":
-        image_properties = payload["data"]["content_info"]["image"]  # type: ignore
+        image_properties = payload["data"]["content_info"].get("image")
+        if image_properties is None:
+            error_message = "Uploadcare image message contains no image payload"
+            raise RuntimeError(error_message)
         is_animated = image_properties["sequence"]
         attributes: NewFileAttributes = {
             **attributes_base,
@@ -436,7 +439,10 @@ def _get_file_attributes_from_uc_file(
             },
         }  # type: ignore
     elif content_type == "video":
-        video_properties = payload["data"]["content_info"]["video"]  # type: ignore
+        video_properties = payload["data"]["content_info"].get("video")
+        if video_properties is None:
+            error_message = "Uploadcare video message contains no video payload"
+            raise RuntimeError(error_message)
         # TODO: Add duration as a property
         video_stream = video_properties["video"][0]
         attributes: NewFileAttributes = {

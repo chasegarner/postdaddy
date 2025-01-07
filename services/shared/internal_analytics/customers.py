@@ -1,6 +1,6 @@
 from decimal import Decimal
 import logging
-from typing import Literal, NotRequired, TypedDict, cast
+from typing import Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from shared import dynamo_expression
 from shared.alerts import send_alert
@@ -23,102 +23,102 @@ _SIGN_UP_ROW_SORT_KEY_VALUE = "sign-up"
 
 
 class _AccountDeletedInfo(TypedDict):
-    timestamp: str
+    timestamp: ReadOnly[str]
 
 
 class _ConversionConsideredInfo(TypedDict):
-    times: int | Decimal
-    latest_timestamp: str | None
+    times: ReadOnly[int | Decimal]
+    latest_timestamp: ReadOnly[str | None]
 
 
 class _ConversionInfo(TypedDict):
-    timestamp: str
-    plan: SubscriptionTypeLiteral
-    period: PaymentPeriod
-    category: PricingCategories
+    timestamp: ReadOnly[str]
+    plan: ReadOnly[SubscriptionTypeLiteral]
+    period: ReadOnly[PaymentPeriod]
+    category: ReadOnly[PricingCategories]
 
 
 class _UserLocationData(TypedDict):
-    continent: str
-    country: str
-    city: str
-    region: NotRequired[str]
-    in_eu: bool
-    timezone: str
-    is_anonymous: bool
-    using_proxy: bool
-    user_type: IpUserType
+    continent: ReadOnly[str]
+    country: ReadOnly[str]
+    city: ReadOnly[str]
+    region: ReadOnly[NotRequired[str]]
+    in_eu: ReadOnly[bool]
+    timezone: ReadOnly[str]
+    is_anonymous: ReadOnly[bool]
+    using_proxy: ReadOnly[bool]
+    user_type: ReadOnly[IpUserType]
 
 
 class _ScreenSize(TypedDict):
-    width: int | Decimal
-    height: int | Decimal
-    ratio: int | Decimal
+    width: ReadOnly[int | Decimal]
+    height: ReadOnly[int | Decimal]
+    ratio: ReadOnly[int | Decimal]
 
 
 class _SignUpRow(TypedDict):
     # These rows won't change after sign-up
-    id: str
-    sk: Literal["sign-up"]
-    sk2: str  # sign-up#<normalized_source>
-    timestamp: str
-    initial_email_address: str
-    using_social: bool
-    marketing_opt_in: bool
+    id: ReadOnly[str]
+    sk: ReadOnly[Literal["sign-up"]]
+    sk2: ReadOnly[str]  # sign-up#<normalized_source>
+    timestamp: ReadOnly[str]
+    initial_email_address: ReadOnly[str]
+    using_social: ReadOnly[bool]
+    marketing_opt_in: ReadOnly[bool]
 
     # From cookie generated on the homepage
-    source: str
-    medium: str | None
-    campaign: str | None
-    term: str | None
-    language: str | None
-    timezone: str | None
-    screen_size: _ScreenSize | None
+    source: ReadOnly[str]
+    medium: ReadOnly[str | None]
+    campaign: ReadOnly[str | None]
+    term: ReadOnly[str | None]
+    language: ReadOnly[str | None]
+    timezone: ReadOnly[str | None]
+    screen_size: ReadOnly[_ScreenSize | None]
 
     # From HTTP headers during sign-up
-    user_agent: str | None
-    ip: str
+    user_agent: ReadOnly[str | None]
+    ip: ReadOnly[str]
 
     # Info derived from IP address
-    location: _UserLocationData | None
+    location: ReadOnly[_UserLocationData | None]
 
     # These rows will change over time
-    email_address: str
-    conversion_considered: _ConversionConsideredInfo
-    conversion: _ConversionInfo | None
-    account_deletion: _AccountDeletedInfo | None
+    email_address: ReadOnly[str]
+    conversion_considered: ReadOnly[_ConversionConsideredInfo]
+    conversion: ReadOnly[_ConversionInfo | None]
+    account_deletion: ReadOnly[_AccountDeletedInfo | None]
 
 
 class _UserVisibleInnerSignUpData(TypedDict):
-    source: str
-    medium: NotRequired[str]
-    campaign: NotRequired[str]
-    term: NotRequired[str]
-    user_agent: NotRequired[str]
-    ip: str
-    language: NotRequired[str]
-    timezone: NotRequired[str]
-    screen_size: NotRequired[_ScreenSize]
-    location: NotRequired[_UserLocationData]
-    initial_email_address: str
-    marketing_opt_in: bool
-    using_social: bool
+    source: ReadOnly[str]
+    medium: ReadOnly[NotRequired[str]]
+    campaign: ReadOnly[NotRequired[str]]
+    term: ReadOnly[NotRequired[str]]
+    user_agent: ReadOnly[NotRequired[str]]
+    ip: ReadOnly[str]
+    language: ReadOnly[NotRequired[str]]
+    timezone: ReadOnly[NotRequired[str]]
+    screen_size: ReadOnly[NotRequired[_ScreenSize]]
+    location: ReadOnly[NotRequired[_UserLocationData]]
+    initial_email_address: ReadOnly[str]
+    marketing_opt_in: ReadOnly[bool]
+    using_social: ReadOnly[bool]
 
 
 class _UserVisibleSignUpRow(TypedDict):
-    user_id: str
-    email_address: str
-    timestamp: str
-    sign_up: _UserVisibleInnerSignUpData
-    conversion_considered: NotRequired[_ConversionConsideredInfo]
-    conversion: NotRequired[_ConversionInfo]
-    account_deletion: NotRequired[_AccountDeletedInfo]
+    user_id: ReadOnly[str]
+    email_address: ReadOnly[str]
+    timestamp: ReadOnly[str]
+    sign_up: ReadOnly[_UserVisibleInnerSignUpData]
+    conversion_considered: ReadOnly[NotRequired[_ConversionConsideredInfo]]
+    conversion: ReadOnly[NotRequired[_ConversionInfo]]
+    account_deletion: ReadOnly[NotRequired[_AccountDeletedInfo]]
 
 
 # class _AccountDeletionRow(TypedDict):
-#     id: Literal["account-deletion"]
-#     sk: str
-#     timestamp: str
+#     id: ReadOnly[Literal["account-deletion"]]
+#     sk: ReadOnly[str]
+#     timestamp: ReadOnly[str]
 
 
 class CustomerAnalyticsManager:

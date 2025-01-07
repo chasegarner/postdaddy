@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import NotRequired, TypedDict
+from typing import NotRequired, ReadOnly, TypedDict
 from urllib.parse import quote_plus
 
 from api.router import DOMAIN_NAME, controller, get_app_config, router
@@ -43,7 +43,7 @@ def connect_redgifs_account(context: RequestContext):
 
 
 class _DeleteRedgifsAccountConnectionRequest(TypedDict):
-    username: str
+    username: ReadOnly[str]
 
 
 @router.authorized_route("/redgifs/account", method=HttpMethod.DELETE)
@@ -57,7 +57,7 @@ def delete_redgifs_account_connection(context: RequestContext, principal: Princi
 
 
 class _GetRedgifsAccountSettingsRequest(TypedDict):
-    redgifs: str
+    redgifs: ReadOnly[str]
 
 
 @router.authorized_route("/redgifs/account/settings", method=HttpMethod.GET)
@@ -77,8 +77,8 @@ def get_redgifs_account_settings(context: RequestContext, principal: Principal):
 
 
 class _LinkRedgifsAccountToSocialAccountsRequest(TypedDict):
-    redgifs: str
-    reddit: NotRequired[list[str]]
+    redgifs: ReadOnly[str]
+    reddit: ReadOnly[NotRequired[list[str]]]
 
 
 @router.authorized_route("/redgifs/account/link", method=HttpMethod.PUT)

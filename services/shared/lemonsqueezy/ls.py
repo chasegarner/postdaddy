@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 from datetime import timedelta
 from decimal import Decimal
-from typing import Literal, TypedDict, cast
+from typing import Literal, ReadOnly, TypedDict, cast
 
 from shared.config import PricingCategories
 from shared.date import get_epoch_with_offset
@@ -22,46 +22,46 @@ _UPDATE_SUBSCRIPTION_PAYMENT_METHOD_SORT_KEY_VALUE = "ls_update-payment-method"
 
 
 class PostDaddySubscriptionMetadata(TypedDict):
-    entity_id: str
-    category: PricingCategories
+    entity_id: ReadOnly[str]
+    category: ReadOnly[PricingCategories]
 
 
 class LemonsqueezyKeys(TypedDict):
-    api_key: str
-    signing_secret: str
-    store_id: str
+    api_key: ReadOnly[str]
+    signing_secret: ReadOnly[str]
+    store_id: ReadOnly[str]
 
 
 class _CustomerRow(TypedDict):
-    id: str
-    sk: Literal["customer"]
-    type_id: str
+    id: ReadOnly[str]
+    sk: ReadOnly[Literal["customer"]]
+    type_id: ReadOnly[str]
 
 
 class _LemonsqueezyCachedUpdatePaymentMethodRow(TypedDict):
-    id: str
-    sk: Literal["ls_update-payment-method"]
-    url: str
-    ttl: int | Decimal
+    id: ReadOnly[str]
+    sk: ReadOnly[Literal["ls_update-payment-method"]]
+    url: ReadOnly[str]
+    ttl: ReadOnly[int | Decimal]
 
 
 class _LemonsqueezyCachedPriceData(TypedDict):
-    id: Literal["ls_subscription-price"]
-    sk: str
-    unit_amount: int | Decimal
+    id: ReadOnly[Literal["ls_subscription-price"]]
+    sk: ReadOnly[str]
+    unit_amount: ReadOnly[int | Decimal]
 
 
 class SimplePrice(TypedDict):
-    id: str
-    amount: int
-    currency: Literal["usd"]
+    id: ReadOnly[str]
+    amount: ReadOnly[int]
+    currency: ReadOnly[Literal["usd"]]
 
 
 class _CachedLemonsqueezySubscriptionLinkRow(TypedDict):
-    id: str
-    sk: str
-    url: str
-    ttl: int
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    url: ReadOnly[str]
+    ttl: ReadOnly[int]
 
 
 class HighLevelLemonsqueezyAdapter:

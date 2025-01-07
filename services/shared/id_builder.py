@@ -1,12 +1,12 @@
 import abc
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 import uuid
 
 from shared.dynamo import DynamoAdapter
 
 
 class UniquenessTestRow(TypedDict):
-    id: str
+    id: ReadOnly[str]
 
 
 class IdBuilder(metaclass=abc.ABCMeta):

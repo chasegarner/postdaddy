@@ -1,29 +1,29 @@
 import abc
-from typing import Generic, TypedDict, TypeVar
+from typing import Generic, ReadOnly, TypedDict, TypeVar
 
 T = TypeVar("T")
 
 
 class CreatorStats(TypedDict):
-    author: str
-    total_score: int
-    total_posts: int
-    post_ranks: list[int]
-    has_assigned_flair: bool
-    verified: bool
-    nsfw: bool
+    author: ReadOnly[str]
+    total_score: ReadOnly[int]
+    total_posts: ReadOnly[int]
+    post_ranks: ReadOnly[list[int]]
+    has_assigned_flair: ReadOnly[bool]
+    verified: ReadOnly[bool]
+    nsfw: ReadOnly[bool]
 
 
 class TopCreatorData(TypedDict):
-    author: str
-    score: int
-    nsfw: bool
+    author: ReadOnly[str]
+    score: ReadOnly[int]
+    nsfw: ReadOnly[bool]
 
 
 class ConsistentCreatorData(TypedDict):
-    author: str
-    total_posts: int
-    nsfw: bool
+    author: ReadOnly[str]
+    total_posts: ReadOnly[int]
+    nsfw: ReadOnly[bool]
 
 
 class CreatorInfoGetter(Generic[T], metaclass=abc.ABCMeta):

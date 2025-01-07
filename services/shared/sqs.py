@@ -1,6 +1,6 @@
 from collections.abc import Generator, Mapping
 import json
-from typing import Any, NotRequired, TypedDict, TypeVar
+from typing import Any, NotRequired, ReadOnly, TypedDict, TypeVar
 
 import boto3
 from mypy_boto3_sqs import SQSClient
@@ -14,9 +14,9 @@ from shared.util import default_type_error_handler
 
 
 class BatchQueueMessage(TypedDict):
-    message: Mapping[str, Any]
-    deduplication_id: NotRequired[str]
-    message_group_id: NotRequired[str]
+    message: ReadOnly[Mapping[str, Any]]
+    deduplication_id: ReadOnly[NotRequired[str]]
+    message_group_id: ReadOnly[NotRequired[str]]
 
 
 class SqsAdapter:

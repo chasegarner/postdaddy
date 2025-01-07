@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 from api.router import files_controller, router
 from shared.content.filesystem import ContentClassification, ContentType
@@ -11,7 +11,7 @@ from shared.tc import trycast
 
 
 class _BaseUpdateRequest(TypedDict):
-    id: str
+    id: ReadOnly[str]
 
 
 @router.authorized_route("/content/upload/get-link", method=HttpMethod.GET)
@@ -107,13 +107,13 @@ def update_content_classification(context: RequestContext, principal: Principal)
 
 
 class _GetAllContentRequest(TypedDict):
-    by: Literal["name", "upload_date", "last_posted"]
-    order: Literal["ascending", "descending"]
-    tag: NotRequired[str]
-    classification: NotRequired[ContentClassification]
-    type: NotRequired[ContentType]
-    submission_status: NotRequired[Literal["unused", "used"]]
-    submission_subreddit: NotRequired[str]
+    by: ReadOnly[Literal["name", "upload_date", "last_posted"]]
+    order: ReadOnly[Literal["ascending", "descending"]]
+    tag: ReadOnly[NotRequired[str]]
+    classification: ReadOnly[NotRequired[ContentClassification]]
+    type: ReadOnly[NotRequired[ContentType]]
+    submission_status: ReadOnly[NotRequired[Literal["unused", "used"]]]
+    submission_subreddit: ReadOnly[NotRequired[str]]
 
 
 @router.authorized_route("/content/all", method=HttpMethod.GET)
@@ -152,7 +152,7 @@ def get_all_content(context: RequestContext, principal: Principal):
 
 
 class _GetAllContentSubsequent(TypedDict):
-    next: str
+    next: ReadOnly[str]
 
 
 @router.authorized_route("/content/all/more", method=HttpMethod.GET)
@@ -169,7 +169,7 @@ def get_all_content_subsequent(context: RequestContext, principal: Principal):
 
 
 class _GetContentRequest(TypedDict):
-    id: str
+    id: ReadOnly[str]
 
 
 @router.authorized_route("/content", method=HttpMethod.GET)
@@ -192,7 +192,7 @@ def get_single_file(context: RequestContext, principal: Principal):
 
 
 class _CheckFileDependencyRequest(TypedDict):
-    files: list[str]
+    files: ReadOnly[list[str]]
 
 
 @router.authorized_route("/content/pre-delete", method=HttpMethod.DELETE)
@@ -223,7 +223,7 @@ def check_for_file_dependencies(context: RequestContext, principal: Principal):
 
 
 class _DeleteFilesRequest(TypedDict):
-    files: list[str]
+    files: ReadOnly[list[str]]
 
 
 @router.authorized_route("/content", method=HttpMethod.DELETE)
@@ -246,7 +246,7 @@ def get_all_tags(_context: RequestContext, principal: Principal):
 
 
 class _GetUploadStatusRequest(TypedDict):
-    ids: str
+    ids: ReadOnly[str]
 
 
 @router.authorized_route("/content/upload/status", method=HttpMethod.GET)

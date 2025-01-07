@@ -1,5 +1,5 @@
 import logging
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 import boto3
 from botocore.client import Config
@@ -11,8 +11,8 @@ logger = logging.getLogger(__name__)
 
 
 class PostFields(TypedDict):
-    url: str
-    fields: dict[str, str]
+    url: ReadOnly[str]
+    fields: ReadOnly[dict[str, str]]
 
 
 class S3Adapter:

@@ -1,4 +1,4 @@
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 # class _EmailRecipient(TypedDict):
 #     email: str
@@ -11,61 +11,61 @@ from typing import Literal, NotRequired, TypedDict
 
 
 class ConfirmEmailAddressEmailModel(TypedDict):
-    type: Literal["confirm-email-address"]
-    confirmation_id: str
+    type: ReadOnly[Literal["confirm-email-address"]]
+    confirmation_id: ReadOnly[str]
 
 
 class ConfirmEmailAddressChangeEmailModel(TypedDict):
-    type: Literal["confirm-email-address-change"]
-    confirmation_id: str
-    previous_email: str
+    type: ReadOnly[Literal["confirm-email-address-change"]]
+    confirmation_id: ReadOnly[str]
+    previous_email: ReadOnly[str]
 
 
 class NotifyEmailAddressChangedEmailModel(TypedDict):
-    type: Literal["notify-email-address-changed"]
-    new_email: str
+    type: ReadOnly[Literal["notify-email-address-changed"]]
+    new_email: ReadOnly[str]
 
 
 class PasswordResetEmailModel(TypedDict):
-    type: Literal["reset-password"]
-    confirmation_id: str
+    type: ReadOnly[Literal["reset-password"]]
+    confirmation_id: ReadOnly[str]
 
 
 class ComplimentarySubscriptionOfferEmailModel(TypedDict):
-    type: Literal["complimentary-subscription"]
+    type: ReadOnly[Literal["complimentary-subscription"]]
 
 
 class SubscriptionDowngradeFailedEmailModel(TypedDict):
-    type: Literal["subscription-downgrade-failed"]
+    type: ReadOnly[Literal["subscription-downgrade-failed"]]
 
 
 class SubscriptionDowngradeFallbackFailedEmailModel(TypedDict):
-    type: Literal["subscription-downgrade-fallback-failed"]
+    type: ReadOnly[Literal["subscription-downgrade-fallback-failed"]]
 
 
 class RedditAccountNonInteractivelyDeauthorizedOnPostAttemptEmailModel(TypedDict):
-    type: Literal["reddit-account-deauthorized-on-post-attempt"]
-    reddit_account_name: str
-    post_title: str
-    subreddit_name: str
+    type: ReadOnly[Literal["reddit-account-deauthorized-on-post-attempt"]]
+    reddit_account_name: ReadOnly[str]
+    post_title: ReadOnly[str]
+    subreddit_name: ReadOnly[str]
 
 
 class RedditAccountNonInteractivelyDeauthorizedOnPostDeletionAttemptEmailModel(
     TypedDict
 ):
-    type: Literal["reddit-account-deauthorized-on-deletion-attempt"]
-    reddit_account_name: str
-    post_title: str
-    subreddit_name: str
+    type: ReadOnly[Literal["reddit-account-deauthorized-on-deletion-attempt"]]
+    reddit_account_name: ReadOnly[str]
+    post_title: ReadOnly[str]
+    subreddit_name: ReadOnly[str]
 
 
 class RedditAccountNonInteractivelyDeauthorizedOnAnalyticsUpdateAttemptEmailModel(
     TypedDict
 ):
-    type: Literal["reddit-account-deauthorized-on-analytics-update-attempt"]
-    reddit_account_name: str
-    post_title: str
-    subreddit_name: str
+    type: ReadOnly[Literal["reddit-account-deauthorized-on-analytics-update-attempt"]]
+    reddit_account_name: ReadOnly[str]
+    post_title: ReadOnly[str]
+    subreddit_name: ReadOnly[str]
 
 
 EmailTemplate = (
@@ -83,11 +83,11 @@ EmailTemplate = (
 
 
 class _Recipient(TypedDict):
-    email: str
-    name: NotRequired[str]
+    email: ReadOnly[str]
+    name: ReadOnly[NotRequired[str]]
 
 
 class EmailPayload(TypedDict):
-    recipient: _Recipient
-    configuration_set_name: str
-    body: EmailTemplate
+    recipient: ReadOnly[_Recipient]
+    configuration_set_name: ReadOnly[str]
+    body: ReadOnly[EmailTemplate]

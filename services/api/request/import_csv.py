@@ -1,7 +1,7 @@
 from collections.abc import Callable, Mapping
 import csv
 import logging
-from typing import Any, NotRequired, TypedDict, cast
+from typing import Any, NotRequired, ReadOnly, TypedDict, cast
 
 from dateutil import parser as du_parser
 from marshmallow import (
@@ -25,45 +25,45 @@ logger = logging.getLogger(__name__)
 
 
 class GetCsvImportResultsRequest(TypedDict, total=False):
-    import_id: str
-    localzone: str
+    import_id: ReadOnly[str]
+    localzone: ReadOnly[str]
 
 
 class AcceptCsvImportResultsRequest(TypedDict):
-    import_id: str
-    localzone: NotRequired[str]
+    import_id: ReadOnly[str]
+    localzone: ReadOnly[NotRequired[str]]
 
 
 class AuthorizeUploadRequest(TypedDict):
-    checksum: str
-    filename: str
+    checksum: ReadOnly[str]
+    filename: ReadOnly[str]
 
 
 class DeleteImportSessionRequest(TypedDict):
-    import_id: str
+    import_id: ReadOnly[str]
 
 
 class CsvEntry(TypedDict):
-    title: str
-    subreddit: str
-    account: str
-    text: str
-    link: str
-    file: str
-    scheduled_date: str
-    delete_after: NotRequired[int]
-    delete_if_below: NotRequired[int]
-    flair: NotRequired[str]
-    comment: NotRequired[str]
-    send_replies: NotRequired[bool]
-    nsfw: NotRequired[bool]
-    spoiler: NotRequired[bool]
-    oc: NotRequired[bool]
+    title: ReadOnly[str]
+    subreddit: ReadOnly[str]
+    account: ReadOnly[str]
+    text: ReadOnly[str]
+    link: ReadOnly[str]
+    file: ReadOnly[str]
+    scheduled_date: ReadOnly[str]
+    delete_after: ReadOnly[NotRequired[int]]
+    delete_if_below: ReadOnly[NotRequired[int]]
+    flair: ReadOnly[NotRequired[str]]
+    comment: ReadOnly[NotRequired[str]]
+    send_replies: ReadOnly[NotRequired[bool]]
+    nsfw: ReadOnly[NotRequired[bool]]
+    spoiler: ReadOnly[NotRequired[bool]]
+    oc: ReadOnly[NotRequired[bool]]
 
 
 class _DeleteRestorePendingPostRequest(TypedDict):
-    import_id: str
-    index: int
+    import_id: ReadOnly[str]
+    index: ReadOnly[int]
 
 
 class _GetCsvImportResultsSchema(Schema):
@@ -216,7 +216,7 @@ def validate_get_csv_import_results_request(context: RequestContext):
             _GetCsvImportResultsSchema().load(context.query_params),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_accept_csv_import_results_request(context: RequestContext):
@@ -226,7 +226,7 @@ def validate_accept_csv_import_results_request(context: RequestContext):
             _AcceptCsvImportResultsSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_authorize_upload_request(context: RequestContext):
@@ -236,7 +236,7 @@ def validate_authorize_upload_request(context: RequestContext):
             _AuthorizeUploadRequest().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_delete_open_session_request(context: RequestContext):
@@ -246,7 +246,7 @@ def validate_delete_open_session_request(context: RequestContext):
             _DeleteOpenSessionSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_delete_restore_pending_post_request(context: RequestContext):
@@ -256,7 +256,7 @@ def validate_delete_restore_pending_post_request(context: RequestContext):
             _DeleteRestorePendingPostSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
 
 def validate_import_csv_data(csv_data: str):
@@ -334,14 +334,15 @@ def _build_stub(
 ) -> CsvCreateRedditPostRequest:
     comment_body = row.get("comment")
     if row["scheduled_date"].endswith("_best"):
-        row["scheduled_date"] = row["scheduled_date"].removesuffix("_best")
+        scheduled_date = row["scheduled_date"].removesuffix("_best")
         use_best = True
     else:
+        scheduled_date = row["scheduled_date"]
         use_best = False
     request: CsvCreateRedditPostRequest = {
         "deletion_options": None,
         "account": row["account"],
-        "scheduled_date": row["scheduled_date"],
+        "scheduled_date": scheduled_date,
         "use_best_time": use_best,
         "content": {
             "title": row["title"],

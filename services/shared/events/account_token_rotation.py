@@ -1,13 +1,13 @@
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 from shared.events.model import EventCore, EventType
 
 
 class RotateConnectionTokenEventPayload(TypedDict):
-    entity_id: str
-    context_id: str  # Not really needed
-    service: str
-    username: str
+    entity_id: ReadOnly[str]
+    context_id: ReadOnly[str]  # Not really needed
+    service: ReadOnly[str]
+    username: ReadOnly[str]
 
 
 class RotateConnectionTokenEvent(

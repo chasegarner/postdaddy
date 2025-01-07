@@ -7,7 +7,7 @@ import os
 import pathlib
 import sys
 import time
-from typing import Any, Generic, Iterable, Literal, TypedDict, TypeVar, cast, get_args
+from typing import Any, Generic, Iterable, Literal, ReadOnly, TypedDict, TypeVar, cast, get_args
 
 import httpx
 from loguru import logger
@@ -22,10 +22,10 @@ T = TypeVar("T")
 
 
 class BackfillArguments(TypedDict):
-    stage: Stage
-    type: BackfillType
-    period: InsightPeriod
-    source: pathlib.Path
+    stage: ReadOnly[Stage]
+    type: ReadOnly[BackfillType]
+    period: ReadOnly[InsightPeriod]
+    source: ReadOnly[pathlib.Path]
 
 
 BASE_URLS: dict[Stage, str] = {

@@ -3,7 +3,7 @@ from collections.abc import Iterator
 from dataclasses import KW_ONLY, dataclass
 from datetime import timedelta
 import logging
-from typing import Any, Literal, TypedDict, TypeVar, cast
+from typing import Any, Literal, ReadOnly, TypedDict, TypeVar, cast
 
 from indexing.handlers.common import (
     CommentInfoGetter,
@@ -46,14 +46,14 @@ logger = logging.getLogger(__name__)
 
 
 class RedditorMetadataRow(TypedDict):
-    id: str  # "redditor_<username>"
-    sort_key: Literal["metadata"]
-    last_updated: str | None
-    last_attempt: str | None
-    comments_loaded: bool
-    posts_loaded: bool
-    display_name: str
-    index_version: int
+    id: ReadOnly[str]  # "redditor_<username>"
+    sort_key: ReadOnly[Literal["metadata"]]
+    last_updated: ReadOnly[str | None]
+    last_attempt: ReadOnly[str | None]
+    comments_loaded: ReadOnly[bool]
+    posts_loaded: ReadOnly[bool]
+    display_name: ReadOnly[str]
+    index_version: ReadOnly[int]
 
 
 def _make_redditor_partition_key(username: str):

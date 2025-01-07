@@ -1,12 +1,12 @@
 from pathlib import Path
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 from shared.thirdparty import uploader
 from shared.thirdparty.imgvault.api import Imgvault, ImgvaultKey
 
 
 class DeletionInfo(TypedDict):
-    file_id: str
+    file_id: ReadOnly[str]
 
 
 class ImgvaultUploader(uploader.Uploader[ImgvaultKey, DeletionInfo]):

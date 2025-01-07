@@ -1,6 +1,6 @@
 from collections.abc import Iterable, Sequence
 import logging
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, ReadOnly, TypedDict, cast
 
 from shared.all_posts import (
     AllDeletionParameterTypes,
@@ -54,8 +54,8 @@ logger = logging.getLogger(__name__)
 
 
 class AllPosts(TypedDict):
-    posts: Sequence[AllUserVisiblePostType]
-    next_args: QueryOpArgs | None
+    posts: ReadOnly[Sequence[AllUserVisiblePostType]]
+    next_args: ReadOnly[QueryOpArgs | None]
 
 
 class PostScheduler:

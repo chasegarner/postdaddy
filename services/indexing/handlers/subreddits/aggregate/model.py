@@ -1,4 +1,4 @@
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 from shared.reddit import ContentPeriod
 
@@ -12,15 +12,15 @@ SUBREDDIT_QUEUE_EVENT_TYPE = "subreddit"
 
 
 class SubredditAggregateStatusRow(TypedDict):
-    id: str  # "sr_<subreddit_name>"
-    sort_key: Literal["aggregate"]
-    last_updated: str | None
-    last_attempt: str | None
-    index_version: int
-    quarantined: bool
-    banned: bool
-    private: bool
-    other_error: bool
+    id: ReadOnly[str]  # "sr_<subreddit_name>"
+    sort_key: ReadOnly[Literal["aggregate"]]
+    last_updated: ReadOnly[str | None]
+    last_attempt: ReadOnly[str | None]
+    index_version: ReadOnly[int]
+    quarantined: ReadOnly[bool]
+    banned: ReadOnly[bool]
+    private: ReadOnly[bool]
+    other_error: ReadOnly[bool]
 
 
 def make_subreddit_partition_key(subreddit_name: str, period: ContentPeriod):

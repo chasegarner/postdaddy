@@ -1,7 +1,7 @@
 import abc
 from collections.abc import Callable
 from datetime import datetime
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 from indexing.handlers.operations.heatmap import WeekIntervalHeatmap
 from indexing.task import DataEntry, IndexingTask, RunInfo
@@ -10,13 +10,13 @@ from shared.dynamo import DynamoAdapter
 
 
 class HeatmapDataRow(TypedDict):
-    id: str
-    sort_key: str
-    heatmap_data: list[int]
-    best_time_per_hour_data: list[int]
-    last_updated: str
-    index_version: int
-    failed: bool
+    id: ReadOnly[str]
+    sort_key: ReadOnly[str]
+    heatmap_data: ReadOnly[list[int]]
+    best_time_per_hour_data: ReadOnly[list[int]]
+    last_updated: ReadOnly[str]
+    index_version: ReadOnly[int]
+    failed: ReadOnly[bool]
 
 
 class BaseHeatmapBuilderTask(

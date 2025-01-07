@@ -4,7 +4,7 @@ import logging
 import os
 from pathlib import Path
 import shutil
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, ReadOnly, TypedDict, cast
 import zoneinfo
 
 import boto3
@@ -51,53 +51,53 @@ logging.getLogger().setLevel(logging.INFO)
 
 
 class _CodePipelineJobAttributesDataActionConfigurationAttributes(TypedDict):
-    FunctionName: str
+    FunctionName: ReadOnly[str]
 
 
 class _CodePipelineJobAttributesDataActionConfiguration(TypedDict):
-    configuration: _CodePipelineJobAttributesDataActionConfigurationAttributes
+    configuration: ReadOnly[_CodePipelineJobAttributesDataActionConfigurationAttributes]
 
 
 class _CodePipelineJobAttributesDataArtifactCredentials(TypedDict):
-    accessKeyId: str
-    secretAccessKey: str
-    sessionToken: str
-    expirationTime: int
+    accessKeyId: ReadOnly[str]
+    secretAccessKey: ReadOnly[str]
+    sessionToken: ReadOnly[str]
+    expirationTime: ReadOnly[int]
 
 
 class _CodePipelineJobAttributesDataArtifactS3Location(TypedDict):
-    bucketName: str
-    objectKey: str
+    bucketName: ReadOnly[str]
+    objectKey: ReadOnly[str]
 
 
 class _CodePipelineJobAttributesDataArtifactS3(TypedDict):
-    type: Literal["S3"]
-    s3Location: _CodePipelineJobAttributesDataArtifactS3Location
+    type: ReadOnly[Literal["S3"]]
+    s3Location: ReadOnly[_CodePipelineJobAttributesDataArtifactS3Location]
 
 
 class _CodePipelineJobAttributesDataArtifact(TypedDict):
-    name: str
-    revision: str | None
-    location: _CodePipelineJobAttributesDataArtifactS3
+    name: ReadOnly[str]
+    revision: ReadOnly[str | None]
+    location: ReadOnly[_CodePipelineJobAttributesDataArtifactS3]
 
 
 class _CodePipelineJobAttributesData(TypedDict):
-    actionConfiguration: _CodePipelineJobAttributesDataActionConfiguration
-    inputArtifacts: list[_CodePipelineJobAttributesDataArtifact]
-    outputArtifacts: list[_CodePipelineJobAttributesDataArtifact]
-    artifactCredentials: _CodePipelineJobAttributesDataArtifactCredentials
+    actionConfiguration: ReadOnly[_CodePipelineJobAttributesDataActionConfiguration]
+    inputArtifacts: ReadOnly[list[_CodePipelineJobAttributesDataArtifact]]
+    outputArtifacts: ReadOnly[list[_CodePipelineJobAttributesDataArtifact]]
+    artifactCredentials: ReadOnly[_CodePipelineJobAttributesDataArtifactCredentials]
 
 
 class _CodePipelineJobAttributes(TypedDict):
-    id: str
-    accountId: str
-    data: _CodePipelineJobAttributesData
+    id: ReadOnly[str]
+    accountId: ReadOnly[str]
+    data: ReadOnly[_CodePipelineJobAttributesData]
 
 
 class CodePipelineEvent(
     TypedDict(
         "_CodePipelineEvent",
-        {"CodePipeline.job": _CodePipelineJobAttributes},
+        {"CodePipeline.job": ReadOnly[_CodePipelineJobAttributes]},
     )
 ):
     pass

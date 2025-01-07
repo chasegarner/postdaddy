@@ -1,4 +1,4 @@
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 from shared.lemonsqueezy.common import (
     LemonsqueezyRelationshipLinksItem,
@@ -6,93 +6,93 @@ from shared.lemonsqueezy.common import (
 )
 
 
-class _LemonsqueezyCheckoutAttributesProductOptions:
-    name: str
-    description: str
-    media: list[str]
-    redirect_url: str
-    receipt_button_text: str
-    receipt_link_url: str
-    receipt_thank_you_note: str
-    enabled_variants: list[int]
+class _LemonsqueezyCheckoutAttributesProductOptions(TypedDict):
+    name: ReadOnly[str]
+    description: ReadOnly[str]
+    media: ReadOnly[list[str]]
+    redirect_url: ReadOnly[str]
+    receipt_button_text: ReadOnly[str]
+    receipt_link_url: ReadOnly[str]
+    receipt_thank_you_note: ReadOnly[str]
+    enabled_variants: ReadOnly[list[int]]
 
 
 class _LemonsqueezyCheckoutAttributesCheckoutOptions(TypedDict):
-    embed: bool
-    media: bool
-    logo: bool
-    desc: bool
-    discount: bool
-    dark: bool
-    subscription_preview: bool
-    button_color: str
+    embed: ReadOnly[bool]
+    media: ReadOnly[bool]
+    logo: ReadOnly[bool]
+    desc: ReadOnly[bool]
+    discount: ReadOnly[bool]
+    dark: ReadOnly[bool]
+    subscription_preview: ReadOnly[bool]
+    button_color: ReadOnly[str]
 
 
 class _LemonsqueezyCheckoutAttributesCheckoutDataBillingAddress(TypedDict):
-    country: str
-    zip: str
+    country: ReadOnly[str]
+    zip: ReadOnly[str]
 
 
 class _LemonsqueezyCheckoutAttributesCheckoutDataVariantQuantities(TypedDict):
-    variant_id: int
-    quantity: int
+    variant_id: ReadOnly[int]
+    quantity: ReadOnly[int]
 
 
 class _LemonsqueezyCheckoutAttributesCheckoutData(TypedDict):
-    email: str
-    name: str
-    billing_address: _LemonsqueezyCheckoutAttributesCheckoutDataBillingAddress
-    tax_number: str
-    discount_code: str
-    custom: NotRequired[dict[str, str]]
-    variant_quantities: list[
-        _LemonsqueezyCheckoutAttributesCheckoutDataVariantQuantities
+    email: ReadOnly[str]
+    name: ReadOnly[str]
+    billing_address: ReadOnly[_LemonsqueezyCheckoutAttributesCheckoutDataBillingAddress]
+    tax_number: ReadOnly[str]
+    discount_code: ReadOnly[str]
+    custom: ReadOnly[NotRequired[dict[str, str]]]
+    variant_quantities: ReadOnly[
+        list[_LemonsqueezyCheckoutAttributesCheckoutDataVariantQuantities]
     ]
 
 
 class _LemonsqueezyCheckoutAttributesPreview(TypedDict):
-    currency: str
-    currency_rate: str
-    subtotal: int
-    discount_total: int
-    tax: int
-    total: int
-    subtotal_usd: int
-    discount_total_usd: int
-    tax_usd: int
-    total_usd: int
-    subtotal_formatted: str
-    discount_total_formatted: str
-    tax_formatted: str
-    total_formatted: str
+    currency: ReadOnly[str]
+    currency_rate: ReadOnly[str]
+    subtotal: ReadOnly[int]
+    discount_total: ReadOnly[int]
+    tax: ReadOnly[int]
+    total: ReadOnly[int]
+    subtotal_usd: ReadOnly[int]
+    discount_total_usd: ReadOnly[int]
+    tax_usd: ReadOnly[int]
+    total_usd: ReadOnly[int]
+    subtotal_formatted: ReadOnly[str]
+    discount_total_formatted: ReadOnly[str]
+    tax_formatted: ReadOnly[str]
+    total_formatted: ReadOnly[str]
 
 
 class _LemonsqueezyCheckoutAttributes(TypedDict):
-    store_id: int
-    variant_id: int
-    custom_price: int | None
-    product_options: _LemonsqueezyCheckoutAttributesProductOptions
-    checkout_options: _LemonsqueezyCheckoutAttributesCheckoutOptions
-    checkout_data: _LemonsqueezyCheckoutAttributesCheckoutData
-    preview: NotRequired[_LemonsqueezyCheckoutAttributesPreview]
-    expires_at: str | None
-    created_at: str
-    updated_at: str
-    test_mode: bool
-    url: str
+    store_id: ReadOnly[int]
+    variant_id: ReadOnly[int]
+    custom_price: ReadOnly[int | None]
+    product_options: ReadOnly[_LemonsqueezyCheckoutAttributesProductOptions]
+    checkout_options: ReadOnly[_LemonsqueezyCheckoutAttributesCheckoutOptions]
+    checkout_data: ReadOnly[_LemonsqueezyCheckoutAttributesCheckoutData]
+    preview: ReadOnly[NotRequired[_LemonsqueezyCheckoutAttributesPreview]]
+    expires_at: ReadOnly[str | None]
+    created_at: ReadOnly[str]
+    updated_at: ReadOnly[str]
+    test_mode: ReadOnly[bool]
+    url: ReadOnly[str]
 
 
 class LemonsqueezyCheckout(TypedDict):
-    type: Literal["checkouts"]
-    id: str
-    attributes: _LemonsqueezyCheckoutAttributes
+    type: ReadOnly[Literal["checkouts"]]
+    id: ReadOnly[str]
+    attributes: ReadOnly[_LemonsqueezyCheckoutAttributes]
 
 
 class _LemonsqueezyCheckoutRelationships(TypedDict):
-    store: LemonsqueezyRelationshipLinksItem
-    variant: LemonsqueezyRelationshipLinksItem
+    store: ReadOnly[LemonsqueezyRelationshipLinksItem]
+    variant: ReadOnly[LemonsqueezyRelationshipLinksItem]
 
 
 class LemonsqueezyCheckoutWithRelationships(LemonsqueezyCheckout):
-    relationships: _LemonsqueezyCheckoutRelationships
-    links: LemonsqueezySelfLinks
+    relationships: ReadOnly[_LemonsqueezyCheckoutRelationships]
+    links: ReadOnly[LemonsqueezySelfLinks]

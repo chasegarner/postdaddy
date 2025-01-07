@@ -1,5 +1,5 @@
 import logging
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 from aws_lambda_powertools import Tracer
 
@@ -26,15 +26,15 @@ _APP_CONFIG_BUCKET = require("APP_CONFIG_BUCKET")
 
 
 class _List(TypedDict):
-    id: int
-    name: str
+    id: ReadOnly[int]
+    name: ReadOnly[str]
 
 
 class _Contact(TypedDict):
-    id: int
-    email: str
-    ip: str
-    fields: dict[int, str]
+    id: ReadOnly[int]
+    email: ReadOnly[str]
+    ip: ReadOnly[str]
+    fields: ReadOnly[dict[int, str]]
 
 
 class UnsubscriptionMessage:

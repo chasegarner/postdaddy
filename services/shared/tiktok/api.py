@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, ReadOnly, TypedDict
 from urllib.parse import unquote
 
 import httpx
@@ -11,30 +11,30 @@ logger = logging.getLogger(__name__)
 
 
 class TikTokSecret(TypedDict):
-    key: str
-    secret: str
+    key: ReadOnly[str]
+    secret: ReadOnly[str]
 
 
 class _TikTokEmptyErrorObject(TypedDict):
-    error: Literal["ok"]
-    error_description: Literal[""]
-    log_id: str
+    error: ReadOnly[Literal["ok"]]
+    error_description: ReadOnly[Literal[""]]
+    log_id: ReadOnly[str]
 
 
 class TikTokAccessTokenResponseSuccess(TypedDict):
-    access_token: str
-    expires_in: int
-    open_id: str
-    refresh_expires_in: int
-    refresh_token: str
-    scope: str
-    token_type: Literal["Bearer"]
+    access_token: ReadOnly[str]
+    expires_in: ReadOnly[int]
+    open_id: ReadOnly[str]
+    refresh_expires_in: ReadOnly[int]
+    refresh_token: ReadOnly[str]
+    scope: ReadOnly[str]
+    token_type: ReadOnly[Literal["Bearer"]]
 
 
 class _TikTokAccessTokenResponseFailure(TypedDict):
-    error: str
-    error_description: str
-    log_id: str
+    error: ReadOnly[str]
+    error_description: ReadOnly[str]
+    log_id: ReadOnly[str]
 
 
 _TikTokAccessTokenResponse = (
@@ -43,13 +43,13 @@ _TikTokAccessTokenResponse = (
 
 
 class _TikTokErrorObject(TypedDict):
-    code: str
-    error_description: str
-    log_id: str
+    code: ReadOnly[str]
+    error_description: ReadOnly[str]
+    log_id: ReadOnly[str]
 
 
 class _TikTokErrorResponse(TypedDict):
-    error: _TikTokErrorObject
+    error: ReadOnly[_TikTokErrorObject]
 
 
 class _TikTokRevokeAuthorizationSuccess(TypedDict):
@@ -57,9 +57,9 @@ class _TikTokRevokeAuthorizationSuccess(TypedDict):
 
 
 class _TikTokRevokeAuthorizationFailure(TypedDict):
-    error: str
-    error_description: str
-    log_id: str
+    error: ReadOnly[str]
+    error_description: ReadOnly[str]
+    log_id: ReadOnly[str]
 
 
 _TikTokRevokeAuthorization = (
@@ -88,30 +88,30 @@ _UserInfoFields = Literal[
 
 
 class TikTokUserInfo(TypedDict, total=False):
-    open_id: str
-    union_id: str
-    avatar_url: str
-    avatar_url_100: str
-    avatar_large_url: str
-    display_name: str
+    open_id: ReadOnly[str]
+    union_id: ReadOnly[str]
+    avatar_url: ReadOnly[str]
+    avatar_url_100: ReadOnly[str]
+    avatar_large_url: ReadOnly[str]
+    display_name: ReadOnly[str]
 
-    bio_description: str
-    profile_deep_link: str
-    is_verified: bool
+    bio_description: ReadOnly[str]
+    profile_deep_link: ReadOnly[str]
+    is_verified: ReadOnly[bool]
 
-    follower_count: int
-    following_count: int
-    likes_count: int
-    video_count: int
+    follower_count: ReadOnly[int]
+    following_count: ReadOnly[int]
+    likes_count: ReadOnly[int]
+    video_count: ReadOnly[int]
 
 
 class _TikTokUserInfoData(TypedDict):
-    user: TikTokUserInfo
+    user: ReadOnly[TikTokUserInfo]
 
 
 class _TikTokGetUserInfoResponse(TypedDict):
-    data: _TikTokUserInfoData
-    error: _TikTokErrorObject
+    data: ReadOnly[_TikTokUserInfoData]
+    error: ReadOnly[_TikTokErrorObject]
 
 
 _TikTokPrivacyLevelOption = Literal[
@@ -120,19 +120,19 @@ _TikTokPrivacyLevelOption = Literal[
 
 
 class _TikTokCreatorInfo(TypedDict):
-    creator_avatar_url: str
-    creator_username: str
-    creator_nickname: str
-    privacy_level_options: list[_TikTokPrivacyLevelOption]
-    comment_disabled: bool
-    duet_disabled: bool
-    stitch_disabled: bool
-    max_video_post_duration: int
+    creator_avatar_url: ReadOnly[str]
+    creator_username: ReadOnly[str]
+    creator_nickname: ReadOnly[str]
+    privacy_level_options: ReadOnly[list[_TikTokPrivacyLevelOption]]
+    comment_disabled: ReadOnly[bool]
+    duet_disabled: ReadOnly[bool]
+    stitch_disabled: ReadOnly[bool]
+    max_video_post_duration: ReadOnly[int]
 
 
 class _TikTokQueryCreatorInfoResponseSuccess(TypedDict):
-    data: _TikTokCreatorInfo
-    error: _TikTokEmptyErrorObject
+    data: ReadOnly[_TikTokCreatorInfo]
+    error: ReadOnly[_TikTokEmptyErrorObject]
 
 
 _TikTokQueryCreatorInfoResponse = (

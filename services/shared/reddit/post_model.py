@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import StrEnum
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 from shared.content.filesystem import ContentClassification, ContentType
 from shared.post_model import (
@@ -24,144 +24,144 @@ class RedditMediaUploadDestination(StrEnum):
 
 
 class Comment(TypedDict):
-    body: str
-    account: NotRequired[str]
+    body: ReadOnly[str]
+    account: ReadOnly[NotRequired[str]]
 
 
 class _CreateRedditPostRequestContent(TypedDict):
-    title: str
-    subreddit: str
-    send_replies_to_inbox: bool
-    nsfw: bool
-    spoilers: bool
-    original_content: bool
-    text: str | None
-    link: str | None
-    file_id: str | None
-    comments: list[Comment] | None
-    flair: str | None
+    title: ReadOnly[str]
+    subreddit: ReadOnly[str]
+    send_replies_to_inbox: ReadOnly[bool]
+    nsfw: ReadOnly[bool]
+    spoilers: ReadOnly[bool]
+    original_content: ReadOnly[bool]
+    text: ReadOnly[str | None]
+    link: ReadOnly[str | None]
+    file_id: ReadOnly[str | None]
+    comments: ReadOnly[list[Comment] | None]
+    flair: ReadOnly[str | None]
 
 
 class RedditDeletionOptions(TypedDict):
-    interval_in_hours: int | Decimal
-    karma_threshold: int | Decimal | None
+    interval_in_hours: ReadOnly[int | Decimal]
+    karma_threshold: ReadOnly[int | Decimal | None]
 
 
 class CreateRedditPostRequest(TypedDict):
-    account: str
-    scheduled_date: str
-    content: _CreateRedditPostRequestContent
-    deletion_options: RedditDeletionOptions | None
-    bypass_warnings: NotRequired[bool]
-    guardrails: NotRequired[bool]
+    account: ReadOnly[str]
+    scheduled_date: ReadOnly[str]
+    content: ReadOnly[_CreateRedditPostRequestContent]
+    deletion_options: ReadOnly[RedditDeletionOptions | None]
+    bypass_warnings: ReadOnly[NotRequired[bool]]
+    guardrails: ReadOnly[NotRequired[bool]]
 
 
 class _PostEmbededMediaFileInfo(TypedDict):
-    file_id: str
-    transforms: str | None
-    file_type: ContentType
-    mime_type: str
+    file_id: ReadOnly[str]
+    transforms: ReadOnly[str | None]
+    file_type: ReadOnly[ContentType]
+    mime_type: ReadOnly[str]
 
 
 class _MediaFileInfoForUiDisplay(TypedDict):
-    file_id: str
-    url: str
-    file_type: ContentType
-    mime_type: str
-    classification: ContentClassification
+    file_id: ReadOnly[str]
+    url: ReadOnly[str]
+    file_type: ReadOnly[ContentType]
+    mime_type: ReadOnly[str]
+    classification: ReadOnly[ContentClassification]
 
 
 class AllValidationMediaFileInfo(TypedDict):
-    embeded: _PostEmbededMediaFileInfo
-    display: _MediaFileInfoForUiDisplay
+    embeded: ReadOnly[_PostEmbededMediaFileInfo]
+    display: ReadOnly[_MediaFileInfoForUiDisplay]
 
 
 class ComputedRedditPostRequestInfoForScheduler(TypedDict):
-    subreddit_display_name: str
-    subreddit_media_destination: RedditMediaUploadDestination | None
-    flair: NotRequired[UserVisibleLinkFlair]
-    media_file_info: NotRequired[_PostEmbededMediaFileInfo]
+    subreddit_display_name: ReadOnly[str]
+    subreddit_media_destination: ReadOnly[RedditMediaUploadDestination | None]
+    flair: ReadOnly[NotRequired[UserVisibleLinkFlair]]
+    media_file_info: ReadOnly[NotRequired[_PostEmbededMediaFileInfo]]
 
 
 class UserVisibleComputedRedditPostRequestInfo(TypedDict):
-    subreddit_display_name: str
-    flair: NotRequired[UserVisibleLinkFlair]
-    media_file_info: NotRequired[_MediaFileInfoForUiDisplay]
-    computed_time: NotRequired[Literal[True]]
-    loading_time: NotRequired[Literal[True]]
+    subreddit_display_name: ReadOnly[str]
+    flair: ReadOnly[NotRequired[UserVisibleLinkFlair]]
+    media_file_info: ReadOnly[NotRequired[_MediaFileInfoForUiDisplay]]
+    computed_time: ReadOnly[NotRequired[Literal[True]]]
+    loading_time: ReadOnly[NotRequired[Literal[True]]]
 
 
 class AllComputedRedditPostRequestInfo(TypedDict):
-    subreddit_display_name: str
-    subreddit_media_destination: RedditMediaUploadDestination | None
-    flair: NotRequired[UserVisibleLinkFlair]
-    media_file_info: NotRequired[AllValidationMediaFileInfo]
-    computed_time: NotRequired[Literal[True]]
-    loading_time: NotRequired[Literal[True]]
+    subreddit_display_name: ReadOnly[str]
+    subreddit_media_destination: ReadOnly[RedditMediaUploadDestination | None]
+    flair: ReadOnly[NotRequired[UserVisibleLinkFlair]]
+    media_file_info: ReadOnly[NotRequired[AllValidationMediaFileInfo]]
+    computed_time: ReadOnly[NotRequired[Literal[True]]]
+    loading_time: ReadOnly[NotRequired[Literal[True]]]
 
 
 class CsvCreateRedditPostRequest(CreateRedditPostRequest):
-    csv_index: int | Decimal
-    errors: dict[str, list[str]] | None
-    edited_after_upload: bool
-    marked_as_scheduled: bool
-    marked_as_deleted: bool
-    use_best_time: bool
+    csv_index: ReadOnly[int | Decimal]
+    errors: ReadOnly[dict[str, list[str]] | None]
+    edited_after_upload: ReadOnly[bool]
+    marked_as_scheduled: ReadOnly[bool]
+    marked_as_deleted: ReadOnly[bool]
+    use_best_time: ReadOnly[bool]
 
 
 class CsvValidatedRedditPostStub(TypedDict):
-    data: CsvCreateRedditPostRequest
-    display: ComputedRedditPostRequestInfoForScheduler | None
+    data: ReadOnly[CsvCreateRedditPostRequest]
+    display: ReadOnly[ComputedRedditPostRequestInfoForScheduler | None]
 
 
 class DisplayCsvValidatedRedditPostStub(TypedDict):
-    data: CsvCreateRedditPostRequest
-    display: UserVisibleComputedRedditPostRequestInfo | None
+    data: ReadOnly[CsvCreateRedditPostRequest]
+    display: ReadOnly[UserVisibleComputedRedditPostRequestInfo | None]
 
 
 class AllCsvValidatedRedditPostStub(TypedDict):
-    data: CsvCreateRedditPostRequest
-    display: AllComputedRedditPostRequestInfo | None
+    data: ReadOnly[CsvCreateRedditPostRequest]
+    display: ReadOnly[AllComputedRedditPostRequestInfo | None]
 
 
 class UpdatePendingRedditImportRequest(TypedDict):
-    post: CreateRedditPostRequest
-    import_id: str
-    index: int
+    post: ReadOnly[CreateRedditPostRequest]
+    import_id: ReadOnly[str]
+    index: ReadOnly[int]
 
 
 class _DefaultablePerSubredditPostOptions(TypedDict):
-    spoilers: bool
-    original_content: bool
-    nsfw: bool
-    send_replies_to_inbox: bool
+    spoilers: ReadOnly[bool]
+    original_content: ReadOnly[bool]
+    nsfw: ReadOnly[bool]
+    send_replies_to_inbox: ReadOnly[bool]
 
 
 class _PerSubredditPostOptions(TypedDict):
-    title: str
-    subreddit: str
-    normalized_subreddit: str
-    flair: str | None
+    title: ReadOnly[str]
+    subreddit: ReadOnly[str]
+    normalized_subreddit: ReadOnly[str]
+    flair: ReadOnly[str | None]
 
 
 class _LinkContent(TypedDict):
-    type: Literal["link"]
-    link: str
+    type: ReadOnly[Literal["link"]]
+    link: ReadOnly[str]
 
 
 class _TextContent(TypedDict):
-    type: Literal["text"]
-    text: str
+    type: ReadOnly[Literal["text"]]
+    text: ReadOnly[str]
 
 
 class _RawMediaContent(TypedDict):
-    type: Literal["media"]
-    info: _PostEmbededMediaFileInfo
+    type: ReadOnly[Literal["media"]]
+    info: ReadOnly[_PostEmbededMediaFileInfo]
 
 
 class _DisplayMediaContent(TypedDict):
-    type: Literal["media"]
-    info: _MediaFileInfoForUiDisplay
+    type: ReadOnly[Literal["media"]]
+    info: ReadOnly[_MediaFileInfoForUiDisplay]
 
 
 RawRedditPostContent = _TextContent | _LinkContent | _RawMediaContent
@@ -169,31 +169,31 @@ DisplayRedditPostContent = _TextContent | _LinkContent | _DisplayMediaContent
 
 
 class _RedditPostContent(_PerSubredditPostOptions, _DefaultablePerSubredditPostOptions):
-    account: str
-    normalized_account: str
-    body: RawRedditPostContent
-    comments: list[Comment]
+    account: ReadOnly[str]
+    normalized_account: ReadOnly[str]
+    body: ReadOnly[RawRedditPostContent]
+    comments: ReadOnly[list[Comment]]
 
 
 class UserVisibleRedditPostContent(
     _PerSubredditPostOptions, _DefaultablePerSubredditPostOptions
 ):
-    body: DisplayRedditPostContent
-    comments: list[Comment]
+    body: ReadOnly[DisplayRedditPostContent]
+    comments: ReadOnly[list[Comment]]
 
 
 RedditThirdPartyUploadProvider = Literal["imgur", "redgifs", "imgvault"]
 
 
 class RedditPostContentUploadInfo(TypedDict):
-    url: str
-    provider: RedditThirdPartyUploadProvider
-    username: NotRequired[str]
-    deleted: NotRequired[Literal[True]]
+    url: ReadOnly[str]
+    provider: ReadOnly[RedditThirdPartyUploadProvider]
+    username: ReadOnly[NotRequired[str]]
+    deleted: ReadOnly[NotRequired[Literal[True]]]
 
 
 class _RedditPostMetadataBase(PostMetadataBase):
-    service: Literal["reddit"]
+    service: ReadOnly[Literal["reddit"]]
 
 
 class RedditDeletionCause(StrEnum):
@@ -204,34 +204,34 @@ class RedditDeletionCause(StrEnum):
 
 
 class RedditSummarizedPostAnalytics(TypedDict):
-    score: int | Decimal
-    comment_count: int | Decimal
-    last_refreshed: str
-    times_refreshed: int | Decimal
-    deleted: bool
-    deletion_cause: RedditDeletionCause | None
+    score: ReadOnly[int | Decimal]
+    comment_count: ReadOnly[int | Decimal]
+    last_refreshed: ReadOnly[str]
+    times_refreshed: ReadOnly[int | Decimal]
+    deleted: ReadOnly[bool]
+    deletion_cause: ReadOnly[RedditDeletionCause | None]
 
 
 class OptionalRedditSummarizedPostAnalytics(TypedDict, total=False):
-    score: int | Decimal
-    comment_count: int | Decimal
-    last_refreshed: str
-    times_refreshed: int | Decimal
-    deleted: bool
-    deletion_cause: RedditDeletionCause | None
+    score: ReadOnly[int | Decimal]
+    comment_count: ReadOnly[int | Decimal]
+    last_refreshed: ReadOnly[str]
+    times_refreshed: ReadOnly[int | Decimal]
+    deleted: ReadOnly[bool]
+    deletion_cause: ReadOnly[RedditDeletionCause | None]
 
 
 # TODO: Allow canceling post autodeletion
 class RedditAutoPostDeletionInfo(TypedDict):
-    canceled: bool
-    fire_date: str
-    failed: NotRequired[bool]
+    canceled: ReadOnly[bool]
+    fire_date: ReadOnly[str]
+    failed: ReadOnly[NotRequired[bool]]
 
 
 class _CompletedPostBase(_RedditPostMetadataBase, CompletedPostMixin):
-    analytics: RedditSummarizedPostAnalytics
-    autodelete: NotRequired[RedditAutoPostDeletionInfo]
-    upload: RedditPostContentUploadInfo | None
+    analytics: ReadOnly[RedditSummarizedPostAnalytics]
+    autodelete: ReadOnly[NotRequired[RedditAutoPostDeletionInfo]]
+    upload: ReadOnly[RedditPostContentUploadInfo | None]
 
 
 class _AttentionPostBase(_RedditPostMetadataBase, AttentionPostMixin):
@@ -247,25 +247,25 @@ class _DraftPostBase(_RedditPostMetadataBase, DraftPostMixin):
 
 
 class _UserEditableRedditPostFields(TypedDict):
-    content: _RedditPostContent
-    deletion_options: RedditDeletionOptions | None
-    scheduled_date: str
+    content: ReadOnly[_RedditPostContent]
+    deletion_options: ReadOnly[RedditDeletionOptions | None]
+    scheduled_date: ReadOnly[str]
 
 
 class CompletedRedditPost(_CompletedPostBase, _UserEditableRedditPostFields):
-    from_csv: bool
+    from_csv: ReadOnly[bool]
 
 
 class FailedRedditPost(_AttentionPostBase, _UserEditableRedditPostFields):
-    from_csv: bool
+    from_csv: ReadOnly[bool]
 
 
 class ScheduledRedditPost(_ScheduledPostBase, _UserEditableRedditPostFields):
-    from_csv: bool
+    from_csv: ReadOnly[bool]
 
 
 class DraftRedditPost(_DraftPostBase, _UserEditableRedditPostFields):
-    from_csv: bool
+    from_csv: ReadOnly[bool]
 
 
 RedditPost = (
@@ -274,58 +274,60 @@ RedditPost = (
 
 
 class RedditPostDeletionParameters(TypedDict):
-    reddit_id: str
-    karma_threshold: int | None
-    account: str
+    reddit_id: ReadOnly[str]
+    karma_threshold: ReadOnly[int | None]
+    account: ReadOnly[str]
 
 
 class RedditPostDeletion(DeletionMetadataBase):
-    deletion: RedditPostDeletionParameters
-    service: Literal["reddit"]
+    deletion: ReadOnly[RedditPostDeletionParameters]
+    service: ReadOnly[Literal["reddit"]]
 
 
 class UserVisibleRedditPostBase(TypedDict):
-    service: Literal["reddit"]
-    id: str
-    content: UserVisibleRedditPostContent
-    date_created: str
-    date_updated: str
-    date_scheduled: str
-    deletion_options: RedditDeletionOptions | None
-    account: str
-    # created_by: str
-    # last_updated_by: str
+    service: ReadOnly[Literal["reddit"]]
+    id: ReadOnly[str]
+    content: ReadOnly[UserVisibleRedditPostContent]
+    date_created: ReadOnly[str]
+    date_updated: ReadOnly[str]
+    date_scheduled: ReadOnly[str]
+    deletion_options: ReadOnly[RedditDeletionOptions | None]
+    account: ReadOnly[str]
+    # created_by: ReadOnly[str
+    # last_updated_by: ReadOnly[str
 
 
 class ScheduledUserVisibleRedditPost(UserVisibleRedditPostBase):
-    status: Literal[PostStatus.SCHEDULED, PostStatus.RESCHEDULED, PostStatus.PENDING]
-    lifecycle: Literal[LifecycleStatus.SCHEDULED]
+    status: ReadOnly[
+        Literal[PostStatus.SCHEDULED, PostStatus.RESCHEDULED, PostStatus.PENDING]
+    ]
+    lifecycle: ReadOnly[Literal[LifecycleStatus.SCHEDULED]]
 
 
 class DraftUserVisibleRedditPost(UserVisibleRedditPostBase):
-    status: Literal["draft"]
-    lifecycle: Literal[LifecycleStatus.DRAFT]
+    status: ReadOnly[Literal["draft"]]
+    lifecycle: ReadOnly[Literal[LifecycleStatus.DRAFT]]
 
 
 class CompletedUserVisibleRedditPost(UserVisibleRedditPostBase):
-    date_posted: str
-    lifecycle: Literal[LifecycleStatus.COMPLETED]
-    status: Literal[PostStatus.COMPLETED]
-    link: str
-    caveats: list[str]
-    score: int | Decimal
-    comments: int | Decimal
-    last_refreshed: str
-    deleted: bool
-    deletion_cause: RedditDeletionCause | None
-    upload: RedditPostContentUploadInfo | None
+    date_posted: ReadOnly[str]
+    lifecycle: ReadOnly[Literal[LifecycleStatus.COMPLETED]]
+    status: ReadOnly[Literal[PostStatus.COMPLETED]]
+    link: ReadOnly[str]
+    caveats: ReadOnly[list[str]]
+    score: ReadOnly[int | Decimal]
+    comments: ReadOnly[int | Decimal]
+    last_refreshed: ReadOnly[str]
+    deleted: ReadOnly[bool]
+    deletion_cause: ReadOnly[RedditDeletionCause | None]
+    upload: ReadOnly[RedditPostContentUploadInfo | None]
 
 
 class FailedUserVisibleRedditPost(UserVisibleRedditPostBase):
-    lifecycle: Literal[LifecycleStatus.ATTENTION]
-    status: Literal[PostStatus.CANCELED, PostStatus.FAILED]
-    date_attempted: str
-    failure_codes: list[str]
+    lifecycle: ReadOnly[Literal[LifecycleStatus.ATTENTION]]
+    status: ReadOnly[Literal[PostStatus.CANCELED, PostStatus.FAILED]]
+    date_attempted: ReadOnly[str]
+    failure_codes: ReadOnly[list[str]]
 
 
 UserVisibleRedditPost = (
@@ -346,25 +348,25 @@ RedditPostCaveats = Literal[
 
 
 class _RedditInnerPostAnalytics(TypedDict):
-    account: str
-    subreddit: str
-    post_title: str
-    score: int | Decimal
-    comment_count: int | Decimal
-    reddit_id: str
-    deletion_cause: RedditDeletionCause | None
-    url: str
+    account: ReadOnly[str]
+    subreddit: ReadOnly[str]
+    post_title: ReadOnly[str]
+    score: ReadOnly[int | Decimal]
+    comment_count: ReadOnly[int | Decimal]
+    reddit_id: ReadOnly[str]
+    deletion_cause: ReadOnly[RedditDeletionCause | None]
+    url: ReadOnly[str]
 
 
 class RedditInnerMutablePostAnalytics(TypedDict, total=False):
-    score: int | Decimal
-    comment_count: int | Decimal
-    deletion_cause: RedditDeletionCause | None
+    score: ReadOnly[int | Decimal]
+    comment_count: ReadOnly[int | Decimal]
+    deletion_cause: ReadOnly[RedditDeletionCause | None]
 
 
 class RedditPostAnalytics(AnalyticsMetadataBase):
-    service: Literal["reddit"]
-    analytics: _RedditInnerPostAnalytics
+    service: ReadOnly[Literal["reddit"]]
+    analytics: ReadOnly[_RedditInnerPostAnalytics]
 
 
 RedditRowTypes = RedditPostAnalytics | RedditPost | RedditPostDeletion

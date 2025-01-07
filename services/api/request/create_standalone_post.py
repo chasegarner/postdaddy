@@ -108,7 +108,7 @@ def validate_standalone_post_request(context: RequestContext):
             _CreateRedditPostRequestSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
     return validated_body
 
@@ -120,7 +120,7 @@ def validate_update_pending_post_request(context: RequestContext):
             _UpdatePendingRedditPostRequestSchema().load(context.body),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
     return validated_body
 

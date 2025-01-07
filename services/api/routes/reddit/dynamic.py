@@ -1,6 +1,6 @@
 # Rules and flair, real-time loaded stuff...
 from http import HTTPStatus
-from typing import Any, NotRequired, TypedDict
+from typing import Any, NotRequired, ReadOnly, TypedDict
 
 from api.router import controller, router
 from api.warnings_pipeline import BulkPost
@@ -36,8 +36,8 @@ def get_subreddit_rules(context: RequestContext, principal: Principal):
 
 
 class GetLinkFlairRequest(TypedDict):
-    account: str
-    subreddit: str
+    account: ReadOnly[str]
+    subreddit: ReadOnly[str]
 
 
 @router.authorized_route("/reddit/subreddit/link-flair", method=HttpMethod.GET)
@@ -62,11 +62,11 @@ def _get_params(context: RequestContext):
 
 
 class _GetWarningsForPostRequest(TypedDict):
-    account: NotRequired[str]
-    subreddit: str
-    file_id: NotRequired[str]
-    existing_post_id: NotRequired[str]
-    scheduled_date: NotRequired[str]
+    account: ReadOnly[NotRequired[str]]
+    subreddit: ReadOnly[str]
+    file_id: ReadOnly[NotRequired[str]]
+    existing_post_id: ReadOnly[NotRequired[str]]
+    scheduled_date: ReadOnly[NotRequired[str]]
 
 
 @router.authorized_route("/reddit/warnings", method=HttpMethod.GET)
@@ -87,9 +87,9 @@ def get_warnings_for_post(context: RequestContext, principal: Principal):
 
 
 class _GetWarningsForBulkPost(TypedDict):
-    account: NotRequired[str]
-    file_id: NotRequired[str]
-    posts: list[BulkPost]
+    account: ReadOnly[NotRequired[str]]
+    file_id: ReadOnly[NotRequired[str]]
+    posts: ReadOnly[list[BulkPost]]
 
 
 # As an optimization, this should only get called from the frontend if account or file_id changes

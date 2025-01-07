@@ -2,7 +2,7 @@ from collections.abc import Mapping
 import contextlib
 from decimal import Decimal
 import logging
-from typing import Literal, TypedDict, cast
+from typing import Literal, ReadOnly, TypedDict, cast
 
 from shared.content.filesystem import ContentFilesystem
 from shared.events.reddit import PostInfo, PostInstance
@@ -16,13 +16,13 @@ _DEPENDENCY_LIFECYCLE_STATUSES = frozenset(
 
 
 class _ByStatusRedditPostDestinationFilter(TypedDict):
-    subreddit: str | None
-    status: list[LifecycleStatus]
+    subreddit: ReadOnly[str | None]
+    status: ReadOnly[list[LifecycleStatus]]
 
 
 class _NoneRedditPostDestinationFilter(TypedDict):
-    subreddit: str | None
-    status: Literal["unused"]
+    subreddit: ReadOnly[str | None]
+    status: ReadOnly[Literal["unused"]]
 
 
 RedditPostDestinationFilter = (

@@ -2,15 +2,15 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import IntFlag, auto
-from typing import Literal, TypedDict, cast
+from typing import Literal, ReadOnly, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 
 
 class _FlagRecord(TypedDict):
-    entity_id: str
-    sk: Literal["flags"]
-    data: int | Decimal
+    entity_id: ReadOnly[str]
+    sk: ReadOnly[Literal["flags"]]
+    data: ReadOnly[int | Decimal]
 
 
 class UserFlag(IntFlag):

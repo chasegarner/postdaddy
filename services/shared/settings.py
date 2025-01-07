@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 import contextlib
 import functools
-from typing import Any, Literal, TypedDict, cast, get_args
+from typing import Any, Literal, ReadOnly, TypedDict, cast, get_args
 from zoneinfo import available_timezones
 
 from shared.dynamo import DynamoAdapter, DynamoKey
@@ -19,14 +19,14 @@ _ALL_TIMEZONES = available_timezones()
 
 
 class UserSettings(TypedDict):
-    use_24_hour_time: bool
-    default_view: ViewType
-    timezone: str | None
-    link_to_old_reddit: bool
-    color_mode: ColorMode
-    show_nsfw_in_autocomplete: bool
-    censor_nsfw: bool
-    first_day: FirstDay
+    use_24_hour_time: ReadOnly[bool]
+    default_view: ReadOnly[ViewType]
+    timezone: ReadOnly[str | None]
+    link_to_old_reddit: ReadOnly[bool]
+    color_mode: ReadOnly[ColorMode]
+    show_nsfw_in_autocomplete: ReadOnly[bool]
+    censor_nsfw: ReadOnly[bool]
+    first_day: ReadOnly[FirstDay]
 
 
 def _is_bool(x: Any):
@@ -83,10 +83,10 @@ class SettingsAccessor:
 
         settings_data = cast(UserSettings | None, settings_data)
 
-        return {
-            **DEFAULT_SETTINGS,
-            **(settings_data if settings_data is not None else {}),
-        }  # type: ignore
+        if settings_data is not None:
+            return {**DEFAULT_SETTINGS, **settings_data}
+
+        return DEFAULT_SETTINGS
 
     def set_settings(self, entity_id: str, settings: dict[str, Any]):
         values_to_update = {

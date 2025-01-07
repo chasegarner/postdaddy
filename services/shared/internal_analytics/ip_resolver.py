@@ -1,7 +1,7 @@
 import base64
 from http import HTTPStatus
 import logging
-from typing import Any, Literal, NotRequired, TypedDict, cast
+from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 import httpx
 
@@ -49,132 +49,132 @@ logger = logging.getLogger(__name__)
 class _Names(
     TypedDict(
         "_Names",
-        {"pt-BR": NotRequired[str], "zh-CN": NotRequired[str]},
+        {"pt-BR": ReadOnly[NotRequired[str]], "zh-CN": ReadOnly[NotRequired[str]]},
     ),
 ):
-    en: str
-    es: NotRequired[str]
-    fr: NotRequired[str]
-    ja: NotRequired[str]
-    ru: NotRequired[str]
-    de: NotRequired[str]
+    en: ReadOnly[str]
+    es: ReadOnly[NotRequired[str]]
+    fr: ReadOnly[NotRequired[str]]
+    ja: ReadOnly[NotRequired[str]]
+    ru: ReadOnly[NotRequired[str]]
+    de: ReadOnly[NotRequired[str]]
 
 
 class _City(TypedDict):
-    geoname_id: int
-    names: NotRequired[_Names]
+    geoname_id: ReadOnly[int]
+    names: ReadOnly[NotRequired[_Names]]
 
 
 class _InsightsCity(_City):
-    confidence: int
+    confidence: ReadOnly[int]
 
 
 class _Continent(TypedDict):
-    code: str
-    geoname_id: int
-    names: NotRequired[_Names]
+    code: ReadOnly[str]
+    geoname_id: ReadOnly[int]
+    names: ReadOnly[NotRequired[_Names]]
 
 
 class _Country(TypedDict):
-    is_in_european_union: NotRequired[bool]
-    iso_code: str
-    geoname_id: int
-    names: NotRequired[_Names]
+    is_in_european_union: ReadOnly[NotRequired[bool]]
+    iso_code: ReadOnly[str]
+    geoname_id: ReadOnly[int]
+    names: ReadOnly[NotRequired[_Names]]
 
 
 class _RepresentedCountry(TypedDict):
-    type: Literal["military"]
+    type: ReadOnly[Literal["military"]]
 
 
 class _InsightsCountry(_Country):
-    confidence: int
+    confidence: ReadOnly[int]
 
 
 class _Location(TypedDict):
-    accuracy_radius: int
-    latitude: float
-    longitude: float
-    metro_code: NotRequired[int]
-    time_zone: str
+    accuracy_radius: ReadOnly[int]
+    latitude: ReadOnly[float]
+    longitude: ReadOnly[float]
+    metro_code: ReadOnly[NotRequired[int]]
+    time_zone: ReadOnly[str]
 
 
 class _InsightsLocation(_Location):
-    average_income: int
-    population_density: int
+    average_income: ReadOnly[int]
+    population_density: ReadOnly[int]
 
 
 class _Maxmind(TypedDict):
-    queries_remaining: int
+    queries_remaining: ReadOnly[int]
 
 
 class _Postal(TypedDict):
-    code: str
+    code: ReadOnly[str]
 
 
 class _InsightsPostal(_Postal):
-    confidence: int
+    confidence: ReadOnly[int]
 
 
 class _Subdivision(TypedDict):
-    iso_code: str
-    geoname_id: int
-    names: NotRequired[_Names]
+    iso_code: ReadOnly[str]
+    geoname_id: ReadOnly[int]
+    names: ReadOnly[NotRequired[_Names]]
 
 
 class _InsightsSubdivision(_Subdivision):
-    confidence: int
+    confidence: ReadOnly[int]
 
 
 class _Traits(TypedDict):
-    autonomous_system_number: int
-    autonomous_system_organization: str
-    isp: str
-    organization: str
-    ip_address: str
-    network: str
-    domain: NotRequired[str]
+    autonomous_system_number: ReadOnly[int]
+    autonomous_system_organization: ReadOnly[str]
+    isp: ReadOnly[str]
+    organization: ReadOnly[str]
+    ip_address: ReadOnly[str]
+    network: ReadOnly[str]
+    domain: ReadOnly[NotRequired[str]]
 
 
 class _InsightsTraits(_Traits):
-    static_ip_score: NotRequired[float]
-    is_anonymous: NotRequired[Literal[True]]
-    is_anonymous_vpn: NotRequired[Literal[True]]
-    is_hosting_provider: NotRequired[Literal[True]]
-    user_count: NotRequired[int]
-    user_type: IpUserType
-    is_public_proxy: NotRequired[Literal[True]]
-    is_residential_proxy: NotRequired[Literal[True]]
+    static_ip_score: ReadOnly[NotRequired[float]]
+    is_anonymous: ReadOnly[NotRequired[Literal[True]]]
+    is_anonymous_vpn: ReadOnly[NotRequired[Literal[True]]]
+    is_hosting_provider: ReadOnly[NotRequired[Literal[True]]]
+    user_count: ReadOnly[NotRequired[int]]
+    user_type: ReadOnly[IpUserType]
+    is_public_proxy: ReadOnly[NotRequired[Literal[True]]]
+    is_residential_proxy: ReadOnly[NotRequired[Literal[True]]]
 
 
 class _InsightsApiResponse(TypedDict):
-    city: _InsightsCity
-    continent: _Continent
-    country: _InsightsCountry
-    location: _InsightsLocation
-    maxmind: _Maxmind
-    postal: _InsightsPostal
-    registered_country: _InsightsCountry
-    represented_country: _RepresentedCountry
-    subdivisions: list[_InsightsSubdivision]
-    traits: _InsightsTraits
+    city: ReadOnly[_InsightsCity]
+    continent: ReadOnly[_Continent]
+    country: ReadOnly[_InsightsCountry]
+    location: ReadOnly[_InsightsLocation]
+    maxmind: ReadOnly[_Maxmind]
+    postal: ReadOnly[_InsightsPostal]
+    registered_country: ReadOnly[_InsightsCountry]
+    represented_country: ReadOnly[_RepresentedCountry]
+    subdivisions: ReadOnly[list[_InsightsSubdivision]]
+    traits: ReadOnly[_InsightsTraits]
 
 
 class _CityPlusApiResponse(TypedDict):
-    city: _City
-    continent: _Continent
-    country: _Country
-    location: _Location
-    maxmind: _Maxmind
-    postal: _Postal
-    registered_country: _Country
-    represented_country: _RepresentedCountry
-    subdivisions: list[_Subdivision]
-    traits: _Traits
+    city: ReadOnly[_City]
+    continent: ReadOnly[_Continent]
+    country: ReadOnly[_Country]
+    location: ReadOnly[_Location]
+    maxmind: ReadOnly[_Maxmind]
+    postal: ReadOnly[_Postal]
+    registered_country: ReadOnly[_Country]
+    represented_country: ReadOnly[_RepresentedCountry]
+    subdivisions: ReadOnly[list[_Subdivision]]
+    traits: ReadOnly[_Traits]
 
 
 class _ErrorResponse(TypedDict):
-    code: _ErrorCode
-    error: str
+    code: ReadOnly[_ErrorCode]
+    error: ReadOnly[str]
 
 
 class IpInfoResolver:

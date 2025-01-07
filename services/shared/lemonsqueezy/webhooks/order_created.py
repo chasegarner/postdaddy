@@ -1,13 +1,13 @@
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 from shared.lemonsqueezy.objects.order import LemonsqueezyOrderWithRelationships
 
 
 class _MetaInformation(TypedDict):
-    event_name: Literal["order_created"]
-    custom_data: NotRequired[dict[str, str]]
+    event_name: ReadOnly[Literal["order_created"]]
+    custom_data: ReadOnly[NotRequired[dict[str, str]]]
 
 
 class LemonsqueezyOrderCreatedWebhook(TypedDict):
-    meta: _MetaInformation
-    data: LemonsqueezyOrderWithRelationships
+    meta: ReadOnly[_MetaInformation]
+    data: ReadOnly[LemonsqueezyOrderWithRelationships]

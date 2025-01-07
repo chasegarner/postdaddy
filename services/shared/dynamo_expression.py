@@ -1,6 +1,6 @@
 import abc
 from dataclasses import dataclass, field
-from typing import Generic, TypedDict, TypeVar
+from typing import Generic, ReadOnly, TypedDict, TypeVar
 
 from shared.error import PreconditionError
 
@@ -9,9 +9,9 @@ T = TypeVar("T", str, int)
 
 
 class ExpressionData(TypedDict):
-    attribute_names: dict[str, str]
-    attribute_values: dict[str, DynamoDbBaseTypes]
-    expression_string: str
+    attribute_names: ReadOnly[dict[str, str]]
+    attribute_values: ReadOnly[dict[str, DynamoDbBaseTypes]]
+    expression_string: ReadOnly[str]
 
 
 @dataclass

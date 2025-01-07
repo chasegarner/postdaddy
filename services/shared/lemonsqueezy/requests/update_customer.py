@@ -1,20 +1,20 @@
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 
 class _LemonsqueezyUpdateCustomerRequestAttributes(TypedDict):
-    name: NotRequired[str]
-    email: NotRequired[str]
-    city: NotRequired[str]
-    region: NotRequired[str]
-    country: NotRequired[str]
-    status: NotRequired[Literal["archived"]]
+    name: ReadOnly[NotRequired[str]]
+    email: ReadOnly[NotRequired[str]]
+    city: ReadOnly[NotRequired[str]]
+    region: ReadOnly[NotRequired[str]]
+    country: ReadOnly[NotRequired[str]]
+    status: ReadOnly[NotRequired[Literal["archived"]]]
 
 
 class _LemonsqueezyUpdateCustomerRequestInner(TypedDict):
-    type: Literal["customers"]
-    id: str
-    attributes: _LemonsqueezyUpdateCustomerRequestAttributes
+    type: ReadOnly[Literal["customers"]]
+    id: ReadOnly[str]
+    attributes: ReadOnly[_LemonsqueezyUpdateCustomerRequestAttributes]
 
 
 class LemonsqueezyUpdateCustomerRequest(TypedDict):
-    data: _LemonsqueezyUpdateCustomerRequestInner
+    data: ReadOnly[_LemonsqueezyUpdateCustomerRequestInner]

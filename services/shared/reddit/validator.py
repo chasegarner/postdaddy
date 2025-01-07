@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 import logging
-from typing import TypedDict, cast
+from typing import ReadOnly, TypedDict, cast
 
 import regex as re
 
@@ -33,8 +33,8 @@ class PostData:
 
 
 class _MatchedFlair(TypedDict):
-    id: str | None
-    flair: UserVisibleLinkFlair | None
+    id: ReadOnly[str | None]
+    flair: ReadOnly[UserVisibleLinkFlair | None]
 
 
 class RedditContentValidator:

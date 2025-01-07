@@ -1,3 +1,5 @@
+# TODO: Add ReadOnly or trash
+
 import enum
 from typing import Any, Literal, TypedDict
 

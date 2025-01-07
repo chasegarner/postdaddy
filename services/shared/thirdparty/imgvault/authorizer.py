@@ -1,4 +1,4 @@
-from typing import TypedDict, cast
+from typing import ReadOnly, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.principal import SimplePrincipal
@@ -10,16 +10,16 @@ _ACCOUNT_TOKENS_SORT_KEY = "tokens_imgvault"
 
 
 class ImgvaultSecret(TypedDict):
-    id: str
-    secret: str
+    id: ReadOnly[str]
+    secret: ReadOnly[str]
 
 
 class _ImgvaultTokenRecord(TypedDict):
-    id: str  # aka entity_id
-    sk: str  # Should be in format f"tokens_{service}_{username}
-    service: str
-    username: str
-    secret: str
+    id: ReadOnly[str]  # aka entity_id
+    sk: ReadOnly[str]  # Should be in format f"tokens_{service}_{username}
+    service: ReadOnly[str]
+    username: ReadOnly[str]
+    secret: ReadOnly[str]
 
 
 class ImgvaultConnectionsAccessor:

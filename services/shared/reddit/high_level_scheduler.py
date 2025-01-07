@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, ReadOnly, TypedDict, cast
 from zoneinfo import ZoneInfo
 
 from api.validate import LimitChecker, RedditValidationPipeline
@@ -27,17 +27,17 @@ from shared.usage import LimitExceededError
 
 
 class _UsageImportPostFailure(TypedDict):
-    title: str
-    subreddit: str
-    error: Literal["usage"]
-    period_start: str
-    period_end: str
+    title: ReadOnly[str]
+    subreddit: ReadOnly[str]
+    error: ReadOnly[Literal["usage"]]
+    period_start: ReadOnly[str]
+    period_end: ReadOnly[str]
 
 
 class _ValidationImportPostFailure(TypedDict):
-    title: str
-    subreddit: str
-    error: Literal["validation"]
+    title: ReadOnly[str]
+    subreddit: ReadOnly[str]
+    error: ReadOnly[Literal["validation"]]
 
 
 _ImportPostFailure = _UsageImportPostFailure | _ValidationImportPostFailure

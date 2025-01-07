@@ -1,40 +1,40 @@
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 
 class _LemonsqueezyUpdateSubscriptionRequestAttributesPauseOptions(TypedDict):
-    mode: Literal["free", "void"]
-    resumes_at: NotRequired[str]
+    mode: ReadOnly[Literal["free", "void"]]
+    resumes_at: ReadOnly[NotRequired[str]]
 
 
 class _LemonsqueezyUpdateSubscriptionRequestAttributes(TypedDict):
-    variant_id: NotRequired[int]
-    pause: NotRequired[
-        _LemonsqueezyUpdateSubscriptionRequestAttributesPauseOptions | None
+    variant_id: ReadOnly[NotRequired[int]]
+    pause: ReadOnly[
+        NotRequired[_LemonsqueezyUpdateSubscriptionRequestAttributesPauseOptions | None]
     ]
-    billing_anchor: NotRequired[int | None]
-    invoice_immediately: NotRequired[bool]
-    disable_prorations: NotRequired[bool]
-    cancelled: NotRequired[bool]
+    billing_anchor: ReadOnly[NotRequired[int | None]]
+    invoice_immediately: ReadOnly[NotRequired[bool]]
+    disable_prorations: ReadOnly[NotRequired[bool]]
+    cancelled: ReadOnly[NotRequired[bool]]
 
 
 class _LemonsqueezyUpdateSubscriptionRequestInner(TypedDict):
-    type: Literal["subscriptions"]
-    id: str
-    attributes: _LemonsqueezyUpdateSubscriptionRequestAttributes
+    type: ReadOnly[Literal["subscriptions"]]
+    id: ReadOnly[str]
+    attributes: ReadOnly[_LemonsqueezyUpdateSubscriptionRequestAttributes]
 
 
 class LemonsqueezyUpdateSubscriptionRequest(TypedDict):
-    data: _LemonsqueezyUpdateSubscriptionRequestInner
+    data: ReadOnly[_LemonsqueezyUpdateSubscriptionRequestInner]
 
 
 class _UnpauseOptions(TypedDict):
-    type: Literal["unpause"]
+    type: ReadOnly[Literal["unpause"]]
 
 
 class _PauseOptions(TypedDict):
-    type: Literal["pause"]
-    mode: Literal["free", "void"]
-    resumes_at: str | None
+    type: ReadOnly[Literal["pause"]]
+    mode: ReadOnly[Literal["free", "void"]]
+    resumes_at: ReadOnly[str | None]
 
 
 PauseOptions = _PauseOptions | _UnpauseOptions

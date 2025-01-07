@@ -1,4 +1,4 @@
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 from shared.reddit.authorization import RedditAccountInfo
 from shared.settings import UserSettings
@@ -8,74 +8,74 @@ from shared.tiktok.authorizer import UserFacingTikTokAccountInfo
 
 
 class _MonthlyPostStats(TypedDict):
-    scheduled: int
-    failed: int
+    scheduled: ReadOnly[int]
+    failed: ReadOnly[int]
 
 
 class _RedditAppContext(TypedDict):
-    accounts: list[RedditAccountInfo]
-    post_stats: _MonthlyPostStats
+    accounts: ReadOnly[list[RedditAccountInfo]]
+    post_stats: ReadOnly[_MonthlyPostStats]
 
 
 class _RedgifsAppContext(TypedDict):
-    accounts: list[UserFacingRedgifAccountInfo]
+    accounts: ReadOnly[list[UserFacingRedgifAccountInfo]]
 
 
 class _TikTokAppContext(TypedDict):
-    accounts: list[UserFacingTikTokAccountInfo]
+    accounts: ReadOnly[list[UserFacingTikTokAccountInfo]]
 
 
 class _AppContext(TypedDict):
-    reddit: _RedditAppContext
-    redgifs: NotRequired[_RedgifsAppContext]
-    tiktok: NotRequired[_TikTokAppContext]
+    reddit: ReadOnly[_RedditAppContext]
+    redgifs: ReadOnly[NotRequired[_RedgifsAppContext]]
+    tiktok: ReadOnly[NotRequired[_TikTokAppContext]]
 
 
 class _ChatInfo(TypedDict):
-    token: str
-    signature: str
+    token: ReadOnly[str]
+    signature: ReadOnly[str]
 
 
 class _MarketingEmailSubscriptions(TypedDict):
-    product_updates: bool
-    product_offers: bool
-    product_feedback: bool
+    product_updates: ReadOnly[bool]
+    product_offers: ReadOnly[bool]
+    product_feedback: ReadOnly[bool]
 
 
 class _User(TypedDict):
-    email: str
-    email_verified: bool
-    name: str
-    profile_picture: str
-    emails: _MarketingEmailSubscriptions
-    chat: _ChatInfo
-    settings: UserSettings
-    admin: NotRequired[bool]
-    spoofer: NotRequired[bool]
-    spoofed: NotRequired[bool]
+    email: ReadOnly[str]
+    email_verified: ReadOnly[bool]
+    name: ReadOnly[str]
+    profile_picture: ReadOnly[str]
+    emails: ReadOnly[_MarketingEmailSubscriptions]
+    chat: ReadOnly[_ChatInfo]
+    settings: ReadOnly[UserSettings]
+    admin: ReadOnly[NotRequired[bool]]
+    spoofer: ReadOnly[NotRequired[bool]]
+    spoofed: ReadOnly[NotRequired[bool]]
 
 
 class _RedditSubscriptionLimits(TypedDict):
-    accounts: int | None
-    posts: int | None
+    accounts: ReadOnly[int | None]
+    posts: ReadOnly[int | None]
 
 
 class _RedgifsSubscriptionLimits(TypedDict):
-    accounts: int | None
+    accounts: ReadOnly[int | None]
 
 
 class _SubscriptionLimits(TypedDict):
-    reddit: _RedditSubscriptionLimits
-    redgifs: _RedgifsSubscriptionLimits
-    storage_bytes: int | None
+    reddit: ReadOnly[_RedditSubscriptionLimits]
+    redgifs: ReadOnly[_RedgifsSubscriptionLimits]
+    storage_bytes: ReadOnly[int | None]
 
 
 class _CurrentSubscriptionTerms(SubscriptionTerms):
-    billing_date: str
-    end_date: str
-    capped: bool
-    status: ExternalSubscriptionStatus
-    comp: NotRequired[Literal[True]]
+    billing_date: ReadOnly[str]
+    end_date: ReadOnly[str]
+    capped: ReadOnly[bool]
+    status: ReadOnly[ExternalSubscriptionStatus]
+    comp: ReadOnly[NotRequired[Literal[True]]]
 
 
 class _RenewalSubscriptionTerms(SubscriptionTerms):
@@ -84,26 +84,26 @@ class _RenewalSubscriptionTerms(SubscriptionTerms):
 
 
 class _UsagePeriod(TypedDict):
-    start: str
-    end: str
+    start: ReadOnly[str]
+    end: ReadOnly[str]
 
 
 class _Subscription(TypedDict):
-    current: _CurrentSubscriptionTerms | None
-    renewal: _RenewalSubscriptionTerms | None
-    limits: _SubscriptionLimits
-    usage_period: _UsagePeriod
-    comp: NotRequired[Literal[True]]
+    current: ReadOnly[_CurrentSubscriptionTerms | None]
+    renewal: ReadOnly[_RenewalSubscriptionTerms | None]
+    limits: ReadOnly[_SubscriptionLimits]
+    usage_period: ReadOnly[_UsagePeriod]
+    comp: ReadOnly[NotRequired[Literal[True]]]
 
 
 class _Features(TypedDict):
-    email_marketing: bool
+    email_marketing: ReadOnly[bool]
 
 
 class ApplicationContextResponse(TypedDict):
-    user: _User
-    context: _AppContext
-    subscription: _Subscription
-    flags: NotRequired[list[str]]
-    experiments: NotRequired[list[str]]
-    features: _Features
+    user: ReadOnly[_User]
+    context: ReadOnly[_AppContext]
+    subscription: ReadOnly[_Subscription]
+    flags: ReadOnly[NotRequired[list[str]]]
+    experiments: ReadOnly[NotRequired[list[str]]]
+    features: ReadOnly[_Features]

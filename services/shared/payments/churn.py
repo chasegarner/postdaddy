@@ -1,6 +1,6 @@
 from enum import StrEnum, auto
 import logging
-from typing import Literal, TypedDict, cast
+from typing import Literal, ReadOnly, TypedDict, cast
 
 from shared.config import PaymentPeriod as SubscriptionPeriod, SubscriptionTypeLiteral
 from shared.date import get_iso_time_string
@@ -26,24 +26,24 @@ class ChurnCode(StrEnum):
 
 
 class _SubscriptionData(TypedDict):
-    start_date: str
-    end_date: str
-    plan: SubscriptionTypeLiteral
-    period: SubscriptionPeriod
-    pricing_tier: str | None
+    start_date: ReadOnly[str]
+    end_date: ReadOnly[str]
+    plan: ReadOnly[SubscriptionTypeLiteral]
+    period: ReadOnly[SubscriptionPeriod]
+    pricing_tier: ReadOnly[str | None]
 
 
 class _ChurnRecord(TypedDict):
-    id: str
-    sk: str
-    entity_type: EntityType
-    code: ChurnCode
-    timestamp: str
-    feedback: str  # Limit to 2048 chars
-    subscription_info: _SubscriptionData
-    # total_lifetime_value: int | Decimal
-    nullified: bool
-    version: Literal["v1"]
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    entity_type: ReadOnly[EntityType]
+    code: ReadOnly[ChurnCode]
+    timestamp: ReadOnly[str]
+    feedback: ReadOnly[str]  # Limit to 2048 chars
+    subscription_info: ReadOnly[_SubscriptionData]
+    # total_lifetime_value: ReadOnly[int | Decimal]
+    nullified: ReadOnly[bool]
+    version: ReadOnly[Literal["v1"]]
 
 
 logger = logging.getLogger(__name__)

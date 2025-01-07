@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 from urllib.parse import quote_plus
 
 from api.router import DOMAIN_NAME, controller, get_app_config, router
@@ -46,7 +46,7 @@ def connect_tiktok_account(context: RequestContext):
 
 
 class _DeleteTikTokAccountConnectionRequest(TypedDict):
-    id: str
+    id: ReadOnly[str]
 
 
 @router.authorized_route("/tiktok/account/preview", method=HttpMethod.DELETE)

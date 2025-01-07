@@ -1,30 +1,30 @@
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import NotRequired, TypedDict
+from typing import NotRequired, ReadOnly, TypedDict
 
 from shared.config import SubscriptionTypeLiteral
 
 
 class Price(TypedDict):
-    amount: int | Decimal
-    currency: str
+    amount: ReadOnly[int | Decimal]
+    currency: ReadOnly[str]
 
 
 class Prices(TypedDict):
-    monthly: Mapping[SubscriptionTypeLiteral, Price]
-    annual: Mapping[SubscriptionTypeLiteral, Price]
+    monthly: ReadOnly[Mapping[SubscriptionTypeLiteral, Price]]
+    annual: ReadOnly[Mapping[SubscriptionTypeLiteral, Price]]
 
 
 class SaleDescription(TypedDict):
-    title: str
-    description: str
+    title: ReadOnly[str]
+    description: ReadOnly[str]
 
 
 class Sale(TypedDict):
-    info: SaleDescription
-    prices: Prices
+    info: ReadOnly[SaleDescription]
+    prices: ReadOnly[Prices]
 
 
 class UserFacingPrices(TypedDict):
-    prices: Prices
-    sale: NotRequired[Sale]
+    prices: ReadOnly[Prices]
+    sale: ReadOnly[NotRequired[Sale]]

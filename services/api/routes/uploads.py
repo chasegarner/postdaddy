@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import NotRequired, TypedDict
+from typing import NotRequired, ReadOnly, TypedDict
 
 from api.router import controller, router
 from shared.principal import Principal
@@ -9,10 +9,10 @@ from shared.tc import trycast
 
 
 class _DeleteUploadedContentRequest(TypedDict):
-    service: RedditThirdPartyUploadProvider
-    url: str
-    post: str
-    username: NotRequired[str]
+    service: ReadOnly[RedditThirdPartyUploadProvider]
+    url: ReadOnly[str]
+    post: ReadOnly[str]
+    username: ReadOnly[NotRequired[str]]
 
 
 @router.authorized_route("/upload/data", method=HttpMethod.GET)

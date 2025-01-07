@@ -4,7 +4,7 @@ from enum import IntEnum
 from http import HTTPStatus
 import logging
 import sys
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 import httpx
 
@@ -40,43 +40,43 @@ _KnownErrorCode = Literal["duplicate", "email_invalid", "field_missing"]
 
 
 class _RequestFieldValue(TypedDict):
-    field: int
-    value: str
+    field: ReadOnly[int]
+    value: ReadOnly[str]
 
 
 class _CreateContactRequestData(TypedDict):
-    email: str
-    firstName: NotRequired[str]
-    lastName: NotRequired[str]
-    phone: NotRequired[str]
-    fieldValues: NotRequired[list[_RequestFieldValue]]
+    email: ReadOnly[str]
+    firstName: ReadOnly[NotRequired[str]]
+    lastName: ReadOnly[NotRequired[str]]
+    phone: ReadOnly[NotRequired[str]]
+    fieldValues: ReadOnly[NotRequired[list[_RequestFieldValue]]]
 
 
 class _CreateContactRequest(TypedDict):
-    contact: _CreateContactRequestData
+    contact: ReadOnly[_CreateContactRequestData]
 
 
 class _UpdateContactRequestData(TypedDict):
-    email: NotRequired[str]
-    firstName: NotRequired[str]
-    lastName: NotRequired[str]
-    phone: NotRequired[str]
-    fieldValues: NotRequired[list[_RequestFieldValue]]
+    email: ReadOnly[NotRequired[str]]
+    firstName: ReadOnly[NotRequired[str]]
+    lastName: ReadOnly[NotRequired[str]]
+    phone: ReadOnly[NotRequired[str]]
+    fieldValues: ReadOnly[NotRequired[list[_RequestFieldValue]]]
 
 
 class _UpdateContactRequest(TypedDict):
-    contact: _UpdateContactRequestData
+    contact: ReadOnly[_UpdateContactRequestData]
 
 
 class _UpdateContactListStatusRequestData(TypedDict):
-    list: str
-    contact: str
-    status: str
-    sourceid: NotRequired[int]
+    list: ReadOnly[str]
+    contact: ReadOnly[str]
+    status: ReadOnly[str]
+    sourceid: ReadOnly[NotRequired[int]]
 
 
 class _UpdateContactListStatusRequest(TypedDict):
-    contactList: _UpdateContactListStatusRequestData
+    contactList: ReadOnly[_UpdateContactListStatusRequestData]
 
 
 _CustomFieldType = Literal[
@@ -118,305 +118,305 @@ _CustomFieldAssociatedService = Literal[
 
 
 class _CreateCustomFieldRequestData(TypedDict):
-    title: str
-    type: _CustomFieldType
-    descript: NotRequired[str]
-    perstag: NotRequired[str]
-    defval: NotRequired[str]
-    visible: NotRequired[bool]
-    service: NotRequired[_CustomFieldAssociatedService]
-    ordernum: NotRequired[int]
-    isrequired: bool  # NotRequired? textarea?
+    title: ReadOnly[str]
+    type: ReadOnly[_CustomFieldType]
+    descript: ReadOnly[NotRequired[str]]
+    perstag: ReadOnly[NotRequired[str]]
+    defval: ReadOnly[NotRequired[str]]
+    visible: ReadOnly[NotRequired[bool]]
+    service: ReadOnly[NotRequired[_CustomFieldAssociatedService]]
+    ordernum: ReadOnly[NotRequired[int]]
+    isrequired: ReadOnly[bool]  # NotRequired? textarea?
 
 
 class _CreateCustomFieldRequest(TypedDict):
-    field: _CreateCustomFieldRequestData
+    field: ReadOnly[_CreateCustomFieldRequestData]
 
 
 class _AddFieldToListRequestData(TypedDict):
-    field: int
-    relid: int
+    field: ReadOnly[int]
+    relid: ReadOnly[int]
 
 
 class _AddFieldToListRequest(TypedDict):
-    fieldRel: _AddFieldToListRequestData
+    fieldRel: ReadOnly[_AddFieldToListRequestData]
 
 
 class _ContactLinks(TypedDict):
-    bounceLogs: str
-    contactAutomations: str
-    contactData: str
-    contactGoals: str
-    contactLists: str
-    contactLogs: str
-    contactTags: str
-    contactDeals: str
-    deals: str
-    fieldValues: str
-    geoIps: str
-    notes: str
-    organization: str
-    plusAppend: str
-    trackingLogs: str
-    scoreValues: str
+    bounceLogs: ReadOnly[str]
+    contactAutomations: ReadOnly[str]
+    contactData: ReadOnly[str]
+    contactGoals: ReadOnly[str]
+    contactLists: ReadOnly[str]
+    contactLogs: ReadOnly[str]
+    contactTags: ReadOnly[str]
+    contactDeals: ReadOnly[str]
+    deals: ReadOnly[str]
+    fieldValues: ReadOnly[str]
+    geoIps: ReadOnly[str]
+    notes: ReadOnly[str]
+    organization: ReadOnly[str]
+    plusAppend: ReadOnly[str]
+    trackingLogs: ReadOnly[str]
+    scoreValues: ReadOnly[str]
 
 
 class _InitialContactData(TypedDict):
-    email: str
-    cdate: str
-    udate: str
-    orgid: str
-    links: _ContactLinks
-    id: str
-    organization: str
+    email: ReadOnly[str]
+    cdate: ReadOnly[str]
+    udate: ReadOnly[str]
+    orgid: ReadOnly[str]
+    links: ReadOnly[_ContactLinks]
+    id: ReadOnly[str]
+    organization: ReadOnly[str]
 
 
 class _FieldValueLinks(TypedDict):
-    owner: str
-    field: str
+    owner: ReadOnly[str]
+    field: ReadOnly[str]
 
 
 class _ResponseFieldValue(TypedDict):
-    contact: str
-    field: str
-    value: str
-    cdate: str
-    udate: str
-    links: _FieldValueLinks
+    contact: ReadOnly[str]
+    field: ReadOnly[str]
+    value: ReadOnly[str]
+    cdate: ReadOnly[str]
+    udate: ReadOnly[str]
+    links: ReadOnly[_FieldValueLinks]
 
 
 class _CreateContactResponse(TypedDict):
-    contact: _InitialContactData
-    fieldValues: list[_ResponseFieldValue]
+    contact: ReadOnly[_InitialContactData]
+    fieldValues: ReadOnly[list[_ResponseFieldValue]]
 
 
 class _ContactData(TypedDict):
-    cdate: str
-    email: str
-    phone: str
-    firstName: str
-    lastName: str
-    orgid: str
-    segmentio_id: str
-    bounced_hard: str
-    bounced_soft: str
-    bounced_date: str
-    ip: str
-    ua: str
-    hash: str
-    socialdata_lastcheck: str
-    email_local: str
-    email_domain: str
-    sentcnt: str
-    rating_tstamp: str
-    gravatar: str
-    deleted: str
-    anonymized: str
-    adate: str
-    udate: str
-    edate: str
-    deleted_at: str
-    created_utc_timestamp: str
-    updated_utc_timestamp: str
-    links: _ContactLinks
-    id: str
-    organization: str | None
+    cdate: ReadOnly[str]
+    email: ReadOnly[str]
+    phone: ReadOnly[str]
+    firstName: ReadOnly[str]
+    lastName: ReadOnly[str]
+    orgid: ReadOnly[str]
+    segmentio_id: ReadOnly[str]
+    bounced_hard: ReadOnly[str]
+    bounced_soft: ReadOnly[str]
+    bounced_date: ReadOnly[str]
+    ip: ReadOnly[str]
+    ua: ReadOnly[str]
+    hash: ReadOnly[str]
+    socialdata_lastcheck: ReadOnly[str]
+    email_local: ReadOnly[str]
+    email_domain: ReadOnly[str]
+    sentcnt: ReadOnly[str]
+    rating_tstamp: ReadOnly[str]
+    gravatar: ReadOnly[str]
+    deleted: ReadOnly[str]
+    anonymized: ReadOnly[str]
+    adate: ReadOnly[str]
+    udate: ReadOnly[str]
+    edate: ReadOnly[str]
+    deleted_at: ReadOnly[str]
+    created_utc_timestamp: ReadOnly[str]
+    updated_utc_timestamp: ReadOnly[str]
+    links: ReadOnly[_ContactLinks]
+    id: ReadOnly[str]
+    organization: ReadOnly[str | None]
 
 
 class _UpdateContactResponse(TypedDict):
-    contact: _ContactData
-    fieldValues: list[_ResponseFieldValue]
+    contact: ReadOnly[_ContactData]
+    fieldValues: ReadOnly[list[_ResponseFieldValue]]
 
 
 class _ListLinks(TypedDict):
-    contactGoalLists: str
-    user: str
-    addressLists: str
+    contactGoalLists: ReadOnly[str]
+    user: ReadOnly[str]
+    addressLists: ReadOnly[str]
 
 
 class _List(TypedDict):
-    stringid: str
-    userid: str
-    name: str
-    cdate: str
-    p_use_tracking: str
-    p_use_analytics_read: str
-    p_use_analytics_link: str
-    p_use_twitter: str
-    p_use_facebook: str
-    p_embed_image: str
-    p_use_captcha: str
-    send_last_broadcast: str
-    private: str
-    analytics_domains: str
-    analytics_source: str
-    analytics_ua: str
-    twitter_token: str
-    twitter_token_secret: str
-    facebook_session: str
-    carboncopy: str
-    subscription_notify: str
-    unsubscription_notify: str
-    require_name: str
-    get_unsubscribe_reason: str
-    to_name: str
-    optinoptout: str
-    sender_name: str
-    sender_addr1: str
-    sender_addr2: str
-    sender_city: str
-    sender_state: str
-    sender_zip: str
-    sender_country: str
-    sender_phone: str
-    sender_url: str
-    sender_reminder: str
-    fulladdress: str
-    optinmessageid: str
-    optoutconf: str
-    deletestamp: str
-    udate: str
-    links: _ListLinks
-    id: str
-    user: str
+    stringid: ReadOnly[str]
+    userid: ReadOnly[str]
+    name: ReadOnly[str]
+    cdate: ReadOnly[str]
+    p_use_tracking: ReadOnly[str]
+    p_use_analytics_read: ReadOnly[str]
+    p_use_analytics_link: ReadOnly[str]
+    p_use_twitter: ReadOnly[str]
+    p_use_facebook: ReadOnly[str]
+    p_embed_image: ReadOnly[str]
+    p_use_captcha: ReadOnly[str]
+    send_last_broadcast: ReadOnly[str]
+    private: ReadOnly[str]
+    analytics_domains: ReadOnly[str]
+    analytics_source: ReadOnly[str]
+    analytics_ua: ReadOnly[str]
+    twitter_token: ReadOnly[str]
+    twitter_token_secret: ReadOnly[str]
+    facebook_session: ReadOnly[str]
+    carboncopy: ReadOnly[str]
+    subscription_notify: ReadOnly[str]
+    unsubscription_notify: ReadOnly[str]
+    require_name: ReadOnly[str]
+    get_unsubscribe_reason: ReadOnly[str]
+    to_name: ReadOnly[str]
+    optinoptout: ReadOnly[str]
+    sender_name: ReadOnly[str]
+    sender_addr1: ReadOnly[str]
+    sender_addr2: ReadOnly[str]
+    sender_city: ReadOnly[str]
+    sender_state: ReadOnly[str]
+    sender_zip: ReadOnly[str]
+    sender_country: ReadOnly[str]
+    sender_phone: ReadOnly[str]
+    sender_url: ReadOnly[str]
+    sender_reminder: ReadOnly[str]
+    fulladdress: ReadOnly[str]
+    optinmessageid: ReadOnly[str]
+    optoutconf: ReadOnly[str]
+    deletestamp: ReadOnly[str]
+    udate: ReadOnly[str]
+    links: ReadOnly[_ListLinks]
+    id: ReadOnly[str]
+    user: ReadOnly[str]
 
 
 class _ContactListLinks(TypedDict):
-    automation: str
-    list: str
-    contact: str
-    form: str
-    autosyncLog: str
-    campaign: str
-    unsubscribeAutomation: str
-    message: str
+    automation: ReadOnly[str]
+    list: ReadOnly[str]
+    contact: ReadOnly[str]
+    form: ReadOnly[str]
+    autosyncLog: ReadOnly[str]
+    campaign: ReadOnly[str]
+    unsubscribeAutomation: ReadOnly[str]
+    message: ReadOnly[str]
 
 
 class _ContactList(TypedDict):
-    contact: str
-    list: str
-    form: str | None
-    seriesid: str
-    sdate: str
-    status: str
-    responder: str
-    sync: str
-    unsubreason: str
-    campaign: str | None
-    message: str | None
-    first_name: str
-    last_name: str
-    ip4Sub: str
-    sourceid: str
-    autosyncLog: str | None
-    ip4_last: str
-    ip4Unsub: str
-    unsubscribeAutomation: str | None
-    links: _ContactListLinks
-    id: str
-    automation: str | None
+    contact: ReadOnly[str]
+    list: ReadOnly[str]
+    form: ReadOnly[str | None]
+    seriesid: ReadOnly[str]
+    sdate: ReadOnly[str]
+    status: ReadOnly[str]
+    responder: ReadOnly[str]
+    sync: ReadOnly[str]
+    unsubreason: ReadOnly[str]
+    campaign: ReadOnly[str | None]
+    message: ReadOnly[str | None]
+    first_name: ReadOnly[str]
+    last_name: ReadOnly[str]
+    ip4Sub: ReadOnly[str]
+    sourceid: ReadOnly[str]
+    autosyncLog: ReadOnly[str | None]
+    ip4_last: ReadOnly[str]
+    ip4Unsub: ReadOnly[str]
+    unsubscribeAutomation: ReadOnly[str | None]
+    links: ReadOnly[_ContactListLinks]
+    id: ReadOnly[str]
+    automation: ReadOnly[str | None]
 
 
 class _UpdateContactListStatusResponse(TypedDict):
-    contacts: list[_ContactData]
-    contactList: _ContactList
+    contacts: ReadOnly[list[_ContactData]]
+    contactList: ReadOnly[_ContactList]
 
 
 class _GetAllContactsPageInput(TypedDict):
-    segmentid: int | None
-    formid: int
-    listid: int
-    tagid: int
-    limit: int
-    offset: int
-    search: str | None
-    sort: str | None
-    seriesid: int
-    waitid: int
-    status: int
-    forceQuery: int
-    cacheid: str
+    segmentid: ReadOnly[int | None]
+    formid: ReadOnly[int]
+    listid: ReadOnly[int]
+    tagid: ReadOnly[int]
+    limit: ReadOnly[int]
+    offset: ReadOnly[int]
+    search: ReadOnly[str | None]
+    sort: ReadOnly[str | None]
+    seriesid: ReadOnly[int]
+    waitid: ReadOnly[int]
+    status: ReadOnly[int]
+    forceQuery: ReadOnly[int]
+    cacheid: ReadOnly[str]
 
 
 class _GetAllContactsMeta(TypedDict):
-    total: str
-    page_input: _GetAllContactsPageInput
+    total: ReadOnly[str]
+    page_input: ReadOnly[_GetAllContactsPageInput]
 
 
 class _GetAllContactsResponse(TypedDict):
-    contacts: list[_ContactData]
-    meta: _GetAllContactsMeta
+    contacts: ReadOnly[list[_ContactData]]
+    meta: ReadOnly[_GetAllContactsMeta]
 
 
 class _ListMeta(TypedDict):
-    total: str
+    total: ReadOnly[str]
 
 
 class _GetListsResponse(TypedDict):
-    lists: list[_List]
-    meta: _ListMeta
+    lists: ReadOnly[list[_List]]
+    meta: ReadOnly[_ListMeta]
 
 
 class _CustomFieldResponseDataLinks(TypedDict):
-    options: str
-    relations: str
+    options: ReadOnly[str]
+    relations: ReadOnly[str]
 
 
 class _CustomFieldResponseData(TypedDict):
-    title: str
-    type: _CustomFieldType
-    visible: int
-    isrequired: int
-    descript: str
-    perstag: str
-    created_by: str
-    updated_by: str
-    cdate: str
-    udate: str
-    ordernum: int
-    links: _CustomFieldResponseDataLinks
-    id: str
+    title: ReadOnly[str]
+    type: ReadOnly[_CustomFieldType]
+    visible: ReadOnly[int]
+    isrequired: ReadOnly[int]
+    descript: ReadOnly[str]
+    perstag: ReadOnly[str]
+    created_by: ReadOnly[str]
+    updated_by: ReadOnly[str]
+    cdate: ReadOnly[str]
+    udate: ReadOnly[str]
+    ordernum: ReadOnly[int]
+    links: ReadOnly[_CustomFieldResponseDataLinks]
+    id: ReadOnly[str]
 
 
 class _CreateCustomFieldResponse(TypedDict):
-    field: _CustomFieldResponseData
+    field: ReadOnly[_CustomFieldResponseData]
 
 
 class _AddFieldToListResponse(TypedDict):
-    relid: int
-    field: int
-    cdate: str
-    links: list[str]
-    id: str
+    relid: ReadOnly[int]
+    field: ReadOnly[int]
+    cdate: ReadOnly[str]
+    links: ReadOnly[list[str]]
+    id: ReadOnly[str]
 
 
 class _ForbiddenSingleError(TypedDict):
-    status: int
-    title: str
-    detail: str
+    status: ReadOnly[int]
+    title: ReadOnly[str]
+    detail: ReadOnly[str]
 
 
 class _ForbiddenError(TypedDict):
-    errors: list[_ForbiddenSingleError]
+    errors: ReadOnly[list[_ForbiddenSingleError]]
 
 
 class _NotFoundError(TypedDict):
-    message: str
+    message: ReadOnly[str]
 
 
 class _UnprocessableEntitySingleErrorSource(TypedDict):
-    pointer: str
+    pointer: ReadOnly[str]
 
 
 class _UnprocessableEntitySingleError(TypedDict):
-    title: str
-    detail: str
-    code: _KnownErrorCode
-    source: _UnprocessableEntitySingleErrorSource
+    title: ReadOnly[str]
+    detail: ReadOnly[str]
+    code: ReadOnly[_KnownErrorCode]
+    source: ReadOnly[_UnprocessableEntitySingleErrorSource]
 
 
 class _UnprocessableEntityError(TypedDict):
-    errors: list[_UnprocessableEntitySingleError]
+    errors: ReadOnly[list[_UnprocessableEntitySingleError]]
 
 
 class ActiveCampaignAdapter:

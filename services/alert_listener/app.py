@@ -2,7 +2,7 @@ import base64
 import gzip
 import json
 import logging
-from typing import TypedDict, cast
+from typing import ReadOnly, TypedDict, cast
 
 from alert_listener.sender import NotificationSender
 from shared.environment import get_application_stage_name, require
@@ -29,17 +29,17 @@ _notification_sender = NotificationSender(
 
 
 class _DecompressedLogEvent(TypedDict):
-    id: str
-    timestamp: int
-    message: str
+    id: ReadOnly[str]
+    timestamp: ReadOnly[int]
+    message: ReadOnly[str]
 
 
 class _AwsLogs(TypedDict):
-    data: str
+    data: ReadOnly[str]
 
 
 class _SubscriptionEvent(TypedDict):
-    awslogs: _AwsLogs
+    awslogs: ReadOnly[_AwsLogs]
 
 
 def handler(event: _SubscriptionEvent, _context: LambdaContext):

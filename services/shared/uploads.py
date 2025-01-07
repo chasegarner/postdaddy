@@ -1,6 +1,6 @@
 from decimal import Decimal
 from pathlib import Path
-from typing import Generic, Literal, TypedDict, cast
+from typing import Generic, Literal, ReadOnly, TypedDict, cast
 
 from shared.content.filesystem import FileRecord
 from shared.dynamo import DynamoAdapter, DynamoKey
@@ -11,22 +11,22 @@ KnownProvider = Literal["imgur", "redgifs", "imgvault"]
 
 
 class _PreviousUploadRecord(TypedDict):
-    pid: str
-    sk: str
-    media_url: str
+    pid: ReadOnly[str]
+    sk: ReadOnly[str]
+    media_url: ReadOnly[str]
 
 
 class _UploadDeletionRecord(TypedDict, Generic[DeletionInfo]):
-    pid: str
-    sk: str
-    deletion_data: DeletionInfo | None
-    deleted: bool
-    linked_post_count: int | Decimal
+    pid: ReadOnly[str]
+    sk: ReadOnly[str]
+    deletion_data: ReadOnly[DeletionInfo | None]
+    deleted: ReadOnly[bool]
+    linked_post_count: ReadOnly[int | Decimal]
 
 
 class UserVisibleDeletionData(TypedDict):
-    linked_post_count: int
-    deleted: bool
+    linked_post_count: ReadOnly[int]
+    deleted: ReadOnly[bool]
 
 
 class UploadHandler(Generic[AuthorizationInfo, DeletionInfo]):

@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from http import HTTPStatus
 import logging
-from typing import Literal, NotRequired, TypedDict, cast
+from typing import Literal, NotRequired, ReadOnly, TypedDict, cast
 
 import aiohttp
 from asyncpraw import Reddit, exceptions as praw_exceptions, models as praw_models
@@ -19,29 +19,29 @@ logger = logging.getLogger(__name__)
 
 
 class PrawSubmitArgumentsBase(TypedDict):
-    title: str
-    send_replies: bool
-    nsfw: bool
-    spoiler: bool
-    flair_id: NotRequired[str]
+    title: ReadOnly[str]
+    send_replies: ReadOnly[bool]
+    nsfw: ReadOnly[bool]
+    spoiler: ReadOnly[bool]
+    flair_id: ReadOnly[NotRequired[str]]
 
 
 class PrawSubmitTextContentArguments(PrawSubmitArgumentsBase):
-    selftext: str
+    selftext: ReadOnly[str]
 
 
 class PrawSubmitLinkContentArguments(PrawSubmitArgumentsBase):
-    url: str
+    url: ReadOnly[str]
 
 
 class PrawSubmitImageArguments(PrawSubmitArgumentsBase):
-    image_path: str
+    image_path: ReadOnly[str]
 
 
 class PrawSubmitVideoArguments(PrawSubmitArgumentsBase):
-    video_path: str
-    videogif: bool
-    thumbnail_path: str
+    video_path: ReadOnly[str]
+    videogif: ReadOnly[bool]
+    thumbnail_path: ReadOnly[str]
 
 
 PrawSubmitArguments = (
@@ -53,24 +53,24 @@ PrawSubmitArguments = (
 
 
 class _Success(TypedDict):
-    type: Literal["success"]
+    type: ReadOnly[Literal["success"]]
 
 
 class _Error(TypedDict):
-    type: Literal["error"]
+    type: ReadOnly[Literal["error"]]
 
 
 class _Failure(_Error):
-    code: Literal["failure"]
-    exception: Exception
+    code: ReadOnly[Literal["failure"]]
+    exception: ReadOnly[Exception]
 
 
 class _TransientFailure(_Error):
-    code: Literal["transient_failure"]
+    code: ReadOnly[Literal["transient_failure"]]
 
 
 class _RevokedToken(_Error):
-    code: Literal["revoked_token"]
+    code: ReadOnly[Literal["revoked_token"]]
 
 
 _InitializeClientResult = _Success | _Failure | _TransientFailure | _RevokedToken
@@ -339,7 +339,7 @@ async def _submit_text_post(
         properties=metric_properties,
     ) as metrics_operation:
         try:
-            submission = cast(praw_models.Submission, await subreddit.submit(**submission_arguments))  # type: ignore
+            submission = await subreddit.submit(**submission_arguments)  # type: ignore
         except praw_exceptions.RedditAPIException as e:
             return _handle_submission_reddit_api_exception(metrics_operation, e)
         except (
@@ -484,7 +484,7 @@ async def load_redditor(
         },
     ) as metrics_operation:
         try:
-            user = cast(praw_models.Redditor, await client.redditor(account_name))  # type: ignore
+            user = await client.redditor(account_name)
             await user.load()
         except (
             praw_exceptions.AsyncPRAWException,

@@ -1,23 +1,23 @@
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 from shared.events.model import EventCore, EventType
 from shared.post_model import LifecycleStatus
 
 
 class PostInstance(TypedDict):
-    scheduled_date: str | None
-    subreddit: str
-    account: str
-    post_id: str
-    lifecycle: LifecycleStatus
+    scheduled_date: ReadOnly[str | None]
+    subreddit: ReadOnly[str]
+    account: ReadOnly[str]
+    post_id: ReadOnly[str]
+    lifecycle: ReadOnly[LifecycleStatus]
 
 
 class PostInfo(PostInstance):
-    file_id: str | None
+    file_id: ReadOnly[str | None]
 
 
 class RedditPostCreatedPayload(TypedDict):
-    new_info: PostInfo
+    new_info: ReadOnly[PostInfo]
 
 
 class RedditPostCreatedEvent(
@@ -27,8 +27,8 @@ class RedditPostCreatedEvent(
 
 
 class RedditPostUpdatedPayload(TypedDict):
-    new_info: PostInfo
-    old_info: PostInfo
+    new_info: ReadOnly[PostInfo]
+    old_info: ReadOnly[PostInfo]
 
 
 class RedditPostUpdatedEvent(
@@ -38,7 +38,7 @@ class RedditPostUpdatedEvent(
 
 
 class RedditPostDeletedPayload(TypedDict):
-    old_info: PostInfo
+    old_info: ReadOnly[PostInfo]
 
 
 class RedditPostDeletedEvent(

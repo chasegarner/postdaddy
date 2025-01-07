@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal
 import logging
-from typing import Literal, TypedDict, cast
+from typing import Literal, ReadOnly, TypedDict, cast
 
 from shared import dynamo_expression
 from shared.date import (
@@ -49,21 +49,21 @@ class PostDetails(PostStats):
 
 
 class BaseAnalytics(TypedDict):
-    posts: int | Decimal
-    score: int | Decimal
-    comments: int | Decimal
+    posts: ReadOnly[int | Decimal]
+    score: ReadOnly[int | Decimal]
+    comments: ReadOnly[int | Decimal]
 
 
 class _TimeAnalytics(TypedDict):
-    aggregate: Literal["daily"]
-    data: dict[str, BaseAnalytics]
+    aggregate: ReadOnly[Literal["daily"]]
+    data: ReadOnly[dict[str, BaseAnalytics]]
 
 
 class AllAnalytics(TypedDict):
-    summary: BaseAnalytics
-    time: _TimeAnalytics
-    # per_account: dict[str, BaseAnalytics]
-    # per_subreddit: dict[str, BaseAnalytics]
+    summary: ReadOnly[BaseAnalytics]
+    time: ReadOnly[_TimeAnalytics]
+    # per_account: ReadOnly[dict[str, BaseAnalytics]]
+    # per_subreddit: ReadOnly[dict[str, BaseAnalytics]]
 
 
 class AnalyticsManager:

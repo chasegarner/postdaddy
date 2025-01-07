@@ -4,7 +4,7 @@ import os
 import re
 import time
 import traceback
-from typing import Any, TypedDict, cast
+from typing import Any, ReadOnly, TypedDict, cast
 from urllib.parse import quote_plus
 
 from aws_lambda_powertools import Tracer
@@ -492,7 +492,7 @@ SOCIAL_TYPES_TO_VALUES: dict[str, str] = {
 
 
 class SocialInitRequest(TypedDict):
-    type: str
+    type: ReadOnly[str]
 
 
 @router.route("/init-social-login", method=HttpMethod.GET)

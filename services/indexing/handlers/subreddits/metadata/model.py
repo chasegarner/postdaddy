@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Literal, TypedDict, TypeVar
+from typing import Literal, ReadOnly, TypedDict, TypeVar
 
 from indexing.task import RunInfoProtocol
 from shared.reddit.flair import UserVisibleLinkFlair
@@ -12,23 +12,23 @@ SUBREDDIT_METADATA_QUEUE_EVENT_TYPE = "subreddit_metadata"
 
 
 class IndexedSubredditMetadataRow(TypedDict):
-    id: str  # "sr_<subreddit_name>"
-    sort_key: Literal["metadata"]
-    last_updated: str
-    index_version: int
-    metadata: SubredditMetadata
-    flair: list[UserVisibleLinkFlair]
-    last_attempt: str | None
+    id: ReadOnly[str]  # "sr_<subreddit_name>"
+    sort_key: ReadOnly[Literal["metadata"]]
+    last_updated: ReadOnly[str]
+    index_version: ReadOnly[int]
+    metadata: ReadOnly[SubredditMetadata]
+    flair: ReadOnly[list[UserVisibleLinkFlair]]
+    last_attempt: ReadOnly[str | None]
 
 
 class PendingSubredditMetadataRow(TypedDict):
-    id: str  # "sr_<subreddit_name>"
-    sort_key: Literal["metadata"]
-    last_updated: str | None
-    index_version: int
-    metadata: SubredditMetadata | None
-    flair: list[UserVisibleLinkFlair] | None
-    last_attempt: str | None
+    id: ReadOnly[str]  # "sr_<subreddit_name>"
+    sort_key: ReadOnly[Literal["metadata"]]
+    last_updated: ReadOnly[str | None]
+    index_version: ReadOnly[int]
+    metadata: ReadOnly[SubredditMetadata | None]
+    flair: ReadOnly[list[UserVisibleLinkFlair] | None]
+    last_attempt: ReadOnly[str | None]
 
 
 SubredditMetadataRow = IndexedSubredditMetadataRow | PendingSubredditMetadataRow

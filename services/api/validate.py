@@ -1,6 +1,6 @@
 from collections.abc import Callable, Generator
 import logging
-from typing import Literal, TypedDict, cast
+from typing import Literal, ReadOnly, TypedDict, cast
 
 from indexing.handlers.subreddits.handler import SubredditPostsHandler
 from shared.config import BusinessLimits, PersonalLimits
@@ -33,14 +33,14 @@ _media_url_resolver = UploadcareUrlGetter()
 
 
 class _ValidationSuccess(TypedDict):
-    status: Literal["success"]
-    computed_post_info: AllComputedRedditPostRequestInfo
+    status: ReadOnly[Literal["success"]]
+    computed_post_info: ReadOnly[AllComputedRedditPostRequestInfo]
 
 
 class _ValidationFailure(TypedDict):
-    status: Literal["failure"]
-    computed_post_info: AllComputedRedditPostRequestInfo | None
-    errors: dict[str, list[str]]
+    status: ReadOnly[Literal["failure"]]
+    computed_post_info: ReadOnly[AllComputedRedditPostRequestInfo | None]
+    errors: ReadOnly[dict[str, list[str]]]
 
 
 ValidationResult = _ValidationSuccess | _ValidationFailure

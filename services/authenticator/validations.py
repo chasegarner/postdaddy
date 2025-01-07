@@ -1,4 +1,4 @@
-from typing import Any, TypedDict, cast
+from typing import Any, ReadOnly, TypedDict, cast
 
 from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 
@@ -6,8 +6,8 @@ from shared.error import ValidationError
 
 
 class _PasswordUpdateRequest(TypedDict):
-    new_password: str
-    code: str
+    new_password: ReadOnly[str]
+    code: ReadOnly[str]
 
 
 class _CheckResetValiditySchema(Schema):
@@ -29,6 +29,6 @@ def validate_reset_password_request(body: dict[str, Any]):
             _PasswordUpdateRequest, _PasswordUpdateSchema().load(body)
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
     return validated_body

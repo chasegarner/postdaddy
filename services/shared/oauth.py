@@ -1,5 +1,5 @@
 from time import time
-from typing import Any, TypedDict, cast
+from typing import Any, ReadOnly, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter
 from shared.principal import Principal, ProxyPrincipal
@@ -8,11 +8,11 @@ from shared.util import make_short_uuid
 
 
 class _TempAuthRecord(TypedDict):
-    auth_id: str
-    entity_id: str
-    user_id: str
-    context_id: str
-    ttl: int
+    auth_id: ReadOnly[str]
+    entity_id: ReadOnly[str]
+    user_id: ReadOnly[str]
+    context_id: ReadOnly[str]
+    ttl: ReadOnly[int]
 
 
 _AUTH_ID_KEY_NAME = "auth_id"

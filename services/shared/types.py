@@ -2,100 +2,100 @@
 
 from collections.abc import Callable
 from functools import wraps
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, ReadOnly, TypedDict
 
 
 class SimpleDateRange(TypedDict):
-    start: str
-    end: NotRequired[str]
+    start: ReadOnly[str]
+    end: ReadOnly[NotRequired[str]]
 
 
 class _HttpSegment(TypedDict):
-    method: str
-    path: str
-    protocol: str
-    sourceIp: str
-    userAgent: str
+    method: ReadOnly[str]
+    path: ReadOnly[str]
+    protocol: ReadOnly[str]
+    sourceIp: ReadOnly[str]
+    userAgent: ReadOnly[str]
 
 
 class _RequestContext(TypedDict):
-    accoundId: str
-    apiId: str
-    authentication: Any
-    authorizer: Any
-    domainName: str
-    domainPrefix: str
-    http: _HttpSegment
-    requestId: str
-    routeKey: str
-    stage: str
-    time: str
-    timeEpoch: int
+    accoundId: ReadOnly[str]
+    apiId: ReadOnly[str]
+    authentication: ReadOnly[Any]
+    authorizer: ReadOnly[Any]
+    domainName: ReadOnly[str]
+    domainPrefix: ReadOnly[str]
+    http: ReadOnly[_HttpSegment]
+    requestId: ReadOnly[str]
+    routeKey: ReadOnly[str]
+    stage: ReadOnly[str]
+    time: ReadOnly[str]
+    timeEpoch: ReadOnly[int]
 
 
 class LambdaApiGatewayEvent(TypedDict):
-    version: str
-    routeKey: str
-    rawPath: str
-    rawQueryString: str
-    cookies: list[str]
-    headers: dict[str, str]
-    queryStringParameters: dict[str, str]
-    requestContext: _RequestContext
-    body: str | None
-    pathParameters: dict[str, str]
-    isBase64Encoded: bool
-    stageVariables: dict[str, str]
+    version: ReadOnly[str]
+    routeKey: ReadOnly[str]
+    rawPath: ReadOnly[str]
+    rawQueryString: ReadOnly[str]
+    cookies: ReadOnly[list[str]]
+    headers: ReadOnly[dict[str, str]]
+    queryStringParameters: ReadOnly[dict[str, str]]
+    requestContext: ReadOnly[_RequestContext]
+    body: ReadOnly[str | None]
+    pathParameters: ReadOnly[dict[str, str]]
+    isBase64Encoded: ReadOnly[bool]
+    stageVariables: ReadOnly[dict[str, str]]
 
 
 LambdaEventBridgeEvent = TypedDict(
     "LambdaEventBridgeEvent",
     {
-        "version": str,
-        "id": str,
-        "detail-type": str,
-        "source": str,
-        "account": str,
-        "time": str,
-        "region": str,
-        "resources": list[str],
-        "detail": dict[str, Any],
+        "version": ReadOnly[str],
+        "id": ReadOnly[str],
+        "detail-type": ReadOnly[str],
+        "source": ReadOnly[str],
+        "account": ReadOnly[str],
+        "time": ReadOnly[str],
+        "region": ReadOnly[str],
+        "resources": ReadOnly[list[str]],
+        "detail": ReadOnly[dict[str, Any]],
     },
 )
 
 
 class _SqsAttributes(TypedDict):
-    ApproximateReceiveCount: str
-    SentTimestamp: str
-    SenderId: str
-    ApproximateFirstReceiveTimestamp: str
+    ApproximateReceiveCount: ReadOnly[str]
+    SentTimestamp: ReadOnly[str]
+    SenderId: ReadOnly[str]
+    ApproximateFirstReceiveTimestamp: ReadOnly[str]
 
 
 class SqsMessageAttribute(TypedDict):
-    stringValue: NotRequired[str]
-    binaryValue: NotRequired[bytes]
-    stringListValues: NotRequired[list[str]]
-    binaryListValues: NotRequired[list[bytes]]
-    dataType: str
+    stringValue: ReadOnly[NotRequired[str]]
+    binaryValue: ReadOnly[NotRequired[bytes]]
+    stringListValues: ReadOnly[NotRequired[list[str]]]
+    binaryListValues: ReadOnly[NotRequired[list[bytes]]]
+    dataType: ReadOnly[str]
 
 
 SqsMessageAttributes = dict[str, SqsMessageAttribute]
 
 
 class SqsMessage(TypedDict):
-    messageId: str
-    receiptHandle: str
-    body: str
-    attributes: _SqsAttributes
-    messageAttributes: SqsMessageAttributes
-    md5OfBody: str
-    eventSource: Literal["aws:sqs"]
-    eventSourceARN: str
-    awsRegion: str
+    messageId: ReadOnly[str]
+    receiptHandle: ReadOnly[str]
+    body: ReadOnly[str]
+    attributes: ReadOnly[_SqsAttributes]
+    messageAttributes: ReadOnly[SqsMessageAttributes]
+    md5OfBody: ReadOnly[str]
+    eventSource: ReadOnly[Literal["aws:sqs"]]
+    eventSourceARN: ReadOnly[str]
+    awsRegion: ReadOnly[str]
 
 
 class LambdaSqsEvent(TypedDict):
-    Records: list[SqsMessage]
+    Records: ReadOnly[list[SqsMessage]]
 
 
 class LambdaContext:
@@ -141,12 +141,12 @@ def _is_scheduled_event(event: LambdaEventBridgeEvent):
 
 
 class SocialAccountTokenRotationRecord(TypedDict):
-    id: str  # aka entity_id
-    sk: str  # Should be in format f"tokens_{service}_{username}
-    token_expiry_date: str
-    service: str
-    username: str
-    directive: str
+    id: ReadOnly[str]  # aka entity_id
+    sk: ReadOnly[str]  # Should be in format f"tokens_{service}_{username}
+    token_expiry_date: ReadOnly[str]
+    service: ReadOnly[str]
+    username: ReadOnly[str]
+    directive: ReadOnly[str]
 
 
 TOKEN_ROTATION_DIRECTIVE = "token_rotation"  # noqa: S105

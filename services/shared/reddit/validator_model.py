@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 
 class SubredditErrorCode(StrEnum):
@@ -25,58 +25,58 @@ class SubredditErrorCode(StrEnum):
 
 
 class SubredditSpecificRules(TypedDict):
-    title_blacklist: list[str]
-    title_required_words: list[str]
-    title_min_length: int | None
-    title_max_length: int | None
-    title_regex_requirements: list[str]
-    text_enabled: bool
-    text_body_mode: Literal["required", "optional", "title_only"]
-    text_body_blacklist: list[str]
-    text_body_required_words: list[str]
-    text_body_min_length: int | None
-    text_body_max_length: int | None
-    text_regex_requirements: list[str]
-    links_enabled: bool
-    link_blacklist: list[str]
-    link_whitelist: list[str]
-    images_enabled: bool
-    gifs_enabled: bool
-    videos_enabled: bool
-    original_content_enabled: bool
-    original_content_required: bool
-    flair_enabled: bool
-    flair_required: bool
-    spoilers_enabled: bool
-    nsfw: bool
+    title_blacklist: ReadOnly[list[str]]
+    title_required_words: ReadOnly[list[str]]
+    title_min_length: ReadOnly[int | None]
+    title_max_length: ReadOnly[int | None]
+    title_regex_requirements: ReadOnly[list[str]]
+    text_enabled: ReadOnly[bool]
+    text_body_mode: ReadOnly[Literal["required", "optional", "title_only"]]
+    text_body_blacklist: ReadOnly[list[str]]
+    text_body_required_words: ReadOnly[list[str]]
+    text_body_min_length: ReadOnly[int | None]
+    text_body_max_length: ReadOnly[int | None]
+    text_regex_requirements: ReadOnly[list[str]]
+    links_enabled: ReadOnly[bool]
+    link_blacklist: ReadOnly[list[str]]
+    link_whitelist: ReadOnly[list[str]]
+    images_enabled: ReadOnly[bool]
+    gifs_enabled: ReadOnly[bool]
+    videos_enabled: ReadOnly[bool]
+    original_content_enabled: ReadOnly[bool]
+    original_content_required: ReadOnly[bool]
+    flair_enabled: ReadOnly[bool]
+    flair_required: ReadOnly[bool]
+    spoilers_enabled: ReadOnly[bool]
+    nsfw: ReadOnly[bool]
 
 
 class SubredditAttributes(TypedDict):
-    display_name: str
-    nsfw: bool
-    title: str
-    description: str
-    icon_url: str
-    subscriber_count: int
-    created_date: str
+    display_name: ReadOnly[str]
+    nsfw: ReadOnly[bool]
+    title: ReadOnly[str]
+    description: ReadOnly[str]
+    icon_url: ReadOnly[str]
+    subscriber_count: ReadOnly[int]
+    created_date: ReadOnly[str]
 
 
 class _AccessibleSubredditMetadata(TypedDict):
-    rules: SubredditSpecificRules
-    code: None
-    attributes: SubredditAttributes
+    rules: ReadOnly[SubredditSpecificRules]
+    code: ReadOnly[None]
+    attributes: ReadOnly[SubredditAttributes]
 
 
 class _InaccessibleSubredditMetadata(TypedDict):
-    rules: None
-    code: SubredditErrorCode
-    attributes: None
+    rules: ReadOnly[None]
+    code: ReadOnly[SubredditErrorCode]
+    attributes: ReadOnly[None]
 
 
 class _InaccessibleSubredditRules(TypedDict):
-    rules: None
-    code: Literal[SubredditErrorCode.REDDIT_ERROR]
-    attributes: SubredditAttributes
+    rules: ReadOnly[None]
+    code: ReadOnly[Literal[SubredditErrorCode.REDDIT_ERROR]]
+    attributes: ReadOnly[SubredditAttributes]
 
 
 SubredditMetadata = (
@@ -92,110 +92,110 @@ SubredditMetadata = (
 # TODO: Periodically poll this response and look for new attributes
 # vars(instanceof praw.Subreddit)
 class AboutSubreddit(TypedDict):
-    accept_followers: bool
-    accounts_active: int
-    accounts_active_is_fuzzed: bool
-    active_user_count: int
-    advertiser_category: str
-    all_original_content: bool
-    allow_chat_post_creation: bool
-    allow_discovery: bool
-    allow_galleries: bool
-    allow_images: bool
-    allow_polls: bool
-    allow_prediction_contributors: bool
-    allow_predictions: bool
-    allow_predictions_tournament: bool
-    allow_talks: bool
-    allow_videogifs: bool
-    allow_videos: bool
-    banner_background_color: str
-    banner_background_image: str
-    banner_img: str
-    banner_size: None
-    can_assign_link_flair: bool
-    can_assign_user_flair: bool
-    collapse_deleted_comments: bool
-    comment_score_hide_mins: int
-    community_icon: str
-    community_reviewed: bool
-    created: float
-    created_utc: float
-    description: str
-    description_html: None
-    disable_contributor_requests: bool
-    display_name: str
-    display_name_prefixed: str
-    emojis_custom_size: None
-    emojis_enabled: bool
-    free_form_reports: bool
-    has_menu_widget: bool
-    header_img: None
-    header_size: None
-    header_title: str
-    hide_ads: bool
-    icon_img: str
-    icon_size: None
-    id: str
-    is_chat_post_feature_enabled: bool
-    is_crosspostable_subreddit: bool
-    is_enrolled_in_new_modmail: None
-    key_color: str
-    lang: str
-    link_flair_enabled: bool
-    link_flair_position: str
-    mobile_banner_image: str
-    name: str
-    notification_level: None
-    original_content_tag_enabled: bool
-    over18: bool
-    prediction_leaderboard_entry_type: str
-    primary_color: str
-    public_description: str
-    public_description_html: str
-    public_traffic: bool
-    quarantine: bool
-    restrict_commenting: bool
-    restrict_posting: bool
-    should_archive_posts: bool
-    show_media: bool
-    show_media_preview: bool
-    spoilers_enabled: bool
-    submission_type: Literal["any", "self", "link"]
-    submit_link_label: str
-    submit_text: str
-    submit_text_html: None
-    submit_text_label: str
-    subreddit_type: Literal["private", "public", "restricted", "user"]
-    subscribers: int
-    suggested_comment_sort: None
-    title: str
-    url: str
-    user_can_flair_in_sr: None
-    user_flair_background_color: None
-    user_flair_css_class: None
-    user_flair_enabled_in_sr: bool
-    user_flair_position: str
-    user_flair_richtext: list[str]
-    user_flair_template_id: None
-    user_flair_text: None
-    user_flair_text_color: None
-    user_flair_type: str
-    user_has_favorited: bool
-    user_is_banned: bool
-    user_is_contributor: bool
-    user_is_moderator: bool
-    user_is_muted: bool
-    user_is_subscriber: bool
-    user_sr_flair_enabled: bool
-    user_sr_theme_enabled: bool
-    whitelist_status: None
-    wiki_enabled: None
-    wls: None
+    accept_followers: ReadOnly[bool]
+    accounts_active: ReadOnly[int]
+    accounts_active_is_fuzzed: ReadOnly[bool]
+    active_user_count: ReadOnly[int]
+    advertiser_category: ReadOnly[str]
+    all_original_content: ReadOnly[bool]
+    allow_chat_post_creation: ReadOnly[bool]
+    allow_discovery: ReadOnly[bool]
+    allow_galleries: ReadOnly[bool]
+    allow_images: ReadOnly[bool]
+    allow_polls: ReadOnly[bool]
+    allow_prediction_contributors: ReadOnly[bool]
+    allow_predictions: ReadOnly[bool]
+    allow_predictions_tournament: ReadOnly[bool]
+    allow_talks: ReadOnly[bool]
+    allow_videogifs: ReadOnly[bool]
+    allow_videos: ReadOnly[bool]
+    banner_background_color: ReadOnly[str]
+    banner_background_image: ReadOnly[str]
+    banner_img: ReadOnly[str]
+    banner_size: ReadOnly[None]
+    can_assign_link_flair: ReadOnly[bool]
+    can_assign_user_flair: ReadOnly[bool]
+    collapse_deleted_comments: ReadOnly[bool]
+    comment_score_hide_mins: ReadOnly[int]
+    community_icon: ReadOnly[str]
+    community_reviewed: ReadOnly[bool]
+    created: ReadOnly[float]
+    created_utc: ReadOnly[float]
+    description: ReadOnly[str]
+    description_html: ReadOnly[None]
+    disable_contributor_requests: ReadOnly[bool]
+    display_name: ReadOnly[str]
+    display_name_prefixed: ReadOnly[str]
+    emojis_custom_size: ReadOnly[None]
+    emojis_enabled: ReadOnly[bool]
+    free_form_reports: ReadOnly[bool]
+    has_menu_widget: ReadOnly[bool]
+    header_img: ReadOnly[None]
+    header_size: ReadOnly[None]
+    header_title: ReadOnly[str]
+    hide_ads: ReadOnly[bool]
+    icon_img: ReadOnly[str]
+    icon_size: ReadOnly[None]
+    id: ReadOnly[str]
+    is_chat_post_feature_enabled: ReadOnly[bool]
+    is_crosspostable_subreddit: ReadOnly[bool]
+    is_enrolled_in_new_modmail: ReadOnly[None]
+    key_color: ReadOnly[str]
+    lang: ReadOnly[str]
+    link_flair_enabled: ReadOnly[bool]
+    link_flair_position: ReadOnly[str]
+    mobile_banner_image: ReadOnly[str]
+    name: ReadOnly[str]
+    notification_level: ReadOnly[None]
+    original_content_tag_enabled: ReadOnly[bool]
+    over18: ReadOnly[bool]
+    prediction_leaderboard_entry_type: ReadOnly[str]
+    primary_color: ReadOnly[str]
+    public_description: ReadOnly[str]
+    public_description_html: ReadOnly[str]
+    public_traffic: ReadOnly[bool]
+    quarantine: ReadOnly[bool]
+    restrict_commenting: ReadOnly[bool]
+    restrict_posting: ReadOnly[bool]
+    should_archive_posts: ReadOnly[bool]
+    show_media: ReadOnly[bool]
+    show_media_preview: ReadOnly[bool]
+    spoilers_enabled: ReadOnly[bool]
+    submission_type: ReadOnly[Literal["any", "self", "link"]]
+    submit_link_label: ReadOnly[str]
+    submit_text: ReadOnly[str]
+    submit_text_html: ReadOnly[None]
+    submit_text_label: ReadOnly[str]
+    subreddit_type: ReadOnly[Literal["private", "public", "restricted", "user"]]
+    subscribers: ReadOnly[int]
+    suggested_comment_sort: ReadOnly[None]
+    title: ReadOnly[str]
+    url: ReadOnly[str]
+    user_can_flair_in_sr: ReadOnly[None]
+    user_flair_background_color: ReadOnly[None]
+    user_flair_css_class: ReadOnly[None]
+    user_flair_enabled_in_sr: ReadOnly[bool]
+    user_flair_position: ReadOnly[str]
+    user_flair_richtext: ReadOnly[list[str]]
+    user_flair_template_id: ReadOnly[None]
+    user_flair_text: ReadOnly[None]
+    user_flair_text_color: ReadOnly[None]
+    user_flair_type: ReadOnly[str]
+    user_has_favorited: ReadOnly[bool]
+    user_is_banned: ReadOnly[bool]
+    user_is_contributor: ReadOnly[bool]
+    user_is_moderator: ReadOnly[bool]
+    user_is_muted: ReadOnly[bool]
+    user_is_subscriber: ReadOnly[bool]
+    user_sr_flair_enabled: ReadOnly[bool]
+    user_sr_theme_enabled: ReadOnly[bool]
+    whitelist_status: ReadOnly[None]
+    wiki_enabled: ReadOnly[None]
+    wls: ReadOnly[None]
 
 
 class SubredditContentRules(TypedDict):
-    nsfw: bool
-    allows_images: bool
-    allow_videos: bool
-    allows_gifs: bool
+    nsfw: ReadOnly[bool]
+    allows_images: ReadOnly[bool]
+    allow_videos: ReadOnly[bool]
+    allows_gifs: ReadOnly[bool]

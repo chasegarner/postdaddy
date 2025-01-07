@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 from api.router import admin_controller, router
 from shared.common_routing import is_admin
@@ -9,15 +9,15 @@ from shared.tc import trycast
 
 
 class _GetCustomerReferralsRequest(TypedDict):
-    start_date: str
-    end_date: str
-    source: NotRequired[str]
-    status: NotRequired[Literal["lead", "conversion"]]
-    conversion_considered: NotRequired[bool]
-    campaigns: NotRequired[list[str]]
-    mediums: NotRequired[list[str]]
-    countries: NotRequired[list[str]]
-    continents: NotRequired[list[str]]
+    start_date: ReadOnly[str]
+    end_date: ReadOnly[str]
+    source: ReadOnly[NotRequired[str]]
+    status: ReadOnly[NotRequired[Literal["lead", "conversion"]]]
+    conversion_considered: ReadOnly[NotRequired[bool]]
+    campaigns: ReadOnly[NotRequired[list[str]]]
+    mediums: ReadOnly[NotRequired[list[str]]]
+    countries: ReadOnly[NotRequired[list[str]]]
+    continents: ReadOnly[NotRequired[list[str]]]
 
 
 # This is a POST request because it's more difficult to handle lists in query strings

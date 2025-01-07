@@ -149,7 +149,7 @@ def validate_get_posts_request(context: RequestContext):
             dict[str, Any], _GetPostsRequestSchema().load(context.query_params)
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)
 
     if "cursor" in validated_body:
         return SubsequentGetPostsRequest(**validated_body)

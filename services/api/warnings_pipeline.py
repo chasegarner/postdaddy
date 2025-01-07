@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 import logging
-from typing import Literal, TypedDict, cast
+from typing import Literal, ReadOnly, TypedDict, cast
 
 from shared.content.filesystem import ContentFilesystem, FileRecord
 from shared.principal import Principal
@@ -21,34 +21,34 @@ logger = logging.getLogger(__name__)
 
 
 class BulkPost(TypedDict):
-    subreddit: str
-    scheduled_date: str
+    subreddit: ReadOnly[str]
+    scheduled_date: ReadOnly[str]
 
 
 class _ContentPreviouslyUsedWarning(TypedDict):
-    type: Literal["global-content-previously-used"]
-    filename: str | None
-    post_count: int
+    type: ReadOnly[Literal["global-content-previously-used"]]
+    filename: ReadOnly[str | None]
+    post_count: ReadOnly[int]
 
 
 class _ContentPreviouslyScheduledToSubredditWarning(TypedDict):
-    type: Literal["content-previously-scheduled-to-same-subreddit"]
-    filename: str | None
+    type: ReadOnly[Literal["content-previously-scheduled-to-same-subreddit"]]
+    filename: ReadOnly[str | None]
 
 
 class _VideoTooLongForRedgifsWarning(TypedDict):
-    type: Literal["video-too-long-for-redgifs"]
-    filename: str
-    duration: int
+    type: ReadOnly[Literal["video-too-long-for-redgifs"]]
+    filename: ReadOnly[str]
+    duration: ReadOnly[int]
 
 
 class _NoRedgifsAccountLinkedToRedditAccountWarning(TypedDict):
-    type: Literal["no-redgifs-account-linked-to-reddit-account"]
-    filename: str
+    type: ReadOnly[Literal["no-redgifs-account-linked-to-reddit-account"]]
+    filename: ReadOnly[str]
 
 
 class _PostScheduledWithin24HoursInTheSameSubredditWarning(TypedDict):
-    type: Literal["post-scheduled-within-24-hours-in-the-same-subreddit"]
+    type: ReadOnly[Literal["post-scheduled-within-24-hours-in-the-same-subreddit"]]
 
 
 PostWarning = (
@@ -61,10 +61,10 @@ PostWarning = (
 
 
 class NewPostWarningInfo(TypedDict):
-    subreddit: str
-    account: str | None
-    file_id: str | None
-    scheduled_date: str | None
+    subreddit: ReadOnly[str]
+    account: ReadOnly[str | None]
+    file_id: ReadOnly[str | None]
+    scheduled_date: ReadOnly[str | None]
 
 
 @dataclass(frozen=True)

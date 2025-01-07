@@ -1,7 +1,7 @@
 import base64
 from collections.abc import Mapping
 import json
-from typing import Any, TypedDict, TypeVar
+from typing import Any, ReadOnly, TypedDict, TypeVar
 
 from shared import simple_enc, simple_hmac
 from shared.tc import trycast
@@ -10,8 +10,8 @@ _T = TypeVar("_T")
 
 
 class Cursor(TypedDict):
-    data: str
-    hmac: str
+    data: ReadOnly[str]
+    hmac: ReadOnly[str]
 
 
 class CursorManager:

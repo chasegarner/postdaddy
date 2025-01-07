@@ -1,7 +1,7 @@
 import datetime
 from decimal import Decimal
 import heapq
-from typing import TypedDict, TypeVar
+from typing import ReadOnly, TypedDict, TypeVar
 import zoneinfo
 
 from shared.error import PreconditionError
@@ -10,14 +10,14 @@ T = TypeVar("T")
 
 
 class _BestTimeWithDay(TypedDict):
-    day: int
-    hour: int
-    minute: int
+    day: ReadOnly[int]
+    hour: ReadOnly[int]
+    minute: ReadOnly[int]
 
 
 class _BestTimeSlot(TypedDict):
-    slot: int
-    minute: int
+    slot: ReadOnly[int]
+    minute: ReadOnly[int]
 
 
 def get_ten_best_weekly_times(

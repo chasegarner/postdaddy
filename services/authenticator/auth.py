@@ -6,7 +6,7 @@ import json
 import logging
 import secrets
 import string
-from typing import Any, TypedDict
+from typing import Any, ReadOnly, TypedDict
 
 from botocore import exceptions
 import httpx
@@ -24,14 +24,14 @@ logger = logging.getLogger(__name__)
 
 
 class SuccessTokenReponse(TypedDict):
-    access_token: str
-    refresh_token: str
-    token_type: str
-    expires_in: int
+    access_token: ReadOnly[str]
+    refresh_token: ReadOnly[str]
+    token_type: ReadOnly[str]
+    expires_in: ReadOnly[int]
 
 
 class ErrorTokenResponse(TypedDict):
-    error: str
+    error: ReadOnly[str]
 
 
 TokenResponse = SuccessTokenReponse | ErrorTokenResponse

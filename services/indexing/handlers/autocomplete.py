@@ -2,7 +2,7 @@ from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass
 from datetime import timedelta
 import logging
-from typing import Literal, TypedDict, TypeVar, cast
+from typing import Literal, ReadOnly, TypedDict, TypeVar, cast
 
 from indexing.handlers.sources.error import StopIndexing
 from indexing.runner import IndexRunner
@@ -28,18 +28,18 @@ SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE = "sr-ac"
 
 
 class _AutoCompleteResult(TypedDict):
-    name: str
-    subs: int
-    icon: str | None
+    name: ReadOnly[str]
+    subs: ReadOnly[int]
+    icon: ReadOnly[str | None]
 
 
 class AutocompleteDataRow(TypedDict):
-    id: str  # "ac_sr_<subreddit_name>"
-    sort_key: Literal["sfw", "nsfw"]
-    last_updated: str | None
-    last_attempt: str | None
-    index_version: int
-    results: list[_AutoCompleteResult]
+    id: ReadOnly[str]  # "ac_sr_<subreddit_name>"
+    sort_key: ReadOnly[Literal["sfw", "nsfw"]]
+    last_updated: ReadOnly[str | None]
+    last_attempt: ReadOnly[str | None]
+    index_version: ReadOnly[int]
+    results: ReadOnly[list[_AutoCompleteResult]]
 
 
 @dataclass

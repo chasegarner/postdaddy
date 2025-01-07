@@ -2,7 +2,7 @@
 
 from http import HTTPStatus
 import logging
-from typing import Any, TypedDict, cast
+from typing import Any, ReadOnly, TypedDict, cast
 
 from api.controller.payments_controller import (
     NoSubscriptionError,
@@ -80,8 +80,8 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
 
 
 class _InitiateSubscriptionRequest(TypedDict):
-    plan: str
-    period: SubscriptionPeriod
+    plan: ReadOnly[str]
+    period: ReadOnly[SubscriptionPeriod]
 
 
 @router.authorized_route("/subscription/initiate", method=HttpMethod.GET)
@@ -154,8 +154,8 @@ def deny_complimentary_subscription(
 
 
 class _CancelSubscriptionRequest(TypedDict):
-    code: str
-    feedback: str
+    code: ReadOnly[str]
+    feedback: ReadOnly[str]
 
 
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
@@ -237,11 +237,11 @@ def get_next_payment(_context: RequestContext, principal: Principal):
 
 
 class _UpdateSubscriptionRequest(TypedDict):
-    plan: str
-    period: SubscriptionPeriod
-    confirm: bool
-    current_plan: str
-    current_period: SubscriptionPeriod
+    plan: ReadOnly[str]
+    period: ReadOnly[SubscriptionPeriod]
+    confirm: ReadOnly[bool]
+    current_plan: ReadOnly[str]
+    current_period: ReadOnly[SubscriptionPeriod]
 
 
 @router.authorized_route("/subscription/update", method=HttpMethod.PUT)

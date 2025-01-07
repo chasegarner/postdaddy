@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import StrEnum
-from typing import Literal, TypedDict, cast
+from typing import Literal, ReadOnly, TypedDict, cast
 
 from indexing.handlers.subreddits.handler import SubredditMetadataHandler
 from shared.date import get_iso_time_string
@@ -22,13 +22,13 @@ class VerifiedStatus(StrEnum):
 
 
 class _SubredditManagementFilterLookupsIndexRow(TypedDict):
-    id: str
-    sk: str
-    name: str
-    scheduled_count: int | Decimal
-    completed_count: int | Decimal
-    draft_count: int | Decimal
-    attention_count: int | Decimal
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    name: ReadOnly[str]
+    scheduled_count: ReadOnly[int | Decimal]
+    completed_count: ReadOnly[int | Decimal]
+    draft_count: ReadOnly[int | Decimal]
+    attention_count: ReadOnly[int | Decimal]
 
 
 PostCategoryLookupKeys = Literal[
@@ -47,7 +47,7 @@ class SubredditManagementRow(_SubredditManagementFilterLookupsIndexRow):
 
 class UserVisibleSubredditData(TypedDict):
     # TODO (PD-12): Add more here later
-    favorited: bool
+    favorited: ReadOnly[bool]
 
 
 # TODO (PD-12): Pull some stats from the filters table rather than tracking them in 2 places

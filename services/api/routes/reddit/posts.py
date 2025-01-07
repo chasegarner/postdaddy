@@ -1,6 +1,6 @@
 from http import HTTPStatus
 import logging
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 from api.controller.controller import Controller
 from api.request import create_standalone_post, get_posts_request
@@ -69,7 +69,7 @@ def _get_all_posts(
 
 
 class _GetAccountFiltersRequest(TypedDict, total=False):
-    status: str
+    status: ReadOnly[str]
 
 
 @router.authorized_route("/reddit/accounts", method=HttpMethod.GET)

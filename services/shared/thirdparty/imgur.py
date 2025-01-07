@@ -1,7 +1,7 @@
 from http import HTTPStatus
 import logging
 from pathlib import Path
-from typing import Any, Literal, NotRequired, TypedDict, cast
+from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 import httpx
 
@@ -15,68 +15,68 @@ logger = logging.getLogger(__name__)
 
 
 class _Processing(TypedDict):
-    status: Literal["pending"]
+    status: ReadOnly[Literal["pending"]]
 
 
 class _UploadResponseData(TypedDict):
-    id: str
-    title: str | None
-    description: str | None
-    datetime: int
-    type: str
-    animated: bool
-    width: int
-    height: int
-    size: int
-    views: int
-    bandwidth: int
-    vote: Any | None
-    favorite: bool
-    nsfw: Any | None
-    section: Any | None
-    account_url: str | None
-    account_id: int | None
-    is_ad: bool
-    in_most_viral: bool
-    has_sound: bool
-    tags: list[str]
-    ad_type: int | None
-    ad_url: str | None
-    edited: str
-    in_gallery: bool
-    deletehash: str
-    name: str
-    link: str
-    mp4: NotRequired[str]
-    hls: NotRequired[Literal[""]]
-    processing: NotRequired[_Processing]
+    id: ReadOnly[str]
+    title: ReadOnly[str | None]
+    description: ReadOnly[str | None]
+    datetime: ReadOnly[int]
+    type: ReadOnly[str]
+    animated: ReadOnly[bool]
+    width: ReadOnly[int]
+    height: ReadOnly[int]
+    size: ReadOnly[int]
+    views: ReadOnly[int]
+    bandwidth: ReadOnly[int]
+    vote: ReadOnly[Any | None]
+    favorite: ReadOnly[bool]
+    nsfw: ReadOnly[Any | None]
+    section: ReadOnly[Any | None]
+    account_url: ReadOnly[str | None]
+    account_id: ReadOnly[int | None]
+    is_ad: ReadOnly[bool]
+    in_most_viral: ReadOnly[bool]
+    has_sound: ReadOnly[bool]
+    tags: ReadOnly[list[str]]
+    ad_type: ReadOnly[int | None]
+    ad_url: ReadOnly[str | None]
+    edited: ReadOnly[str]
+    in_gallery: ReadOnly[bool]
+    deletehash: ReadOnly[str]
+    name: ReadOnly[str]
+    link: ReadOnly[str]
+    mp4: ReadOnly[NotRequired[str]]
+    hls: ReadOnly[NotRequired[Literal[""]]]
+    processing: ReadOnly[NotRequired[_Processing]]
 
 
 class ImgurSuccessUploadResponse(TypedDict):
-    data: _UploadResponseData
-    success: Literal[True]
-    status: Literal[200]
+    data: ReadOnly[_UploadResponseData]
+    success: ReadOnly[Literal[True]]
+    status: ReadOnly[Literal[200]]
 
 
 class _ImgurErrorResponseData(TypedDict):
-    error: str
-    request: str
-    method: str
+    error: ReadOnly[str]
+    request: ReadOnly[str]
+    method: ReadOnly[str]
 
 
 class ImgurFailureResponse(TypedDict):
-    data: _ImgurErrorResponseData
-    success: Literal[False]
-    status: int
+    data: ReadOnly[_ImgurErrorResponseData]
+    success: ReadOnly[Literal[False]]
+    status: ReadOnly[int]
 
 
 ImgurUploadResponse = ImgurSuccessUploadResponse | ImgurFailureResponse
 
 
 class ImgurSuccessDeleteResponse(TypedDict):
-    data: bool
-    success: Literal[True]
-    status: Literal[200]
+    data: ReadOnly[bool]
+    success: ReadOnly[Literal[True]]
+    status: ReadOnly[Literal[200]]
 
 
 ImgurDeleteResponse = ImgurSuccessDeleteResponse | ImgurFailureResponse

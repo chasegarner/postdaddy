@@ -6,9 +6,16 @@ from dataclasses import dataclass
 from enum import StrEnum
 import functools
 import logging
-from typing import Any, Concatenate, Literal, ParamSpec, TypeVar, cast
-
-from typing_extensions import TypedDict
+from typing import (
+    Any,
+    Concatenate,
+    Literal,
+    ParamSpec,
+    ReadOnly,
+    TypedDict,
+    TypeVar,
+    cast,
+)
 
 from shared.date import get_iso_time_string
 from shared.dynamo import ConditionError, DynamoAdapter, QueryArgsBuilder
@@ -95,48 +102,48 @@ def require(_permission: Permission):
 
 # This would replace UserTeamRole
 class TeamPermissions(TypedDict):
-    can_create_contexts: bool
-    can_edit_contexts: bool
-    can_delete_contexts: bool
-    can_add_reddit_accounts: bool
-    can_delete_reddit_accounts: bool
+    can_create_contexts: ReadOnly[bool]
+    can_edit_contexts: ReadOnly[bool]
+    can_delete_contexts: ReadOnly[bool]
+    can_add_reddit_accounts: ReadOnly[bool]
+    can_delete_reddit_accounts: ReadOnly[bool]
 
 
 class ContextPermissions(TypedDict):
-    is_admin: bool
-    can_schedule_posts: bool
-    can_edit_scheduled_posts: bool
-    can_delete_scheduled_posts: bool
-    can_create_content: bool
-    can_edit_content: bool
-    can_delete_content: bool
-    can_add_reddit_accounts: bool
-    can_delete_reddit_accounts: bool
-    can_access_csv_import: bool
-    monthly_post_quota: int | None
+    is_admin: ReadOnly[bool]
+    can_schedule_posts: ReadOnly[bool]
+    can_edit_scheduled_posts: ReadOnly[bool]
+    can_delete_scheduled_posts: ReadOnly[bool]
+    can_create_content: ReadOnly[bool]
+    can_edit_content: ReadOnly[bool]
+    can_delete_content: ReadOnly[bool]
+    can_add_reddit_accounts: ReadOnly[bool]
+    can_delete_reddit_accounts: ReadOnly[bool]
+    can_access_csv_import: ReadOnly[bool]
+    monthly_post_quota: ReadOnly[int | None]
 
 
 class TeamRow(TypedDict):
     # Although this is named team_context_id, for a team row, it only
     # contains the team_id
-    id: str
-    name: str
-    description: str
-    sk: str
-    creator: str
+    id: ReadOnly[str]
+    name: ReadOnly[str]
+    description: ReadOnly[str]
+    sk: ReadOnly[str]
+    creator: ReadOnly[str]
 
 
 class TeamMembershipRow(TypedDict):
     # This type can represent a membership or an invite. In the case of an
     # invite, pending is True and sort_key can be an email address instead of the
     # typical UUID.
-    id: str
-    sk: str
-    role: UserTeamRole
-    pending: bool
-    invited_by: str
-    date_invited: str
-    date_joined: str | None
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    role: ReadOnly[UserTeamRole]
+    pending: ReadOnly[bool]
+    invited_by: ReadOnly[str]
+    date_invited: ReadOnly[str]
+    date_joined: ReadOnly[str | None]
 
 
 @dataclass
@@ -176,36 +183,36 @@ class TeamUser:
 
 
 class ContextRow(TypedDict):
-    id: str
-    name: str
-    description: str
-    sk: str
+    id: ReadOnly[str]
+    name: ReadOnly[str]
+    description: ReadOnly[str]
+    sk: ReadOnly[str]
 
 
 class ContextMembershipRow(TypedDict):
-    id: str
-    sk: str
-    permissions: ContextPermissions
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    permissions: ReadOnly[ContextPermissions]
 
 
 class ContextRedditAccountAssociationRow(TypedDict):
-    id: str
-    sk: str
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
 
 
 class TeamResponse(TypedDict):
-    is_admin: bool
-    contexts: dict[str, ContextPermissions]
+    is_admin: ReadOnly[bool]
+    contexts: ReadOnly[dict[str, ContextPermissions]]
 
 
 class MembershipResponse(TypedDict):
-    teams: dict[str, TeamResponse]
+    teams: ReadOnly[dict[str, TeamResponse]]
 
 
 class InviteEventPayload(TypedDict):
-    app_user_id_or_email: str
-    team_id: str
-    inviter_email: str
+    app_user_id_or_email: ReadOnly[str]
+    team_id: ReadOnly[str]
+    inviter_email: ReadOnly[str]
 
 
 class InviteEvent(EventCore[InviteEventPayload, Literal[EventType.SEND_INVITE]]):
@@ -213,8 +220,8 @@ class InviteEvent(EventCore[InviteEventPayload, Literal[EventType.SEND_INVITE]])
 
 
 class DeleteTeamEventPayload(TypedDict):
-    initiator: str
-    contexts: list[str]
+    initiator: ReadOnly[str]
+    contexts: ReadOnly[list[str]]
 
 
 class DeleteTeamEvent(
@@ -225,8 +232,8 @@ class DeleteTeamEvent(
 
 # TODO (PD-10): This isn't hooked up yet. When DeleteTeam is run, this event should be ignored.
 class DeleteContextEventPayload(TypedDict):
-    context_id: str
-    initiator: str
+    context_id: ReadOnly[str]
+    initiator: ReadOnly[str]
 
 
 class DeleteContextEvent(
@@ -236,8 +243,8 @@ class DeleteContextEvent(
 
 
 class _MembershipsAndInvites(TypedDict):
-    invites: list[Invite]
-    teams: list[TeamMembership]
+    invites: ReadOnly[list[Invite]]
+    teams: ReadOnly[list[TeamMembership]]
 
 
 logger = logging.getLogger(__name__)

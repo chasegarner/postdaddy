@@ -2,7 +2,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import Any, Literal, TypedDict, TypeVar, cast
+from typing import Any, Literal, ReadOnly, TypedDict, TypeVar, cast
 
 from indexing.best import (
     BestTimeCondensed,
@@ -270,23 +270,23 @@ def _sanitize_subreddit_query(query: str):
 
 
 class _PendingResponse(TypedDict):
-    status: Literal["pending"]
+    status: ReadOnly[Literal["pending"]]
 
 
 class _FailureResponse(TypedDict):
-    status: Literal["failed"]
-    reason: SubredditErrorCode
+    status: ReadOnly[Literal["failed"]]
+    reason: ReadOnly[SubredditErrorCode]
 
 
 class _UnavailableResponse(TypedDict):
-    status: Literal["unavailable"]
+    status: ReadOnly[Literal["unavailable"]]
 
 
 class _ReadyGetAllDataResponse(TypedDict):
-    status: Literal["ready"]
-    time: dict[str, Any]
-    creator: dict[str, Any]
-    title: dict[str, Any]
+    status: ReadOnly[Literal["ready"]]
+    time: ReadOnly[dict[str, Any]]
+    creator: ReadOnly[dict[str, Any]]
+    title: ReadOnly[dict[str, Any]]
 
 
 _GetAllDataResponse = (
@@ -298,8 +298,8 @@ _GetAllDataResponse = (
 
 
 class _ReadyGetBestTimeForDateAndSubredditResponse(TypedDict):
-    status: Literal["ready"]
-    date: str
+    status: ReadOnly[Literal["ready"]]
+    date: ReadOnly[str]
 
 
 _GetBestTimeForDateAndSubredditResponse = (

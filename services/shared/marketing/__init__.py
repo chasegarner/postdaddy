@@ -1,6 +1,6 @@
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 
 class ActiveCampaignSecret(TypedDict):
-    account_name: str
-    key: str
+    account_name: ReadOnly[str]
+    key: ReadOnly[str]

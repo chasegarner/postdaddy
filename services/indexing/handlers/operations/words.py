@@ -1,4 +1,4 @@
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 # Source: https://github.com/stopwords-iso/stopwords-en
 # I've removed "big", "came", "fifty", "forty", "inside", "little", "men", "old", "open", "small", "smallest", "thirty", "twenty", "young", and "youngest" from the list for the use case.
@@ -12,8 +12,8 @@ _PUNCTUATION = r"""!"#$%&()*+,./:;<=>?@[\]^_`{|}~"""  # This is string.punctuati
 
 
 class WordFrequency(TypedDict):
-    word: str
-    frequency: int
+    word: ReadOnly[str]
+    frequency: ReadOnly[int]
 
 
 class WordAnalysis:

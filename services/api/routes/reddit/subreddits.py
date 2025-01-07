@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import NotRequired, TypedDict
+from typing import NotRequired, ReadOnly, TypedDict
 
 from api.router import controller, router
 from shared.error import ResourceNotFoundError
@@ -46,7 +46,7 @@ def get_completed_subreddit_filters(_context: RequestContext, principal: Princip
 
 
 class BasicSubredditRequest(TypedDict):
-    name: str
+    name: ReadOnly[str]
 
 
 @router.authorized_route("/reddit/subreddits/info", method=HttpMethod.GET)
@@ -96,8 +96,8 @@ def set_subreddit_as_unfavorited(context: RequestContext, principal: Principal):
 
 
 class _GetSubredditAutocompletionsRequest(TypedDict):
-    query: str
-    status: NotRequired[str]
+    query: ReadOnly[str]
+    status: ReadOnly[NotRequired[str]]
 
 
 @router.authorized_route("/reddit/subreddits/autocomplete", method=HttpMethod.GET)

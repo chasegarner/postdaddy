@@ -5,7 +5,7 @@ from http import HTTPStatus
 import logging
 from pathlib import Path
 from types import TracebackType
-from typing import Literal, TypedDict, TypeVar, cast
+from typing import Literal, ReadOnly, TypedDict, TypeVar, cast
 
 import httpx
 
@@ -20,59 +20,59 @@ _T = TypeVar("_T")
 
 
 class _NewUser(TypedDict):
-    id: str
-    secret: str
+    id: ReadOnly[str]
+    secret: ReadOnly[str]
 
 
 class _CreateUserResponse(TypedDict):
-    status: Literal["success"]
-    user: _NewUser
+    status: ReadOnly[Literal["success"]]
+    user: ReadOnly[_NewUser]
 
 
 class _InnerUploadRequest(TypedDict):
-    id: str
-    url: str
-    fields: dict[str, str]
+    id: ReadOnly[str]
+    url: ReadOnly[str]
+    fields: ReadOnly[dict[str, str]]
 
 
 class _UploadFileSuccessResponse(TypedDict):
-    status: Literal["success"]
-    request: _InnerUploadRequest
+    status: ReadOnly[Literal["success"]]
+    request: ReadOnly[_InnerUploadRequest]
 
 
 class _InnerCompleteFileInfo(TypedDict):
-    status: Literal["complete"]
-    filename: str
-    upload_date: str
+    status: ReadOnly[Literal["complete"]]
+    filename: ReadOnly[str]
+    upload_date: ReadOnly[str]
 
 
 class _InnerDeletedFileInfo(TypedDict):
-    status: Literal["deleted"]
-    filename: str
-    upload_date: str
-    deleted_date: str
+    status: ReadOnly[Literal["deleted"]]
+    filename: ReadOnly[str]
+    upload_date: ReadOnly[str]
+    deleted_date: ReadOnly[str]
 
 
 class _InnerWaitingFileInfo(TypedDict):
-    status: Literal["waiting"]
+    status: ReadOnly[Literal["waiting"]]
 
 
 class _InnerFailedFileInfo(TypedDict):
-    status: Literal["failed"]
+    status: ReadOnly[Literal["failed"]]
 
 
 class _GetFileInfoSuccessResponse(TypedDict):
-    status: Literal["success"]
-    file: (
+    status: ReadOnly[Literal["success"]]
+    file: ReadOnly[
         _InnerCompleteFileInfo
         | _InnerDeletedFileInfo
         | _InnerFailedFileInfo
         | _InnerWaitingFileInfo
-    )
+    ]
 
 
 class _DeleteFileResponse(TypedDict):
-    status: Literal["success"]
+    status: ReadOnly[Literal["success"]]
 
 
 @dataclass(frozen=True)

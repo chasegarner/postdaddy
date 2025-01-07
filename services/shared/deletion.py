@@ -1,6 +1,6 @@
 from datetime import timedelta
 from decimal import Decimal
-from typing import Literal, TypedDict, cast
+from typing import Literal, ReadOnly, TypedDict, cast
 
 from shared.date import get_epoch_with_offset, get_iso_time_string, now
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey
@@ -12,26 +12,26 @@ DELETE_ALL_SCHEDULED_REDDIT_POSTS_OPERATION_NAME = "delete-all-scheduled-reddit-
 
 
 class _LockRecordContents(TypedDict):
-    timestamp: str
-    ttl: int | Decimal
+    timestamp: ReadOnly[str]
+    ttl: ReadOnly[int | Decimal]
 
 
 class _LockRecord(_LockRecordContents):
-    id: str
-    sk: str
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
 
 
 class DeleteAllScheduledPostsMessage(TypedDict):
-    event: Literal["delete-all-scheduled-reddit-posts"]
-    entity_id: str
-    context_id: str
-    created_before: str
+    event: ReadOnly[Literal["delete-all-scheduled-reddit-posts"]]
+    entity_id: ReadOnly[str]
+    context_id: ReadOnly[str]
+    created_before: ReadOnly[str]
 
 
 # TODO: Delete this when there's a valid message type where there's no context ID
 class _DummyMessage(TypedDict):
-    event: Literal["dummy"]
-    entity_id: str
+    event: ReadOnly[Literal["dummy"]]
+    entity_id: ReadOnly[str]
 
 
 _MessageTypes = DeleteAllScheduledPostsMessage | _DummyMessage

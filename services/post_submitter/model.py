@@ -1,38 +1,38 @@
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 
 class NewPostPayload(TypedDict):
-    event_type: Literal["post"]
-    entity_id: str
-    sort_key: str
-    context_id: str
-    user_id: str
-    id: str
-    account: str
+    event_type: ReadOnly[Literal["post"]]
+    entity_id: ReadOnly[str]
+    sort_key: ReadOnly[str]
+    context_id: ReadOnly[str]
+    user_id: ReadOnly[str]
+    id: ReadOnly[str]
+    account: ReadOnly[str]
 
 
 class UpdateStatsPayload(TypedDict):
-    event_type: Literal["update-stats"]
-    entity_id: str
-    sort_key: str
-    post_sort_key: str
-    account: str
-    current_times_refreshed: int | Decimal
-    reddit_post_id: str
-    posted_date: str
-    deleted: bool
+    event_type: ReadOnly[Literal["update-stats"]]
+    entity_id: ReadOnly[str]
+    sort_key: ReadOnly[str]
+    post_sort_key: ReadOnly[str]
+    account: ReadOnly[str]
+    current_times_refreshed: ReadOnly[int | Decimal]
+    reddit_post_id: ReadOnly[str]
+    posted_date: ReadOnly[str]
+    deleted: ReadOnly[bool]
 
 
 class ConditionalDeletePostPayload(TypedDict):
-    event_type: Literal["deletion"]
-    entity_id: str
-    analytics_sort_key: str
-    post_sort_key: str
-    account: str
-    reddit_id: str
-    karma_threshold: int | None
+    event_type: ReadOnly[Literal["deletion"]]
+    entity_id: ReadOnly[str]
+    analytics_sort_key: ReadOnly[str]
+    post_sort_key: ReadOnly[str]
+    account: ReadOnly[str]
+    reddit_id: ReadOnly[str]
+    karma_threshold: ReadOnly[int | None]
 
 
 SubmissionServiceMessageTypes = (

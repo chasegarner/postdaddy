@@ -1,4 +1,4 @@
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 from shared.lemonsqueezy.common import LemonsqueezySelfLinks
 from shared.lemonsqueezy.objects.subscription import (
@@ -7,10 +7,10 @@ from shared.lemonsqueezy.objects.subscription import (
 
 
 class _LemonsqueezyGetSubscriptionResponseJsonApi(TypedDict):
-    version: str
+    version: ReadOnly[str]
 
 
 class LemonsqueezyGetSubscriptionResponse(TypedDict):
-    jsonapi: _LemonsqueezyGetSubscriptionResponseJsonApi
-    links: LemonsqueezySelfLinks
-    data: LemonsqueezySubscriptionWithRelationships
+    jsonapi: ReadOnly[_LemonsqueezyGetSubscriptionResponseJsonApi]
+    links: ReadOnly[LemonsqueezySelfLinks]
+    data: ReadOnly[LemonsqueezySubscriptionWithRelationships]

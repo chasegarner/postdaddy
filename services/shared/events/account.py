@@ -1,4 +1,4 @@
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 from shared.config import PaymentPeriod, PricingCategories, SubscriptionTypeLiteral
 from shared.events.model import EventCore, EventType
@@ -6,7 +6,7 @@ from shared.marketing.model import MarketingEmailType, MarketingTier
 
 
 class UserNameUpdatedEventPayload(TypedDict):
-    name: str
+    name: ReadOnly[str]
 
 
 class UserNameUpdatedEvent(
@@ -16,7 +16,7 @@ class UserNameUpdatedEvent(
 
 
 class UserEmailAddressUpdatedEventPayload(TypedDict):
-    email_address: str
+    email_address: ReadOnly[str]
 
 
 class UserEmailAddressUpdatedEvent(
@@ -29,7 +29,7 @@ class UserEmailAddressUpdatedEvent(
 
 
 class EmailVerifiedEventPayload(TypedDict):
-    email_address: str
+    email_address: ReadOnly[str]
 
 
 class EmailVerifiedEvent(
@@ -39,11 +39,11 @@ class EmailVerifiedEvent(
 
 
 class SubscriptionCreatedPayload(TypedDict):
-    new_tier: MarketingTier
-    plan: SubscriptionTypeLiteral
-    period: PaymentPeriod
-    category: PricingCategories
-    timestamp: str
+    new_tier: ReadOnly[MarketingTier]
+    plan: ReadOnly[SubscriptionTypeLiteral]
+    period: ReadOnly[PaymentPeriod]
+    category: ReadOnly[PricingCategories]
+    timestamp: ReadOnly[str]
 
 
 class SubscriptionCreatedEvent(
@@ -53,7 +53,7 @@ class SubscriptionCreatedEvent(
 
 
 class SubscriptionDeletedPayload(TypedDict):
-    manual_cancelation: bool
+    manual_cancelation: ReadOnly[bool]
 
 
 class SubscriptionDeletedEvent(
@@ -63,9 +63,9 @@ class SubscriptionDeletedEvent(
 
 
 class UpdateUserSubscriptionPayload(TypedDict):
-    contact_id: int
-    marketing_tier: MarketingTier
-    email_type: MarketingEmailType
+    contact_id: ReadOnly[int]
+    marketing_tier: ReadOnly[MarketingTier]
+    email_type: ReadOnly[MarketingEmailType]
 
 
 class SubscribeUserToListEvent(
@@ -83,21 +83,21 @@ class UnsubscribeUserFromListEvent(
 
 
 class SignUpCompletedEventPayload(TypedDict):
-    email_address: str
-    marketing_opt_in: bool
-    using_social: bool
-    source: str | None
-    medium: str | None
-    campaign: str | None
-    term: str | None
-    language: str | None
-    timezone: str | None
-    screen_x: int | None
-    screen_y: int | None
-    pixel_ratio: int | None
-    ip: str
-    user_agent: str | None
-    creation_timestamp: str
+    email_address: ReadOnly[str]
+    marketing_opt_in: ReadOnly[bool]
+    using_social: ReadOnly[bool]
+    source: ReadOnly[str | None]
+    medium: ReadOnly[str | None]
+    campaign: ReadOnly[str | None]
+    term: ReadOnly[str | None]
+    language: ReadOnly[str | None]
+    timezone: ReadOnly[str | None]
+    screen_x: ReadOnly[int | None]
+    screen_y: ReadOnly[int | None]
+    pixel_ratio: ReadOnly[int | None]
+    ip: ReadOnly[str]
+    user_agent: ReadOnly[str | None]
+    creation_timestamp: ReadOnly[str]
 
 
 class SignUpCompletedEvent(
@@ -107,7 +107,7 @@ class SignUpCompletedEvent(
 
 
 class ConversionConsideredEventPayload(TypedDict):
-    timestamp: str
+    timestamp: ReadOnly[str]
 
 
 class ConversionConsideredEvent(

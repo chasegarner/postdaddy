@@ -1,4 +1,4 @@
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 from shared.lemonsqueezy.common import (
     LemonsqueezyRelationshipLinksItem,
@@ -7,55 +7,57 @@ from shared.lemonsqueezy.common import (
 
 
 class _LemonsqueezyCustomerAttributesUrls(TypedDict):
-    customer_portal: str | None
+    customer_portal: ReadOnly[str | None]
 
 
 class _LemonsqueezyCustomerAttributes(TypedDict):
-    store_id: int
-    name: str
-    email: str
-    status: Literal[
-        "subscribed",
-        "unsubscribed",
-        "archived",
-        "requires_verification",
-        "invalid_email",
-        "bounced",
+    store_id: ReadOnly[int]
+    name: ReadOnly[str]
+    email: ReadOnly[str]
+    status: ReadOnly[
+        Literal[
+            "subscribed",
+            "unsubscribed",
+            "archived",
+            "requires_verification",
+            "invalid_email",
+            "bounced",
+        ]
     ]
-    city: str | None
-    region: str | None
-    country: str
-    total_revenue_currency: int
-    mrr: int
-    status_formatted: str
-    country_formatted: str
-    total_revenue_currency_formatted: str
-    mrr_formatted: str
-    urls: _LemonsqueezyCustomerAttributesUrls
-    created_at: str
-    updated_at: str
-    test_mode: bool
+    city: ReadOnly[str | None]
+    region: ReadOnly[str | None]
+    country: ReadOnly[str]
+    total_revenue_currency: ReadOnly[int]
+    mrr: ReadOnly[int]
+    status_formatted: ReadOnly[str]
+    country_formatted: ReadOnly[str]
+    total_revenue_currency_formatted: ReadOnly[str]
+    mrr_formatted: ReadOnly[str]
+    urls: ReadOnly[_LemonsqueezyCustomerAttributesUrls]
+    created_at: ReadOnly[str]
+    updated_at: ReadOnly[str]
+    test_mode: ReadOnly[bool]
 
 
 class LemonsqueezyCustomer(TypedDict):
-    type: Literal["customers"]
-    id: int
-    attributes: _LemonsqueezyCustomerAttributes
+    type: ReadOnly[Literal["customers"]]
+    id: ReadOnly[int]
+    attributes: ReadOnly[_LemonsqueezyCustomerAttributes]
 
 
 class _LemonsqueezyCustomerRelationships(
     TypedDict(
         "_LemonsqueezyCustomerRelationshipsHyphenatedAttributes",
         {
-            "license-keys": LemonsqueezyRelationshipLinksItem,
+            "license-keys": ReadOnly[LemonsqueezyRelationshipLinksItem],
         },
     )
 ):
-    store: LemonsqueezyRelationshipLinksItem
-    orders: LemonsqueezyRelationshipLinksItem
-    subscriptions: LemonsqueezyRelationshipLinksItem
+    store: ReadOnly[LemonsqueezyRelationshipLinksItem]
+    orders: ReadOnly[LemonsqueezyRelationshipLinksItem]
+    subscriptions: ReadOnly[LemonsqueezyRelationshipLinksItem]
 
 
 class LemonsqueezyCustomerWithRelationships(LemonsqueezyCustomer):
-    relationships: _LemonsqueezyCustomerRelationships
-    links: LemonsqueezySelfLinks
+    relationships: ReadOnly[_LemonsqueezyCustomerRelationships]
+    links: ReadOnly[LemonsqueezySelfLinks]

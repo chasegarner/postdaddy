@@ -1,7 +1,7 @@
 import collections
 from itertools import islice
 import re
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, ReadOnly, TypedDict
 import unicodedata
 
 if TYPE_CHECKING:
@@ -59,8 +59,8 @@ _NON_WORDS = frozenset(["", "m", "f", "-"])
 
 
 class NGram(TypedDict):
-    phrase: str
-    count: int
+    phrase: ReadOnly[str]
+    count: ReadOnly[int]
 
 
 # TODO: If a phrase is a part of a larger phrase, remove it from the lower

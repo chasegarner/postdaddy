@@ -1,6 +1,6 @@
 from http import HTTPStatus
 import logging
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, ReadOnly, TypedDict, cast
 
 import httpx
 
@@ -10,53 +10,53 @@ logger = logging.getLogger(__name__)
 
 
 class RichTextFlairItemText(TypedDict):
-    e: Literal["text"]
-    t: str
+    e: ReadOnly[Literal["text"]]
+    t: ReadOnly[str]
 
 
 class RichTextFlairItemEmoji(TypedDict):
-    e: Literal["emoji"]
-    a: str
-    u: str
+    e: ReadOnly[Literal["emoji"]]
+    a: ReadOnly[str]
+    u: ReadOnly[str]
 
 
 RichTextFlairItem = RichTextFlairItemText | RichTextFlairItemEmoji
 
 
 class LinkFlairV2ItemBase(TypedDict):
-    text_editable: bool
-    allowable_content: str
-    text: str
-    max_emojis: int
-    text_color: Literal["dark", "light"]
-    mod_only: bool
-    css_class: str
-    background_color: str
-    id: str
+    text_editable: ReadOnly[bool]
+    allowable_content: ReadOnly[str]
+    text: ReadOnly[str]
+    max_emojis: ReadOnly[int]
+    text_color: ReadOnly[Literal["dark", "light"]]
+    mod_only: ReadOnly[bool]
+    css_class: ReadOnly[str]
+    background_color: ReadOnly[str]
+    id: ReadOnly[str]
 
 
 class LinkTextFlairV2Item(LinkFlairV2ItemBase):
-    type: Literal["text"]
-    richtext: list[RichTextFlairItem]
+    type: ReadOnly[Literal["text"]]
+    richtext: ReadOnly[list[RichTextFlairItem]]
 
 
 class LinkRichTextFlairV2Item(LinkFlairV2ItemBase):
-    type: Literal["richtext"]
-    richtext: list[RichTextFlairItem]
+    type: ReadOnly[Literal["richtext"]]
+    richtext: ReadOnly[list[RichTextFlairItem]]
 
 
 class _FlairErrorItemData(TypedDict):
-    after: Literal[None]
-    dist: Literal[0]
-    modhash: Literal[None]
-    geo_filter: Literal[""]
-    children: list[str]
-    before: Literal[None]
+    after: ReadOnly[Literal[None]]
+    dist: ReadOnly[Literal[0]]
+    modhash: ReadOnly[Literal[None]]
+    geo_filter: ReadOnly[Literal[""]]
+    children: ReadOnly[list[str]]
+    before: ReadOnly[Literal[None]]
 
 
 class FlairErrorItem(TypedDict):
-    kind: Literal["Listing"]
-    data: _FlairErrorItemData
+    kind: ReadOnly[Literal["Listing"]]
+    data: ReadOnly[_FlairErrorItemData]
 
 
 LinkFlairV2Item = LinkTextFlairV2Item | LinkRichTextFlairV2Item
@@ -64,21 +64,21 @@ LinkFlairV2ResponseData = list[LinkFlairV2Item] | FlairErrorItem
 
 
 class BaseUserVisibleFlair(TypedDict):
-    id: str
-    bg: str
-    c: Literal["l", "d"]
-    m: bool
+    id: ReadOnly[str]
+    bg: ReadOnly[str]
+    c: ReadOnly[Literal["l", "d"]]
+    m: ReadOnly[bool]
 
 
 class _UserVisibleTextOnlyFlair(BaseUserVisibleFlair):
-    t: Literal["t"]
-    v: str
+    t: ReadOnly[Literal["t"]]
+    v: ReadOnly[str]
 
 
 class _UserVisibleRichTextFlair(BaseUserVisibleFlair):
-    t: Literal["rt"]
-    v: list[str]
-    f: str
+    t: ReadOnly[Literal["rt"]]
+    v: ReadOnly[list[str]]
+    f: ReadOnly[str]
 
 
 UserVisibleLinkFlair = _UserVisibleTextOnlyFlair | _UserVisibleRichTextFlair

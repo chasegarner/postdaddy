@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import TypedDict, cast
+from typing import ReadOnly, TypedDict, cast
 from urllib.parse import quote_plus
 
 from api.router import (
@@ -90,7 +90,7 @@ def _validate_reddit_response(context: RequestContext):
 
 
 class _DeleteRedditAccountConnectionRequest(TypedDict):
-    username: str
+    username: ReadOnly[str]
 
 
 @router.authorized_route("/reddit/account/preview", method=HttpMethod.DELETE)
@@ -118,8 +118,8 @@ def delete_reddit_account_connection(context: RequestContext, principal: Princip
 
 
 class _LinkRedgifsToRedditAccountRequest(TypedDict):
-    reddit: str
-    redgifs: str
+    reddit: ReadOnly[str]
+    redgifs: ReadOnly[str]
 
 
 @router.authorized_route("/reddit/account/link/redgifs", method=HttpMethod.PUT)
@@ -138,7 +138,7 @@ def link_redgifs_account_to_reddit_account(
 
 
 class _UnlinkRedgifsFromRedditAccountRequest(TypedDict):
-    reddit: str
+    reddit: ReadOnly[str]
 
 
 @router.authorized_route("/reddit/account/link/redgifs", method=HttpMethod.DELETE)
@@ -155,7 +155,7 @@ def unlink_redgifs_account_from_reddit_account(
 
 
 class _GetRedditAccountSettingsRequest(TypedDict):
-    reddit: str
+    reddit: ReadOnly[str]
 
 
 @router.authorized_route("/reddit/account/settings", method=HttpMethod.GET)

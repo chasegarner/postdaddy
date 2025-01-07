@@ -2,7 +2,7 @@ from datetime import datetime
 import itertools
 import json
 import logging
-from typing import Any, NotRequired, TypedDict
+from typing import Any, NotRequired, ReadOnly, TypedDict
 import zoneinfo
 
 from cachetools import TTLCache, cached
@@ -30,13 +30,13 @@ logger = logging.getLogger(__name__)
 
 
 class _IntermediateSaleInfo(TypedDict):
-    sale_description: SaleDescription
-    sale_price_ids: PriceLookupKeys
+    sale_description: ReadOnly[SaleDescription]
+    sale_price_ids: ReadOnly[PriceLookupKeys]
 
 
 class IntermediatePriceInfo(TypedDict):
-    regular_price_keys: PriceLookupKeys
-    sale_info: NotRequired[_IntermediateSaleInfo]
+    regular_price_keys: ReadOnly[PriceLookupKeys]
+    sale_info: ReadOnly[NotRequired[_IntermediateSaleInfo]]
 
 
 def _custom_key(

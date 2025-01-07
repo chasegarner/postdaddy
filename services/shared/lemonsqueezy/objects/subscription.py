@@ -1,4 +1,4 @@
-from typing import Literal, TypedDict
+from typing import Literal, ReadOnly, TypedDict
 
 from shared.lemonsqueezy.common import (
     LemonsqueezyRelationshipLinksItem,
@@ -7,82 +7,88 @@ from shared.lemonsqueezy.common import (
 
 
 class _LemonsqueezySubscriptionAttributesPause(TypedDict):
-    mode: Literal["void", "free"]
-    resumes_at: str
+    mode: ReadOnly[Literal["void", "free"]]
+    resumes_at: ReadOnly[str]
 
 
 class _LemonsqueezySubscriptionAttributesFirstSubscriptionItem(TypedDict):
-    id: int
-    subscription_id: int
-    price_id: int
-    quantity: int
-    created_at: str
-    updated_at: str
+    id: ReadOnly[int]
+    subscription_id: ReadOnly[int]
+    price_id: ReadOnly[int]
+    quantity: ReadOnly[int]
+    created_at: ReadOnly[str]
+    updated_at: ReadOnly[str]
 
 
 class _LemonsqueezySubscriptionAttributesUrls(TypedDict):
-    update_payment_method: str
-    customer_portal: str
+    update_payment_method: ReadOnly[str]
+    customer_portal: ReadOnly[str]
 
 
 class _LemonsqueezySubscriptionAttributes(TypedDict):
-    store_id: int
-    customer_id: int
-    order_id: int
-    order_item_id: int
-    product_id: int
-    variant_id: int
-    product_name: str
-    variant_name: str
-    user_name: str
-    user_email: str
-    status: Literal[
-        "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
+    store_id: ReadOnly[int]
+    customer_id: ReadOnly[int]
+    order_id: ReadOnly[int]
+    order_item_id: ReadOnly[int]
+    product_id: ReadOnly[int]
+    variant_id: ReadOnly[int]
+    product_name: ReadOnly[str]
+    variant_name: ReadOnly[str]
+    user_name: ReadOnly[str]
+    user_email: ReadOnly[str]
+    status: ReadOnly[
+        Literal[
+            "on_trial", "active", "paused", "past_due", "unpaid", "cancelled", "expired"
+        ]
     ]
-    status_formatted: str
-    card_brand: Literal[
-        "visa", "mastercard", "amex", "discover", "jcb", "diners", "unionpay", ""
+    status_formatted: ReadOnly[str]
+    card_brand: ReadOnly[
+        Literal[
+            "visa", "mastercard", "amex", "discover", "jcb", "diners", "unionpay", ""
+        ]
     ]
-    card_last_four: str
-    pause: _LemonsqueezySubscriptionAttributesPause | None
-    cancelled: bool
-    trial_ends_at: str | None
-    billing_anchor: int
-    first_subscription_item: _LemonsqueezySubscriptionAttributesFirstSubscriptionItem
-    urls: _LemonsqueezySubscriptionAttributesUrls
-    renews_at: str
-    ends_at: str | None
-    created_at: str
-    updated_at: str
-    test_mode: bool
+    card_last_four: ReadOnly[str]
+    pause: ReadOnly[_LemonsqueezySubscriptionAttributesPause | None]
+    cancelled: ReadOnly[bool]
+    trial_ends_at: ReadOnly[str | None]
+    billing_anchor: ReadOnly[int]
+    first_subscription_item: ReadOnly[
+        _LemonsqueezySubscriptionAttributesFirstSubscriptionItem
+    ]
+    urls: ReadOnly[_LemonsqueezySubscriptionAttributesUrls]
+    renews_at: ReadOnly[str]
+    ends_at: ReadOnly[str | None]
+    created_at: ReadOnly[str]
+    updated_at: ReadOnly[str]
+    test_mode: ReadOnly[bool]
 
 
 # TODO: Could make this more expressive by making different variants where status attributes are tied together
 # For example, when "status" == "paused", the "pause" field is non-null. For all other statuses, pause is always null.
 # https://docs.lemonsqueezy.com/api/subscriptions#the-subscription-object
 class LemonsqueezySubscription(TypedDict):
-    type: Literal["subscriptions"]
-    id: str
-    attributes: _LemonsqueezySubscriptionAttributes
+    type: ReadOnly[Literal["subscriptions"]]
+    id: ReadOnly[str]
+    attributes: ReadOnly[_LemonsqueezySubscriptionAttributes]
 
 
 class _LemonsqueezySubscriptionRelationships(
     TypedDict(
         "_LemonsqueezySubscriptionHyphenatedRelationships",
         {
-            "order-item": LemonsqueezyRelationshipLinksItem,
-            "subscription-items": LemonsqueezyRelationshipLinksItem,
-            "subscription-invoices": LemonsqueezyRelationshipLinksItem,
+            "order-item": ReadOnly[LemonsqueezyRelationshipLinksItem],
+            "subscription-items": ReadOnly[LemonsqueezyRelationshipLinksItem],
+            "subscription-invoices": ReadOnly[LemonsqueezyRelationshipLinksItem],
         },
     ),
 ):
-    store: LemonsqueezyRelationshipLinksItem
-    customer: LemonsqueezyRelationshipLinksItem
-    order: LemonsqueezyRelationshipLinksItem
-    product: LemonsqueezyRelationshipLinksItem
-    variant: LemonsqueezyRelationshipLinksItem
+    store: ReadOnly[LemonsqueezyRelationshipLinksItem]
+    customer: ReadOnly[LemonsqueezyRelationshipLinksItem]
+    order: ReadOnly[LemonsqueezyRelationshipLinksItem]
+    product: ReadOnly[LemonsqueezyRelationshipLinksItem]
+    variant: ReadOnly[LemonsqueezyRelationshipLinksItem]
 
 
 class LemonsqueezySubscriptionWithRelationships(LemonsqueezySubscription):
-    relationships: _LemonsqueezySubscriptionRelationships
-    links: LemonsqueezySelfLinks
+    relationships: ReadOnly[_LemonsqueezySubscriptionRelationships]
+    links: ReadOnly[LemonsqueezySelfLinks]

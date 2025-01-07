@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal, NotRequired, TypedDict, cast
+from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from dateutil.relativedelta import relativedelta
 
@@ -28,32 +28,32 @@ _AGGREGATABLE_ACCOUNT_TYPES = frozenset(["reddit", "tiktok"])
 
 
 class _FileQuotaInfo(TypedDict):
-    size: int
-    count: int
+    size: ReadOnly[int]
+    count: ReadOnly[int]
 
 
 class _EntityResourceTrackingStartDate(TypedDict):
-    id: str  # entity_id
-    usage_type: Literal["start_date"]
-    date: str
+    id: ReadOnly[str]  # entity_id
+    usage_type: ReadOnly[Literal["start_date"]]
+    date: ReadOnly[str]
 
 
 class _TimeRestrictedResourceRow(TypedDict):
-    id: str  # entity_id
-    usage_type: str  # period_{offset_from_entity_start_date}
-    scheduled_post_count: int | Decimal
-    completed_post_count: NotRequired[int | Decimal]
+    id: ReadOnly[str]  # entity_id
+    usage_type: ReadOnly[str]  # period_{offset_from_entity_start_date}
+    scheduled_post_count: ReadOnly[int | Decimal]
+    completed_post_count: ReadOnly[NotRequired[int | Decimal]]
 
 
 class _PostPeriodInfo(TypedDict):
-    offset: int
-    start_date: str
-    end_date: str
+    offset: ReadOnly[int]
+    start_date: ReadOnly[str]
+    end_date: ReadOnly[str]
 
 
 class UsagePeriodBoundaries(TypedDict):
-    start_date: str
-    end_date: str
+    start_date: ReadOnly[str]
+    end_date: ReadOnly[str]
 
 
 class UsageManager:

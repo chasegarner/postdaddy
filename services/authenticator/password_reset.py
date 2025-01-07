@@ -1,6 +1,6 @@
 from datetime import timedelta
 import logging
-from typing import TypedDict, cast
+from typing import ReadOnly, TypedDict, cast
 
 from shared.date import get_iso_time_string, now, was_at_least_x_minutes_ago_iso
 from shared.dynamo import DynamoAdapter
@@ -13,15 +13,15 @@ logger = logging.getLogger(__name__)
 
 
 class _PasswordResetRecord(TypedDict):
-    id: str
-    email_address: str
-    ttl: int
+    id: ReadOnly[str]
+    email_address: ReadOnly[str]
+    ttl: ReadOnly[int]
 
 
 class _RateLimitingRecord(TypedDict):
-    auth_id: str  # email address
-    time_last_sent: str
-    ttl: int
+    auth_id: ReadOnly[str]  # email address
+    time_last_sent: ReadOnly[str]
+    ttl: ReadOnly[int]
 
 
 class PasswordUpdater:

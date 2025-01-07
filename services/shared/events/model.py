@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any, Generic, Literal, TypedDict, TypeVar
+from typing import Any, Generic, Literal, ReadOnly, TypedDict, TypeVar
 
 
 class ScheduledEventStatus(StrEnum):
@@ -58,64 +58,64 @@ EventTypeLiteral = TypeVar("EventTypeLiteral", bound=EventType)
 
 
 class EventCore(TypedDict, Generic[EventPayloadType, EventTypeLiteral]):
-    event_type: EventTypeLiteral
-    payload: EventPayloadType
+    event_type: ReadOnly[EventTypeLiteral]
+    payload: ReadOnly[EventPayloadType]
 
 
 class _FixedTimeRetryStrategy(TypedDict):
-    type: Literal["fixed"]
-    offset_in_minutes: int | Decimal
+    type: ReadOnly[Literal["fixed"]]
+    offset_in_minutes: ReadOnly[int | Decimal]
 
 
 class _ExponentialBackoffRetryStrategy(TypedDict):
-    type: Literal["exp"]
-    minimum_delay_in_minutes: int | Decimal
-    maximum_delay_in_minutes: int | Decimal
+    type: ReadOnly[Literal["exp"]]
+    minimum_delay_in_minutes: ReadOnly[int | Decimal]
+    maximum_delay_in_minutes: ReadOnly[int | Decimal]
 
 
 RetryStrategy = _FixedTimeRetryStrategy | _ExponentialBackoffRetryStrategy
 
 
 class ScheduledRetryInfo(TypedDict):
-    current_retries: int | Decimal
-    max_retries: int | Decimal
-    strategy: RetryStrategy
+    current_retries: ReadOnly[int | Decimal]
+    max_retries: ReadOnly[int | Decimal]
+    strategy: ReadOnly[RetryStrategy]
 
 
 class OneTimeRetryInfo(TypedDict):
-    current_retries: int | Decimal
-    max_retries: int | Decimal
-    # delay_in_seconds: int | Decimal | None
+    current_retries: ReadOnly[int | Decimal]
+    max_retries: ReadOnly[int | Decimal]
+    # delay_in_seconds: ReadOnly[int | Decimal | None]
 
 
 class RawEvent(TypedDict):
-    principal_id: str
-    event_type: EventType
-    retry_data: OneTimeRetryInfo | None
-    payload: Mapping[str, Any]
-    uuid: str  # To cross-reference in logs
+    principal_id: ReadOnly[str]
+    event_type: ReadOnly[EventType]
+    retry_data: ReadOnly[OneTimeRetryInfo | None]
+    payload: ReadOnly[Mapping[str, Any]]
+    uuid: ReadOnly[str]  # To cross-reference in logs
 
 
 class RawScheduledEvent(TypedDict):
-    principal_id: str
-    sort_key: str
-    fire_date: str
-    started_date: str | None
-    completed_date: str | None
-    event_type: EventType
-    uuid: str
-    payload: Mapping[str, Any]
-    retry_data: ScheduledRetryInfo | None
-    status: ScheduledEventStatus
-    runtime: float | None
-    enqueue_lock: int | Decimal
-    lookup_key: str
+    principal_id: ReadOnly[str]
+    sort_key: ReadOnly[str]
+    fire_date: ReadOnly[str]
+    started_date: ReadOnly[str | None]
+    completed_date: ReadOnly[str | None]
+    event_type: ReadOnly[EventType]
+    uuid: ReadOnly[str]
+    payload: ReadOnly[Mapping[str, Any]]
+    retry_data: ReadOnly[ScheduledRetryInfo | None]
+    status: ReadOnly[ScheduledEventStatus]
+    runtime: ReadOnly[float | None]
+    enqueue_lock: ReadOnly[int | Decimal]
+    lookup_key: ReadOnly[str]
 
 
 class RawRecurringScheduledEvent(RawScheduledEvent):
-    recurring: Literal[True]
-    disabled: bool
-    ttl: int | Decimal | None
+    recurring: ReadOnly[Literal[True]]
+    disabled: ReadOnly[bool]
+    ttl: ReadOnly[int | Decimal | None]
 
 
 RawEvents = RawEvent | RawScheduledEvent | RawRecurringScheduledEvent

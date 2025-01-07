@@ -4,7 +4,7 @@ from http import HTTPStatus
 import logging
 from pathlib import Path
 from types import TracebackType
-from typing import Literal, TypedDict, TypeVar, cast
+from typing import Literal, ReadOnly, TypedDict, TypeVar, cast
 
 import httpx
 
@@ -27,45 +27,45 @@ _T = TypeVar("_T")
 
 
 class _RedgifsAccessTokenResponse(TypedDict):
-    token_type: Literal["Bearer"]
-    scope: str
-    access_token: str
-    expires_in: int
-    refresh_token: str
-    refresh_token_expires_in: int
+    token_type: ReadOnly[Literal["Bearer"]]
+    scope: ReadOnly[str]
+    access_token: ReadOnly[str]
+    expires_in: ReadOnly[int]
+    refresh_token: ReadOnly[str]
+    refresh_token_expires_in: ReadOnly[int]
 
 
 class RedgifsUserInfoResponse(TypedDict):
-    creationtime: int
-    description: str | None
-    email: str
-    followers: int
-    following: int
-    gifs: int
-    name: str
-    poster: str | None
-    preferences: list[str]
-    preview: str | None
-    profileImageUrl: str | None
-    profileUrl: str
-    publishedCollections: int
-    publishedGifs: int
-    roles: None
-    status: str
-    subscription: int
-    thumbnail: str | None
-    totalGifs: int
-    url: str
-    username: str
-    verified: bool
-    views: int
+    creationtime: ReadOnly[int]
+    description: ReadOnly[str | None]
+    email: ReadOnly[str]
+    followers: ReadOnly[int]
+    following: ReadOnly[int]
+    gifs: ReadOnly[int]
+    name: ReadOnly[str]
+    poster: ReadOnly[str | None]
+    preferences: ReadOnly[list[str]]
+    preview: ReadOnly[str | None]
+    profileImageUrl: ReadOnly[str | None]
+    profileUrl: ReadOnly[str]
+    publishedCollections: ReadOnly[int]
+    publishedGifs: ReadOnly[int]
+    roles: ReadOnly[None]
+    status: ReadOnly[str]
+    subscription: ReadOnly[int]
+    thumbnail: ReadOnly[str | None]
+    totalGifs: ReadOnly[int]
+    url: ReadOnly[str]
+    username: ReadOnly[str]
+    verified: ReadOnly[bool]
+    views: ReadOnly[int]
 
 
 class _RedgifsUploadTokenResponse(TypedDict):
-    id: str
-    status: Literal["waiting", "ready"]
-    method: Literal["PUT"]
-    url: str
+    id: ReadOnly[str]
+    status: ReadOnly[Literal["waiting", "ready"]]
+    method: ReadOnly[Literal["PUT"]]
+    url: ReadOnly[str]
 
 
 class _RedgifsUploadFileResponse(TypedDict):
@@ -76,21 +76,21 @@ _UploadStatus = Literal["ready", "waiting", "error"]
 
 
 class _RedgifsCheckUploadStatusResponse(TypedDict):
-    id: str
-    status: _UploadStatus
+    id: ReadOnly[str]
+    status: ReadOnly[_UploadStatus]
 
 
 class _RedgifsSubmitGifsResponse(TypedDict):
-    id: str
-    duration: int  # in seconds
+    id: ReadOnly[str]
+    duration: ReadOnly[int]  # in seconds
 
 
 class _RedgifsFetchGifsEncodeStatusResponse(TypedDict):
-    task: Literal["encoding", "complete", "error"]
+    task: ReadOnly[Literal["encoding", "complete", "error"]]
 
 
 class _RedgifsDeleteGifResponse(TypedDict):
-    status: Literal["ok"]
+    status: ReadOnly[Literal["ok"]]
 
 
 @dataclass(frozen=True)

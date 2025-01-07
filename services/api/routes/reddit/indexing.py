@@ -1,6 +1,6 @@
 from http import HTTPStatus
 import logging
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 from api.router import reddit_indexing_controller, router, user_operations_controller
 from shared.common_routing import resolve_timezone
@@ -13,8 +13,8 @@ logger = logging.getLogger(__name__)
 
 
 class SubredditDataRequest(TypedDict):
-    name: str
-    period: ContentPeriod | str
+    name: ReadOnly[str]
+    period: ReadOnly[ContentPeriod | str]
 
 
 @router.authorized_route("/reddit/data/subreddit/all", method=HttpMethod.GET)
@@ -28,7 +28,7 @@ def get_subreddit_data(context: RequestContext, _principal: Principal):
 
 
 class SubredditMetadataRequest(TypedDict):
-    name: str
+    name: ReadOnly[str]
 
 
 @router.authorized_route("/reddit/data/subreddit/attributes", method=HttpMethod.GET)
@@ -40,11 +40,11 @@ def get_subreddit_attributes(context: RequestContext, _principal: Principal):
 
 
 class InspirationPage(TypedDict):
-    name: str
-    size: NotRequired[str]
-    page: NotRequired[str]
-    period: NotRequired[ContentPeriod | str]
-    type: NotRequired[Literal["media", "all"]]
+    name: ReadOnly[str]
+    size: ReadOnly[NotRequired[str]]
+    page: ReadOnly[NotRequired[str]]
+    period: ReadOnly[NotRequired[ContentPeriod | str]]
+    type: ReadOnly[NotRequired[Literal["media", "all"]]]
 
 
 @router.authorized_route("/reddit/data/subreddit/inspiration", method=HttpMethod.GET)
@@ -83,7 +83,7 @@ def get_subreddit_inspiration_data(context: RequestContext, _principal: Principa
 
 
 class RedditorDataRequest(TypedDict):
-    user: str
+    user: ReadOnly[str]
 
 
 @router.authorized_route("/reddit/data/redditor/all", method=HttpMethod.GET)
@@ -95,8 +95,8 @@ def get_user_data(context: RequestContext, _principal: Principal):
 
 
 class GetBestTimesRequest(TypedDict):
-    name: str
-    localzone: str
+    name: ReadOnly[str]
+    localzone: ReadOnly[str]
 
 
 @router.authorized_route("/reddit/data/subreddit/times", method=HttpMethod.GET)
@@ -112,8 +112,8 @@ def get_subreddit_times(context: RequestContext, principal: Principal):
 
 
 class SubredditAutocompleteRequest(TypedDict):
-    name: str
-    nsfw: NotRequired[str]
+    name: ReadOnly[str]
+    nsfw: ReadOnly[NotRequired[str]]
 
 
 @router.route("/public/reddit/data/subreddit/autocomplete", method=HttpMethod.GET)
@@ -143,7 +143,7 @@ def backfill_subreddit_insights(context: RequestContext):
 
 
 class _SubredditBackfillRequest(TypedDict):
-    name: str
+    name: ReadOnly[str]
 
 
 @router.route("/admin/reddit/data/subreddit/backfill/rules", method=HttpMethod.PUT)

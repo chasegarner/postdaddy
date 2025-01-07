@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 import itertools
 import logging
-from typing import Any, NamedTuple, TypedDict, TypeVar, cast
+from typing import Any, NamedTuple, ReadOnly, TypedDict, TypeVar, cast
 
 import boto3
 from boto3.dynamodb.types import TypeSerializer
@@ -74,36 +74,36 @@ class UpdateComponents(NamedTuple):
 
 
 class DynamoKey(TypedDict):
-    name: str
-    value: str
+    name: ReadOnly[str]
+    value: ReadOnly[str]
 
 
 class DynamoKeySet(TypedDict):
-    partition_key: DynamoKey
-    sort_key: DynamoKey | None
+    partition_key: ReadOnly[DynamoKey]
+    sort_key: ReadOnly[DynamoKey | None]
 
 
 class QueryOpArgs(TypedDict):
-    partition_key: DynamoKey
-    index_name: str | None
-    last_key: Any | None
-    limit: int | None
-    ascending: bool
-    filter: ExpressionData | None
-    additional_attribute_names: dict[str, str]
-    additional_attribute_values: dict[str, DynamoDbBaseTypes]
-    predicate_extension: str
+    partition_key: ReadOnly[DynamoKey]
+    index_name: ReadOnly[str | None]
+    last_key: ReadOnly[Any | None]
+    limit: ReadOnly[int | None]
+    ascending: ReadOnly[bool]
+    filter: ReadOnly[ExpressionData | None]
+    additional_attribute_names: ReadOnly[dict[str, str]]
+    additional_attribute_values: ReadOnly[dict[str, DynamoDbBaseTypes]]
+    predicate_extension: ReadOnly[str]
 
 
 class ParallelQueryOpArgs(TypedDict):
-    partition_key: DynamoKey
-    index_name: str | None
-    limit: int | None
-    ascending: bool
-    filter: ExpressionData | None
-    additional_attribute_names: dict[str, str]
-    additional_attribute_value_ranges: list[dict[str, DynamoDbBaseTypes]]
-    predicate_extension: str
+    partition_key: ReadOnly[DynamoKey]
+    index_name: ReadOnly[str | None]
+    limit: ReadOnly[int | None]
+    ascending: ReadOnly[bool]
+    filter: ReadOnly[ExpressionData | None]
+    additional_attribute_names: ReadOnly[dict[str, str]]
+    additional_attribute_value_ranges: ReadOnly[list[dict[str, DynamoDbBaseTypes]]]
+    predicate_extension: ReadOnly[str]
 
 
 @dataclass

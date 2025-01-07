@@ -1,6 +1,6 @@
 import abc
 from collections.abc import Callable
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 from indexing.handlers.operations.ngrams import NGram, NGramGenerator
 from indexing.task import DataEntry, IndexingTask, RunInfo
@@ -9,16 +9,16 @@ from shared.dynamo import DynamoAdapter
 
 
 class NGramsRow(TypedDict):
-    id: str
-    sort_key: str
-    two_grams: list[NGram]
-    three_grams: list[NGram]
-    four_grams: list[NGram]
-    five_grams: list[NGram]
-    six_grams: list[NGram]
-    last_updated: str
-    failed: bool
-    index_version: int
+    id: ReadOnly[str]
+    sort_key: ReadOnly[str]
+    two_grams: ReadOnly[list[NGram]]
+    three_grams: ReadOnly[list[NGram]]
+    four_grams: ReadOnly[list[NGram]]
+    five_grams: ReadOnly[list[NGram]]
+    six_grams: ReadOnly[list[NGram]]
+    last_updated: ReadOnly[str]
+    failed: ReadOnly[bool]
+    index_version: ReadOnly[int]
 
 
 class BaseNGramTask(

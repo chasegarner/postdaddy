@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any, Literal, NotRequired, TypedDict, cast
+from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from dateutil.relativedelta import relativedelta
 
@@ -19,41 +19,41 @@ _COMPLIMENTARY_SUBSCRIPTION_KEY = "comp"
 
 
 class BasicCardPaymentInfo(TypedDict):
-    brand: str
-    last4: str
+    brand: ReadOnly[str]
+    last4: ReadOnly[str]
 
 
 class UserVisibleCardInfo(TypedDict):
-    brand: str
-    last_4: str
+    brand: ReadOnly[str]
+    last_4: ReadOnly[str]
 
 
 class _TermsBase(TypedDict, total=False):
-    downgrade: bool
+    downgrade: ReadOnly[bool]
 
 
 class _PlanTerms(_TermsBase):
-    value: SubscriptionTypeLiteral
+    value: ReadOnly[SubscriptionTypeLiteral]
 
 
 class _PeriodTerms(_TermsBase):
-    value: SubscriptionPeriod
+    value: ReadOnly[SubscriptionPeriod]
 
 
 class SubscriptionTerms(TypedDict):
-    plan: _PlanTerms
-    period: _PeriodTerms
-    pricing_tier: NotRequired[str]
+    plan: ReadOnly[_PlanTerms]
+    period: ReadOnly[_PeriodTerms]
+    pricing_tier: ReadOnly[NotRequired[str]]
 
 
 class _StagedDowngrade(TypedDict):
-    type: Literal["downgrade"]
-    new_plan: SubscriptionTypeLiteral
-    new_period: SubscriptionPeriod
-    plan_downgrade: bool
-    period_downgrade: bool
-    variant_id: str
-    event_lookup_key: str
+    type: ReadOnly[Literal["downgrade"]]
+    new_plan: ReadOnly[SubscriptionTypeLiteral]
+    new_period: ReadOnly[SubscriptionPeriod]
+    plan_downgrade: ReadOnly[bool]
+    period_downgrade: ReadOnly[bool]
+    variant_id: ReadOnly[str]
+    event_lookup_key: ReadOnly[str]
 
 
 ExternalSubscriptionStatus = Literal[
@@ -62,33 +62,33 @@ ExternalSubscriptionStatus = Literal[
 
 
 class RawSubscriptionRow(TypedDict):
-    id: str
-    sk: Literal["subscription"]
-    type_id: str
-    variant_id: str
-    owner: str
-    next_billing_date: str
-    expiry_date: str
-    plan: SubscriptionTypeLiteral
-    period: SubscriptionPeriod
-    card_info: BasicCardPaymentInfo
-    pending_downgrade: _StagedDowngrade | None
-    start_date: str
-    comp: bool
-    external_status: ExternalSubscriptionStatus
+    id: ReadOnly[str]
+    sk: ReadOnly[Literal["subscription"]]
+    type_id: ReadOnly[str]
+    variant_id: ReadOnly[str]
+    owner: ReadOnly[str]
+    next_billing_date: ReadOnly[str]
+    expiry_date: ReadOnly[str]
+    plan: ReadOnly[SubscriptionTypeLiteral]
+    period: ReadOnly[SubscriptionPeriod]
+    card_info: ReadOnly[BasicCardPaymentInfo]
+    pending_downgrade: ReadOnly[_StagedDowngrade | None]
+    start_date: ReadOnly[str]
+    comp: ReadOnly[bool]
+    external_status: ReadOnly[ExternalSubscriptionStatus]
 
 
 class RawComplimentarySubscriptionRow(TypedDict):
-    id: str
-    sk: Literal["comp"]
-    plan: SubscriptionTypeLiteral
-    period: SubscriptionPeriod
+    id: ReadOnly[str]
+    sk: ReadOnly[Literal["comp"]]
+    plan: ReadOnly[SubscriptionTypeLiteral]
+    period: ReadOnly[SubscriptionPeriod]
 
 
 class RawSubscriptionTierLockRow(TypedDict):
-    id: str
-    sk: Literal["tier_lock"]
-    tier: str
+    id: ReadOnly[str]
+    sk: ReadOnly[Literal["tier_lock"]]
+    tier: ReadOnly[str]
 
 
 @dataclass(frozen=True)

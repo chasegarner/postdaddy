@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import NotRequired, TypedDict, cast
+from typing import NotRequired, ReadOnly, TypedDict, cast
 
 from marshmallow import Schema, ValidationError as MValidationError, fields
 
@@ -9,12 +9,12 @@ from shared.routing import RequestContext
 
 
 class _GetAllAnalyticsRequest(TypedDict):
-    start_date: datetime
-    end_date: datetime
-    localzone: NotRequired[str]
-    accounts: NotRequired[list[str]]
-    subreddits: NotRequired[list[str]]
-    include_deleted: NotRequired[bool]
+    start_date: ReadOnly[datetime]
+    end_date: ReadOnly[datetime]
+    localzone: ReadOnly[NotRequired[str]]
+    accounts: ReadOnly[NotRequired[list[str]]]
+    subreddits: ReadOnly[NotRequired[list[str]]]
+    include_deleted: ReadOnly[NotRequired[bool]]
 
 
 class _GetAllAnalyticsSchema(Schema):
@@ -33,4 +33,4 @@ def validate_get_all_analytics_request(context: RequestContext):
             _GetAllAnalyticsSchema().load(context.query_params),
         )
     except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
+        raise ValidationError(e.messages)

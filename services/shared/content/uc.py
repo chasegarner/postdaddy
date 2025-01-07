@@ -1,6 +1,6 @@
 import logging
 import time
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 from pyuploadcare import Uploadcare
 
@@ -17,9 +17,9 @@ logger = logging.getLogger(__name__)
 
 
 class UcUploadRequestParameters(TypedDict):
-    signature: str
-    expire: int
-    token: str
+    signature: ReadOnly[str]
+    expire: ReadOnly[int]
+    token: ReadOnly[str]
 
 
 class UcAuthorizer:

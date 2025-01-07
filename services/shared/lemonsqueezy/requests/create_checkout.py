@@ -1,90 +1,96 @@
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, ReadOnly, TypedDict
 
 
 class _LemonsqueezyCreateCheckoutRequestProductOptions(TypedDict):
-    name: NotRequired[str]
-    description: NotRequired[str]
-    media: NotRequired[list[str]]
-    redirect_url: NotRequired[str]
-    receipt_button_text: NotRequired[str]
-    receipt_link_url: NotRequired[str]
-    receipt_thank_you_note: NotRequired[str]
-    enabled_variants: NotRequired[list[int]]
+    name: ReadOnly[NotRequired[str]]
+    description: ReadOnly[NotRequired[str]]
+    media: ReadOnly[NotRequired[list[str]]]
+    redirect_url: ReadOnly[NotRequired[str]]
+    receipt_button_text: ReadOnly[NotRequired[str]]
+    receipt_link_url: ReadOnly[NotRequired[str]]
+    receipt_thank_you_note: ReadOnly[NotRequired[str]]
+    enabled_variants: ReadOnly[NotRequired[list[int]]]
 
 
 class _LemonsqueezyCreateCheckoutRequestCheckoutOptions(TypedDict):
-    embed: NotRequired[Literal[True]]
-    media: NotRequired[Literal[False]]
-    logo: NotRequired[Literal[False]]
-    desc: NotRequired[Literal[False]]
-    discount: NotRequired[Literal[False]]
-    dark: NotRequired[Literal[True]]
-    subscription_preview: NotRequired[Literal[False]]
-    button_color: NotRequired[str]
+    embed: ReadOnly[NotRequired[Literal[True]]]
+    media: ReadOnly[NotRequired[Literal[False]]]
+    logo: ReadOnly[NotRequired[Literal[False]]]
+    desc: ReadOnly[NotRequired[Literal[False]]]
+    discount: ReadOnly[NotRequired[Literal[False]]]
+    dark: ReadOnly[NotRequired[Literal[True]]]
+    subscription_preview: ReadOnly[NotRequired[Literal[False]]]
+    button_color: ReadOnly[NotRequired[str]]
 
 
 class _LemonsqueezyCreateCheckoutRequestCheckoutDataBillingAddress(TypedDict):
-    country: NotRequired[str]
-    zip: NotRequired[str]
+    country: ReadOnly[NotRequired[str]]
+    zip: ReadOnly[NotRequired[str]]
 
 
 class _LemonsqueezyCreateCheckoutRequestCheckoutDataVariantQuantities(TypedDict):
-    variant_id: int
-    quantity: int
+    variant_id: ReadOnly[int]
+    quantity: ReadOnly[int]
 
 
 class _LemonsqueezyCreateCheckoutRequestCheckoutData(TypedDict):
-    email: NotRequired[str]
-    name: NotRequired[str]
-    billing_address: NotRequired[
-        _LemonsqueezyCreateCheckoutRequestCheckoutDataBillingAddress
+    email: ReadOnly[NotRequired[str]]
+    name: ReadOnly[NotRequired[str]]
+    billing_address: ReadOnly[
+        NotRequired[_LemonsqueezyCreateCheckoutRequestCheckoutDataBillingAddress]
     ]
-    tax_number: NotRequired[str]
-    discount_code: NotRequired[str]
-    custom: NotRequired[dict[str, str]]
-    variant_quantities: NotRequired[
-        list[_LemonsqueezyCreateCheckoutRequestCheckoutDataVariantQuantities]
+    tax_number: ReadOnly[NotRequired[str]]
+    discount_code: ReadOnly[NotRequired[str]]
+    custom: ReadOnly[NotRequired[dict[str, str]]]
+    variant_quantities: ReadOnly[
+        NotRequired[
+            list[_LemonsqueezyCreateCheckoutRequestCheckoutDataVariantQuantities]
+        ]
     ]
 
 
 class _LemonsqueezyCreateCheckoutRequestAttributes(TypedDict):
-    custom_price: NotRequired[int]
-    product_options: NotRequired[_LemonsqueezyCreateCheckoutRequestProductOptions]
-    checkout_options: NotRequired[_LemonsqueezyCreateCheckoutRequestCheckoutOptions]
-    checkout_data: NotRequired[_LemonsqueezyCreateCheckoutRequestCheckoutData]
-    preview: NotRequired[bool]
-    test_mode: NotRequired[bool]
-    expires_at: str | None
+    custom_price: ReadOnly[NotRequired[int]]
+    product_options: ReadOnly[
+        NotRequired[_LemonsqueezyCreateCheckoutRequestProductOptions]
+    ]
+    checkout_options: ReadOnly[
+        NotRequired[_LemonsqueezyCreateCheckoutRequestCheckoutOptions]
+    ]
+    checkout_data: ReadOnly[NotRequired[_LemonsqueezyCreateCheckoutRequestCheckoutData]]
+    preview: ReadOnly[NotRequired[bool]]
+    test_mode: ReadOnly[NotRequired[bool]]
+    expires_at: ReadOnly[str | None]
 
 
 class _LemonsqueezyCreateCheckoutRequestStoreRelationshipInner(TypedDict):
-    type: Literal["stores"]
-    id: str
+    type: ReadOnly[Literal["stores"]]
+    id: ReadOnly[str]
 
 
 class _LemonsqueezyCreateCheckoutRequestStoreRelationship(TypedDict):
-    data: _LemonsqueezyCreateCheckoutRequestStoreRelationshipInner
+    data: ReadOnly[_LemonsqueezyCreateCheckoutRequestStoreRelationshipInner]
 
 
 class _LemonsqueezyCreateCheckoutRequestVariantRelationshipInner(TypedDict):
-    type: Literal["variants"]
-    id: str
+    type: ReadOnly[Literal["variants"]]
+    id: ReadOnly[str]
 
 
 class _LemonsqueezyCreateCheckoutRequestVariantRelationship(TypedDict):
-    data: _LemonsqueezyCreateCheckoutRequestVariantRelationshipInner
+    data: ReadOnly[_LemonsqueezyCreateCheckoutRequestVariantRelationshipInner]
 
 
 class _LemonsqueezyCreateCheckoutRequestRelationships(TypedDict):
-    store: _LemonsqueezyCreateCheckoutRequestStoreRelationship
-    variant: _LemonsqueezyCreateCheckoutRequestVariantRelationship
+    store: ReadOnly[_LemonsqueezyCreateCheckoutRequestStoreRelationship]
+    variant: ReadOnly[_LemonsqueezyCreateCheckoutRequestVariantRelationship]
 
 
 class _LemonsqueezyCreateCheckoutRequestInner(TypedDict):
-    type: Literal["checkouts"]
-    attributes: _LemonsqueezyCreateCheckoutRequestAttributes
-    relationships: _LemonsqueezyCreateCheckoutRequestRelationships
+    type: ReadOnly[Literal["checkouts"]]
+    attributes: ReadOnly[_LemonsqueezyCreateCheckoutRequestAttributes]
+    relationships: ReadOnly[_LemonsqueezyCreateCheckoutRequestRelationships]
 
 
 class LemonsqueezyCreateCheckoutRequest(TypedDict):
-    data: _LemonsqueezyCreateCheckoutRequestInner
+    data: ReadOnly[_LemonsqueezyCreateCheckoutRequestInner]

@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 import logging
 from time import time
-from typing import Any, Literal, NotRequired, TypedDict, cast
+from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from shared.date import get_iso_time_string_from_epoch
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -28,17 +28,17 @@ _GrantType = Literal["authorization_code", "refresh_token"]
 
 
 class RedgifsSecret(TypedDict):
-    client_id: str
-    client_secret: str
+    client_id: ReadOnly[str]
+    client_secret: ReadOnly[str]
 
 
 class _RedgifsAuthorizationResponseSuccess(TypedDict):
-    state: str
-    code: str
+    state: ReadOnly[str]
+    code: ReadOnly[str]
 
 
 class _RedgifsAuthorizationResponseFailure(TypedDict):
-    error: str
+    error: ReadOnly[str]
 
 
 RedgifsAuthorizationResponse = (
@@ -47,13 +47,13 @@ RedgifsAuthorizationResponse = (
 
 
 class _RedgifsAuthorization(TypedDict):
-    access_token: str
-    access_token_expiry: int | Decimal
-    refresh_token: str
-    refresh_token_expiry: int | Decimal
-    scope: set[str]
-    expired: bool
-    authorized: bool
+    access_token: ReadOnly[str]
+    access_token_expiry: ReadOnly[int | Decimal]
+    refresh_token: ReadOnly[str]
+    refresh_token_expiry: ReadOnly[int | Decimal]
+    scope: ReadOnly[set[str]]
+    expired: ReadOnly[bool]
+    authorized: ReadOnly[bool]
 
 
 class _RedgifsTokensRecord(_RedgifsAuthorization, SocialAccountTokenRotationRecord):
@@ -61,41 +61,41 @@ class _RedgifsTokensRecord(_RedgifsAuthorization, SocialAccountTokenRotationReco
 
 
 class _RedgifsSettingsRecord(TypedDict):
-    id: str
-    sk: str
-    sexuality: str | None
-    default_tags: list[str]
-    private: bool
-    default_keep_audio: bool
-    connected_reddit_accounts: NotRequired[set[str]]
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    sexuality: ReadOnly[str | None]
+    default_tags: ReadOnly[list[str]]
+    private: ReadOnly[bool]
+    default_keep_audio: ReadOnly[bool]
+    connected_reddit_accounts: ReadOnly[NotRequired[set[str]]]
 
 
 class RawRedgifsUserInfoRecord(TypedDict):
-    service: Literal["redgifs"]
-    id: str
-    sk: str
-    username: str
-    avatar: str
-    url: str
-    verified: bool
-    expired: bool
-    authorized: bool
+    service: ReadOnly[Literal["redgifs"]]
+    id: ReadOnly[str]
+    sk: ReadOnly[str]
+    username: ReadOnly[str]
+    avatar: ReadOnly[str]
+    url: ReadOnly[str]
+    verified: ReadOnly[bool]
+    expired: ReadOnly[bool]
+    authorized: ReadOnly[bool]
 
 
 class UserFacingRedgifsSettings(TypedDict):
-    sexuality: str | None
-    tags: list[str]
-    private: bool
-    keep_audio: bool
-    linked_reddit_accounts: list[str]
+    sexuality: ReadOnly[str | None]
+    tags: ReadOnly[list[str]]
+    private: ReadOnly[bool]
+    keep_audio: ReadOnly[bool]
+    linked_reddit_accounts: ReadOnly[list[str]]
 
 
 class UserFacingRedgifAccountInfo(TypedDict):
-    username: str
-    avatar: str
-    url: str
-    verified: bool
-    expired: bool
+    username: ReadOnly[str]
+    avatar: ReadOnly[str]
+    url: ReadOnly[str]
+    verified: ReadOnly[bool]
+    expired: ReadOnly[bool]
 
 
 class RedgifsAuthorizer:

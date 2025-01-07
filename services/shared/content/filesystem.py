@@ -3,7 +3,7 @@ from decimal import Decimal
 import functools
 import logging
 import time
-from typing import Any, Literal, NotRequired, TypedDict, cast
+from typing import Any, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
 from shared.date import get_iso_time_string
@@ -43,65 +43,65 @@ ContentClassification = Literal["sfw", "nsfw", "adult"]
 
 
 class _Resolution(TypedDict):
-    x: int
-    y: int
+    x: ReadOnly[int]
+    y: ReadOnly[int]
 
 
 class _ImageProperties(TypedDict):
-    resolution: _Resolution
-    transforms: str | None  # TODO (PD-6)
+    resolution: ReadOnly[_Resolution]
+    transforms: ReadOnly[str | None]  # TODO (PD-6)
 
 
 class _VideoProperties(TypedDict):
-    resolution: _Resolution
-    duration: int | Decimal
-    codec: str
-    transforms: str | None  # TODO (PD-6)
+    resolution: ReadOnly[_Resolution]
+    duration: ReadOnly[int | Decimal]
+    codec: ReadOnly[str]
+    transforms: ReadOnly[str | None]  # TODO (PD-6)
 
 
 class _ContentRowKeys(TypedDict):
-    pid: str
-    sk: str
-    sk2: str
-    upload_date: str
-    last_modified: str
+    pid: ReadOnly[str]
+    sk: ReadOnly[str]
+    sk2: ReadOnly[str]
+    upload_date: ReadOnly[str]
+    last_modified: ReadOnly[str]
 
 
 class _BaseRawFileRecord(_ContentRowKeys):
-    v: Literal["v1"]
-    filename: str
-    mime: str
-    classification: ContentClassification
-    last_posted: str | None
-    times_posted: int
-    size: int
-    uploaded_by: str
-    source: ContentSource
-    comment: str
-    tags: NotRequired[set[str]]
+    v: ReadOnly[Literal["v1"]]
+    filename: ReadOnly[str]
+    mime: ReadOnly[str]
+    classification: ReadOnly[ContentClassification]
+    last_posted: ReadOnly[str | None]
+    times_posted: ReadOnly[int]
+    size: ReadOnly[int]
+    uploaded_by: ReadOnly[str]
+    source: ReadOnly[ContentSource]
+    comment: ReadOnly[str]
+    tags: ReadOnly[NotRequired[set[str]]]
 
 
 class _AnimationImageRawFileRecord(_BaseRawFileRecord):
-    image: _ImageProperties
-    type: Literal["animation"]
+    image: ReadOnly[_ImageProperties]
+    type: ReadOnly[Literal["animation"]]
 
 
 class _ImageRawFileRecord(_BaseRawFileRecord):
-    image: _ImageProperties
-    type: Literal["image"]
+    image: ReadOnly[_ImageProperties]
+    type: ReadOnly[Literal["image"]]
 
 
 class _VideoRawFileRecord(_BaseRawFileRecord):
-    video: _VideoProperties
-    type: Literal["video"]
+    video: ReadOnly[_VideoProperties]
+    type: ReadOnly[Literal["video"]]
 
 
 class _AudioRawFileRecord(_BaseRawFileRecord):
-    type: Literal["audio"]
+    type: ReadOnly[Literal["audio"]]
 
 
 class _OtherRawFileRecord(_BaseRawFileRecord):
-    type: Literal["other"]
+    type: ReadOnly[Literal["other"]]
 
 
 RawFileRecord = (
@@ -114,42 +114,42 @@ RawFileRecord = (
 
 
 class _FileRecordBase(TypedDict):
-    id: str
-    upload_date: str
-    last_modified: str
-    filename: str
-    classification: ContentClassification
-    url: str
-    original_url: str
-    preview_url: str
-    size: int
-    last_posted: str | None
-    tags: list[str]
-    comment: str
-    mime: str
+    id: ReadOnly[str]
+    upload_date: ReadOnly[str]
+    last_modified: ReadOnly[str]
+    filename: ReadOnly[str]
+    classification: ReadOnly[ContentClassification]
+    url: ReadOnly[str]
+    original_url: ReadOnly[str]
+    preview_url: ReadOnly[str]
+    size: ReadOnly[int]
+    last_posted: ReadOnly[str | None]
+    tags: ReadOnly[list[str]]
+    comment: ReadOnly[str]
+    mime: ReadOnly[str]
 
 
 class _ImageFileRecord(_FileRecordBase):
-    type: Literal["image"]
-    image: _ImageProperties
+    type: ReadOnly[Literal["image"]]
+    image: ReadOnly[_ImageProperties]
 
 
 class _AnimatedImageFileRecord(_FileRecordBase):
-    type: Literal["animation"]
-    image: _ImageProperties
+    type: ReadOnly[Literal["animation"]]
+    image: ReadOnly[_ImageProperties]
 
 
 class _VideoFileRecord(_FileRecordBase):
-    type: Literal["video"]
-    video: _VideoProperties
+    type: ReadOnly[Literal["video"]]
+    video: ReadOnly[_VideoProperties]
 
 
 class _AudioFileRecord(_FileRecordBase):
-    type: Literal["audio"]
+    type: ReadOnly[Literal["audio"]]
 
 
 class _OtherFileRecord(_FileRecordBase):
-    type: Literal["other"]
+    type: ReadOnly[Literal["other"]]
 
 
 FileRecord = (
@@ -162,49 +162,49 @@ FileRecord = (
 
 
 class UniqueFilenameRow(TypedDict):
-    pid: str
-    sk: str
-    file_id: str
+    pid: ReadOnly[str]
+    sk: ReadOnly[str]
+    file_id: ReadOnly[str]
 
 
 class Files(TypedDict):
-    files: list[FileRecord]
-    next_args: QueryOpArgs | None
+    files: ReadOnly[list[FileRecord]]
+    next_args: ReadOnly[QueryOpArgs | None]
 
 
 class NewFileAttributesBase(TypedDict):
-    uploaded_by: str
-    upload_date: str
-    filename: str
-    mime: str
-    classification: ContentClassification
-    size: int
-    tags: list[str]
-    comment: str
-    source: ContentSource
+    uploaded_by: ReadOnly[str]
+    upload_date: ReadOnly[str]
+    filename: ReadOnly[str]
+    mime: ReadOnly[str]
+    classification: ReadOnly[ContentClassification]
+    size: ReadOnly[int]
+    tags: ReadOnly[list[str]]
+    comment: ReadOnly[str]
+    source: ReadOnly[ContentSource]
 
 
 class _ImageFileAttributes(NewFileAttributesBase):
-    type: Literal["image"]
-    image: _ImageProperties
+    type: ReadOnly[Literal["image"]]
+    image: ReadOnly[_ImageProperties]
 
 
 class _AnimatedImageFileAttributes(NewFileAttributesBase):
-    type: Literal["animation"]
-    image: _ImageProperties
+    type: ReadOnly[Literal["animation"]]
+    image: ReadOnly[_ImageProperties]
 
 
 class _VideoFileAttributes(NewFileAttributesBase):
-    type: Literal["video"]
-    video: _VideoProperties
+    type: ReadOnly[Literal["video"]]
+    video: ReadOnly[_VideoProperties]
 
 
 class _AudioFileAttributes(NewFileAttributesBase):
-    type: Literal["audio"]
+    type: ReadOnly[Literal["audio"]]
 
 
 class _OtherFileAttributes(NewFileAttributesBase):
-    type: Literal["other"]
+    type: ReadOnly[Literal["other"]]
 
 
 NewFileAttributes = (
@@ -217,9 +217,9 @@ NewFileAttributes = (
 
 
 class _MutableFileFields(TypedDict, total=False):
-    classification: ContentClassification
-    transforms: str | None  # TODO (PD-6)
-    comment: str
+    classification: ReadOnly[ContentClassification]
+    transforms: ReadOnly[str | None]  # TODO (PD-6)
+    comment: ReadOnly[str]
 
 
 FileSortBy = Literal["name", "upload_date", "last_posted"]
@@ -243,12 +243,12 @@ UploadStatusCode = Literal[
 
 
 class UploadStatusRow(TypedDict):
-    pid: str
-    sk: Literal["upload_status"]
-    code: UploadStatusCode
-    ttl: int
+    pid: ReadOnly[str]
+    sk: ReadOnly[Literal["upload_status"]]
+    code: ReadOnly[UploadStatusCode]
+    ttl: ReadOnly[int]
     # This is not "filename" because that triggers the table watcher service event
-    original_filename: str
+    original_filename: ReadOnly[str]
 
 
 # class FileSortBy(StrEnum):
@@ -258,8 +258,8 @@ class UploadStatusRow(TypedDict):
 
 
 class _IndexInfo(TypedDict):
-    name: str
-    sk_name: str
+    name: ReadOnly[str]
+    sk_name: ReadOnly[str]
 
 
 _SORT_TO_INDEX_NAME: dict[FileSortBy, _IndexInfo] = {
@@ -280,15 +280,15 @@ _MAXIMUM_TAGS_PER_PRINCIPAL = 1000
 
 
 class ContentFilters(TypedDict, total=False):
-    filename_starts_with: str
-    classifications: list[ContentClassification]
-    tags: list[str]
-    mime_types: list[str]
-    types: list[ContentType]
+    filename_starts_with: ReadOnly[str]
+    classifications: ReadOnly[list[ContentClassification]]
+    tags: ReadOnly[list[str]]
+    mime_types: ReadOnly[list[str]]
+    types: ReadOnly[list[ContentType]]
     # TODO: Future filters
-    # uploaded_date_range: list[str]
-    # last_posted_range: list[str]
-    # posted_to: list[str]
+    # uploaded_date_range: ReadOnly[list[str]]
+    # last_posted_range: ReadOnly[list[str]]
+    # posted_to: ReadOnly[list[str]]
 
 
 MetadataFilter = Callable[[Mapping[Any, Any] | None], bool]

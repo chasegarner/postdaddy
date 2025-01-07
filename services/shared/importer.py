@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 from decimal import Decimal
 import logging
-from typing import Any, Literal, TypedDict, TypeVar, cast
+from typing import Any, Literal, ReadOnly, TypedDict, TypeVar, cast
 
 from shared.date import get_iso_time_string
 from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -19,30 +19,30 @@ logger = logging.getLogger(__name__)
 
 
 class _ImportTableKeys(TypedDict):
-    principal_id: str  # {principal_id}_{context_id}
-    session_key: str
+    principal_id: ReadOnly[str]  # {principal_id}_{context_id}
+    session_key: ReadOnly[str]
 
 
 class ImportSessionRecord(_ImportTableKeys):
     # session_key: session_<file_checksum>
-    upload_date: str
-    filename: str
-    uploaded_by: str
-    last_edited_by: str | None
-    last_modified: (
-        str  # This isn't optional because open import sessions are sorted by this field
-    )
-    post_count: int | Decimal
-    type: Literal["session"]
+    upload_date: ReadOnly[str]
+    filename: ReadOnly[str]
+    uploaded_by: ReadOnly[str]
+    last_edited_by: ReadOnly[str | None]
+    last_modified: ReadOnly[
+        str
+    ]  # This isn't optional because open import sessions are sorted by this field
+    post_count: ReadOnly[int | Decimal]
+    type: ReadOnly[Literal["session"]]
 
 
 class _UserVisibleSessionRecord(TypedDict):
-    import_id: str
-    from_filename: str
-    upload_date: str
-    # uploaded_by: str
-    # last_edited_by: str
-    last_modified: str
+    import_id: ReadOnly[str]
+    from_filename: ReadOnly[str]
+    upload_date: ReadOnly[str]
+    # uploaded_by: ReadOnly[str]
+    # last_edited_by: ReadOnly[str]
+    last_modified: ReadOnly[str]
 
 
 class _CsvCreateRedditPostRequestWithKeys(_ImportTableKeys, CsvCreateRedditPostRequest):

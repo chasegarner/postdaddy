@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Literal, TypedDict, cast
+from typing import Literal, ReadOnly, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import InvalidInputError
@@ -8,9 +8,9 @@ _SortOrder = Literal["popularity", "alphabetically"]
 
 
 class _TagsRecord(TypedDict):
-    pid: str
-    sk: str
-    data: dict[str, int | Decimal]
+    pid: ReadOnly[str]
+    sk: ReadOnly[str]
+    data: ReadOnly[dict[str, int | Decimal]]
 
 
 _PARTITION_KEY_NAME = "pid"

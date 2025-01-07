@@ -1,5 +1,5 @@
 import abc
-from typing import TypedDict
+from typing import ReadOnly, TypedDict
 
 from indexing.handlers.operations.creator_stats import (
     ConsistentCreatorData,
@@ -13,14 +13,14 @@ from shared.dynamo import DynamoAdapter
 
 
 class CreatorStatsForSubredditRow(TypedDict):
-    id: str
-    sort_key: str
-    top_twenty_creators_by_score: list[TopCreatorData]
-    top_twenty_creators_by_consistency: list[ConsistentCreatorData]
-    top_fifty_post_titles: list[str]
-    last_updated: str
-    failed: bool
-    index_version: int
+    id: ReadOnly[str]
+    sort_key: ReadOnly[str]
+    top_twenty_creators_by_score: ReadOnly[list[TopCreatorData]]
+    top_twenty_creators_by_consistency: ReadOnly[list[ConsistentCreatorData]]
+    top_fifty_post_titles: ReadOnly[list[str]]
+    last_updated: ReadOnly[str]
+    failed: ReadOnly[bool]
+    index_version: ReadOnly[int]
 
 
 class BaseCreatorStatsTask(
