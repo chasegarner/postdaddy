@@ -126,7 +126,7 @@ def _get_ngrams(text: list[str], n: int, limit: int) -> list[NGram]:
     filtered_ngrams: Generator[NGram] = (
         {"phrase": " ".join(words), "count": count}
         for words, count in common_ngrams
-        if count > 2 and len(_STOP_WORDS.intersection(words)) != len(set(words))
+        if count > 2 and len(_STOP_WORDS.intersection(words)) != len(frozenset(words))
     )
     return list(islice(filtered_ngrams, limit))
 

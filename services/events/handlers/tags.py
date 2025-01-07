@@ -22,7 +22,7 @@ def _increment_tag_counters(
     if not tag_values:
         return True
 
-    context.tag_manager.increment_tags(principal_id, set(tag_values))
+    context.tag_manager.increment_tags(principal_id, frozenset(tag_values))
 
     return True
 
@@ -33,8 +33,8 @@ def _update_tag_counters(
     event: UpdateFileEventPayload,
     _event_info: EventInfo,
 ) -> bool:
-    old_version_tags = set(event["previous_version"]["tags"])
-    new_version_tags = set(event["current_version"]["tags"])
+    old_version_tags = frozenset(event["previous_version"]["tags"])
+    new_version_tags = frozenset(event["current_version"]["tags"])
 
     added_tags = new_version_tags.difference(old_version_tags)
     if added_tags:
@@ -62,7 +62,7 @@ def _decrement_tag_counters(
     if not tag_values:
         return True
 
-    context.tag_manager.decrement_tags(principal_id, set(tag_values))
+    context.tag_manager.decrement_tags(principal_id, frozenset(tag_values))
 
     return True
 

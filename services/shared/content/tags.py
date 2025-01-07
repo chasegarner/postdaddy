@@ -36,10 +36,10 @@ class TagManager:
 
         return sorted(_build_user_facing_tags(tags))
 
-    def get_tags_set(self, principal_id: str) -> set[str]:
+    def get_tags_set(self, principal_id: str) -> frozenset[str]:
         tags = self._get_tags(principal_id)
         if tags is None:
-            return set()
+            return frozenset()
         return _build_user_facing_tags(tags)
 
     def _get_tags(self, principal_id: str):
@@ -49,7 +49,7 @@ class TagManager:
     def get_number_of_tags(self, principal_id: str):
         return len(self.get_tags_set(principal_id))
 
-    def increment_tags(self, principal_id: str, tag_values: set[str]):
+    def increment_tags(self, principal_id: str, tag_values: frozenset[str]):
         # Increment and decrementing tags perform no limit and validation checks because these
         # are performed when they are added to a file.
         tags_to_increment: list[str] = []
@@ -71,7 +71,7 @@ class TagManager:
                 _make_pkey(principal_id), _make_sk(), tags_to_increment
             )
 
-    def decrement_tags(self, principal_id: str, tag_values: set[str]):
+    def decrement_tags(self, principal_id: str, tag_values: frozenset[str]):
         tags = self._get_tags(principal_id)
         if tags is None:
             return
@@ -124,7 +124,7 @@ def normalize_tag_value(tag_value: str):
 
 
 def _build_user_facing_tags(tags: _TagsRecord):
-    return set(tags["data"].keys())
+    return frozenset(tags["data"].keys())
 
 
 def _make_pkey(principal_id: str) -> DynamoKey:

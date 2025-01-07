@@ -597,7 +597,7 @@ class AuthorizationNotFoundError(Exception):
 
 class AccountInUseError(Exception):
     def __init__(
-        self, username: str, reddit_accounts: set[str], *args: Any, **kwargs: Any
+        self, username: str, reddit_accounts: frozenset[str], *args: Any, **kwargs: Any
     ):
         super().__init__(
             f"RedGIFs account for {username} is in use by the following Reddit account{'' if len(reddit_accounts) == 1 else 's'}: {list(reddit_accounts)}",

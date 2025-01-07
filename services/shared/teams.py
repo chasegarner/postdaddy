@@ -404,7 +404,7 @@ class TeamManager:
                 "User doesn't have permission to invite users to this team"
             )
 
-        all_team_contexts = set(self.get_contexts_for_team(team_id))
+        all_team_contexts = frozenset(self.get_contexts_for_team(team_id))
         for context in contexts:
             if context not in all_team_contexts:
                 raise ResourceNotFoundError("Specified context(s) don't exist")

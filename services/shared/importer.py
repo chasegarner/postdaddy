@@ -135,7 +135,7 @@ class RedditPostImporter:
                         import_session_id, index
                     ),
                 }
-                for index in set(indices)
+                for index in frozenset(indices)
             ]
         )
         results = cast(list[_CsvCreateRedditPostRequestWithKeys], results)

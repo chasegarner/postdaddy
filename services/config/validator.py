@@ -218,21 +218,21 @@ def _validate_price_ids_in_processor(pricing_config: PricingConfig):
 
 
 def _collect_all_price_ids(pricing_config: PricingConfig):
-    price_set: set[str] = set()
-    # _append_prices(price_set, pricing_config["business"]["prices"]["default"])
-    _append_prices(price_set, pricing_config["personal"]["prices"]["default"])
-    # _append_prices(price_set, pricing_config["business"]["prices"]["complimentary"])
-    _append_prices(price_set, pricing_config["personal"]["prices"]["complimentary"])
-    # for sale in pricing_config["business"]["prices"]["tiers"]:
-    #     _append_prices(price_set, sale["prices"])
-    for sale in pricing_config["personal"]["prices"]["tiers"]:
-        _append_prices(price_set, sale["prices"])
-    return price_set
+    return frozenset(
+        itertools.chain(
+            _generate_prices(pricing_config["personal"]["prices"]["default"]),
+            _generate_prices(pricing_config["personal"]["prices"]["complimentary"]),
+            *(
+                _generate_prices(sale["prices"])
+                for sale in pricing_config["personal"]["prices"]["tiers"]
+            ),
+        )
+    )
 
 
-def _append_prices(price_set: set[str], prices: PriceLookupKeys):
+def _generate_prices(prices: PriceLookupKeys):
     for price in itertools.chain(prices["annual"].values(), prices["monthly"].values()):
-        price_set.add(price[_EFFECTIVE_STAGE])
+        yield price[_EFFECTIVE_STAGE]
 
 
 def _validate_date_ranges(sales: list[Sale]):
@@ -270,7 +270,9 @@ def _validate_subcategory_plan_names_match_pricing_keys(
 ):
     if category == "business":
         raise NotImplementedError
-    known_plan_names = {plan["name"] for plan in pricing_config[category]["plans"]}
+    known_plan_names = frozenset(
+        plan["name"] for plan in pricing_config[category]["plans"]
+    )
     _validate_keys(known_plan_names, pricing_config[category]["prices"]["default"])
     _validate_keys(
         known_plan_names, pricing_config[category]["prices"]["complimentary"]
@@ -279,11 +281,11 @@ def _validate_subcategory_plan_names_match_pricing_keys(
         _validate_keys(known_plan_names, sale["prices"])
 
 
-def _validate_keys(known_keys: set[str], prices: PriceLookupKeys):
-    if set(prices["annual"].keys()) != known_keys:
+def _validate_keys(known_keys: frozenset[str], prices: PriceLookupKeys):
+    if frozenset(prices["annual"].keys()) != known_keys:
         error_message = "Annual pricing plans don't match known plans"
         raise RuntimeError(error_message)
-    if set(prices["monthly"].keys()) != known_keys:
+    if frozenset(prices["monthly"].keys()) != known_keys:
         error_message = "Monthly pricing plans don't match known plans"
         raise RuntimeError(error_message)
 

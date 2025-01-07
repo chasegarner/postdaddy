@@ -34,7 +34,7 @@ def test_alias_conflicts_with_other_header():
     with pytest.raises(normalize_csv.BadCsvSchemaError) as e:
         normalizer.normalize()
 
-    assert set(e.value.conflicts) == {"t", "title"}
+    assert frozenset(e.value.conflicts) == {"t", "title"}
 
 
 def test_two_aliases_conflict():
@@ -47,7 +47,7 @@ def test_two_aliases_conflict():
     with pytest.raises(normalize_csv.BadCsvSchemaError) as e:
         normalizer.normalize()
 
-    assert set(e.value.conflicts) == {"t", "ti"}
+    assert frozenset(e.value.conflicts) == {"t", "ti"}
 
 
 def test_internal_replace():
@@ -91,7 +91,7 @@ def test_missing_required_field():
     with pytest.raises(normalize_csv.InvalidCsvHeaderError) as e:
         normalizer.normalize()
 
-    assert set(e.value.missing_keys) == {"subreddit", "account"}
+    assert frozenset(e.value.missing_keys) == {"subreddit", "account"}
 
 
 def test_optional_fields():
@@ -138,7 +138,7 @@ def test_extra_field():
     with pytest.raises(normalize_csv.InvalidCsvHeaderError) as e:
         normalizer.normalize()
 
-    assert set(e.value.unknown_keys) == {"whatsthis"}
+    assert frozenset(e.value.unknown_keys) == {"whatsthis"}
 
 
 def test_fail_on_duplicate():

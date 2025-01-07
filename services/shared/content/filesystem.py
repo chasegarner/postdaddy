@@ -410,7 +410,7 @@ class ContentFilesystem:
                     _PARTITION_KEY_NAME: f"file_{file_id}",
                     _SORT_KEY_NAME: "upload_status",
                 }
-                for file_id in set(file_ids)
+                for file_id in frozenset(file_ids)
             ]
         )
         results = cast(list[UploadStatusRow], results)
@@ -598,7 +598,7 @@ class ContentFilesystem:
                     _PARTITION_KEY_NAME: principal_id,
                     _SORT_KEY_NAME: _make_dependencies_skey_value(file_id),
                 }
-                for file_id in set(file_ids)
+                for file_id in frozenset(file_ids)
             ]
         )
         results = cast(list[dict[str, Any]], results)
@@ -612,6 +612,7 @@ class ContentFilesystem:
 
             count = 0
             for raw_post_id_set in deps_row.values():
+                # TODO (Immut): Why the fuck are we casting this
                 post_id_set = cast(set[str], raw_post_id_set)
                 count += len(post_id_set)
 
@@ -619,7 +620,9 @@ class ContentFilesystem:
 
         return all_counts
 
-    def _resolve_initial_tags_for_file(self, principal_id: str, tags_to_add: set[str]):
+    def _resolve_initial_tags_for_file(
+        self, principal_id: str, tags_to_add: frozenset[str]
+    ):
         if not tags_to_add:
             return None
 
@@ -993,7 +996,7 @@ class ContentFilesystem:
         }
 
         files_with_no_metadata = list(
-            set(file_id_to_file.keys() - file_id_to_metadata.keys())
+            frozenset(file_id_to_file.keys() - file_id_to_metadata.keys())
         )
 
         for file_id in files_with_no_metadata:
@@ -1012,7 +1015,7 @@ class ContentFilesystem:
                     _PARTITION_KEY_NAME: principal_id,
                     _SORT_KEY_NAME: _make_skey_value(file_id),
                 }
-                for file_id in set(file_ids)
+                for file_id in frozenset(file_ids)
             ]
         )
         raw_results = cast(list[RawFileRecord], raw_results)
@@ -1281,7 +1284,7 @@ _INVALID_FILENAME_CHARACTERS: Final = frozenset("/\\")
 
 
 def _validate_filename(input_filename: str):
-    if invalids := set(input_filename).intersection(_INVALID_FILENAME_CHARACTERS):
+    if invalids := frozenset(input_filename).intersection(_INVALID_FILENAME_CHARACTERS):
         raise InvalidInputError(
             "Filename cannot contain any of the following characters: "
             + " ".join(invalids)

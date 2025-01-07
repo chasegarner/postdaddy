@@ -228,7 +228,7 @@ class TikTokAdapter:
 
         return response_data
 
-    def get_user_info(self, access_token: str, fields: set[_UserInfoFields]):
+    def get_user_info(self, access_token: str, fields: frozenset[_UserInfoFields]):
         request = httpx.Request(
             "GET",
             "https://open.tiktokapis.com/v2/user/info/",

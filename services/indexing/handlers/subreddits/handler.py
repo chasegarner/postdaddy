@@ -172,7 +172,7 @@ class SubredditMetadataHandler:
             list(sanitized_names.difference(ret)), first_index=True
         )
 
-        previously_indexed = list(set(ret))
+        previously_indexed = list(frozenset(ret))
         self._request_batch_indexing(
             [item for item in previously_indexed if self._should_index(item, ret[item])]
         )
