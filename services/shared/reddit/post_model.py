@@ -30,16 +30,16 @@ class Comment(TypedDict):
 
 class _CreateRedditPostRequestContent(TypedDict):
     title: ReadOnly[str]
-    subreddit: ReadOnly[str]
+    subreddit: str  # Whitelisted (ideally temporarily, for normalization purposes)
     send_replies_to_inbox: ReadOnly[bool]
     nsfw: ReadOnly[bool]
     spoilers: ReadOnly[bool]
     original_content: ReadOnly[bool]
     text: ReadOnly[str | None]
     link: ReadOnly[str | None]
-    file_id: ReadOnly[str | None]
+    file_id: str | None  # Whitelisted (ideally temporarily, for normalization purposes)
     comments: ReadOnly[list[Comment] | None]
-    flair: ReadOnly[str | None]
+    flair: str | None  # Whitelisted (ideally temporarily, for normalization purposes)
 
 
 class RedditDeletionOptions(TypedDict):
@@ -48,8 +48,10 @@ class RedditDeletionOptions(TypedDict):
 
 
 class CreateRedditPostRequest(TypedDict):
-    account: ReadOnly[str]
-    scheduled_date: ReadOnly[str]
+    account: str  # Whitelisted (ideally temporarily, for normalization purposes)
+    # To handle 1) best time replacements, 2) CSV post timezone is adjusted
+    # to client's current timezone when post moves from staged to imported
+    scheduled_date: str  # Whitelisted (ideally temporarily, for normalization purposes)
     content: ReadOnly[_CreateRedditPostRequestContent]
     deletion_options: ReadOnly[RedditDeletionOptions | None]
     bypass_warnings: ReadOnly[NotRequired[bool]]
@@ -79,8 +81,8 @@ class AllValidationMediaFileInfo(TypedDict):
 class ComputedRedditPostRequestInfoForScheduler(TypedDict):
     subreddit_display_name: ReadOnly[str]
     subreddit_media_destination: ReadOnly[RedditMediaUploadDestination | None]
-    flair: ReadOnly[NotRequired[UserVisibleLinkFlair]]
-    media_file_info: ReadOnly[NotRequired[_PostEmbededMediaFileInfo]]
+    flair: NotRequired[UserVisibleLinkFlair]  # Whitelisted (for normalization)
+    media_file_info: NotRequired[_PostEmbededMediaFileInfo]  # Whitelisted
 
 
 class UserVisibleComputedRedditPostRequestInfo(TypedDict):
@@ -94,17 +96,17 @@ class UserVisibleComputedRedditPostRequestInfo(TypedDict):
 class AllComputedRedditPostRequestInfo(TypedDict):
     subreddit_display_name: ReadOnly[str]
     subreddit_media_destination: ReadOnly[RedditMediaUploadDestination | None]
-    flair: ReadOnly[NotRequired[UserVisibleLinkFlair]]
-    media_file_info: ReadOnly[NotRequired[AllValidationMediaFileInfo]]
-    computed_time: ReadOnly[NotRequired[Literal[True]]]
-    loading_time: ReadOnly[NotRequired[Literal[True]]]
+    flair: NotRequired[UserVisibleLinkFlair]  # Whitelisted
+    media_file_info: NotRequired[AllValidationMediaFileInfo]  # Whitelisted
+    computed_time: NotRequired[Literal[True]]  # Whitelisted
+    loading_time: NotRequired[Literal[True]]  # Whitelisted
 
 
 class CsvCreateRedditPostRequest(CreateRedditPostRequest):
     csv_index: ReadOnly[int | Decimal]
-    errors: ReadOnly[dict[str, list[str]] | None]
+    errors: dict[str, list[str]] | None  # Whitelisted (since errors are dynamic)
     edited_after_upload: ReadOnly[bool]
-    marked_as_scheduled: ReadOnly[bool]
+    marked_as_scheduled: bool  # Whitelisted
     marked_as_deleted: ReadOnly[bool]
     use_best_time: ReadOnly[bool]
 

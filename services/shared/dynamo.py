@@ -373,11 +373,13 @@ class DynamoAdapter:
             kwargs["IndexName"] = args["index_name"]
         if args["filter"]:
             expression_attribute_names = args["filter"]["attribute_names"]
-            args["additional_attribute_values"] = {
+            additional_attribute_values = {
                 **args["additional_attribute_values"],
                 **args["filter"]["attribute_values"],
             }
             kwargs["FilterExpression"] = args["filter"]["expression_string"]
+        else:
+            additional_attribute_values = {**args["additional_attribute_values"]}
         kwargs["ScanIndexForward"] = args["ascending"]
         kwargs["ConsistentRead"] = consistent
 
@@ -393,7 +395,7 @@ class DynamoAdapter:
             },
             ExpressionAttributeValues={
                 ":partition_key": args["partition_key"]["value"],
-                **args["additional_attribute_values"],
+                **additional_attribute_values,
             },
             KeyConditionExpression=f"{partition_key_attribute_name} = :partition_key {args['predicate_extension']}",
             **kwargs,
@@ -446,11 +448,12 @@ class DynamoAdapter:
         *,
         consistent: bool,
     ) -> Generator[DynamoItemType, None, bool]:
-        query_args = args.copy()
         item_count = 0
-        query_args["limit"] = None
+        last_key = args["last_key"]
         while True:
-            response = self.query(query_args, consistent=consistent)
+            response = self.query(
+                {**args, "limit": None, "last_key": last_key}, consistent=consistent
+            )
             if filter_func:
                 items = filter_func(response["Items"])
             else:
@@ -465,7 +468,7 @@ class DynamoAdapter:
             if item_count <= page_size and "LastEvaluatedKey" not in response:
                 return False
             if item_count < page_size and "LastEvaluatedKey" in response:
-                query_args["last_key"] = response["LastEvaluatedKey"]
+                last_key = response["LastEvaluatedKey"]
 
     def query_all_parallel(
         self, args: ParallelQueryOpArgs, *, consistent: bool = False, task_name: str
@@ -525,11 +528,15 @@ class DynamoAdapter:
             kwargs["IndexName"] = args["index_name"]
         if args["filter"]:
             expression_attribute_names = args["filter"]["attribute_names"]
-            args["additional_attribute_values"] = {
+            additional_attribute_values = {
                 **args["additional_attribute_values"],
                 **args["filter"]["attribute_values"],
             }
             kwargs["FilterExpression"] = args["filter"]["expression_string"]
+        else:
+            additional_attribute_values = {
+                **args["additional_attribute_values"],
+            }
         kwargs["ConsistentRead"] = consistent
         last_key: dict[str, str] | None = None
 
@@ -549,7 +556,7 @@ class DynamoAdapter:
                 },
                 ExpressionAttributeValues={
                     ":partition_key": args["partition_key"]["value"],
-                    **args["additional_attribute_values"],
+                    **additional_attribute_values,
                 },
                 KeyConditionExpression=f"{partition_key_attribute_name} = :partition_key {args['predicate_extension']}",
                 **kwargs,

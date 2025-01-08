@@ -30,7 +30,12 @@ from shared.dynamo_expression import (
     Expression,
     NeExpression,
 )
-from shared.error import ConflictError, DisallowedOperationError, PreconditionError
+from shared.error import (
+    ConflictError,
+    DisallowedOperationError,
+    PermissionsError,
+    PreconditionError,
+)
 from shared.post_model import (
     CancelPostFailureCode,
     DeletionMetadataBase,
@@ -221,10 +226,12 @@ class PostScheduler:
         return [post["date_scheduled"] for post in posts["posts"]]
 
     def get_posts_subsequent_page(self, principal: SimplePrincipal, args: QueryOpArgs):
-        # Reset entity_id here to prevent a security flaw where a user could steal another's
+        # Validate entity_id here to prevent a security flaw where a user could steal another's
         # cursor to access their records.
         key: DynamoKey = make_standalone_post_partition_key(principal)
-        args["partition_key"] = key
+        if args["partition_key"]["value"] != key["value"]:
+            error_message = "Invalid post request"
+            raise PermissionsError(error_message)
 
         return self._make_get_post_query(principal, args)
 

@@ -18,13 +18,9 @@ _IMPORT_SESSION_KEY_PREFIX: Final = "session_"
 logger: Final = logging.getLogger(__name__)
 
 
-class _ImportTableKeys(TypedDict):
+class ImportSessionRecord(TypedDict):
     principal_id: ReadOnly[str]  # {principal_id}_{context_id}
-    session_key: ReadOnly[str]
-
-
-class ImportSessionRecord(_ImportTableKeys):
-    # session_key: session_<file_checksum>
+    session_key: ReadOnly[str]  # session_<file_checksum>
     upload_date: ReadOnly[str]
     filename: ReadOnly[str]
     uploaded_by: ReadOnly[str]
@@ -45,9 +41,11 @@ class _UserVisibleSessionRecord(TypedDict):
     last_modified: ReadOnly[str]
 
 
-class _CsvCreateRedditPostRequestWithKeys(_ImportTableKeys, CsvCreateRedditPostRequest):
-    # session_key: post_<file-checksum>_<post-id>
-    pass
+class _CsvCreateRedditPostRequestWithKeys(CsvCreateRedditPostRequest):
+    # {principal_id}_{context_id}
+    principal_id: str  # Whitelisted
+    # post_<file-checksum>_<post-id>
+    session_key: str  # Whitelisted
 
 
 T = TypeVar("T")
@@ -82,7 +80,7 @@ class RedditPostImporter:
         return _make_user_facing_session_data(record)
 
     def _get_session_record(self, principal: SimplePrincipal, import_session_id: str):
-        keys: _ImportTableKeys = {
+        keys = {
             _PARTITION_KEY_NAME: _build_principal_id_string(principal),
             _SORT_KEY_NAME: _build_import_session_string(import_session_id),
         }

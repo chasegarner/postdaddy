@@ -37,7 +37,8 @@ class HeaderNormalizer:
     ):
         cleaned_headers = [header.lower().strip() for header in headers]
         self._header_list = cleaned_headers
-        self._header_set = frozenset(cleaned_headers)
+        # TODO (Immut)
+        self._header_set = set(cleaned_headers)  # Whitelisted (temporarily)
         self._known_aliases: list[tuple[list[str], str]] = alias_list
         self._transforms = internal_transforms
 
@@ -120,8 +121,8 @@ class CsvImportError(Exception):
 class InvalidCsvHeaderError(CsvImportError):
     def __init__(
         self,
-        missing_keys: frozenset[str],
-        unknown_keys: frozenset[str],
+        missing_keys: set[str] | frozenset[str],  # Whitelisted (temporarily)
+        unknown_keys: set[str] | frozenset[str],  # Whitelisted (temporarily)
         *args: Any,
         **kwargs: Any,
     ):

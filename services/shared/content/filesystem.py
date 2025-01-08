@@ -630,12 +630,14 @@ class ContentFilesystem:
     def _resolve_initial_tags_for_file(
         self, principal_id: str, tags_to_add: frozenset[str]
     ):
-        # TODO (Immut): This is kind of fucked
+        # TODO (Immut): This is kind of fucked, feels like there's a bug here
         if not tags_to_add:
             return None
 
         limited_tags = list(tags_to_add)[:_MAXIMUM_TAGS_PER_FILE]
-        all_tags = self._tag_manager.get_tags_set(principal_id)
+        all_tags = set(
+            self._tag_manager.get_tags_set(principal_id)
+        )  # Whitelisted (temporarily, until a rewrite of the method)
 
         tags_to_apply: set[str] = set()
 

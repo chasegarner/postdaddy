@@ -310,14 +310,17 @@ class EventManager:
         self._table_adapter.write(raw_scheduled_event)
 
     def retry_one_time_event(self, event: RawEvent):
-        new_event = event.copy()
-        if new_event["retry_data"] is None:
+        if event["retry_data"] is None:
             error_message = "Attemping to retry a one-time event that isn't retryable"
             raise PreconditionError(error_message)
-        new_event["retry_data"]["current_retries"] = (
-            new_event["retry_data"]["current_retries"] + 1
-        )
-        self._queue_adapter.enqueue(new_event)
+        next_event: RawEvent = {
+            **event,
+            "retry_data": {
+                "current_retries": event["retry_data"]["current_retries"] + 1,
+                "max_retries": event["retry_data"]["max_retries"],
+            },
+        }
+        self._queue_adapter.enqueue(next_event)
 
     def retry_event(self, event: RawScheduledEvent | RawRecurringScheduledEvent):
         if not event["retry_data"]:
