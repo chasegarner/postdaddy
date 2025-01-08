@@ -5,7 +5,7 @@
 groups = ["default", "dev", "lint", "test"]
 strategy = ["inherit_metadata"]
 lock_version = "4.5.0"
-content_hash = "sha256:35c1c4b131aa2df5227b6f6cd84bf60ed86086ad69a0c07aaf99491a40328dc3"
+content_hash = "sha256:c0b53c7dc74559f11807cf86fc13419e5b9aa6d69585eb7a42c9f1bf270f5e2f"
 
 [[metadata.targets]]
 requires_python = "==3.13.*"
@@ -308,7 +308,7 @@ name = "botocore-stubs"
 version = "1.35.92"
 requires_python = ">=3.8"
 summary = "Type annotations and code completion for botocore"
-groups = ["default", "dev"]
+groups = ["dev"]
 dependencies = [
     "types-awscrt",
 ]
@@ -675,6 +675,20 @@ files = [
 ]
 
 [[package]]
+name = "mangum"
+version = "0.19.0"
+requires_python = ">=3.7"
+summary = "AWS Lambda support for ASGI applications"
+groups = ["default"]
+dependencies = [
+    "typing-extensions",
+]
+files = [
+    {file = "mangum-0.19.0-py3-none-any.whl", hash = "sha256:e500b35f495d5e68ac98bc97334896d6101523f2ee2c57ba6a61893b65266e59"},
+    {file = "mangum-0.19.0.tar.gz", hash = "sha256:e388e7c491b7b67970f8234e46fd4a7b21ff87785848f418de08148f71cf0bd6"},
+]
+
+[[package]]
 name = "marshmallow"
 version = "3.23.3"
 requires_python = ">=3.9"
@@ -686,6 +700,23 @@ dependencies = [
 files = [
     {file = "marshmallow-3.23.3-py3-none-any.whl", hash = "sha256:20c0f8c613f68bcb45b2a0d3282e2f172575560170bf220d67aafb42717910e4"},
     {file = "marshmallow-3.23.3.tar.gz", hash = "sha256:d586c8685ebdb80bf754e1f96e3f305aaf30951f1fc69175b977453633467e76"},
+]
+
+[[package]]
+name = "msgspec"
+version = "0.19.0"
+requires_python = ">=3.9"
+summary = "A fast serialization and validation library, with builtin support for JSON, MessagePack, YAML, and TOML."
+groups = ["default"]
+files = [
+    {file = "msgspec-0.19.0-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:f12d30dd6266557aaaf0aa0f9580a9a8fbeadfa83699c487713e355ec5f0bd86"},
+    {file = "msgspec-0.19.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:82b2c42c1b9ebc89e822e7e13bbe9d17ede0c23c187469fdd9505afd5a481314"},
+    {file = "msgspec-0.19.0-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:19746b50be214a54239aab822964f2ac81e38b0055cca94808359d779338c10e"},
+    {file = "msgspec-0.19.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:60ef4bdb0ec8e4ad62e5a1f95230c08efb1f64f32e6e8dd2ced685bcc73858b5"},
+    {file = "msgspec-0.19.0-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:ac7f7c377c122b649f7545810c6cd1b47586e3aa3059126ce3516ac7ccc6a6a9"},
+    {file = "msgspec-0.19.0-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:a5bc1472223a643f5ffb5bf46ccdede7f9795078194f14edd69e3aab7020d327"},
+    {file = "msgspec-0.19.0-cp313-cp313-win_amd64.whl", hash = "sha256:317050bc0f7739cb30d257ff09152ca309bf5a369854bbf1e57dffc310c1f20f"},
+    {file = "msgspec-0.19.0.tar.gz", hash = "sha256:604037e7cd475345848116e89c553aa9a233259733ab51986ac924ab1b976f8e"},
 ]
 
 [[package]]
@@ -722,7 +753,7 @@ name = "mypy-boto3-codepipeline"
 version = "1.35.83"
 requires_python = ">=3.8"
 summary = "Type annotations for boto3 CodePipeline 1.35.83 service generated with mypy-boto3-builder 8.6.4"
-groups = ["default"]
+groups = ["dev"]
 dependencies = [
     "typing-extensions>=4.1.0; python_version < \"3.12\"",
 ]
@@ -736,7 +767,7 @@ name = "mypy-boto3-cognito-idp"
 version = "1.35.79"
 requires_python = ">=3.8"
 summary = "Type annotations for boto3 CognitoIdentityProvider 1.35.79 service generated with mypy-boto3-builder 8.6.3"
-groups = ["default"]
+groups = ["dev"]
 dependencies = [
     "typing-extensions>=4.1.0; python_version < \"3.12\"",
 ]
@@ -750,7 +781,7 @@ name = "mypy-boto3-dynamodb"
 version = "1.35.74"
 requires_python = ">=3.8"
 summary = "Type annotations for boto3 DynamoDB 1.35.74 service generated with mypy-boto3-builder 8.5.0"
-groups = ["default"]
+groups = ["dev"]
 dependencies = [
     "typing-extensions>=4.1.0; python_version < \"3.12\"",
 ]
@@ -764,7 +795,7 @@ name = "mypy-boto3-s3"
 version = "1.35.92"
 requires_python = ">=3.8"
 summary = "Type annotations for boto3 S3 1.35.92 service generated with mypy-boto3-builder 8.7.1"
-groups = ["default"]
+groups = ["dev"]
 dependencies = [
     "typing-extensions; python_version < \"3.12\"",
 ]
@@ -778,7 +809,7 @@ name = "mypy-boto3-secretsmanager"
 version = "1.35.0"
 requires_python = ">=3.8"
 summary = "Type annotations for boto3.SecretsManager 1.35.0 service generated with mypy-boto3-builder 7.26.0"
-groups = ["default"]
+groups = ["dev"]
 dependencies = [
     "typing-extensions>=4.1.0; python_version < \"3.12\"",
 ]
@@ -792,7 +823,7 @@ name = "mypy-boto3-sns"
 version = "1.35.68"
 requires_python = ">=3.8"
 summary = "Type annotations for boto3 SNS 1.35.68 service generated with mypy-boto3-builder 8.3.1"
-groups = ["default"]
+groups = ["dev"]
 dependencies = [
     "typing-extensions>=4.1.0; python_version < \"3.12\"",
 ]
@@ -806,7 +837,7 @@ name = "mypy-boto3-sqs"
 version = "1.35.91"
 requires_python = ">=3.8"
 summary = "Type annotations for boto3 SQS 1.35.91 service generated with mypy-boto3-builder 8.7.1"
-groups = ["default"]
+groups = ["dev"]
 dependencies = [
     "typing-extensions; python_version < \"3.12\"",
 ]
@@ -1357,7 +1388,7 @@ name = "types-awscrt"
 version = "0.23.6"
 requires_python = ">=3.8"
 summary = "Type annotations and code completion for awscrt"
-groups = ["default", "dev"]
+groups = ["dev"]
 files = [
     {file = "types_awscrt-0.23.6-py3-none-any.whl", hash = "sha256:fbf9c221af5607b24bf17f8431217ce8b9a27917139edbc984891eb63fd5a593"},
     {file = "types_awscrt-0.23.6.tar.gz", hash = "sha256:405bce8c281f9e7c6c92a229225cc0bf10d30729a6a601123213389bd524b8b1"},
@@ -1368,7 +1399,7 @@ name = "types-boto3"
 version = "1.35.92"
 requires_python = ">=3.8"
 summary = "Type annotations for boto3 1.35.92 generated with mypy-boto3-builder 8.7.1"
-groups = ["default"]
+groups = ["dev"]
 dependencies = [
     "botocore-stubs",
     "types-s3transfer",
@@ -1384,7 +1415,7 @@ name = "types-cachetools"
 version = "5.5.0.20240820"
 requires_python = ">=3.8"
 summary = "Typing stubs for cachetools"
-groups = ["default"]
+groups = ["dev"]
 files = [
     {file = "types-cachetools-5.5.0.20240820.tar.gz", hash = "sha256:b888ab5c1a48116f7799cd5004b18474cd82b5463acb5ffb2db2fc9c7b053bc0"},
     {file = "types_cachetools-5.5.0.20240820-py3-none-any.whl", hash = "sha256:efb2ed8bf27a4b9d3ed70d33849f536362603a90b8090a328acf0cd42fda82e2"},
@@ -1395,7 +1426,7 @@ name = "types-s3transfer"
 version = "0.10.4"
 requires_python = ">=3.8"
 summary = "Type annotations and code completion for s3transfer"
-groups = ["default", "dev"]
+groups = ["dev"]
 files = [
     {file = "types_s3transfer-0.10.4-py3-none-any.whl", hash = "sha256:22ac1aabc98f9d7f2928eb3fb4d5c02bf7435687f0913345a97dd3b84d0c217d"},
     {file = "types_s3transfer-0.10.4.tar.gz", hash = "sha256:03123477e3064c81efe712bf9d372c7c72f2790711431f9baa59cf96ea607267"},
