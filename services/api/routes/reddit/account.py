@@ -1,58 +1,54 @@
 from http import HTTPStatus
-from typing import ReadOnly, TypedDict, cast
+from typing import Final, cast
 from urllib.parse import quote_plus
+
+from litestar import Request, delete, get, post, put
 
 from api.router import (
     DOMAIN_NAME,
     build_principal_from_account_connection_response,
     controller,
     get_app_config,
-    router,
+    get_principal,
     user_operations_controller,
 )
 from shared.config import get_reddit_blacklist
 from shared.flags import UserFlag
-from shared.principal import Principal, ProxyPrincipal
 from shared.reddit.authorization import (
     CreateRedditConnectionError,
     RedditAuthorizationResponse,
 )
-from shared.routing import (
-    ErrorResponse,
-    HttpMethod,
-    RequestContext,
-    redirect_found,
-    respond,
-    success,
+from shared.routing import ErrorResponse, redirect_found, success
+from shared.types import (
+    PendingScheduledPostCount,
+    SocialAccountConnectionUri,
+    SocialAccountDeletionConfirmation,
 )
-from shared.tc import trycast
 
 
-@router.authorized_route("/reddit/skip-onboard", method=HttpMethod.POST)
-def skip_reddit_onboarding(_context: RequestContext, principal: Principal):
-    user_operations_controller.set_user_flags(
-        principal.user, set_flags=UserFlag.ONBOARDING
-    )
-    return success()
-
-
-@router.authorized_route("/reddit/connect-account", method=HttpMethod.POST)
-def stage_reddit_connection(_context: RequestContext, principal: Principal):
+@post("/reddit/connect-account", status_code=HTTPStatus.ACCEPTED, tags=["Reddit"])
+def stage_reddit_account_connection(request: Request) -> SocialAccountConnectionUri:
+    principal: Final = get_principal(request)
     redirect_url = controller.initiate_connect_reddit_account(principal)
-    return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
+    return {"redirect_uri": redirect_url}
 
 
-@router.authorized_route_non_default(
-    "/reddit/interactive/accept-connection",
-    method=HttpMethod.GET,
-    principal_builder=build_principal_from_account_connection_response,
-)
-def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
-    response = _validate_reddit_response(context)
+# @router.authorized_route_non_default(
+#     "/reddit/interactive/accept-connection",
+#     method=HttpMethod.GET,
+#     principal_builder=build_principal_from_account_connection_response,
+# )
+@get("/reddit/interactive/accept-connection", tags=["Reddit"])
+def connect_reddit_account(request: Request):
+    # TODO (WSGI): Can we use the "data" parameter for this?
+    data = _validate_reddit_response(request)
 
+    principal: Final = build_principal_from_account_connection_response(request)
+
+    # TODO (WSGI): Can this be somewhere else?
     if principal.entity_id == "PostDaddy":
         try:
-            controller.connect_service_reddit_account(principal.context_id, response)
+            controller.connect_service_reddit_account(principal.context_id, data)
         except CreateRedditConnectionError as e:
             return redirect_found(
                 f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_error={quote_plus(e.reason)}"
@@ -63,7 +59,7 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     config = get_app_config()
     try:
         user = controller.connect_reddit_account(
-            principal, response, config["limits"], get_reddit_blacklist(config)
+            principal, data, config["limits"], get_reddit_blacklist(config)
         )
     except CreateRedditConnectionError as e:
         return redirect_found(
@@ -81,94 +77,83 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     )
 
 
-def _validate_reddit_response(context: RequestContext):
+def _validate_reddit_response(request: Request):
     # TODO: Build a validator for the response so it can be safely casted
     # to AuthorizationResponse
-    if "state" not in context.query_params:
+    if "state" not in request.query_params:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Request missing state parameter")
-    return cast(RedditAuthorizationResponse, context.query_params)
+    return cast(RedditAuthorizationResponse, request.query_params)
 
 
-class _DeleteRedditAccountConnectionRequest(TypedDict):
-    username: ReadOnly[str]
-
-
-@router.authorized_route("/reddit/account/preview", method=HttpMethod.DELETE)
+@delete(
+    "/reddit/account/{username:str}/preview", status_code=HTTPStatus.OK, tags=["Reddit"]
+)
 def check_for_pending_posts_before_removing_connection(
-    context: RequestContext, principal: Principal
-):
-    request = trycast(_DeleteRedditAccountConnectionRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
+    request: Request,
+    username: str,
+) -> PendingScheduledPostCount:
+    principal: Final = get_principal(request)
 
     number_of_scheduled_posts = controller.get_scheduled_post_count_for_reddit_account(
-        principal, request["username"]
+        principal, username
     )
-    return success({"scheduled": number_of_scheduled_posts})
+    return {"scheduled": number_of_scheduled_posts}
 
 
-@router.authorized_route("/reddit/account", method=HttpMethod.DELETE)
-def delete_reddit_account_connection(context: RequestContext, principal: Principal):
-    request = trycast(_DeleteRedditAccountConnectionRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
-
-    controller.delete_reddit_account_connection(principal, request["username"])
-    return success({"deleted": request["username"]})
-
-
-class _LinkRedgifsToRedditAccountRequest(TypedDict):
-    reddit: ReadOnly[str]
-    redgifs: ReadOnly[str]
+@delete("/reddit/account/{username:str}", status_code=HTTPStatus.OK, tags=["Reddit"])
+def delete_reddit_account_connection(
+    request: Request, username: str
+) -> SocialAccountDeletionConfirmation:
+    principal: Final = get_principal(request)
+    controller.delete_reddit_account_connection(principal, username)
+    return {"deleted": username}
 
 
-@router.authorized_route("/reddit/account/link/redgifs", method=HttpMethod.PUT)
+# @router.authorized_route("/reddit/account/link/redgifs", method=HttpMethod.PUT)
+@put(
+    "/reddit/account/{reddit_username:str}/link/redgifs/account/{redgifs_username}",
+    tags=["Reddit", "RedGIFs"],
+)
 def link_redgifs_account_to_reddit_account(
-    context: RequestContext, principal: Principal
+    request: Request,
+    reddit_username: str,
+    redgifs_username: str,
 ):
-    request = trycast(_LinkRedgifsToRedditAccountRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
-
+    principal: Final = get_principal(request)
     redgifs_account_name = controller.link_reddit_and_redgifs_account(
-        principal, request["reddit"], request["redgifs"]
+        principal, reddit_username, redgifs_username
     )
 
     return success({"linked": redgifs_account_name})
 
 
-class _UnlinkRedgifsFromRedditAccountRequest(TypedDict):
-    reddit: ReadOnly[str]
-
-
-@router.authorized_route("/reddit/account/link/redgifs", method=HttpMethod.DELETE)
+# @router.authorized_route("/reddit/account/link/redgifs", method=HttpMethod.DELETE)
+@delete("/reddit/account/{reddit_username:str}/link/redgifs", tags=["Reddit"])
 def unlink_redgifs_account_from_reddit_account(
-    context: RequestContext, principal: Principal
+    request: Request,
+    reddit_username: str,
 ):
-    request = trycast(_UnlinkRedgifsFromRedditAccountRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
-
-    controller.unlink_reddit_and_redgifs_account(principal, request["reddit"])
-
+    principal: Final = get_principal(request)
+    controller.unlink_reddit_and_redgifs_account(principal, reddit_username)
     return success()
 
 
-class _GetRedditAccountSettingsRequest(TypedDict):
-    reddit: ReadOnly[str]
-
-
-@router.authorized_route("/reddit/account/settings", method=HttpMethod.GET)
-def get_reddit_account_settings(context: RequestContext, principal: Principal):
-    request = trycast(_GetRedditAccountSettingsRequest, context.query_params)
-
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing Reddit account")
+# @router.authorized_route("/reddit/account/settings", method=HttpMethod.GET)
+@get("/reddit/account/{username:str}/settings", tags=["Reddit"])
+def get_reddit_account_settings(request: Request, username: str):
+    principal: Final = get_principal(request)
 
     return success(
-        {
-            "settings": controller.get_reddit_account_settings(
-                principal, request["reddit"]
-            )
-        }
+        {"settings": controller.get_reddit_account_settings(principal, username)}
     )
+
+
+ROUTES = (
+    stage_reddit_account_connection,
+    # connect_reddit_account,
+    check_for_pending_posts_before_removing_connection,
+    delete_reddit_account_connection,
+    # link_redgifs_account_to_reddit_account,
+    # unlink_redgifs_account_from_reddit_account,
+    # get_reddit_account_settings,
+)

@@ -3,6 +3,8 @@ from http import HTTPStatus
 import logging
 from typing import Final
 
+from litestar import Request
+
 from api.admin_controller import AdminController
 from api.controller.controller import Controller
 from api.controller.files_controller import FilesController
@@ -38,6 +40,7 @@ from shared.environment import (
     get_effective_application_stage_name,
     require,
 )
+from shared.error import PreconditionError
 from shared.event_manager import EventManager
 from shared.flags import FlagAccessor
 from shared.importer import RedditPostImporter
@@ -60,7 +63,7 @@ from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import RedditContentValidator
-from shared.routing import ErrorResponse, PrincipalRouter, RequestContext
+from shared.routing import ErrorResponse
 from shared.scheduling.scheduler import PostScheduler
 from shared.secret import get_secret, get_typed_secret
 from shared.settings import SettingsAccessor
@@ -333,9 +336,9 @@ def get_enc_key():
     return _enc_key
 
 
-def build_principal_from_account_connection_response(context: RequestContext):
+def build_principal_from_account_connection_response(request: Request):
     try:
-        state = context.query_params["state"]
+        state = request.query_params["state"]
     except KeyError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "No state found")
 
@@ -459,6 +462,14 @@ payments_controller: Final = _build_payments_controller()
 user_operations_controller: Final = _build_user_operations_controller()
 team_operations_controller: Final = _build_team_operations_controller()
 reddit_indexing_controller: Final = _build_reddit_indexing_controller()
-router: Final = PrincipalRouter(
-    make_principal_builder(_user_manager, _team_manager), development=IN_DEV_STAGE
-)
+
+principal_builder = make_principal_builder(_user_manager, _team_manager, _STAGE)
+
+
+def get_principal(request: Request):
+    # TODO (WSGI): Should this be a dep injection or middleware instead?
+    try:
+        return principal_builder(request)
+    except Exception:
+        error_message = "Unable to build principal"
+        raise PreconditionError(error_message)

@@ -1,11 +1,10 @@
 from datetime import datetime
-from typing import NotRequired, ReadOnly, TypedDict, cast
+from typing import Any, NotRequired, ReadOnly, TypedDict, cast
 
 from marshmallow import Schema, ValidationError as MValidationError, fields
 
 from api.request.shared import DelimitedListField
 from shared.error import ValidationError
-from shared.routing import RequestContext
 
 
 class _GetAllAnalyticsRequest(TypedDict):
@@ -26,11 +25,11 @@ class _GetAllAnalyticsSchema(Schema):
     include_deleted = fields.Boolean(required=False)
 
 
-def validate_get_all_analytics_request(context: RequestContext):
+def validate_get_all_analytics_request(query_params: Any):
     try:
         return cast(
             _GetAllAnalyticsRequest,
-            _GetAllAnalyticsSchema().load(context.query_params),
+            _GetAllAnalyticsSchema().load(query_params),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)

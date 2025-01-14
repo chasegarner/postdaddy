@@ -2,28 +2,34 @@ from http import HTTPStatus
 import logging
 from typing import Final, Literal, NotRequired, ReadOnly, TypedDict
 
-from api.router import reddit_indexing_controller, router, user_operations_controller
-from shared.common_routing import resolve_timezone
-from shared.principal import Principal
+from litestar import Request, get, put
+
+from api.router import (
+    get_principal,
+    reddit_indexing_controller,
+    user_operations_controller,
+)
+from shared.common_routing import is_admin, resolve_timezone
 from shared.reddit import ContentPeriod
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
+from shared.routing import ErrorResponse, respond, success
 from shared.tc import trycast
 
 logger: Final = logging.getLogger(__name__)
 
 
 class SubredditDataRequest(TypedDict):
-    name: ReadOnly[str]
     period: ReadOnly[ContentPeriod | str]
 
 
-@router.authorized_route("/reddit/data/subreddit/all", method=HttpMethod.GET)
-def get_subreddit_data(context: RequestContext, _principal: Principal):
-    request = trycast(SubredditDataRequest, context.query_params)
-    if request is None:
+# @router.authorized_route("/reddit/data/subreddit/all", method=HttpMethod.GET)
+@get("/reddit/data/subreddit/{subreddit_name:str}/all")
+def get_subreddit_data(request: Request, subreddit_name: str):
+    _principal: Final = get_principal(request)
+    query = trycast(SubredditDataRequest, request.query_params)
+    if query is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
     return reddit_indexing_controller.get_subreddit_data(
-        request["name"], ContentPeriod(request["period"])
+        subreddit_name, ContentPeriod(query["period"])
     )
 
 
@@ -31,44 +37,44 @@ class SubredditMetadataRequest(TypedDict):
     name: ReadOnly[str]
 
 
-@router.authorized_route("/reddit/data/subreddit/attributes", method=HttpMethod.GET)
-def get_subreddit_attributes(context: RequestContext, _principal: Principal):
-    request = trycast(SubredditMetadataRequest, context.query_params)
-    if request is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
-    return reddit_indexing_controller.get_subreddit_attributes(request["name"])
+# @router.authorized_route("/reddit/data/subreddit/attributes", method=HttpMethod.GET)
+@get("/reddit/data/subreddit/{subreddit_name:str}/attributes")
+def get_subreddit_attributes(request: Request, subreddit_name: str):
+    _principal: Final = get_principal(request)
+    return reddit_indexing_controller.get_subreddit_attributes(subreddit_name)
 
 
 class InspirationPage(TypedDict):
-    name: ReadOnly[str]
     size: ReadOnly[NotRequired[str]]
     page: ReadOnly[NotRequired[str]]
     period: ReadOnly[NotRequired[ContentPeriod | str]]
     type: ReadOnly[NotRequired[Literal["media", "all"]]]
 
 
-@router.authorized_route("/reddit/data/subreddit/inspiration", method=HttpMethod.GET)
-def get_subreddit_inspiration_data(context: RequestContext, _principal: Principal):
-    request = trycast(InspirationPage, context.query_params)
-    if request is None:
+# @router.authorized_route("/reddit/data/subreddit/inspiration", method=HttpMethod.GET)
+@get("/reddit/data/subreddit/{subreddit_name:str}/inspiration")
+def get_subreddit_inspiration_data(request: Request, subreddit_name: str):
+    _principal: Final = get_principal(request)
+    query = trycast(InspirationPage, request.query_params)
+    if query is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad page request")
 
     try:
-        size = int(request.get("size", 25))
+        size = int(query.get("size", 25))
     except (ValueError, TypeError):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad size")
 
     try:
-        page = int(request.get("page", 0))
+        page = int(query.get("page", 0))
     except (ValueError, TypeError):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad page")
 
-    media_only = request.get("type", "all") == "media"
+    media_only = query.get("type", "all") == "media"
 
     try:
         results = reddit_indexing_controller.get_paginated_post_data(
-            subreddit_name=request["name"],
-            period=ContentPeriod(request.get("period", ContentPeriod.YEAR)),
+            subreddit_name=subreddit_name,
+            period=ContentPeriod(query.get("period", ContentPeriod.YEAR)),
             page_size=size,
             page_number=page,
             media_only=media_only,
@@ -86,28 +92,28 @@ class RedditorDataRequest(TypedDict):
     user: ReadOnly[str]
 
 
-@router.authorized_route("/reddit/data/redditor/all", method=HttpMethod.GET)
-def get_user_data(context: RequestContext, _principal: Principal):
-    request = trycast(RedditorDataRequest, context.query_params)
-    if request is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify username")
-    return reddit_indexing_controller.get_redditor_data(request["user"])
+# @router.authorized_route("/reddit/data/redditor/all", method=HttpMethod.GET)
+@get("/reddit/data/redditor/{username:str}/all")
+def get_user_data(request: Request, username: str):
+    _principal: Final = get_principal(request)
+    return reddit_indexing_controller.get_redditor_data(username)
 
 
 class GetBestTimesRequest(TypedDict):
-    name: ReadOnly[str]
     localzone: ReadOnly[str]
 
 
-@router.authorized_route("/reddit/data/subreddit/times", method=HttpMethod.GET)
-def get_subreddit_times(context: RequestContext, principal: Principal):
-    request = trycast(GetBestTimesRequest, context.query_params)
-    if not request:
+# @router.authorized_route("/reddit/data/subreddit/times", method=HttpMethod.GET)
+@get("/reddit/data/subreddit/{subreddit_name:str}/times")
+def get_subreddit_times(request: Request, subreddit_name: str):
+    principal: Final = get_principal(request)
+    query = trycast(GetBestTimesRequest, request.query_params)
+    if not query:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
     settings = user_operations_controller.get_settings(principal.user)
-    timezone = resolve_timezone(request["localzone"], settings)
+    timezone = resolve_timezone(query["localzone"], settings)
     return reddit_indexing_controller.get_best_times_for_subreddit(
-        request["name"], ContentPeriod("year"), timezone
+        subreddit_name, ContentPeriod("year"), timezone
     )
 
 
@@ -116,13 +122,14 @@ class SubredditAutocompleteRequest(TypedDict):
     nsfw: ReadOnly[NotRequired[str]]
 
 
-@router.route("/public/reddit/data/subreddit/autocomplete", method=HttpMethod.GET)
-def get_subreddit_autocompletions(context: RequestContext):
-    request = trycast(SubredditAutocompleteRequest, context.query_params)
-    if request is None:
+# @router.route("/public/reddit/data/subreddit/autocomplete", method=HttpMethod.GET)
+@get("/public/reddit/data/subreddit/autocomplete")
+def get_subreddit_autocompletions(request: Request):
+    query = trycast(SubredditAutocompleteRequest, request.query_params)
+    if query is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
     data = reddit_indexing_controller.get_subreddit_name_autocompletions(
-        request["name"], nsfw=request.get("nsfw", "true") == "true"
+        query["name"], nsfw=query.get("nsfw", "true") == "true"
     )
     if data["status"] == "pending":
         return respond(HTTPStatus.ACCEPTED, data)
@@ -131,29 +138,27 @@ def get_subreddit_autocompletions(context: RequestContext):
     return success(data)
 
 
-@router.route("/admin/reddit/data/subreddit/backfill/insights", method=HttpMethod.PUT)
-def backfill_subreddit_insights(context: RequestContext):
-    request = trycast(SubredditDataRequest, context.query_params)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
+# @router.route("/admin/reddit/data/subreddit/backfill/insights", method=HttpMethod.PUT)
+@put("/admin/reddit/data/subreddit/{subreddit_name:str}/backfill/insights")
+def backfill_subreddit_insights(request: Request, subreddit_name: str):
+    principal: Final = get_principal(request)
+    if not is_admin(principal):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
+
     result = reddit_indexing_controller.force_request_index_subreddit_posts(
-        request["name"], ContentPeriod(request["period"])
+        subreddit_name, ContentPeriod(request.query_params.get("period") or "year")
     )
     return {"status": result}
 
 
-class _SubredditBackfillRequest(TypedDict):
-    name: ReadOnly[str]
+# @router.route("/admin/reddit/data/subreddit/backfill/rules", method=HttpMethod.PUT)
+@put("/admin/reddit/data/subreddit/{subreddit_name:str}/backfill/rules")
+def backfill_subreddit_rules(request: Request, subreddit_name: str):
+    principal: Final = get_principal(request)
+    if not is_admin(principal):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
 
-
-@router.route("/admin/reddit/data/subreddit/backfill/rules", method=HttpMethod.PUT)
-def backfill_subreddit_rules(context: RequestContext):
-    request = trycast(_SubredditBackfillRequest, context.query_params)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
-    result = reddit_indexing_controller.force_request_subreddit_metadata(
-        request["name"]
-    )
+    result = reddit_indexing_controller.force_request_subreddit_metadata(subreddit_name)
     if not result or result["metadata"] is None:
         status = "pending"
     elif result["metadata"]["code"] is not None:
@@ -164,17 +169,31 @@ def backfill_subreddit_rules(context: RequestContext):
     return {"status": status}
 
 
-@router.route(
-    "/admin/reddit/data/subreddit/backfill/autocomplete", method=HttpMethod.PUT
-)
-def backfill_subreddit_autocomplete(context: RequestContext):
-    request = trycast(_SubredditBackfillRequest, context.query_params)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
+# @router.route(
+#     "/admin/reddit/data/subreddit/backfill/autocomplete", method=HttpMethod.PUT
+# )
+@put("/admin/reddit/data/subreddit/{subreddit_name:str}/backfill/autocomplete")
+def backfill_subreddit_autocomplete(request: Request, subreddit_name: str):
+    principal: Final = get_principal(request)
+    if not is_admin(principal):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
 
     (
         nsfw_data,
         sfw_data,
-    ) = reddit_indexing_controller.force_request_subreddit_autocomplete(request["name"])
+    ) = reddit_indexing_controller.force_request_subreddit_autocomplete(subreddit_name)
 
     return {"status": {"nsfw": nsfw_data["status"], "sfw": sfw_data["status"]}}
+
+
+ROUTES = (
+    get_subreddit_data,
+    get_subreddit_attributes,
+    get_subreddit_inspiration_data,
+    get_user_data,
+    get_subreddit_times,
+    get_subreddit_autocompletions,
+    backfill_subreddit_insights,
+    backfill_subreddit_rules,
+    backfill_subreddit_autocomplete,
+)

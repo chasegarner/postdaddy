@@ -18,7 +18,6 @@ from shared.reddit.post_model import (
     CreateRedditPostRequest,
     UpdatePendingRedditImportRequest,
 )
-from shared.routing import RequestContext
 
 from . import shared as shared_fields
 
@@ -101,11 +100,11 @@ class _UpdatePendingRedditPostRequestSchema(Schema):
 
 
 # @beartype
-def validate_standalone_post_request(context: RequestContext):
+def validate_standalone_post_request(body: Any):
     try:
         validated_body = cast(
             CreateRedditPostRequest,
-            _CreateRedditPostRequestSchema().load(context.body),
+            _CreateRedditPostRequestSchema().load(body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)
@@ -113,11 +112,11 @@ def validate_standalone_post_request(context: RequestContext):
     return validated_body
 
 
-def validate_update_pending_post_request(context: RequestContext):
+def validate_update_pending_post_request(body: Any):
     try:
         validated_body = cast(
             UpdatePendingRedditImportRequest,
-            _UpdatePendingRedditPostRequestSchema().load(context.body),
+            _UpdatePendingRedditPostRequestSchema().load(body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)

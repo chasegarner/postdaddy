@@ -1,40 +1,38 @@
 import hashlib
 from http import HTTPStatus
 import logging
-from typing import Final, NotRequired, ReadOnly, TypedDict
+from typing import Final
+
+from litestar import Request, delete, get, post, put
+from msgspec import Struct
 
 from api.request import create_standalone_post, import_csv, normalize_csv
 from api.router import (
     controller,
     get_app_config,
     get_enc_key,
-    router,
+    get_principal,
     user_operations_controller,
 )
 from shared.common_routing import resolve_timezone
-from shared.principal import Principal
-from shared.routing import (
-    ErrorResponse,
-    HttpMethod,
-    RequestContext,
-    TypedErrorResponse,
-    respond,
-    success,
-)
+from shared.routing import ErrorResponse, TypedErrorResponse, respond, success
 from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
-from shared.tc import trycast
 from shared.util import make_short_uuid
 
 logger: Final = logging.getLogger(__name__)
 
 
-@router.authorized_route("/reddit/posts/import", method=HttpMethod.GET)
-def get_imported_posts(context: RequestContext, principal: Principal):
-    request = import_csv.validate_get_csv_import_results_request(context)
+# @router.authorized_route("/reddit/posts/import", method=HttpMethod.GET)
+@get("/reddit/posts/import")
+def get_imported_posts(request: Request):
+    principal: Final = get_principal(request)
+    import_request = import_csv.validate_get_csv_import_results_request(
+        request.query_params
+    )
 
-    if import_id := request.get("import_id"):
+    if import_id := import_request.get("import_id"):
         timezone = resolve_timezone(
-            request.get("localzone"),
+            import_request.get("localzone"),
             user_operations_controller.get_settings(principal.user),
         )
 
@@ -50,50 +48,55 @@ def get_imported_posts(context: RequestContext, principal: Principal):
     )
 
 
-class _GetBestTimesRequest(TypedDict):
-    session: ReadOnly[str]
-    entries: ReadOnly[list[int]]
-    localzone: ReadOnly[NotRequired[str]]
+class _GetBestTimesRequest(Struct, frozen=True):
+    session: str
+    entries: list[int]
+    localzone: str | None = None
 
 
-@router.authorized_route("/reddit/posts/import/select", method=HttpMethod.POST)
-def reload_pending_posts(context: RequestContext, principal: Principal):
-    request = trycast(_GetBestTimesRequest, context.body)
-    if request is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing params")
+# @router.authorized_route("/reddit/posts/import/select", method=HttpMethod.POST)
+@post("/reddit/posts/import/select")
+def reload_pending_posts(request: Request, data: _GetBestTimesRequest):
+    principal: Final = get_principal(request)
 
     timezone = resolve_timezone(
-        request.get("localzone"),
+        data.localzone,
         user_operations_controller.get_settings(principal.user),
     )
 
     posts = controller.get_imported_posts_subset(
-        principal, request["session"], request["entries"], timezone
+        principal, data.session, data.entries, timezone
     )
 
     return success({"posts": posts})
 
 
-@router.authorized_route("/reddit/posts/import", method=HttpMethod.PUT)
-def authorize_upload(context: RequestContext, principal: Principal):
-    request = import_csv.validate_authorize_upload_request(context)
+# @router.authorized_route("/reddit/posts/import", method=HttpMethod.PUT)
+@put("/reddit/posts/import")
+async def authorize_upload(request: Request):
+    principal: Final = get_principal(request)
+
+    upload_request = import_csv.validate_authorize_upload_request(await request.json())
 
     # TODO: Token should also include expiry time
-    token = f"{principal.entity_id}///{request['filename']}///{request['checksum']}"
+    token = f"{principal.entity_id}///{upload_request['filename']}///{upload_request['checksum']}"
 
     return success(
         {"token": encrypt_and_b64_str(token, get_enc_key())},
     )
 
 
-@router.authorized_route("/reddit/posts/import", method=HttpMethod.POST)
-def import_posts_from_csv(context: RequestContext, principal: Principal):
+# @router.authorized_route("/reddit/posts/import", method=HttpMethod.POST)
+@post("/reddit/posts/import")
+async def import_posts_from_csv(request: Request):
+    principal: Final = get_principal(request)
+
     # TODO: Rate-limit this call, especially because it can be abused.
 
     if controller.get_open_import_session_count(principal) > 20:
         raise TypedErrorResponse(HTTPStatus.INSUFFICIENT_STORAGE, "limit-exceeded")
 
-    token = context.query_params.get("token")
+    token = request.query_params.get("token")
 
     if not token:
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Missing upload token")
@@ -112,13 +115,15 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
             "bad-token",
         )
 
-    checksum = hashlib.md5(context.body.encode("utf-8")).hexdigest()  # noqa: S324
+    body = (await request.body()).decode("utf-8")
+
+    checksum = hashlib.md5(body.encode("utf-8")).hexdigest()  # noqa: S324
 
     if parts[2] != checksum:
         raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "bad-token")
 
     try:
-        import_results, truncated = import_csv.validate_import_csv_data(context.body)
+        import_results, truncated = import_csv.validate_import_csv_data(body)
     except normalize_csv.InvalidCsvHeaderError as e:
         raise TypedErrorResponse(
             HTTPStatus.BAD_REQUEST,
@@ -151,28 +156,36 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
     )
 
 
-@router.authorized_route("/reddit/posts/import", method=HttpMethod.DELETE)
-def delete_import_session(context: RequestContext, principal: Principal):
-    request = import_csv.validate_delete_open_session_request(context)
+# @router.authorized_route("/reddit/posts/import", method=HttpMethod.DELETE)
+@delete("/reddit/posts/import")
+async def delete_import_session(request: Request):
+    principal: Final = get_principal(request)
+    delete_request = import_csv.validate_delete_open_session_request(
+        await request.json()
+    )
 
     deleted_session = controller.delete_open_import_session(
-        principal, request["import_id"]
+        principal, delete_request["import_id"]
     )
 
     return success({"deleted": deleted_session})
 
 
-@router.authorized_route("/reddit/posts/import/accept", method=HttpMethod.POST)
-def accept_imported_posts(context: RequestContext, principal: Principal):
-    request = import_csv.validate_accept_csv_import_results_request(context)
+# @router.authorized_route("/reddit/posts/import/accept", method=HttpMethod.POST)
+@post("/reddit/posts/import/accept")
+async def accept_imported_posts(request: Request):
+    principal: Final = get_principal(request)
+    accept_request = import_csv.validate_accept_csv_import_results_request(
+        await request.json()
+    )
 
     timezone = resolve_timezone(
-        request.get("localzone"),
+        accept_request.get("localzone"),
         user_operations_controller.get_settings(principal.user),
     )
 
     accepted, errors = controller.accept_imported_posts(
-        principal, request["import_id"], timezone, get_app_config()["limits"]
+        principal, accept_request["import_id"], timezone, get_app_config()["limits"]
     )
 
     if errors:
@@ -184,37 +197,56 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
     return success({"succeeded": len(accepted)})
 
 
-@router.authorized_route("/reddit/posts/import/delete", method=HttpMethod.PUT)
-def mark_pending_import_as_deleted(context: RequestContext, principal: Principal):
-    request = import_csv.validate_delete_restore_pending_post_request(context)
+# @router.authorized_route("/reddit/posts/import/delete", method=HttpMethod.PUT)
+@put("/reddit/posts/import/delete")
+async def mark_pending_import_as_deleted(request: Request):
+    principal: Final = get_principal(request)
+    delete_request = import_csv.validate_delete_restore_pending_post_request(
+        await request.json()
+    )
 
-    controller.delete_imported_post(principal, request["import_id"], request["index"])
+    controller.delete_imported_post(
+        principal, delete_request["import_id"], delete_request["index"]
+    )
 
-    return success({"deleted": request["index"]})
-
-
-@router.authorized_route("/reddit/posts/import/restore", method=HttpMethod.PUT)
-def mark_pending_import_as_restored(context: RequestContext, principal: Principal):
-    request = import_csv.validate_delete_restore_pending_post_request(context)
-
-    controller.restore_imported_post(principal, request["import_id"], request["index"])
-
-    return success({"restored": request["index"]})
+    return success({"deleted": delete_request["index"]})
 
 
-@router.authorized_route("/reddit/posts/import/update", method=HttpMethod.PUT)
-def update_pending_post(context: RequestContext, principal: Principal):
-    request = create_standalone_post.validate_update_pending_post_request(context)
+# @router.authorized_route("/reddit/posts/import/restore", method=HttpMethod.PUT)
+@put("/reddit/posts/import/restore")
+async def mark_pending_import_as_restored(request: Request):
+    principal: Final = get_principal(request)
+    restore_request = import_csv.validate_delete_restore_pending_post_request(
+        await request.json()
+    )
+
+    controller.restore_imported_post(
+        principal, restore_request["import_id"], restore_request["index"]
+    )
+
+    return success({"restored": restore_request["index"]})
+
+
+# @router.authorized_route("/reddit/posts/import/update", method=HttpMethod.PUT)
+@put("/reddit/posts/import/update")
+async def update_pending_post(request: Request):
+    principal: Final = get_principal(request)
+    update_request = create_standalone_post.validate_update_pending_post_request(
+        await request.json()
+    )
 
     existing_post = controller.get_imported_post(
-        principal, request["import_id"], request["index"]
+        principal, update_request["import_id"], update_request["index"]
     )
 
     if not existing_post:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Post does not exist.")
 
     updated_post, display = controller.update_imported_post(
-        principal, request["import_id"], request["index"], request["post"]
+        principal,
+        update_request["import_id"],
+        update_request["index"],
+        update_request["post"],
     )
 
     return success(
@@ -230,3 +262,16 @@ def update_pending_post(context: RequestContext, principal: Principal):
             }
         }
     )
+
+
+ROUTES = (
+    get_imported_posts,
+    reload_pending_posts,
+    authorize_upload,
+    import_posts_from_csv,
+    delete_import_session,
+    accept_imported_posts,
+    mark_pending_import_as_deleted,
+    mark_pending_import_as_restored,
+    update_pending_post,
+)

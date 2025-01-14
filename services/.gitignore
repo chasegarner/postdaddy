@@ -160,5 +160,5 @@ cython_debug/
 
 requirements.txt
 .pdm-python
-.ruff-cache/
+.ruff_cache/
 .venv/

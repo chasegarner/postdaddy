@@ -17,7 +17,6 @@ from api.date_query import resolve_date_from_query
 from shared.date import convert_friendly_interval_to_hours, get_iso_time_string
 from shared.error import PreconditionError, ValidationError
 from shared.reddit.post_model import CsvCreateRedditPostRequest, RedditDeletionOptions
-from shared.routing import RequestContext
 
 from . import normalize_csv, shared as shared_fields
 
@@ -209,51 +208,51 @@ class _CsvEntrySchema(Schema):
         return data
 
 
-def validate_get_csv_import_results_request(context: RequestContext):
+def validate_get_csv_import_results_request(query_params: Any):
     try:
         return cast(
             GetCsvImportResultsRequest,
-            _GetCsvImportResultsSchema().load(context.query_params),
+            _GetCsvImportResultsSchema().load(query_params),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)
 
 
-def validate_accept_csv_import_results_request(context: RequestContext):
+def validate_accept_csv_import_results_request(body: Any):
     try:
         return cast(
             AcceptCsvImportResultsRequest,
-            _AcceptCsvImportResultsSchema().load(context.body),
+            _AcceptCsvImportResultsSchema().load(body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)
 
 
-def validate_authorize_upload_request(context: RequestContext):
+def validate_authorize_upload_request(body: Any):
     try:
         return cast(
             AuthorizeUploadRequest,
-            _AuthorizeUploadRequest().load(context.body),
+            _AuthorizeUploadRequest().load(body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)
 
 
-def validate_delete_open_session_request(context: RequestContext):
+def validate_delete_open_session_request(body: Any):
     try:
         return cast(
             DeleteImportSessionRequest,
-            _DeleteOpenSessionSchema().load(context.body),
+            _DeleteOpenSessionSchema().load(body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)
 
 
-def validate_delete_restore_pending_post_request(context: RequestContext):
+def validate_delete_restore_pending_post_request(body: Any):
     try:
         return cast(
             _DeleteRestorePendingPostRequest,
-            _DeleteRestorePendingPostSchema().load(context.body),
+            _DeleteRestorePendingPostSchema().load(body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)

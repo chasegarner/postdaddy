@@ -84,13 +84,14 @@ class TikTokAccountInfoRecord(TypedDict):
 
 
 class UserFacingTikTokAccountInfo(TypedDict):
-    id: ReadOnly[str]
-    name: ReadOnly[str]
-    avatar: ReadOnly[str]
-    url: ReadOnly[str]
-    verified: ReadOnly[bool]
-    expired: ReadOnly[bool]
-    authorized: ReadOnly[bool]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    id: str
+    name: str
+    avatar: str
+    url: str
+    verified: bool
+    expired: bool
+    authorized: bool
 
 
 class TikTokAuthorizer:

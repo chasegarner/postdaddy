@@ -1,30 +1,33 @@
 import hashlib
 from http import HTTPStatus
 import logging
-from typing import Final, cast
+from typing import Any, Final, TypedDict, cast
 
-from api.context_types import ApplicationContextResponse
+from litestar import Request, get, put
+
+from api.context_types import ApplicationContext
 from api.router import (
     EMAIL_MARKETING_ENABLED,
     controller,
     crisp_key,
     files_controller,
-    router,
+    get_principal,
     user_operations_controller,
 )
 from shared.date import now
 from shared.environment import get_application_stage_name
 from shared.flags import UserFlag
-from shared.principal import AuthenticatedPrincipal, Principal
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
+from shared.routing import ErrorResponse
 from shared.simple_hmac import generate_hmac
+from shared.usage import UserVisibleFileQuotaInfo
 from shared.util import get_gravitar
 
 logger: Final = logging.getLogger(__name__)
 
 
-@router.authorized_route("/context", method=HttpMethod.GET)
-def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
+@get("/context", status_code=HTTPStatus.OK, tags=["Client Data"])
+def get_application_context(request: Request) -> ApplicationContext:
+    principal: Final = get_principal(request)
     user = principal.user
     # TODO: Combine all of these "get_connected_x_accounts" calls into a single
     # database call to reduce the amount of time making individual db calls
@@ -42,7 +45,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
         scheduled_count,
         period_boundaries,
     ) = controller.get_scheduled_post_count_with_period(principal, now())
-    body: ApplicationContextResponse = {
+    body: ApplicationContext = {
         "user": {
             "name": user.name or "",
             "email": user.email,
@@ -130,54 +133,54 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
         tiktok_accounts = controller.get_connected_tiktok_accounts(principal)
         body["context"]["tiktok"] = {"accounts": tiktok_accounts}
 
-    return respond(
-        HTTPStatus.OK,
-        body=body,
-    )
+    return body
 
 
-@router.authorized_route("/context/reddit/post_stats", method=HttpMethod.GET)
-def get_reddit_post_stats(_context: RequestContext, principal: AuthenticatedPrincipal):
+class _RedditPostStats(TypedDict):
+    scheduled: int
+    failed: int
+
+
+class _GetRedditPostStatsResponse(TypedDict):
+    post_stats: _RedditPostStats
+
+
+@get("/context/reddit/post_stats", status_code=HTTPStatus.OK, tags=["Client Data"])
+def get_reddit_post_stats(request: Request) -> _GetRedditPostStatsResponse:
+    principal: Final = get_principal(request)
     scheduled_count = controller.get_scheduled_post_count_for_period(
         principal,
         now(),
     )
-    return success(
-        {
-            "post_stats": {
-                "scheduled": scheduled_count,
-                "failed": controller.get_failed_post_count(principal),
-            },
-        }
-    )
+    return {
+        "post_stats": {
+            "scheduled": scheduled_count,
+            "failed": controller.get_failed_post_count(principal),
+        },
+    }
 
 
-@router.authorized_route("/settings", method=HttpMethod.PUT)
-def update_account_settings(context: RequestContext, principal: Principal):
-    new_settings = context.body
-    if not isinstance(new_settings, dict):
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
-    for name, value in new_settings.items():
-        if not isinstance(name, str):
-            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
-        if not isinstance(value, (int | str | bool)) and value is not None:
-            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
-    new_settings = cast(dict[str, str | int | bool], new_settings)
-    user_operations_controller.update_settings(principal.user, new_settings)
-    return success()
+class _GetFileUsageResponse(TypedDict):
+    stats: UserVisibleFileQuotaInfo
 
 
-@router.authorized_route("/usage/files", method=HttpMethod.GET)
-def get_file_usage(_context: RequestContext, principal: Principal):
+@get("/context/usage/files", status_code=HTTPStatus.OK, tags=["Client Data"])
+def get_file_usage(request: Request) -> _GetFileUsageResponse:
+    principal: Final = get_principal(request)
     stats = files_controller.get_file_usage_stats(principal)
-    return success(
-        {
-            "stats": stats,
-        }
-    )
+    return {
+        "stats": stats,
+    }
 
 
 def _make_chat_token(user_id: str):
     return hashlib.sha256(
         f"crisp-{user_id}".encode(), usedforsecurity=False
     ).hexdigest()
+
+
+ROUTES = (
+    get_application_context,
+    get_reddit_post_stats,
+    get_file_usage,
+)

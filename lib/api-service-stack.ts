@@ -217,6 +217,21 @@ export class ApiServiceStack extends Stack {
       ],
     });
 
+    if (props.stage != "prod") {
+      props.api.addRoutes({
+        path: "/scalar",
+        integration: lambdaIntegration,
+        methods: [HttpMethod.GET],
+        authorizer: new HttpNoneAuthorizer(),
+      });
+      props.api.addRoutes({
+        path: "/scalar/openapi.json",
+        integration: lambdaIntegration,
+        methods: [HttpMethod.GET],
+        authorizer: new HttpNoneAuthorizer(),
+      });
+    }
+
     props.api.addRoutes({
       path: "/reddit/{proxy+}",
       integration: lambdaIntegration,

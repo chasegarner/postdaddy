@@ -17,7 +17,6 @@ from marshmallow import (
 from shared.date import compute_local_date_bounds, get_iso_time_string
 from shared.error import InvalidInputError, ValidationError
 from shared.post_model import LifecycleStatus
-from shared.routing import RequestContext
 from shared.types import SimpleDateRange
 
 from . import shared as shared_fields
@@ -140,11 +139,11 @@ def _split_on_comma(data: str):
     return data.split(",")
 
 
-def validate_get_posts_request(context: RequestContext):
+def validate_get_posts_request(query_params: Any):
     # TODO (Immut): This is not type safe at all
     try:
         validated_body = cast(
-            dict[str, Any], _GetPostsRequestSchema().load(context.query_params)
+            dict[str, Any], _GetPostsRequestSchema().load(query_params)
         )
     except MValidationError as e:
         raise ValidationError(e.messages)

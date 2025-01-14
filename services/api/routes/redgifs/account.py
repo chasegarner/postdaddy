@@ -1,36 +1,33 @@
 from http import HTTPStatus
-from typing import NotRequired, ReadOnly, TypedDict
+from typing import Final
 from urllib.parse import quote_plus
 
-from api.router import DOMAIN_NAME, controller, get_app_config, router
-from shared.principal import Principal
-from shared.routing import (
-    ErrorResponse,
-    HttpMethod,
-    RequestContext,
-    redirect_found,
-    respond,
-    success,
-)
-from shared.tc import trycast
+from litestar import Request, delete, get, post, put
+from msgspec import Struct
+
+from api.router import DOMAIN_NAME, controller, get_app_config, get_principal
+from shared.routing import redirect_found, success
 from shared.thirdparty.redgifs.authorizer import AuthorizationError
+from shared.types import SocialAccountConnectionUri, SocialAccountDeletionConfirmation
 
 
-@router.authorized_route("/redgifs/connect-account", method=HttpMethod.POST)
-def stage_redgifs_connection(_context: RequestContext, principal: Principal):
+@post("/redgifs/connect-account", status_code=HTTPStatus.ACCEPTED)
+def stage_redgifs_account_connection(request: Request) -> SocialAccountConnectionUri:
+    principal: Final = get_principal(request)
     redirect_url = controller.initiate_connect_redgifs_account(principal)
-    return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
+    return {"redirect_uri": redirect_url}
 
 
-@router.route(
-    "/redgifs/interactive/accept-connection",
-    method=HttpMethod.GET,
-)
-def connect_redgifs_account(context: RequestContext):
+# @router.route(
+#     "/redgifs/interactive/accept-connection",
+#     method=HttpMethod.GET,
+# )
+@get("/redgifs/interactive/accept-connection")
+def connect_redgifs_account(request: Request):
     config = get_app_config()
     try:
         user = controller.connect_redgifs_account(
-            context.query_params, config["limits"]
+            request.query_params, config["limits"]
         )
     except AuthorizationError as e:
         return redirect_found(
@@ -42,58 +39,49 @@ def connect_redgifs_account(context: RequestContext):
     )
 
 
-class _DeleteRedgifsAccountConnectionRequest(TypedDict):
-    username: ReadOnly[str]
+class _DeleteRedgifsAccountConnectionRequest(Struct, frozen=True):
+    username: str
 
 
-@router.authorized_route("/redgifs/account", method=HttpMethod.DELETE)
-def delete_redgifs_account_connection(context: RequestContext, principal: Principal):
-    request = trycast(_DeleteRedgifsAccountConnectionRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
-
-    controller.delete_redgifs_account_connection(principal, request["username"])
-    return success({"deleted": request["username"]})
-
-
-class _GetRedgifsAccountSettingsRequest(TypedDict):
-    redgifs: ReadOnly[str]
+@delete("/redgifs/account", status_code=HTTPStatus.OK)
+def delete_redgifs_account_connection(
+    request: Request, data: _DeleteRedgifsAccountConnectionRequest
+) -> SocialAccountDeletionConfirmation:
+    principal: Final = get_principal(request)
+    controller.delete_redgifs_account_connection(principal, data.username)
+    return {"deleted": data.username}
 
 
-@router.authorized_route("/redgifs/account/settings", method=HttpMethod.GET)
-def get_redgifs_account_settings(context: RequestContext, principal: Principal):
-    request = trycast(_GetRedgifsAccountSettingsRequest, context.query_params)
-
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing Redgifs account")
-
-    return success(
-        {
-            "settings": controller.get_redgifs_account_settings(
-                principal, request["redgifs"]
-            )
-        }
-    )
+@get("/redgifs/account/{username:str}/settings", status_code=HTTPStatus.OK)
+def get_redgifs_account_settings(request: Request, username: str):
+    principal: Final = get_principal(request)
+    return {"settings": controller.get_redgifs_account_settings(principal, username)}
 
 
-class _LinkRedgifsAccountToSocialAccountsRequest(TypedDict):
-    redgifs: ReadOnly[str]
-    reddit: ReadOnly[NotRequired[list[str]]]
+class _LinkRedgifsAccountToSocialAccountsRequest(Struct, frozen=True):
+    reddit: list[str] | None = None
 
 
-@router.authorized_route("/redgifs/account/link", method=HttpMethod.PUT)
+# @router.authorized_route("/redgifs/account/link", method=HttpMethod.PUT)
+@put("/redgifs/account/{username:str}/link")
 def link_redgifs_account_to_social_accounts(
-    context: RequestContext, principal: Principal
+    request: Request, username: str, data: _LinkRedgifsAccountToSocialAccountsRequest
 ):
-    request = trycast(_LinkRedgifsAccountToSocialAccountsRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
-
+    principal: Final = get_principal(request)
     # TODO (PD-349): This is not optimized for many accounts
-    if reddit_accounts := request.get("reddit"):
+    if (reddit_accounts := data.reddit) is not None:
         for reddit_account in reddit_accounts:
             controller.link_reddit_and_redgifs_account(
-                principal, reddit_account, request["redgifs"]
+                principal, reddit_account, username
             )
 
     return success()
+
+
+ROUTES = (
+    stage_redgifs_account_connection,
+    # connect_redgifs_account,
+    delete_redgifs_account_connection,
+    # get_redgifs_account_settings,
+    # link_redgifs_account_to_social_accounts,
+)

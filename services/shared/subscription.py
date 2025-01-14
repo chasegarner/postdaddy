@@ -29,20 +29,24 @@ class UserVisibleCardInfo(TypedDict):
 
 
 class _TermsBase(TypedDict, total=False):
-    downgrade: ReadOnly[bool]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    downgrade: bool
 
 
 class _PlanTerms(_TermsBase):
-    value: ReadOnly[SubscriptionTypeLiteral]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    value: SubscriptionTypeLiteral
 
 
 class _PeriodTerms(_TermsBase):
-    value: ReadOnly[SubscriptionPeriod]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    value: SubscriptionPeriod
 
 
 class SubscriptionTerms(TypedDict):
-    plan: ReadOnly[_PlanTerms]
-    period: ReadOnly[_PeriodTerms]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    plan: _PlanTerms
+    period: _PeriodTerms
     pricing_tier: NotRequired[str]  # Whitelisted
 
 

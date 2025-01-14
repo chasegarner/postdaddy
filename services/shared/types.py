@@ -154,3 +154,15 @@ TOKEN_ROTATION_DIRECTIVE: Final = "token_rotation"  # noqa: S105
 
 ApplicationStageName = Literal["dev", "beta", "prod", "localstack"]
 EffectiveApplicationStageName = Literal["dev", "beta", "prod"]
+
+
+class SocialAccountConnectionUri(TypedDict):
+    redirect_uri: str
+
+
+class PendingScheduledPostCount(TypedDict):
+    scheduled: int
+
+
+class SocialAccountDeletionConfirmation(TypedDict):
+    deleted: str

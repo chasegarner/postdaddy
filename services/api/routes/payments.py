@@ -2,7 +2,10 @@
 
 from http import HTTPStatus
 import logging
-from typing import Any, Final, ReadOnly, TypedDict, cast
+from typing import Final, ReadOnly, TypedDict
+
+from litestar import Request, get, post, put
+from msgspec import Struct
 
 from api.controller.payments_controller import (
     NoSubscriptionError,
@@ -13,52 +16,37 @@ from api.controller.payments_controller import (
     SubscriptionReferenceOutOfDateError,
     SubscriptionUpdateInProgressError,
 )
-from api.router import payments_controller, router
+from api.router import get_principal, payments_controller
 from shared.payments.churn import ChurnCode
-from shared.principal import AuthenticatedPrincipal, Principal
-from shared.routing import (
-    ErrorResponse,
-    HttpMethod,
-    RequestContext,
-    TypedErrorResponse,
-    success,
-)
+from shared.routing import ErrorResponse, TypedErrorResponse, success
 from shared.subscription import SubscriptionPeriod
 from shared.tc import trycast
 
 logger: Final = logging.getLogger(__name__)
 
 
-@router.route("/public/subscription/prices", method=HttpMethod.GET)
-def get_public_prices(_context: RequestContext):
+@get("/public/subscription/prices", status_code=HTTPStatus.OK)
+def get_public_prices(_request: Request):
     (
         price_data,
         all_plan_features,
     ) = payments_controller.get_subscription_prices_and_features(None)
-    return success(
-        cast(
-            dict[str, Any],
-            {"subscriptions": {**price_data, "features": all_plan_features}},
-        )
-    )
+    return {"subscriptions": {**price_data, "features": all_plan_features}}
 
 
-@router.authorized_route("/subscription/prices", method=HttpMethod.GET)
-def get_authorized_prices(_context: RequestContext, principal: Principal):
+@get("/subscription/prices", status_code=HTTPStatus.OK)
+def get_authorized_prices(request: Request):
+    principal: Final = get_principal(request)
     (
         price_data,
         all_plan_features,
     ) = payments_controller.get_subscription_prices_and_features(principal)
-    return success(
-        cast(
-            dict[str, Any],
-            {"subscriptions": {**price_data, "features": all_plan_features}},
-        )
-    )
+    return {"subscriptions": {**price_data, "features": all_plan_features}}
 
 
-@router.authorized_route("/subscription/update/prices", method=HttpMethod.GET)
-def get_prices_for_user(_context: RequestContext, principal: Principal):
+@get("/subscription/update/prices", status_code=HTTPStatus.OK)
+def get_prices_for_user(request: Request):
+    principal: Final = get_principal(request)
     try:
         (
             price_data,
@@ -68,15 +56,10 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
     except NoSubscriptionError:
         raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "no-subscription")
 
-    return success(
-        cast(
-            dict[str, Any],
-            {
-                "subscriptions": {**price_data, "features": all_plan_features},
-                "caveat": buyable_caveat,
-            },
-        )
-    )
+    return {
+        "subscriptions": {**price_data, "features": all_plan_features},
+        "caveat": buyable_caveat,
+    }
 
 
 class _InitiateSubscriptionRequest(TypedDict):
@@ -84,15 +67,17 @@ class _InitiateSubscriptionRequest(TypedDict):
     period: ReadOnly[SubscriptionPeriod]
 
 
-@router.authorized_route("/subscription/initiate", method=HttpMethod.GET)
-def initiate_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-    request = trycast(_InitiateSubscriptionRequest, context.query_params)
-    if not request:
+# @router.authorized_route("/subscription/initiate", method=HttpMethod.GET)
+@get("/subscription/initiate")
+def initiate_subscription(request: Request):
+    principal: Final = get_principal(request)
+    params = trycast(_InitiateSubscriptionRequest, request.query_params)
+    if not params:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid subscription request")
 
     try:
         checkout_url = payments_controller.get_subscription_checkout_url(
-            principal, request["plan"], request["period"]
+            principal, params["plan"], params["period"]
         )
     except SubscriptionExistsError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
@@ -106,13 +91,13 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
             HTTPStatus.SERVICE_UNAVAILABLE, "new-subscriptions-disabled"
         )
 
-    return success({"url": checkout_url})
+    return {"url": checkout_url}
 
 
-@router.authorized_route("/subscription/comp", method=HttpMethod.GET)
-def get_complimentary_subscription(
-    _context: RequestContext, principal: AuthenticatedPrincipal
-):
+# @router.authorized_route("/subscription/comp", method=HttpMethod.GET)
+@get("/subscription/comp")
+def get_complimentary_subscription(request: Request):
+    principal: Final = get_principal(request)
     try:
         offer_details = (
             payments_controller.get_complimentary_subscription_offer_details(principal)
@@ -123,10 +108,10 @@ def get_complimentary_subscription(
     return success(offer_details)
 
 
-@router.authorized_route("/subscription/comp/accept", method=HttpMethod.POST)
-def accept_complimentary_subscription(
-    _context: RequestContext, principal: AuthenticatedPrincipal
-):
+# @router.authorized_route("/subscription/comp/accept", method=HttpMethod.POST)
+@post("/subscription/comp/accept")
+def accept_complimentary_subscription(request: Request):
+    principal: Final = get_principal(request)
     try:
         checkout_url = payments_controller.get_complimentary_subscription_checkout_url(
             principal
@@ -141,10 +126,10 @@ def accept_complimentary_subscription(
     return success({"url": checkout_url})
 
 
-@router.authorized_route("/subscription/comp/deny", method=HttpMethod.POST)
-def deny_complimentary_subscription(
-    _context: RequestContext, principal: AuthenticatedPrincipal
-):
+# @router.authorized_route("/subscription/comp/deny", method=HttpMethod.POST)
+@post("/subscription/comp/deny")
+def deny_complimentary_subscription(request: Request):
+    principal: Final = get_principal(request)
     try:
         payments_controller.deny_complimentary_subscription_offer(principal)
     except SubscriptionExistsError:
@@ -153,27 +138,22 @@ def deny_complimentary_subscription(
     return success()
 
 
-class _CancelSubscriptionRequest(TypedDict):
-    code: ReadOnly[str]
-    feedback: ReadOnly[str]
+class _CancelSubscriptionRequest(Struct, frozen=True):
+    code: str
+    feedback: str
 
 
-@router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
-def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-    request = trycast(_CancelSubscriptionRequest, context.body)
-
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing feedback data")
-
+# @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
+@put("/subscription/cancel")
+def cancel_subscription(request: Request, data: _CancelSubscriptionRequest):
+    principal: Final = get_principal(request)
     try:
-        churn_code = ChurnCode(request["code"])
+        churn_code = ChurnCode(data.code)
     except ValueError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad churn code")
 
     try:
-        payments_controller.cancel_subscription(
-            principal, churn_code, request["feedback"]
-        )
+        payments_controller.cancel_subscription(principal, churn_code, data.feedback)
     except NoSubscriptionError:
         raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "no-subscription")
     except SubscriptionBillingDateReachedError:
@@ -188,10 +168,10 @@ def cancel_subscription(context: RequestContext, principal: AuthenticatedPrincip
     return success()
 
 
-@router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
-def undo_cancel_subscription(
-    _context: RequestContext, principal: AuthenticatedPrincipal
-):
+# @router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
+@put("/subscription/cancel/undo")
+def undo_cancel_subscription(request: Request):
+    principal: Final = get_principal(request)
     try:
         payments_controller.resume_subscription(principal)
     except NoSubscriptionError:
@@ -215,10 +195,10 @@ def undo_cancel_subscription(
     return success()
 
 
-@router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
-def get_update_payment_method_url(
-    _context: RequestContext, principal: AuthenticatedPrincipal
-):
+# @router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
+@get("/subscription/payment/change")
+def get_update_payment_method_url(request: Request):
+    principal: Final = get_principal(request)
     try:
         update_url = payments_controller.get_update_payment_method_url(principal)
     except NoSubscriptionError:
@@ -227,8 +207,10 @@ def get_update_payment_method_url(
     return success({"url": update_url})
 
 
-@router.authorized_route("/subscription/payment/next", method=HttpMethod.GET)
-def get_next_payment(_context: RequestContext, principal: Principal):
+# @router.authorized_route("/subscription/payment/next", method=HttpMethod.GET)
+@get("/subscription/payment/next")
+def get_next_payment(request: Request):
+    principal: Final = get_principal(request)
     try:
         next_update_price = payments_controller.get_next_update_price(principal)
     except NoSubscriptionError:
@@ -236,28 +218,26 @@ def get_next_payment(_context: RequestContext, principal: Principal):
     return success({"next": next_update_price})
 
 
-class _UpdateSubscriptionRequest(TypedDict):
-    plan: ReadOnly[str]
-    period: ReadOnly[SubscriptionPeriod]
-    confirm: ReadOnly[bool]
-    current_plan: ReadOnly[str]
-    current_period: ReadOnly[SubscriptionPeriod]
+class _UpdateSubscriptionRequest(Struct, frozen=True):
+    plan: str
+    period: SubscriptionPeriod
+    confirm: bool
+    current_plan: str
+    current_period: SubscriptionPeriod
 
 
-@router.authorized_route("/subscription/update", method=HttpMethod.PUT)
-def update_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-    request = trycast(_UpdateSubscriptionRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
-
+# @router.authorized_route("/subscription/update", method=HttpMethod.PUT)
+@put("/subscription/update")
+def update_subscription(request: Request, data: _UpdateSubscriptionRequest):
+    principal: Final = get_principal(request)
     try:
         update_data = payments_controller.update_subscription(
             principal,
-            plan_name=request["plan"],
-            billing_period=request["period"],
-            client_provided_current_plan_name=request["current_plan"],
-            client_provided_current_billing_period=request["current_period"],
-            confirm=request["confirm"],
+            plan_name=data.plan,
+            billing_period=data.period,
+            client_provided_current_plan_name=data.current_plan,
+            client_provided_current_billing_period=data.current_period,
+            confirm=data.confirm,
         )
     except NoSubscriptionError:
         raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "no-subscription")
@@ -281,11 +261,33 @@ def update_subscription(context: RequestContext, principal: AuthenticatedPrincip
     return success(update_data)
 
 
-@router.authorized_route("/subscription/payment", method=HttpMethod.GET)
-def get_payment_method(_context: RequestContext, principal: Principal):
+# @router.authorized_route("/subscription/payment", method=HttpMethod.GET)
+@get("/subscription/payment")
+def get_payment_method(request: Request):
+    principal: Final = get_principal(request)
     return success({"card": payments_controller.get_payment_method(principal)})
 
 
-@router.authorized_route("/subscription/confirm", method=HttpMethod.GET)
-def confirm_subscription(_context: RequestContext, principal: Principal):
+# @router.authorized_route("/subscription/confirm", method=HttpMethod.GET)
+@get("/subscription/confirm")
+def confirm_subscription(request: Request):
+    principal: Final = get_principal(request)
     return success({"confirmed": payments_controller.is_subscription_active(principal)})
+
+
+ROUTES = (
+    get_public_prices,
+    # get_authorized_prices,
+    # get_prices_for_user,
+    # initiate_subscription,
+    # get_complimentary_subscription,
+    # accept_complimentary_subscription,
+    # deny_complimentary_subscription,
+    # cancel_subscription,
+    # undo_cancel_subscription,
+    # get_update_payment_method_url,
+    # get_next_payment,
+    # update_subscription,
+    # get_payment_method,
+    # confirm_subscription,
+)

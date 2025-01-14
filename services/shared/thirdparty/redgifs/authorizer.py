@@ -91,11 +91,12 @@ class UserFacingRedgifsSettings(TypedDict):
 
 
 class UserFacingRedgifAccountInfo(TypedDict):
-    username: ReadOnly[str]
-    avatar: ReadOnly[str]
-    url: ReadOnly[str]
-    verified: ReadOnly[bool]
-    expired: ReadOnly[bool]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    username: str
+    avatar: str
+    url: str
+    verified: bool
+    expired: bool
 
 
 class RedgifsAuthorizer:

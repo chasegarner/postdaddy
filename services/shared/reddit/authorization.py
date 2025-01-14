@@ -94,16 +94,17 @@ class RawRedditAccountInfoRow(TypedDict):
 
 
 class RedditAccountInfo(TypedDict):
-    username: ReadOnly[str]
-    avatar: ReadOnly[str]
-    comment_karma: ReadOnly[int]
-    link_karma: ReadOnly[int]
-    is_verified: ReadOnly[bool]
-    is_suspended: ReadOnly[bool]
-    date_created: ReadOnly[str]
-    # score: ReadOnly[str]
-    last_updated: ReadOnly[str]
-    linked: ReadOnly[bool]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    username: str
+    avatar: str
+    comment_karma: int
+    link_karma: int
+    is_verified: bool
+    is_suspended: bool
+    date_created: str
+    # score: str
+    last_updated: str
+    linked: bool
 
 
 class RedditAccountSettings(TypedDict):

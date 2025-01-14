@@ -27,9 +27,10 @@ _START_DATE_SORT_KEY_VALUE: Final = "start_date"
 _AGGREGATABLE_ACCOUNT_TYPES: Final = frozenset(["reddit", "tiktok"])
 
 
-class _FileQuotaInfo(TypedDict):
-    size: ReadOnly[int]
-    count: ReadOnly[int]
+class UserVisibleFileQuotaInfo(TypedDict):
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    size: int
+    count: int
 
 
 class _EntityResourceTrackingStartDate(TypedDict):
@@ -266,7 +267,7 @@ class UsageManager:
             return 0
         return cast(int, row[_TEAM_MEMBER_COUNT_COLUMN_NAME])
 
-    def get_file_quota_info(self, principal_id: str) -> _FileQuotaInfo:
+    def get_file_quota_info(self, principal_id: str) -> UserVisibleFileQuotaInfo:
         row = self._data_handle.read(
             {"name": _PARTITION_KEY_NAME, "value": principal_id},
             {"name": _SORT_KEY_NAME, "value": _FILES_SORT_KEY_VALUE},

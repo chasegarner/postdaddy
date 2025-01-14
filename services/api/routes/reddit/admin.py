@@ -1,96 +1,106 @@
 from http import HTTPStatus
-from typing import Literal, ReadOnly, TypedDict
+from typing import Final, Literal
 
-from api.router import admin_controller, controller, router
+from litestar import Request, delete, get, post, put
+from msgspec import Struct
+
+from api.router import admin_controller, controller, get_principal
 from shared.common_routing import is_admin
-from shared.principal import AuthenticatedPrincipal, Principal
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
+from shared.routing import ErrorResponse, respond, success
 from shared.subscription import SubscriptionPeriod
-from shared.tc import trycast
 
 
-class _ConnectServiceAccountRequest(TypedDict):
-    type: ReadOnly[Literal["indexing", "indexing_sfw"]]
+class _ConnectServiceAccountRequest(Struct, frozen=True):
+    type: Literal["indexing", "indexing_sfw"]
 
 
-@router.authorized_route(
-    "/admin/reddit/connect-service-account",
-    method=HttpMethod.POST,
-    authorizer=is_admin,
-)
-def stage_service_connection(context: RequestContext, _principal: Principal):
-    request = trycast(_ConnectServiceAccountRequest, context.body)
+# @router.authorized_route(
+#     "/admin/reddit/connect-service-account",
+#     method=HttpMethod.POST,
+#     authorizer=is_admin,
+# )
+@post("/admin/reddit/connect-service-account")
+def stage_service_connection(request: Request, data: _ConnectServiceAccountRequest):
+    principal: Final = get_principal(request)
+    if not is_admin(principal):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
 
-    if request is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid account type")
-
-    redirect_url = controller.initiate_connect_service_reddit_account(request["type"])
+    redirect_url = controller.initiate_connect_service_reddit_account(data.type)
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
 
-@router.authorized_route(
-    "/admin/reddit/account", method=HttpMethod.DELETE, authorizer=is_admin
-)
+# @router.authorized_route(
+#     "/admin/reddit/account", method=HttpMethod.DELETE, authorizer=is_admin
+# )
+@delete("/admin/reddit/account")
 def delete_service_reddit_account_connection(
-    context: RequestContext, _principal: Principal
+    request: Request, data: _ConnectServiceAccountRequest
 ):
-    request = trycast(_ConnectServiceAccountRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
+    principal: Final = get_principal(request)
+    if not is_admin(principal):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
 
-    controller.delete_service_reddit_account_connection(request["type"])
-    return success({"deleted": request["type"]})
+    controller.delete_service_reddit_account_connection(data.type)
+    return success({"deleted": data.type})
 
 
-@router.authorized_route(
-    "/admin/reddit/account", method=HttpMethod.GET, authorizer=is_admin
-)
-def get_service_reddit_accounts(_context: RequestContext, _principal: Principal):
+# @router.authorized_route(
+#     "/admin/reddit/account", method=HttpMethod.GET, authorizer=is_admin
+# )
+@get("/admin/reddit/account")
+def get_service_reddit_accounts(request: Request):
+    principal: Final = get_principal(request)
+    if not is_admin(principal):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
+
     accounts = controller.get_service_reddit_account_names(["indexing", "indexing_sfw"])
     return success({"accounts": accounts})
 
 
-class _GrantComplimentarySubscriptionOfferRequest(TypedDict):
-    email: ReadOnly[str]
-    plan: ReadOnly[str]
-    period: ReadOnly[SubscriptionPeriod]
+class _GrantComplimentarySubscriptionOfferRequest(Struct, frozen=True):
+    email: str
+    plan: str
+    period: SubscriptionPeriod
 
 
-@router.authorized_route(
-    "/admin/subscription/comp/grant", method=HttpMethod.POST, authorizer=is_admin
-)
+# @router.authorized_route(
+#     "/admin/subscription/comp/grant", method=HttpMethod.POST, authorizer=is_admin
+# )
+@post("/admin/subscription/comp/grant")
 def grant_complimentary_subscription_offer(
-    context: RequestContext, _principal: AuthenticatedPrincipal
+    request: Request, data: _GrantComplimentarySubscriptionOfferRequest
 ):
-    request = trycast(_GrantComplimentarySubscriptionOfferRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
+    principal: Final = get_principal(request)
+    if not is_admin(principal):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
 
-    if (grantee_email_address := request["email"].strip()) == "":
+    if (grantee_email_address := data.email.strip()) == "":
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
 
     admin_controller.admin_grant_complimentary_subscription_offer(
-        grantee_email_address, request["plan"], request["period"]
+        grantee_email_address, data.plan, data.period
     )
 
     return success()
 
 
-class _RevokeComplimentarySubscriptionOfferRequest(TypedDict):
-    email: ReadOnly[str]
+class _RevokeComplimentarySubscriptionOfferRequest(Struct, frozen=True):
+    email: str
 
 
-@router.authorized_route(
-    "/admin/subscription/comp", method=HttpMethod.DELETE, authorizer=is_admin
-)
+# @router.authorized_route(
+#     "/admin/subscription/comp", method=HttpMethod.DELETE, authorizer=is_admin
+# )
+@delete("/admin/subscription/comp")
 def revoke_complimentary_subscription_offer(
-    context: RequestContext, _principal: AuthenticatedPrincipal
+    request: Request,
+    data: _RevokeComplimentarySubscriptionOfferRequest,
 ):
-    request = trycast(_RevokeComplimentarySubscriptionOfferRequest, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
+    principal: Final = get_principal(request)
+    if not is_admin(principal):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
 
-    if (revokee_email_address := request["email"].strip()) == "":
+    if (revokee_email_address := data.email.strip()) == "":
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
 
     admin_controller.admin_revoke_complimentary_subscription_offer(
@@ -100,25 +110,24 @@ def revoke_complimentary_subscription_offer(
     return success()
 
 
-class _GrantSubscriptionPricingTierLock(TypedDict):
-    email: ReadOnly[str]
-    tier: ReadOnly[str]
+class _GrantSubscriptionPricingTierLock(Struct, frozen=True):
+    email: str
+    tier: str
 
 
-@router.authorized_route(
-    "/admin/subscription/tier", method=HttpMethod.PUT, authorizer=is_admin
-)
-def grant_pricing_tier_lock(
-    context: RequestContext, _principal: AuthenticatedPrincipal
-):
-    request = trycast(_GrantSubscriptionPricingTierLock, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid grant request")
+# @router.authorized_route(
+#     "/admin/subscription/tier", method=HttpMethod.PUT, authorizer=is_admin
+# )
+@put("/admin/subscription/tier")
+def grant_pricing_tier_lock(request: Request, data: _GrantSubscriptionPricingTierLock):
+    principal: Final = get_principal(request)
+    if not is_admin(principal):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
 
-    if (grantee_email_address := request["email"].strip()) == "":
+    if (grantee_email_address := data.email.strip()) == "":
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
 
-    if (tier := request["tier"].strip()) == "":
+    if (tier := data.tier.strip()) == "":
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Tier required")
 
     admin_controller.admin_lock_user_to_pricing_tier(
@@ -129,21 +138,22 @@ def grant_pricing_tier_lock(
     return success()
 
 
-class _RevokeSubscriptionPricingTierLock(TypedDict):
-    email: ReadOnly[str]
+class _RevokeSubscriptionPricingTierLock(Struct, frozen=True):
+    email: str
 
 
-@router.authorized_route(
-    "/admin/subscription/tier", method=HttpMethod.DELETE, authorizer=is_admin
-)
+# @router.authorized_route(
+#     "/admin/subscription/tier", method=HttpMethod.DELETE, authorizer=is_admin
+# )
+@delete("/admin/subscription/tier")
 def revoke_subscription_tier_lock(
-    context: RequestContext, _principal: AuthenticatedPrincipal
+    request: Request, data: _RevokeSubscriptionPricingTierLock
 ):
-    request = trycast(_RevokeSubscriptionPricingTierLock, context.body)
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid revoke request")
+    principal: Final = get_principal(request)
+    if not is_admin(principal):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
 
-    if (revokee_email_address := request["email"].strip()) == "":
+    if (revokee_email_address := data.email.strip()) == "":
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Email address required")
 
     admin_controller.admin_remove_user_from_pricing_tier_lock(
@@ -151,3 +161,14 @@ def revoke_subscription_tier_lock(
     )
 
     return success()
+
+
+ROUTES = (
+    stage_service_connection,
+    delete_service_reddit_account_connection,
+    get_service_reddit_accounts,
+    grant_complimentary_subscription_offer,
+    revoke_complimentary_subscription_offer,
+    grant_pricing_tier_lock,
+    revoke_subscription_tier_lock,
+)

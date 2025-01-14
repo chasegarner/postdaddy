@@ -1,4 +1,4 @@
-from typing import Literal, NotRequired, ReadOnly, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from shared.reddit.authorization import RedditAccountInfo
 from shared.settings import UserSettings
@@ -8,73 +8,84 @@ from shared.tiktok.authorizer import UserFacingTikTokAccountInfo
 
 
 class _MonthlyPostStats(TypedDict):
-    scheduled: ReadOnly[int]
-    failed: ReadOnly[int]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    scheduled: int
+    failed: int
 
 
 class _RedditAppContext(TypedDict):
-    accounts: ReadOnly[list[RedditAccountInfo]]
-    post_stats: ReadOnly[_MonthlyPostStats]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    accounts: list[RedditAccountInfo]
+    post_stats: _MonthlyPostStats
 
 
 class _RedgifsAppContext(TypedDict):
-    accounts: ReadOnly[list[UserFacingRedgifAccountInfo]]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    accounts: list[UserFacingRedgifAccountInfo]
 
 
 class _TikTokAppContext(TypedDict):
-    accounts: ReadOnly[list[UserFacingTikTokAccountInfo]]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    accounts: list[UserFacingTikTokAccountInfo]
 
 
 class _AppContext(TypedDict):
-    reddit: ReadOnly[_RedditAppContext]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    reddit: _RedditAppContext
     redgifs: NotRequired[_RedgifsAppContext]  # Whitelisted
     tiktok: NotRequired[_TikTokAppContext]  # Whitelisted
 
 
 class _ChatInfo(TypedDict):
-    token: ReadOnly[str]
-    signature: ReadOnly[str]
+    token: str
+    signature: str
 
 
 class _MarketingEmailSubscriptions(TypedDict):
-    product_updates: ReadOnly[bool]
-    product_offers: ReadOnly[bool]
-    product_feedback: ReadOnly[bool]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    product_updates: bool
+    product_offers: bool
+    product_feedback: bool
 
 
 class _User(TypedDict):
-    email: ReadOnly[str]
-    email_verified: ReadOnly[bool]
-    name: ReadOnly[str]
-    profile_picture: ReadOnly[str]
-    emails: ReadOnly[_MarketingEmailSubscriptions]
-    chat: ReadOnly[_ChatInfo]
-    settings: ReadOnly[UserSettings]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    email: str
+    email_verified: bool
+    name: str
+    profile_picture: str
+    emails: _MarketingEmailSubscriptions
+    chat: _ChatInfo
+    settings: UserSettings
     admin: NotRequired[bool]  # Whitelisted
     spoofer: NotRequired[bool]  # Whitelisted
     spoofed: NotRequired[bool]  # Whitelisted
 
 
 class _RedditSubscriptionLimits(TypedDict):
-    accounts: ReadOnly[int | None]
-    posts: ReadOnly[int | None]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    accounts: int | None
+    posts: int | None
 
 
 class _RedgifsSubscriptionLimits(TypedDict):
-    accounts: ReadOnly[int | None]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    accounts: int | None
 
 
 class _SubscriptionLimits(TypedDict):
-    reddit: ReadOnly[_RedditSubscriptionLimits]
-    redgifs: ReadOnly[_RedgifsSubscriptionLimits]
-    storage_bytes: ReadOnly[int | None]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    reddit: _RedditSubscriptionLimits
+    redgifs: _RedgifsSubscriptionLimits
+    storage_bytes: int | None
 
 
 class _CurrentSubscriptionTerms(SubscriptionTerms):
-    billing_date: ReadOnly[str]
-    end_date: ReadOnly[str]
-    capped: ReadOnly[bool]
-    status: ReadOnly[ExternalSubscriptionStatus]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    billing_date: str
+    end_date: str
+    capped: bool
+    status: ExternalSubscriptionStatus
     comp: NotRequired[Literal[True]]  # Whitelisted
 
 
@@ -84,26 +95,29 @@ class _RenewalSubscriptionTerms(SubscriptionTerms):
 
 
 class _UsagePeriod(TypedDict):
-    start: ReadOnly[str]
-    end: ReadOnly[str]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    start: str
+    end: str
 
 
 class _Subscription(TypedDict):
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
     current: _CurrentSubscriptionTerms | None  # Whitelisted due to complicated logic
-    renewal: ReadOnly[_RenewalSubscriptionTerms | None]
-    limits: ReadOnly[_SubscriptionLimits]
-    usage_period: ReadOnly[_UsagePeriod]
+    renewal: _RenewalSubscriptionTerms | None
+    limits: _SubscriptionLimits
+    usage_period: _UsagePeriod
     comp: NotRequired[Literal[True]]  # Whitelisted
 
 
 class _Features(TypedDict):
-    email_marketing: ReadOnly[bool]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    email_marketing: bool
 
 
-class ApplicationContextResponse(TypedDict):
-    user: ReadOnly[_User]
-    context: ReadOnly[_AppContext]
-    subscription: ReadOnly[_Subscription]
+class ApplicationContext(TypedDict):
+    user: _User
+    context: _AppContext
+    subscription: _Subscription
     flags: NotRequired[list[str]]  # Whitelisted
     experiments: NotRequired[list[str]]  # Whitelisted
-    features: ReadOnly[_Features]
+    features: _Features

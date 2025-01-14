@@ -1,33 +1,32 @@
 from http import HTTPStatus
-from typing import NotRequired, ReadOnly, TypedDict
+from typing import Final
 
-from api.router import controller, router
-from shared.principal import Principal
+from litestar import Request, delete, get
+from msgspec import Struct
+
+from api.router import controller, get_principal
 from shared.reddit.post_model import RedditThirdPartyUploadProvider
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
-from shared.tc import trycast
+from shared.routing import respond, success
 
 
-class _DeleteUploadedContentRequest(TypedDict):
-    service: ReadOnly[RedditThirdPartyUploadProvider]
-    url: ReadOnly[str]
-    post: ReadOnly[str]
-    username: ReadOnly[NotRequired[str]]
+class _UploadedContentRequest(Struct, frozen=True):
+    service: RedditThirdPartyUploadProvider
+    url: str
+    post: str
+    username: str | None = None
 
 
-@router.authorized_route("/upload/data", method=HttpMethod.GET)
-def get_uploaded_content_data(context: RequestContext, principal: Principal):
-    request = trycast(_DeleteUploadedContentRequest, context.query_params)
-
-    if request is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid content request")
+# @router.authorized_route("/upload/data", method=HttpMethod.GET)
+@get("/upload/data")
+def get_uploaded_content_data(request: Request, data: _UploadedContentRequest):
+    principal: Final = get_principal(request)
 
     info = controller.get_uploaded_content_data(
         principal,
-        request.get("username"),
-        request["service"],
-        request["url"],
-        request["post"],
+        data.username,
+        data.service,
+        data.url,
+        data.post,
     )
 
     if info is None:
@@ -36,19 +35,20 @@ def get_uploaded_content_data(context: RequestContext, principal: Principal):
     return success({"info": info})
 
 
-@router.authorized_route("/upload/delete", method=HttpMethod.DELETE)
-def delete_uploaded_content(context: RequestContext, principal: Principal):
-    request = trycast(_DeleteUploadedContentRequest, context.body)
-
-    if request is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid delete request")
+# @router.authorized_route("/upload/delete", method=HttpMethod.DELETE)
+@delete("/upload/delete")
+def delete_uploaded_content(request: Request, data: _UploadedContentRequest):
+    principal: Final = get_principal(request)
 
     controller.delete_uploaded_content(
         principal,
-        request.get("username"),
-        request["service"],
-        request["url"],
-        request["post"],
+        data.username,
+        data.service,
+        data.url,
+        data.post,
     )
 
-    return success({"deleted": request["url"]})
+    return success({"deleted": data.url})
+
+
+ROUTES = (get_uploaded_content_data, delete_uploaded_content)
