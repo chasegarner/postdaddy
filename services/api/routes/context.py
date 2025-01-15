@@ -1,9 +1,9 @@
 import hashlib
 from http import HTTPStatus
 import logging
-from typing import Any, Final, TypedDict, cast
+from typing import Final, TypedDict
 
-from litestar import Request, get, put
+from litestar import Request, get
 
 from api.context_types import ApplicationContext
 from api.router import (
@@ -17,7 +17,6 @@ from api.router import (
 from shared.date import now
 from shared.environment import get_application_stage_name
 from shared.flags import UserFlag
-from shared.routing import ErrorResponse
 from shared.simple_hmac import generate_hmac
 from shared.usage import UserVisibleFileQuotaInfo
 from shared.util import get_gravitar
@@ -164,7 +163,7 @@ class _GetFileUsageResponse(TypedDict):
     stats: UserVisibleFileQuotaInfo
 
 
-@get("/context/usage/files", status_code=HTTPStatus.OK, tags=["Client Data"])
+@get("/context/usage/content", status_code=HTTPStatus.OK, tags=["Client Data"])
 def get_file_usage(request: Request) -> _GetFileUsageResponse:
     principal: Final = get_principal(request)
     stats = files_controller.get_file_usage_stats(principal)

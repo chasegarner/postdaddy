@@ -94,9 +94,8 @@ def _build_principal(
     if stage in frozenset(["dev", "localstack"]):
         if not (auth_token := context.headers.get("x-auth")):
             raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Dev header missing")
-    else:
-        if not (auth_token := context.cookies.get("auth")):
-            raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
+    elif not (auth_token := context.cookies.get("auth")):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
     authorized_user = _build_authorized_user(user_manager, auth_token, context)
 
     assumed_entity = authorized_user["user"].id
@@ -200,7 +199,7 @@ def _format_exception(exception: Exception):
     ]
 
 
-def handle_limit_error(request: Request, exc: LimitError):
+def handle_limit_error(_request: Request, exc: LimitError):
     response_body: dict[str, str] = {
         "status": "error",
         "error": exc.explanation,
@@ -237,7 +236,7 @@ def handle_conflict_error(request: Request, exc: ConflictError):
     )
 
 
-def handle_precondition_error(request: Request, exc: PreconditionError):
+def handle_precondition_error(_request: Request, exc: PreconditionError):
     # TODO (WGSI): Don't expose precondition failure in prod
     response_body: dict[str, str | list[str]] = {
         "status": "error",
@@ -340,7 +339,7 @@ def handle_validation_error(request: Request, exc: ValidationError):
     return Response(response_body, status_code=HTTPStatus.BAD_REQUEST)
 
 
-def handle_not_found_exception(request: Request, exc: NotFoundException):
+def handle_not_found_exception(_request: Request, _exc: NotFoundException):
     return Response(
         {"status": "error", "error": "not found"},
         status_code=HTTPStatus.NOT_FOUND,

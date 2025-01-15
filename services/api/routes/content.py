@@ -1,103 +1,136 @@
 from http import HTTPStatus
 from typing import Final, Literal, NotRequired, ReadOnly, TypedDict
 
-from litestar import Request, delete, get, post, put
+from litestar import Request, Response, delete, get, post, put
 from msgspec import Struct
 
 from api.router import files_controller, get_principal
-from shared.content.filesystem import ContentClassification, ContentType
+from shared.content.filesystem import ContentClassification, ContentType, FileRecord
 from shared.post_model import LifecycleStatus
 from shared.reddit.file_metadata import RedditPostDestinationFilter
-from shared.routing import ErrorResponse, respond, success
+from shared.routing import ErrorResponse, success
 from shared.tc import trycast
 
 
-# @router.authorized_route("/content/upload/get-link", method=HttpMethod.GET)
-@get("/content/upload/get-link")
-def get_signed_upload_url(request: Request):
+class ContentSignedUrlData(TypedDict):
+    signature: str
+    expire: int
+    token: str
+
+
+class GetSignedUploadUrlSuccessResponse(TypedDict):
+    params: ContentSignedUrlData
+
+
+class GetSignedUploadUrlErrorResponse(TypedDict):
+    status: Literal["limit_exceeded"]
+
+
+# TODO (UC migration): This is too tied to uploadcare
+@get("/content/upload", status_code=HTTPStatus.OK, tags=["Content"])
+def get_signed_upload_url(
+    request: Request,
+) -> GetSignedUploadUrlSuccessResponse | Response[GetSignedUploadUrlErrorResponse]:
     principal: Final = get_principal(request)
     params = files_controller.get_signed_upload_url_params(principal)
-    if params:
-        return success({"params": params})
-    return respond(HTTPStatus.PAYMENT_REQUIRED, {"status": "limit_exceeded"})
+    if not params:
+        content: GetSignedUploadUrlErrorResponse = {"status": "limit_exceeded"}
+        return Response(content, status_code=HTTPStatus.PAYMENT_REQUIRED)
+    data: GetSignedUploadUrlSuccessResponse = {
+        "params": {
+            "expire": params["expire"],
+            "signature": params["signature"],
+            "token": params["token"],
+        }
+    }
+    return data
 
 
-class _UpdateFilenameRequest(Struct, frozen=True):
+class UpdateContentFilenameRequest(Struct, frozen=True):
     name: str
 
 
-# @router.authorized_route("/content/update/filename", method=HttpMethod.PUT)
-@put("/content/{file_id:str}/filename")
-def update_filename(request: Request, file_id: str, data: _UpdateFilenameRequest):
+class ContentResponse(TypedDict):
+    file: FileRecord
+
+
+@put("/content/{file_id:str}/filename", status_code=HTTPStatus.OK, tags=["Content"])
+def update_content_filename(
+    request: Request, file_id: str, data: UpdateContentFilenameRequest
+) -> ContentResponse:
     principal: Final = get_principal(request)
 
     updated_file = files_controller.update_content_filename(
         principal, file_id, data.name
     )
 
-    return success({"file": updated_file})
+    return {"file": updated_file}
 
 
-class _UpdateTagRequest(Struct, frozen=True):
+class UpdateContentTagRequest(Struct, frozen=True):
     tag: str
 
 
-# @router.authorized_route("/content/update/tags", method=HttpMethod.POST)
-@post("/content/{file_id:str}/tags")
-def add_tag(request: Request, file_id: str, data: _UpdateTagRequest):
-    principal: Final = get_principal(request)
+class AddContentTagResponse(TypedDict):
+    added: str
 
+
+@post("/content/{file_id:str}/tags", status_code=HTTPStatus.OK, tags=["Content"])
+def add_content_tag(
+    request: Request, file_id: str, data: UpdateContentTagRequest
+) -> AddContentTagResponse:
+    principal: Final = get_principal(request)
     tag = files_controller.add_tag_to_file(principal, file_id, data.tag)
+    return {"added": tag}
 
-    return success({"added": tag})
+
+class DeleteContentTagResponse(TypedDict):
+    deleted: str
 
 
-# @router.authorized_route("/content/update/tags", method=HttpMethod.DELETE)
-@delete("/content/{file_id:str}/tags")
-def delete_tag(request: Request, file_id: str, data: _UpdateTagRequest):
+@delete("/content/{file_id:str}/tags", status_code=HTTPStatus.OK, tags=["Content"])
+def delete_content_tag(
+    request: Request, file_id: str, data: UpdateContentTagRequest
+) -> DeleteContentTagResponse:
     principal: Final = get_principal(request)
-
     tag = files_controller.delete_tag_from_file(
         principal,
         file_id,
         data.tag,
     )
+    return {"deleted": tag}
 
-    return success({"deleted": tag})
 
-
-class _UpdateCommentRequest(Struct, frozen=True):
+class UpdateContentCommentRequest(Struct, frozen=True):
     comment: str
 
 
-# @router.authorized_route("/content/update/comment", method=HttpMethod.PUT)
-@put("/content/{file_id:str}/comment")
-def update_comment(request: Request, file_id: str, data: _UpdateCommentRequest):
+@put("/content/{file_id:str}/comment", status_code=HTTPStatus.OK, tags=["Content"])
+def update_content_comment(
+    request: Request, file_id: str, data: UpdateContentCommentRequest
+) -> ContentResponse:
     principal: Final = get_principal(request)
-
     updated_file = files_controller.update_content_comment(
         principal, file_id, data.comment
     )
+    return {"file": updated_file}
 
-    return success({"file": updated_file})
 
-
-class _UpdateNsfwStatusRequest(Struct, frozen=True):
+class UpdateContentClassificationRequest(Struct, frozen=True):
     classification: ContentClassification
 
 
-# @router.authorized_route("/content/update/classification", method=HttpMethod.PUT)
-@put("/content/{file_id:str}/classification")
+@put(
+    "/content/{file_id:str}/classification", status_code=HTTPStatus.OK, tags=["Content"]
+)
 def update_content_classification(
-    request: Request, file_id: str, data: _UpdateNsfwStatusRequest
-):
+    request: Request, file_id: str, data: UpdateContentClassificationRequest
+) -> ContentResponse:
     principal: Final = get_principal(request)
-
     updated_file = files_controller.update_content_classification(
         principal, file_id, data.classification
     )
-
-    return success({"file": updated_file})
+    return {"file": updated_file}
 
 
 class _GetAllContentRequest(TypedDict):
@@ -168,9 +201,8 @@ def get_all_content_subsequent(request: Request):
     return success(all_files_and_cursor)
 
 
-# @router.authorized_route("/content", method=HttpMethod.GET)
-@get("/content/{file_id:str}")
-def get_single_file(request: Request, file_id: str):
+@get("/content/{file_id:str}", status_code=HTTPStatus.OK, tags=["Content"])
+def get_content(request: Request, file_id: str) -> ContentResponse:
     principal: Final = get_principal(request)
 
     file_info = files_controller.get_single_file(principal, file_id)
@@ -178,11 +210,9 @@ def get_single_file(request: Request, file_id: str):
     if file_info is None:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Content not found")
 
-    return success(
-        {
-            "file": file_info,
-        }
-    )
+    return {
+        "file": file_info,
+    }
 
 
 class _CheckFileDependencyRequest(Struct, frozen=True):
@@ -225,12 +255,15 @@ def delete_files(request: Request, data: _DeleteFilesRequest):
     return {"files": data.files}
 
 
-# @router.authorized_route("/content/tags", method=HttpMethod.GET)
-@get("/content/tags")
-def get_all_tags(request: Request):
+class AllTagsResponse(TypedDict):
+    tags: list[str]
+
+
+@get("/content/tags", status_code=HTTPStatus.OK, tags=["Content"])
+def get_all_content_tags(request: Request) -> AllTagsResponse:
     principal: Final = get_principal(request)
     tags = files_controller.get_all_content_tags(principal)
-    return success({"tags": tags})
+    return {"tags": tags}
 
 
 class _GetUploadStatusRequest(TypedDict):
@@ -254,17 +287,17 @@ def get_upload_status(request: Request):
 
 
 ROUTES = (
+    get_content,
+    get_all_content_tags,
     get_signed_upload_url,
-    update_filename,
-    add_tag,
-    delete_tag,
-    update_comment,
+    update_content_filename,
+    update_content_comment,
     update_content_classification,
-    get_all_content,
-    get_all_content_subsequent,
-    get_single_file,
-    check_for_file_dependencies,
-    delete_files,
-    get_all_tags,
-    get_upload_status,
+    add_content_tag,
+    delete_content_tag,
+    # get_all_content,
+    # get_all_content_subsequent,
+    # check_for_file_dependencies,
+    # delete_files,
+    # get_upload_status,
 )

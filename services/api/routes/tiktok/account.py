@@ -6,7 +6,7 @@ from litestar import Request, delete, get, post
 
 from api.router import DOMAIN_NAME, controller, get_app_config, get_principal
 from shared.environment import get_application_stage_name
-from shared.routing import ErrorResponse, redirect_found, respond, success
+from shared.routing import ErrorResponse, redirect_found
 from shared.thirdparty.redgifs.authorizer import AuthorizationError
 from shared.types import (
     PendingScheduledPostCount,

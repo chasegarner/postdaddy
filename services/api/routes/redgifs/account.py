@@ -11,7 +11,7 @@ from shared.thirdparty.redgifs.authorizer import AuthorizationError
 from shared.types import SocialAccountConnectionUri, SocialAccountDeletionConfirmation
 
 
-@post("/redgifs/connect-account", status_code=HTTPStatus.ACCEPTED)
+@post("/redgifs/connect-account", status_code=HTTPStatus.ACCEPTED, tags=["RedGIFs"])
 def stage_redgifs_account_connection(request: Request) -> SocialAccountConnectionUri:
     principal: Final = get_principal(request)
     redirect_url = controller.initiate_connect_redgifs_account(principal)
@@ -43,7 +43,7 @@ class _DeleteRedgifsAccountConnectionRequest(Struct, frozen=True):
     username: str
 
 
-@delete("/redgifs/account", status_code=HTTPStatus.OK)
+@delete("/redgifs/account", status_code=HTTPStatus.OK, tags=["RedGIFs"])
 def delete_redgifs_account_connection(
     request: Request, data: _DeleteRedgifsAccountConnectionRequest
 ) -> SocialAccountDeletionConfirmation:

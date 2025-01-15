@@ -43,20 +43,23 @@ ContentClassification = Literal["sfw", "nsfw", "adult"]
 
 
 class _Resolution(TypedDict):
-    x: ReadOnly[int]
-    y: ReadOnly[int]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    x: int
+    y: int
 
 
 class _ImageProperties(TypedDict):
-    resolution: ReadOnly[_Resolution]
-    transforms: ReadOnly[str | None]  # TODO (PD-6)
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    resolution: _Resolution
+    transforms: str | None  # TODO (PD-6)
 
 
 class _VideoProperties(TypedDict):
-    resolution: ReadOnly[_Resolution]
-    duration: ReadOnly[int | Decimal]
-    codec: ReadOnly[str]
-    transforms: ReadOnly[str | None]  # TODO (PD-6)
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    resolution: _Resolution
+    duration: int | Decimal
+    codec: str
+    transforms: str | None  # TODO (PD-6)
 
 
 class _ContentRowKeys(TypedDict):
@@ -114,42 +117,48 @@ RawFileRecord = (
 
 
 class _FileRecordBase(TypedDict):
-    id: ReadOnly[str]
-    upload_date: ReadOnly[str]
-    last_modified: ReadOnly[str]
-    filename: ReadOnly[str]
-    classification: ReadOnly[ContentClassification]
-    url: ReadOnly[str]
-    original_url: ReadOnly[str]
-    preview_url: ReadOnly[str]
-    size: ReadOnly[int]
-    last_posted: ReadOnly[str | None]
-    tags: ReadOnly[list[str]]
-    comment: ReadOnly[str]
-    mime: ReadOnly[str]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    id: str
+    upload_date: str
+    last_modified: str
+    filename: str
+    classification: ContentClassification
+    url: str
+    original_url: str
+    preview_url: str
+    size: int
+    last_posted: str | None
+    tags: list[str]
+    comment: str
+    mime: str
 
 
 class _ImageFileRecord(_FileRecordBase):
-    type: ReadOnly[Literal["image"]]
-    image: ReadOnly[_ImageProperties]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    type: Literal["image"]
+    image: _ImageProperties
 
 
 class _AnimatedImageFileRecord(_FileRecordBase):
-    type: ReadOnly[Literal["animation"]]
-    image: ReadOnly[_ImageProperties]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    type: Literal["animation"]
+    image: _ImageProperties
 
 
 class _VideoFileRecord(_FileRecordBase):
-    type: ReadOnly[Literal["video"]]
-    video: ReadOnly[_VideoProperties]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    type: Literal["video"]
+    video: _VideoProperties
 
 
 class _AudioFileRecord(_FileRecordBase):
-    type: ReadOnly[Literal["audio"]]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    type: Literal["audio"]
 
 
 class _OtherFileRecord(_FileRecordBase):
-    type: ReadOnly[Literal["other"]]
+    # Whitelisted because OpenAPI can't handle "ReadOnly"
+    type: Literal["other"]
 
 
 FileRecord = (
@@ -479,7 +488,13 @@ class ContentFilesystem:
         except ConditionError:
             raise FileDoesNotExistError(file_id)
 
-        return self.get_file_info(principal_id, file_id)
+        file_info = self.get_file_info(principal_id, file_id)
+
+        # TODO (UC migration): This is a design flaw
+        if file_info is None:
+            raise FileDoesNotExistError(file_id)
+
+        return file_info
 
     def update_filename(self, principal_id: str, file_id: str, new_filename: str):
         file = self._get_raw_file(principal_id, file_id)
@@ -523,7 +538,13 @@ class ContentFilesystem:
         except TransactionError:
             raise FilenameInUseError(new_filename)
 
-        return self.get_file_info(principal_id, file_id)
+        file_info = self.get_file_info(principal_id, file_id)
+
+        # TODO: This is a design flaw
+        if file_info is None:
+            raise FileDoesNotExistError(file_id)
+
+        return file_info
 
     def update_file_metadata(
         self,

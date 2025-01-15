@@ -20,14 +20,20 @@ from litestar.openapi.plugins import ScalarRenderPlugin
 from litestar.openapi.spec import Components, SecurityScheme, Tag
 from mangum import Mangum
 
-from api.routes import content, context, internal_analytics, payments, uploads, user
+from api.routes import content, context, payments, uploads, user
+from api.routes.admin import (
+    internal_analytics,
+    payments as admin_payments,
+    user as admin_user,
+)
 from api.routes.reddit import (
+    account as admin_reddit_account,
     account as reddit_account,
-    admin,
     analytics,
     dynamic,
     imports,
     indexing,
+    indexing as admin_indexing,
     posts,
     subreddits,
 )
@@ -50,7 +56,7 @@ tracer: Final = Tracer(service="MainApiService")
 app = Litestar(
     route_handlers=tuple(
         itertools.chain(
-            # content.ROUTES,
+            content.ROUTES,
             context.ROUTES,
             # internal_analytics.ROUTES,
             # payments.ROUTES,
@@ -64,8 +70,14 @@ app = Litestar(
             # indexing.ROUTES,
             # posts.ROUTES,
             # subreddits.ROUTES,
-            # redgifs_account.ROUTES,
+            redgifs_account.ROUTES,
             tiktok_account.ROUTES if _STAGE_NAME != "prod" else [],
+            # Admin Endpoints
+            # internal_analytics.ROUTES,
+            # admin_payments.ROUTES,
+            # admin_user.ROUTES,
+            # admin_reddit_account.ROUTES,
+            # admin_indexing.ROUTES,
         )
     ),
     exception_handlers=EXCEPTION_HANDLERS,
@@ -78,9 +90,15 @@ app = Litestar(
             render_plugins=[ScalarRenderPlugin()],
             tags=[
                 Tag("Client Data", description="Data required for PostDaddy clients."),
+                Tag("Content", "Operations for the Content Manager."),
                 Tag("Reddit", "Operations related to Reddit posts and accounts."),
+                Tag("RedGIFs", "Operations related to RedGIFs posts and accounts."),
                 Tag("TikTok", "Operations related to TikTok posts and accounts."),
                 Tag("User", "Operations related to the active user."),
+                Tag(
+                    "Admin",
+                    "Endpoints allowing administration of PostDaddy and its users.",
+                ),
             ],
             security=(
                 [{"CookieAuth": []}]
