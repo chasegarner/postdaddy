@@ -1,0 +1,49 @@
+---
+// Import the global.css file here so that it is included on
+// all pages through the use of the <BaseHead /> component.
+
+import "@/styles/globals.css";
+import "@fontsource-variable/georama";
+import "@fontsource-variable/inter";
+
+export interface Props {
+  title: string | undefined;
+  description: string;
+  noindex?: boolean;
+}
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+
+const { title, description, noindex } = Astro.props;
+
+const normalizedTitle =
+  title === undefined
+    ? "PostDaddy | Schedule your Reddit posts"
+    : `${title} | PostDaddy for Reddit`;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="generator" content={Astro.generator} />
+<link rel="canonical" href={canonicalURL} />
+
+<title>{normalizedTitle}</title>
+<meta name="title" content={normalizedTitle} />
+<meta name="description" content={description} />
+
+{noindex === true && <meta name="robots" content="noindex" />}
+
+<link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link rel="icon" sizes="512x512" href="/pd-512.png" />
+<link rel="apple-touch-icon" sizes="512x512" href="/pd-512.png" />
+<link rel="icon" sizes="192x192" href="/pd-192.png" />
+<link rel="apple-touch-icon" sizes="192x192" href="/pd-192.png" />
+<link rel="icon" sizes="180x180" href="/pd-180.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/pd-180.png" />
+<link rel="icon" sizes="167x167" href="/pd-167.png" />
+<link rel="apple-touch-icon" sizes="167x167" href="/pd-167.png" />
+<link rel="icon" sizes="152x152" href="/pd-152.png" />
+<link rel="apple-touch-icon" sizes="152x152" href="/pd-152.png" />
+
+<link rel="manifest" href="/manifest.json" />
+<meta name="msapplication-navbutton-color" content="#2b6bb0" />

@@ -34,6 +34,7 @@ import { ActiveCampaignHookProcessorStack } from "./active-campaign-hook-process
 import { StageName } from "./types";
 import { EmailSenderServiceStack } from "./email-sender-service-stack";
 import { CdkCleanupStack } from "./cdk-cleanup-stack";
+import { DowntimeAppStack } from "./downtime-app-stack";
 
 interface ApplicationStageProps extends StageProps {
   stage: StageName;
@@ -111,6 +112,19 @@ export class ApplicationStage extends Stage {
 
     let webAclId = undefined;
 
+    if (props.stage === "prod") {
+      new DowntimeAppStack(this, "DowntimeApp", {
+        stage: props.stage,
+        hostedZone: certificateStack.hostedZone,
+        cloudfrontCertificate: cloudfrontCertificateStack.cloudfrontCertificate,
+        webDomainName,
+        baseApiEndpoint,
+        countryWhitelist,
+        crossRegionReferences: true,
+      });
+      return;
+    }
+
     if (props.publishWebsites) {
       const homepageAppStack = new HomepageAppStack(this, "HomepageApp", {
         stage: props.stage,
@@ -165,17 +179,17 @@ export class ApplicationStage extends Stage {
       alarmTopicArn,
     });
 
-    if (props.stage === "prod") {
-      // Only deploy the WAF stack in production since it costs extra $$$
-      const wafStack = new WafStack(this, "WafRules", {
-        stage: props.stage,
-        env: {
-          region: "us-east-1",
-        },
-        crossRegionReferences: true,
-      });
-      webAclId = wafStack.webAclId;
-    }
+    // if (props.stage === "prod") {
+    //   // Only deploy the WAF stack in production since it costs extra $$$
+    //   const wafStack = new WafStack(this, "WafRules", {
+    //     stage: props.stage,
+    //     env: {
+    //       region: "us-east-1",
+    //     },
+    //     crossRegionReferences: true,
+    //   });
+    //   webAclId = wafStack.webAclId;
+    // }
 
     new EmailConfigStack(this, "EmailConfiguration", {
       stage: props.stage,
