@@ -29,7 +29,7 @@ import {
   Source,
 } from "aws-cdk-lib/aws-s3-deployment";
 import { Construct } from "constructs";
-import { StageName } from "./types";
+import { StageName } from "../types";
 
 interface Props extends StackProps {
   stage: StageName;

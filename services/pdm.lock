@@ -5,7 +5,7 @@
 groups = ["default", "dev", "lint", "test"]
 strategy = ["inherit_metadata"]
 lock_version = "4.5.0"
-content_hash = "sha256:1cfbd0d07bbc3f5e342ae65b0205459e950979a416f263d13476b5a75e6aab47"
+content_hash = "sha256:471bb61dde07c92d2b3ea74282714c41002776b4aadde79738566e3321abd2c2"
 
 [[metadata.targets]]
 requires_python = "==3.13.*"
@@ -1144,6 +1144,20 @@ groups = ["default"]
 files = [
     {file = "pygments-2.19.1-py3-none-any.whl", hash = "sha256:9ea1544ad55cecf4b8242fab6dd35a93bbce657034b0611ee383099054ab6d8c"},
     {file = "pygments-2.19.1.tar.gz", hash = "sha256:61c16d2a8576dc0649d9f39e089b5f02bcd27fba10d8fb4dcc28173f7a45151f"},
+]
+
+[[package]]
+name = "pyisemail"
+version = "2.0.1"
+requires_python = ">=3.7"
+summary = "Simple, robust email validation"
+groups = ["default"]
+dependencies = [
+    "dnspython>=2.0.0",
+]
+files = [
+    {file = "pyisemail-2.0.1-py3-none-any.whl", hash = "sha256:3d2bebd159f436673219d024a3f02bed1b468c793df9a5fa08d72b7d4b4f6cb4"},
+    {file = "pyisemail-2.0.1.tar.gz", hash = "sha256:daf4b3fb2150a38f406b0aaba729e19fcd638a6d1c0549c25ff54c7b804618f8"},
 ]
 
 [[package]]
