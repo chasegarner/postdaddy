@@ -25,6 +25,8 @@ COPY shared ./shared
 COPY usage_tracker ./usage_tracker
 COPY watcher ./watcher
 
+COPY record_email ./record_email
+
 COPY setup.py .
 
 RUN pip install pdm

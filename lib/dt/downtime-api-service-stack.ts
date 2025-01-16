@@ -85,7 +85,10 @@ export class DowntimeApiServiceStack extends Stack {
       corsPreflight: {
         allowHeaders: ["Authorization", "Content-Type"],
         allowMethods: [CorsHttpMethod.POST],
-        allowOrigins: [`https://${props.webDomainName}`],
+        allowOrigins: [
+          `https://${props.webDomainName}`,
+          "http://postdaddy.internal:8080",
+        ],
       },
       defaultAuthorizer: new HttpNoneAuthorizer(),
       createDefaultStage: true,
@@ -94,7 +97,7 @@ export class DowntimeApiServiceStack extends Stack {
     api.addRoutes({
       path: "/{proxy+}",
       integration: lambdaIntegration,
-      methods: [HttpMethod.OPTIONS],
+      methods: [HttpMethod.OPTIONS, HttpMethod.POST],
     });
 
     const apiEndpointDomain = api.url!.replace("https://", "").replace("/", "");
