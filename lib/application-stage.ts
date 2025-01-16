@@ -35,6 +35,7 @@ import { StageName } from "./types";
 import { EmailSenderServiceStack } from "./email-sender-service-stack";
 import { CdkCleanupStack } from "./cdk-cleanup-stack";
 import { DowntimeAppStack } from "./downtime-app-stack";
+import { DowntimeRedirectStack } from "./downtime-redirect-stack";
 
 interface ApplicationStageProps extends StageProps {
   stage: StageName;
@@ -119,6 +120,14 @@ export class ApplicationStage extends Stage {
         cloudfrontCertificate: cloudfrontCertificateStack.cloudfrontCertificate,
         webDomainName,
         baseApiEndpoint,
+        countryWhitelist,
+        crossRegionReferences: true,
+      });
+      new DowntimeRedirectStack(this, "DowntimeRedirect", {
+        webDomainName,
+        cloudfrontCertificate: cloudfrontCertificateStack.cloudfrontCertificate,
+        applicationSubdomain: props.stageConfig.applicationSubdomain,
+        hostedZone: certificateStack.hostedZone,
         countryWhitelist,
         crossRegionReferences: true,
       });
