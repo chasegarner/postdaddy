@@ -64,6 +64,9 @@ export function Faqs() {
             working hard to get things up and running as quickly as possible.
           </p>
           <p className="mt-6 text-lg tracking-tight text-slate-700">
+            Thank you for your patience during this transition.
+          </p>
+          {/* <p className="mt-6 text-lg tracking-tight text-slate-700">
             Thank you for your patience during this transition. If you would
             like to stay updated on the PostDaddy relaunch, please enter your
             email here:
@@ -89,7 +92,7 @@ export function Faqs() {
                   setLoading(true);
                   const [success, response] =
                     await runMainApiRequest<RecordSuccessResponse>(
-                      fetch(getApiEndpoint("record")),
+                      fetch(getApiEndpoint("record"), {method: "POST", body: JSON.stringify({"email": email})}),
                     );
                   if (success) {
                     alert(response.recorded);
@@ -107,7 +110,7 @@ export function Faqs() {
               relaunch announcement. It will not be added to a marketing list or
               shared with third parties.
             </p>
-          </form>
+          </form> */}
         </div>
       </Container>
     </section>
