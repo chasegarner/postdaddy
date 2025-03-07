@@ -145,7 +145,7 @@ class _GetRedditPostStatsResponse(TypedDict):
 
 
 @get("/context/reddit/post_stats", status_code=HTTPStatus.OK, tags=["Client Data"])
-def get_reddit_post_stats(request: Request) -> _GetRedditPostStatsResponse:
+async def get_reddit_post_stats(request: Request) -> _GetRedditPostStatsResponse:
     principal: Final = get_principal(request)
     scheduled_count = controller.get_scheduled_post_count_for_period(
         principal,
@@ -164,7 +164,7 @@ class _GetFileUsageResponse(TypedDict):
 
 
 @get("/context/usage/content", status_code=HTTPStatus.OK, tags=["Client Data"])
-def get_file_usage(request: Request) -> _GetFileUsageResponse:
+async def get_file_usage(request: Request) -> _GetFileUsageResponse:
     principal: Final = get_principal(request)
     stats = files_controller.get_file_usage_stats(principal)
     return {

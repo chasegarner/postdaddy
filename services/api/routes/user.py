@@ -15,7 +15,7 @@ class UpdateNameRequest(Struct, frozen=True):
 
 
 @put("/user/name", status_code=HTTPStatus.NO_CONTENT, tags=["User"])
-def update_user_name(request: Request, data: UpdateNameRequest) -> None:
+async def update_user_name(request: Request, data: UpdateNameRequest) -> None:
     principal: Final = get_principal(request)
     user_operations_controller.update_user_name(
         principal.user, principal.auth_token, data.name
@@ -27,7 +27,7 @@ class UpdateEmailRequest(Struct, frozen=True):
 
 
 @put("/user/email", status_code=HTTPStatus.NO_CONTENT, tags=["User"])
-def update_user_email_address(request: Request, data: UpdateEmailRequest) -> None:
+async def update_user_email_address(request: Request, data: UpdateEmailRequest) -> None:
     principal: Final = get_principal(request)
     user_operations_controller.request_update_email_address(principal.user, data.email)
 
@@ -37,7 +37,9 @@ class _ConfirmEmailRequest(Struct, frozen=True):
 
 
 @put("/user/email/confirm", status_code=HTTPStatus.NO_CONTENT, tags=["User"])
-def confirm_user_email_address(request: Request, data: _ConfirmEmailRequest) -> None:
+async def confirm_user_email_address(
+    request: Request, data: _ConfirmEmailRequest
+) -> None:
     principal: Final = get_principal(request)
 
     result = user_operations_controller.confirm_update_email_address(
@@ -50,7 +52,7 @@ def confirm_user_email_address(request: Request, data: _ConfirmEmailRequest) -> 
 
 
 @post("/user/email/resend-verify", status_code=HTTPStatus.NO_CONTENT, tags=["User"])
-def resend_user_confirmation_email(request: Request) -> None:
+async def resend_user_confirmation_email(request: Request) -> None:
     principal: Final = get_principal(request)
     user_operations_controller.resend_confirm_email_update_email(principal.user)
 
@@ -61,7 +63,7 @@ class _UpdatePasswordRequest(Struct, frozen=True):
 
 
 @put("/user/password", status_code=HTTPStatus.NO_CONTENT, tags=["User"])
-def update_user_password(request: Request, data: _UpdatePasswordRequest) -> None:
+async def update_user_password(request: Request, data: _UpdatePasswordRequest) -> None:
     principal: Final = get_principal(request)
     if len(data.new_password) < 8 or len(data.old_password) < 8:
         raise ErrorResponse(
@@ -75,7 +77,7 @@ def update_user_password(request: Request, data: _UpdatePasswordRequest) -> None
 
 
 @put("/user/settings", status_code=HTTPStatus.NO_CONTENT, tags=["User"])
-def update_user_settings(request: Request, new_settings: dict[str, Any]) -> None:
+async def update_user_settings(request: Request, new_settings: dict[str, Any]) -> None:
     principal: Final = get_principal(request)
     for name, value in new_settings.items():
         if not isinstance(name, str):
@@ -87,7 +89,7 @@ def update_user_settings(request: Request, new_settings: dict[str, Any]) -> None
 
 
 @put("/user/skip-onboarding", status_code=HTTPStatus.NO_CONTENT, tags=["User"])
-def skip_user_onboarding(request: Request) -> None:
+async def skip_user_onboarding(request: Request) -> None:
     principal: Final = get_principal(request)
     user_operations_controller.set_user_flags(
         principal.user, set_flags=UserFlag.ONBOARDING
@@ -99,7 +101,7 @@ class _UpdateMarketingRequest(Struct, frozen=True):
 
 
 @put("/user/marketing/subscribe", status_code=HTTPStatus.NO_CONTENT, tags=["User"])
-def subscribe_user_to_marketing_email(
+async def subscribe_user_to_marketing_email(
     request: Request, data: _UpdateMarketingRequest
 ) -> None:
     principal: Final = get_principal(request)
@@ -110,7 +112,7 @@ def subscribe_user_to_marketing_email(
 
 
 @put("/user/marketing/unsubscribe", status_code=HTTPStatus.NO_CONTENT, tags=["User"])
-def unsubscribe_user_from_marketing_email(
+async def unsubscribe_user_from_marketing_email(
     request: Request, data: _UpdateMarketingRequest
 ) -> None:
     principal: Final = get_principal(request)

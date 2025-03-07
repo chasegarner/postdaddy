@@ -58,3 +58,10 @@ def backfill_subreddit_autocomplete(request: Request, subreddit_name: str):
     ) = reddit_indexing_controller.force_request_subreddit_autocomplete(subreddit_name)
 
     return {"status": {"nsfw": nsfw_data["status"], "sfw": sfw_data["status"]}}
+
+
+ROUTES = (
+    backfill_subreddit_insights,
+    backfill_subreddit_rules,
+    backfill_subreddit_autocomplete,
+)

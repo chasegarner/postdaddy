@@ -28,7 +28,7 @@ class GetSignedUploadUrlErrorResponse(TypedDict):
 
 # TODO (UC migration): This is too tied to uploadcare
 @get("/content/upload", status_code=HTTPStatus.OK, tags=["Content"])
-def get_signed_upload_url(
+async def get_signed_upload_url(
     request: Request,
 ) -> GetSignedUploadUrlSuccessResponse | Response[GetSignedUploadUrlErrorResponse]:
     principal: Final = get_principal(request)
@@ -55,7 +55,7 @@ class ContentResponse(TypedDict):
 
 
 @put("/content/{file_id:str}/filename", status_code=HTTPStatus.OK, tags=["Content"])
-def update_content_filename(
+async def update_content_filename(
     request: Request, file_id: str, data: UpdateContentFilenameRequest
 ) -> ContentResponse:
     principal: Final = get_principal(request)
@@ -76,7 +76,7 @@ class AddContentTagResponse(TypedDict):
 
 
 @post("/content/{file_id:str}/tags", status_code=HTTPStatus.OK, tags=["Content"])
-def add_content_tag(
+async def add_content_tag(
     request: Request, file_id: str, data: UpdateContentTagRequest
 ) -> AddContentTagResponse:
     principal: Final = get_principal(request)
@@ -89,7 +89,7 @@ class DeleteContentTagResponse(TypedDict):
 
 
 @delete("/content/{file_id:str}/tags", status_code=HTTPStatus.OK, tags=["Content"])
-def delete_content_tag(
+async def delete_content_tag(
     request: Request, file_id: str, data: UpdateContentTagRequest
 ) -> DeleteContentTagResponse:
     principal: Final = get_principal(request)
@@ -106,7 +106,7 @@ class UpdateContentCommentRequest(Struct, frozen=True):
 
 
 @put("/content/{file_id:str}/comment", status_code=HTTPStatus.OK, tags=["Content"])
-def update_content_comment(
+async def update_content_comment(
     request: Request, file_id: str, data: UpdateContentCommentRequest
 ) -> ContentResponse:
     principal: Final = get_principal(request)
@@ -123,7 +123,7 @@ class UpdateContentClassificationRequest(Struct, frozen=True):
 @put(
     "/content/{file_id:str}/classification", status_code=HTTPStatus.OK, tags=["Content"]
 )
-def update_content_classification(
+async def update_content_classification(
     request: Request, file_id: str, data: UpdateContentClassificationRequest
 ) -> ContentResponse:
     principal: Final = get_principal(request)
@@ -145,7 +145,7 @@ class _GetAllContentRequest(TypedDict):
 
 # @router.authorized_route("/content/all", method=HttpMethod.GET)
 @get("/content/all")
-def get_all_content(request: Request):
+async def get_all_content(request: Request):
     principal: Final = get_principal(request)
     params = trycast(_GetAllContentRequest, request.query_params)
 
@@ -188,7 +188,7 @@ class _GetAllContentSubsequent(TypedDict):
 
 # @router.authorized_route("/content/all/more", method=HttpMethod.GET)
 @get("/content/all/more")
-def get_all_content_subsequent(request: Request):
+async def get_all_content_subsequent(request: Request):
     principal: Final = get_principal(request)
     params = trycast(_GetAllContentSubsequent, request.query_params)
 
@@ -202,7 +202,7 @@ def get_all_content_subsequent(request: Request):
 
 
 @get("/content/{file_id:str}", status_code=HTTPStatus.OK, tags=["Content"])
-def get_content(request: Request, file_id: str) -> ContentResponse:
+async def get_content(request: Request, file_id: str) -> ContentResponse:
     principal: Final = get_principal(request)
 
     file_info = files_controller.get_single_file(principal, file_id)
@@ -221,7 +221,9 @@ class _CheckFileDependencyRequest(Struct, frozen=True):
 
 # @router.authorized_route("/content/pre-delete", method=HttpMethod.DELETE)
 @delete("/content/pre-delete")
-def check_for_file_dependencies(request: Request, data: _CheckFileDependencyRequest):
+async def check_for_file_dependencies(
+    request: Request, data: _CheckFileDependencyRequest
+):
     principal: Final = get_principal(request)
     file_id_to_dep_counts = files_controller.check_content_files_for_dependencies(
         principal, data.files
@@ -249,7 +251,7 @@ class _DeleteFilesRequest(Struct, frozen=True):
 
 # @router.authorized_route("/content", method=HttpMethod.DELETE)
 @delete("/content")
-def delete_files(request: Request, data: _DeleteFilesRequest):
+async def delete_files(request: Request, data: _DeleteFilesRequest):
     principal: Final = get_principal(request)
     files_controller.delete_content_files(principal, data.files)
     return {"files": data.files}
@@ -260,7 +262,7 @@ class AllTagsResponse(TypedDict):
 
 
 @get("/content/tags", status_code=HTTPStatus.OK, tags=["Content"])
-def get_all_content_tags(request: Request) -> AllTagsResponse:
+async def get_all_content_tags(request: Request) -> AllTagsResponse:
     principal: Final = get_principal(request)
     tags = files_controller.get_all_content_tags(principal)
     return {"tags": tags}
@@ -272,7 +274,7 @@ class _GetUploadStatusRequest(TypedDict):
 
 # @router.authorized_route("/content/upload/status", method=HttpMethod.GET)
 @get("/content/upload/status")
-def get_upload_status(request: Request):
+async def get_upload_status(request: Request):
     principal: Final = get_principal(request)
     params = trycast(_GetUploadStatusRequest, request.query_params)
 

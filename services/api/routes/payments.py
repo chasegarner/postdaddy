@@ -26,7 +26,7 @@ logger: Final = logging.getLogger(__name__)
 
 
 @get("/public/subscription/prices", status_code=HTTPStatus.OK)
-def get_public_prices(_request: Request):
+async def get_public_prices(_request: Request):
     (
         price_data,
         all_plan_features,
@@ -35,7 +35,7 @@ def get_public_prices(_request: Request):
 
 
 @get("/subscription/prices", status_code=HTTPStatus.OK)
-def get_authorized_prices(request: Request):
+async def get_authorized_prices(request: Request):
     principal: Final = get_principal(request)
     (
         price_data,
@@ -45,7 +45,7 @@ def get_authorized_prices(request: Request):
 
 
 @get("/subscription/update/prices", status_code=HTTPStatus.OK)
-def get_prices_for_user(request: Request):
+async def get_prices_for_user(request: Request):
     principal: Final = get_principal(request)
     try:
         (
@@ -69,7 +69,7 @@ class _InitiateSubscriptionRequest(TypedDict):
 
 # @router.authorized_route("/subscription/initiate", method=HttpMethod.GET)
 @get("/subscription/initiate")
-def initiate_subscription(request: Request):
+async def initiate_subscription(request: Request):
     principal: Final = get_principal(request)
     params = trycast(_InitiateSubscriptionRequest, request.query_params)
     if not params:
@@ -96,7 +96,7 @@ def initiate_subscription(request: Request):
 
 # @router.authorized_route("/subscription/comp", method=HttpMethod.GET)
 @get("/subscription/comp")
-def get_complimentary_subscription(request: Request):
+async def get_complimentary_subscription(request: Request):
     principal: Final = get_principal(request)
     try:
         offer_details = (
@@ -145,7 +145,7 @@ class _CancelSubscriptionRequest(Struct, frozen=True):
 
 # @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
 @put("/subscription/cancel")
-def cancel_subscription(request: Request, data: _CancelSubscriptionRequest):
+async def cancel_subscription(request: Request, data: _CancelSubscriptionRequest):
     principal: Final = get_principal(request)
     try:
         churn_code = ChurnCode(data.code)
@@ -170,7 +170,7 @@ def cancel_subscription(request: Request, data: _CancelSubscriptionRequest):
 
 # @router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
 @put("/subscription/cancel/undo")
-def undo_cancel_subscription(request: Request):
+async def undo_cancel_subscription(request: Request):
     principal: Final = get_principal(request)
     try:
         payments_controller.resume_subscription(principal)
@@ -197,7 +197,7 @@ def undo_cancel_subscription(request: Request):
 
 # @router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
 @get("/subscription/payment/change")
-def get_update_payment_method_url(request: Request):
+async def get_update_payment_method_url(request: Request):
     principal: Final = get_principal(request)
     try:
         update_url = payments_controller.get_update_payment_method_url(principal)
@@ -209,7 +209,7 @@ def get_update_payment_method_url(request: Request):
 
 # @router.authorized_route("/subscription/payment/next", method=HttpMethod.GET)
 @get("/subscription/payment/next")
-def get_next_payment(request: Request):
+async def get_next_payment(request: Request):
     principal: Final = get_principal(request)
     try:
         next_update_price = payments_controller.get_next_update_price(principal)
@@ -228,7 +228,7 @@ class _UpdateSubscriptionRequest(Struct, frozen=True):
 
 # @router.authorized_route("/subscription/update", method=HttpMethod.PUT)
 @put("/subscription/update")
-def update_subscription(request: Request, data: _UpdateSubscriptionRequest):
+async def update_subscription(request: Request, data: _UpdateSubscriptionRequest):
     principal: Final = get_principal(request)
     try:
         update_data = payments_controller.update_subscription(
@@ -263,14 +263,14 @@ def update_subscription(request: Request, data: _UpdateSubscriptionRequest):
 
 # @router.authorized_route("/subscription/payment", method=HttpMethod.GET)
 @get("/subscription/payment")
-def get_payment_method(request: Request):
+async def get_payment_method(request: Request):
     principal: Final = get_principal(request)
     return success({"card": payments_controller.get_payment_method(principal)})
 
 
 # @router.authorized_route("/subscription/confirm", method=HttpMethod.GET)
 @get("/subscription/confirm")
-def confirm_subscription(request: Request):
+async def confirm_subscription(request: Request):
     principal: Final = get_principal(request)
     return success({"confirmed": payments_controller.is_subscription_active(principal)})
 

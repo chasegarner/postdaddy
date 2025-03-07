@@ -24,7 +24,7 @@ logger: Final = logging.getLogger(__name__)
 
 # @router.authorized_route("/reddit/posts/import", method=HttpMethod.GET)
 @get("/reddit/posts/import")
-def get_imported_posts(request: Request):
+async def get_imported_posts(request: Request):
     principal: Final = get_principal(request)
     import_request = import_csv.validate_get_csv_import_results_request(
         request.query_params
@@ -56,7 +56,7 @@ class _GetBestTimesRequest(Struct, frozen=True):
 
 # @router.authorized_route("/reddit/posts/import/select", method=HttpMethod.POST)
 @post("/reddit/posts/import/select")
-def reload_pending_posts(request: Request, data: _GetBestTimesRequest):
+async def reload_pending_posts(request: Request, data: _GetBestTimesRequest):
     principal: Final = get_principal(request)
 
     timezone = resolve_timezone(

@@ -20,25 +20,17 @@ from litestar.openapi.plugins import ScalarRenderPlugin
 from litestar.openapi.spec import Components, SecurityScheme, Tag
 from mangum import Mangum
 
-from api.routes import content, context, payments, uploads, user
-from api.routes.admin import (
-    internal_analytics,
-    payments as admin_payments,
-    user as admin_user,
+from api.routes import (
+    admin as admin_routes,
+    content,
+    context,
+    payments,
+    reddit as reddit_routes,
+    redgifs as redgifs_routes,
+    tiktok as tiktok_routes,
+    uploads,
+    user,
 )
-from api.routes.reddit import (
-    account as admin_reddit_account,
-    account as reddit_account,
-    analytics,
-    dynamic,
-    imports,
-    indexing,
-    indexing as admin_indexing,
-    posts,
-    subreddits,
-)
-from api.routes.redgifs import account as redgifs_account
-from api.routes.tiktok import account as tiktok_account
 from shared.common_routing import EXCEPTION_HANDLERS
 from shared.environment import get_application_stage_name
 from shared.types import LambdaApiGatewayEvent, LambdaContext
@@ -56,28 +48,29 @@ tracer: Final = Tracer(service="MainApiService")
 app = Litestar(
     route_handlers=tuple(
         itertools.chain(
+            # Base Endpoints
             content.ROUTES,
             context.ROUTES,
-            # internal_analytics.ROUTES,
-            # payments.ROUTES,
-            # uploads.ROUTES,
+            payments.ROUTES,
+            uploads.ROUTES,
             user.ROUTES,
-            reddit_account.ROUTES,
-            # admin.ROUTES,
-            # analytics.ROUTES,
-            # dynamic.ROUTES,
-            # imports.ROUTES,
-            # indexing.ROUTES,
-            # posts.ROUTES,
-            # subreddits.ROUTES,
-            redgifs_account.ROUTES,
-            tiktok_account.ROUTES if _STAGE_NAME != "prod" else [],
+            # Reddit Endpoints
+            reddit_routes.account.ROUTES,
+            reddit_routes.analytics.ROUTES,
+            reddit_routes.dynamic.ROUTES,
+            reddit_routes.imports.ROUTES,
+            reddit_routes.indexing.ROUTES,
+            reddit_routes.posts.ROUTES,
+            reddit_routes.subreddits.ROUTES,
+            # Other 3P Endpoints
+            redgifs_routes.account.ROUTES,
+            tiktok_routes.account.ROUTES if _STAGE_NAME != "prod" else [],
             # Admin Endpoints
-            # internal_analytics.ROUTES,
-            # admin_payments.ROUTES,
-            # admin_user.ROUTES,
-            # admin_reddit_account.ROUTES,
-            # admin_indexing.ROUTES,
+            admin_routes.internal_analytics.ROUTES,
+            admin_routes.payments.ROUTES,
+            admin_routes.user.ROUTES,
+            admin_routes.reddit.account.ROUTES,
+            admin_routes.reddit.indexing.ROUTES,
         )
     ),
     exception_handlers=EXCEPTION_HANDLERS,
@@ -144,6 +137,7 @@ app = Litestar(
         if _STAGE_NAME != "prod"
         else None
     ),
+    logging_config=None,
 )
 
 asgi_handler = Mangum(cast(Any, app), lifespan="off")

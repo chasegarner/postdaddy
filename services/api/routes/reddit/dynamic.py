@@ -14,7 +14,7 @@ from shared.util import is_none_or_empty_string
 
 # @router.authorized_route("/reddit/subreddit/rules", method=HttpMethod.GET)
 @get("/reddit/subreddit/rules")
-def get_subreddit_rules(request: Request):
+async def get_subreddit_rules(request: Request):
     principal: Final = get_principal(request)
     subreddit_name, reddit_account_name = _get_params(request)
 
@@ -40,7 +40,7 @@ class GetLinkFlairRequest(TypedDict):
 
 # @router.authorized_route("/reddit/subreddit/link-flair", method=HttpMethod.GET)
 @get("/reddit/subreddit/link-flair")
-def get_link_flair(request: Request):
+async def get_link_flair(request: Request):
     principal: Final = get_principal(request)
     subreddit_name, account_name = _get_params(request)
 
@@ -71,7 +71,7 @@ class _GetWarningsForPostRequest(TypedDict):
 
 # @router.authorized_route("/reddit/warnings", method=HttpMethod.GET)
 @get("/reddit/warnings", status_code=HTTPStatus.OK)
-def get_warnings_for_post(request: Request):
+async def get_warnings_for_post(request: Request):
     principal: Final = get_principal(request)
     params = trycast(_GetWarningsForPostRequest, request.query_params)
     if params is None:
@@ -100,7 +100,7 @@ class _GetWarningsForBulkPost(Struct, frozen=True):
 # Otherwise, use the primary endpoint to update warnings for an individual post
 # @router.authorized_route("/reddit/warnings/bulk", method=HttpMethod.POST)
 @post("/reddit/warnings/bulk")
-def get_warnings_for_bulk_post(request: Request, data: _GetWarningsForBulkPost):
+async def get_warnings_for_bulk_post(request: Request, data: _GetWarningsForBulkPost):
     principal: Final = get_principal(request)
     warnings = controller.get_reddit_post_warnings_for_bulk_posts(
         principal,

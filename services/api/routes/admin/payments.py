@@ -45,7 +45,7 @@ class _RevokeComplimentarySubscriptionOfferRequest(Struct, frozen=True):
 #     "/admin/subscription/comp", method=HttpMethod.DELETE, authorizer=is_admin
 # )
 @delete("/admin/subscription/comp")
-def revoke_complimentary_subscription_offer(
+async def revoke_complimentary_subscription_offer(
     request: Request,
     data: _RevokeComplimentarySubscriptionOfferRequest,
 ):
@@ -99,7 +99,7 @@ class _RevokeSubscriptionPricingTierLock(Struct, frozen=True):
 #     "/admin/subscription/tier", method=HttpMethod.DELETE, authorizer=is_admin
 # )
 @delete("/admin/subscription/tier")
-def revoke_subscription_tier_lock(
+async def revoke_subscription_tier_lock(
     request: Request, data: _RevokeSubscriptionPricingTierLock
 ):
     principal: Final = get_principal(request)

@@ -16,7 +16,9 @@ from shared.types import (
 
 
 @post("/tiktok/connect-account", status_code=HTTPStatus.ACCEPTED, tags=["TikTok"])
-def stage_tiktok_account_connection(request: Request) -> SocialAccountConnectionUri:
+async def stage_tiktok_account_connection(
+    request: Request,
+) -> SocialAccountConnectionUri:
     principal: Final = get_principal(request)
     redirect_url = controller.initiate_connect_tiktok_account(principal)
     return {"redirect_uri": redirect_url}
@@ -27,7 +29,7 @@ def stage_tiktok_account_connection(request: Request) -> SocialAccountConnection
 #     method=HttpMethod.GET,
 # )
 @get("/tiktok/interactive/accept-connection", tags=["TikTok"])
-def connect_tiktok_account(request: Request):
+async def connect_tiktok_account(request: Request):
     if get_application_stage_name() == "prod":
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "")
     config = get_app_config()
@@ -45,7 +47,7 @@ def connect_tiktok_account(request: Request):
 
 
 @delete("/tiktok/account/{id:str}/preview", status_code=HTTPStatus.OK, tags=["TikTok"])
-def check_for_pending_posts_before_deleting_connection(
+async def check_for_pending_posts_before_deleting_connection(
     _request: Request,
 ) -> PendingScheduledPostCount:
     # TODO: Check for scheduled TikTok posts to warn user before disconnecting account
@@ -56,7 +58,7 @@ def check_for_pending_posts_before_deleting_connection(
 
 
 @delete("/tiktok/account/{id_:str}", status_code=HTTPStatus.OK, tags=["TikTok"])
-def delete_tiktok_account_connection(
+async def delete_tiktok_account_connection(
     request: Request, id_: str
 ) -> SocialAccountDeletionConfirmation:
     if get_application_stage_name() == "prod":

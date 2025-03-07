@@ -13,7 +13,7 @@ from shared.routing import ErrorResponse, success
 #     "/admin/entity/find", method=HttpMethod.GET, authorizer=is_admin
 # )
 @get("/admin/entity/find/{id_:str}", tags=["User"])
-def find_entity_id_or_email(request: Request, id_: str):
+async def find_entity_id_or_email(request: Request, id_: str):
     principal: Final = get_principal(request)
     if not is_admin(principal):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
@@ -28,7 +28,7 @@ def find_entity_id_or_email(request: Request, id_: str):
 
 # @router.authorized_route("/admin/user/ban", method=HttpMethod.PUT, authorizer=is_admin)
 @put("/admin/user/{user_id:str}/ban", tags=["User"])
-def ban_user(request: Request, user_id: str):
+async def ban_user(request: Request, user_id: str):
     principal: Final = get_principal(request)
     if not is_admin(principal):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
@@ -45,7 +45,7 @@ def ban_user(request: Request, user_id: str):
 #     "/admin/user/unban", method=HttpMethod.PUT, authorizer=is_admin
 # )
 @put("/admin/user/{user_id:str}/unban", tags=["User"])
-def unban_user(request: Request, user_id: str):
+async def unban_user(request: Request, user_id: str):
     principal: Final = get_principal(request)
     if not is_admin(principal):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")

@@ -27,7 +27,9 @@ from shared.types import (
 
 
 @post("/reddit/connect-account", status_code=HTTPStatus.ACCEPTED, tags=["Reddit"])
-def stage_reddit_account_connection(request: Request) -> SocialAccountConnectionUri:
+async def stage_reddit_account_connection(
+    request: Request,
+) -> SocialAccountConnectionUri:
     principal: Final = get_principal(request)
     redirect_url = controller.initiate_connect_reddit_account(principal)
     return {"redirect_uri": redirect_url}
@@ -39,7 +41,7 @@ def stage_reddit_account_connection(request: Request) -> SocialAccountConnection
 #     principal_builder=build_principal_from_account_connection_response,
 # )
 @get("/reddit/interactive/accept-connection", tags=["Reddit"])
-def connect_reddit_account(request: Request):
+async def connect_reddit_account(request: Request):
     # TODO (WSGI): Can we use the "data" parameter for this?
     data = _validate_reddit_response(request)
 
@@ -88,7 +90,7 @@ def _validate_reddit_response(request: Request):
 @delete(
     "/reddit/account/{username:str}/preview", status_code=HTTPStatus.OK, tags=["Reddit"]
 )
-def check_for_pending_posts_before_removing_connection(
+async def check_for_pending_posts_before_removing_connection(
     request: Request,
     username: str,
 ) -> PendingScheduledPostCount:
@@ -101,7 +103,7 @@ def check_for_pending_posts_before_removing_connection(
 
 
 @delete("/reddit/account/{username:str}", status_code=HTTPStatus.OK, tags=["Reddit"])
-def delete_reddit_account_connection(
+async def delete_reddit_account_connection(
     request: Request, username: str
 ) -> SocialAccountDeletionConfirmation:
     principal: Final = get_principal(request)
@@ -114,7 +116,7 @@ def delete_reddit_account_connection(
     "/reddit/account/{reddit_username:str}/link/redgifs/account/{redgifs_username}",
     tags=["Reddit", "RedGIFs"],
 )
-def link_redgifs_account_to_reddit_account(
+async def link_redgifs_account_to_reddit_account(
     request: Request,
     reddit_username: str,
     redgifs_username: str,
@@ -129,7 +131,7 @@ def link_redgifs_account_to_reddit_account(
 
 # @router.authorized_route("/reddit/account/link/redgifs", method=HttpMethod.DELETE)
 @delete("/reddit/account/{reddit_username:str}/link/redgifs", tags=["Reddit"])
-def unlink_redgifs_account_from_reddit_account(
+async def unlink_redgifs_account_from_reddit_account(
     request: Request,
     reddit_username: str,
 ):
@@ -140,7 +142,7 @@ def unlink_redgifs_account_from_reddit_account(
 
 # @router.authorized_route("/reddit/account/settings", method=HttpMethod.GET)
 @get("/reddit/account/{username:str}/settings", tags=["Reddit"])
-def get_reddit_account_settings(request: Request, username: str):
+async def get_reddit_account_settings(request: Request, username: str):
     principal: Final = get_principal(request)
 
     return success(

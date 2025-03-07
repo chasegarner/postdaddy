@@ -23,7 +23,7 @@ class SubredditDataRequest(TypedDict):
 
 # @router.authorized_route("/reddit/data/subreddit/all", method=HttpMethod.GET)
 @get("/reddit/data/subreddit/{subreddit_name:str}/all")
-def get_subreddit_data(request: Request, subreddit_name: str):
+async def get_subreddit_data(request: Request, subreddit_name: str):
     _principal: Final = get_principal(request)
     query = trycast(SubredditDataRequest, request.query_params)
     if query is None:
@@ -39,7 +39,7 @@ class SubredditMetadataRequest(TypedDict):
 
 # @router.authorized_route("/reddit/data/subreddit/attributes", method=HttpMethod.GET)
 @get("/reddit/data/subreddit/{subreddit_name:str}/attributes")
-def get_subreddit_attributes(request: Request, subreddit_name: str):
+async def get_subreddit_attributes(request: Request, subreddit_name: str):
     _principal: Final = get_principal(request)
     return reddit_indexing_controller.get_subreddit_attributes(subreddit_name)
 
@@ -53,7 +53,7 @@ class InspirationPage(TypedDict):
 
 # @router.authorized_route("/reddit/data/subreddit/inspiration", method=HttpMethod.GET)
 @get("/reddit/data/subreddit/{subreddit_name:str}/inspiration")
-def get_subreddit_inspiration_data(request: Request, subreddit_name: str):
+async def get_subreddit_inspiration_data(request: Request, subreddit_name: str):
     _principal: Final = get_principal(request)
     query = trycast(InspirationPage, request.query_params)
     if query is None:
@@ -94,7 +94,7 @@ class RedditorDataRequest(TypedDict):
 
 # @router.authorized_route("/reddit/data/redditor/all", method=HttpMethod.GET)
 @get("/reddit/data/redditor/{username:str}/all")
-def get_user_data(request: Request, username: str):
+async def get_user_data(request: Request, username: str):
     _principal: Final = get_principal(request)
     return reddit_indexing_controller.get_redditor_data(username)
 
@@ -105,7 +105,7 @@ class GetBestTimesRequest(TypedDict):
 
 # @router.authorized_route("/reddit/data/subreddit/times", method=HttpMethod.GET)
 @get("/reddit/data/subreddit/{subreddit_name:str}/times")
-def get_subreddit_times(request: Request, subreddit_name: str):
+async def get_subreddit_times(request: Request, subreddit_name: str):
     principal: Final = get_principal(request)
     query = trycast(GetBestTimesRequest, request.query_params)
     if not query:
@@ -124,7 +124,7 @@ class SubredditAutocompleteRequest(TypedDict):
 
 # @router.route("/public/reddit/data/subreddit/autocomplete", method=HttpMethod.GET)
 @get("/public/reddit/data/subreddit/autocomplete")
-def get_subreddit_autocompletions(request: Request):
+async def get_subreddit_autocompletions(request: Request):
     query = trycast(SubredditAutocompleteRequest, request.query_params)
     if query is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")

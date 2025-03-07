@@ -18,7 +18,7 @@ class _UploadedContentRequest(Struct, frozen=True):
 
 # @router.authorized_route("/upload/data", method=HttpMethod.GET)
 @get("/upload/data")
-def get_uploaded_content_data(request: Request, data: _UploadedContentRequest):
+async def get_uploaded_content_data(request: Request, data: _UploadedContentRequest):
     principal: Final = get_principal(request)
 
     info = controller.get_uploaded_content_data(
@@ -37,7 +37,7 @@ def get_uploaded_content_data(request: Request, data: _UploadedContentRequest):
 
 # @router.authorized_route("/upload/delete", method=HttpMethod.DELETE)
 @delete("/upload/delete")
-def delete_uploaded_content(request: Request, data: _UploadedContentRequest):
+async def delete_uploaded_content(request: Request, data: _UploadedContentRequest):
     principal: Final = get_principal(request)
 
     controller.delete_uploaded_content(

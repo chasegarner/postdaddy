@@ -12,7 +12,9 @@ from shared.types import SocialAccountConnectionUri, SocialAccountDeletionConfir
 
 
 @post("/redgifs/connect-account", status_code=HTTPStatus.ACCEPTED, tags=["RedGIFs"])
-def stage_redgifs_account_connection(request: Request) -> SocialAccountConnectionUri:
+async def stage_redgifs_account_connection(
+    request: Request,
+) -> SocialAccountConnectionUri:
     principal: Final = get_principal(request)
     redirect_url = controller.initiate_connect_redgifs_account(principal)
     return {"redirect_uri": redirect_url}
@@ -23,7 +25,7 @@ def stage_redgifs_account_connection(request: Request) -> SocialAccountConnectio
 #     method=HttpMethod.GET,
 # )
 @get("/redgifs/interactive/accept-connection")
-def connect_redgifs_account(request: Request):
+async def connect_redgifs_account(request: Request):
     config = get_app_config()
     try:
         user = controller.connect_redgifs_account(
@@ -44,7 +46,7 @@ class _DeleteRedgifsAccountConnectionRequest(Struct, frozen=True):
 
 
 @delete("/redgifs/account", status_code=HTTPStatus.OK, tags=["RedGIFs"])
-def delete_redgifs_account_connection(
+async def delete_redgifs_account_connection(
     request: Request, data: _DeleteRedgifsAccountConnectionRequest
 ) -> SocialAccountDeletionConfirmation:
     principal: Final = get_principal(request)
@@ -53,7 +55,7 @@ def delete_redgifs_account_connection(
 
 
 @get("/redgifs/account/{username:str}/settings", status_code=HTTPStatus.OK)
-def get_redgifs_account_settings(request: Request, username: str):
+async def get_redgifs_account_settings(request: Request, username: str):
     principal: Final = get_principal(request)
     return {"settings": controller.get_redgifs_account_settings(principal, username)}
 
@@ -64,7 +66,7 @@ class _LinkRedgifsAccountToSocialAccountsRequest(Struct, frozen=True):
 
 # @router.authorized_route("/redgifs/account/link", method=HttpMethod.PUT)
 @put("/redgifs/account/{username:str}/link")
-def link_redgifs_account_to_social_accounts(
+async def link_redgifs_account_to_social_accounts(
     request: Request, username: str, data: _LinkRedgifsAccountToSocialAccountsRequest
 ):
     principal: Final = get_principal(request)

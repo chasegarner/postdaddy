@@ -21,7 +21,7 @@ logger: Final = logging.getLogger(__name__)
 
 # @router.authorized_route("/reddit/posts", method=HttpMethod.GET)
 @get("/reddit/posts")
-def get_posts(request: Request):
+async def get_posts(request: Request):
     post_request = get_posts_request.validate_get_posts_request(request.query_params)
     principal: Final = get_principal(request)
 
@@ -44,7 +44,7 @@ def get_posts(request: Request):
 
 
 @get("/reddit/post/{post_id:str}")
-def get_post(request: Request, post_id: str):
+async def get_post(request: Request, post_id: str):
     principal: Final = get_principal(request)
     post = controller.get_standalone_post(principal, post_id)
 
@@ -60,7 +60,7 @@ class _GetAccountFiltersRequest(TypedDict):
 
 # @router.authorized_route("/reddit/accounts", method=HttpMethod.GET)
 @get("/reddit/accounts")
-def get_account_filters(request: Request):
+async def get_account_filters(request: Request):
     principal: Final = get_principal(request)
     params = trycast(_GetAccountFiltersRequest, request.query_params)
     if not params:
@@ -206,7 +206,7 @@ async def edit_draft_post(request: Request, draft_id: str):
 
 # @router.authorized_route("/reddit/posts", method=HttpMethod.DELETE)
 @delete("/reddit/post/{post_id:str}")
-def delete_scheduled_post(request: Request, post_id: str):
+async def delete_scheduled_post(request: Request, post_id: str):
     principal: Final = get_principal(request)
 
     try:
@@ -223,7 +223,7 @@ def delete_scheduled_post(request: Request, post_id: str):
 
 # @router.authorized_route("/reddit/posts/all", method=HttpMethod.DELETE)
 @delete("/reddit/posts")
-def delete_all_scheduled_posts(request: Request):
+async def delete_all_scheduled_posts(request: Request):
     principal: Final = get_principal(request)
     controller.request_delete_all_scheduled_posts(principal)
     return respond(HTTPStatus.ACCEPTED, {"status": "enqueued"})

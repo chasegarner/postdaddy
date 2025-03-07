@@ -13,7 +13,7 @@ from shared.tc import trycast
 
 # @router.authorized_route("/reddit/subreddits/list/drafts", method=HttpMethod.GET)
 @get("/reddit/subreddits/list/drafts")
-def get_draft_subreddit_filters(request: Request):
+async def get_draft_subreddit_filters(request: Request):
     principal: Final = get_principal(request)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.DRAFT, limit=15
@@ -24,7 +24,7 @@ def get_draft_subreddit_filters(request: Request):
 
 # @router.authorized_route("/reddit/subreddits/list/scheduled", method=HttpMethod.GET)
 @get("/reddit/subreddits/list/scheduled")
-def get_scheduled_subreddit_filters(request: Request):
+async def get_scheduled_subreddit_filters(request: Request):
     principal: Final = get_principal(request)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.SCHEDULED, limit=15
@@ -35,7 +35,7 @@ def get_scheduled_subreddit_filters(request: Request):
 
 # @router.authorized_route("/reddit/subreddits/list/attention", method=HttpMethod.GET)
 @get("/reddit/subreddits/list/attention")
-def get_attention_subreddit_filters(request: Request):
+async def get_attention_subreddit_filters(request: Request):
     principal: Final = get_principal(request)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.ATTENTION, limit=15
@@ -46,7 +46,7 @@ def get_attention_subreddit_filters(request: Request):
 
 # @router.authorized_route("/reddit/subreddits/list/completed", method=HttpMethod.GET)
 @get("/reddit/subreddits/list/completed")
-def get_completed_subreddit_filters(request: Request):
+async def get_completed_subreddit_filters(request: Request):
     principal: Final = get_principal(request)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.COMPLETED, limit=15
@@ -61,7 +61,7 @@ class BasicSubredditRequest(Struct, frozen=True):
 
 # @router.authorized_route("/reddit/subreddits/info", method=HttpMethod.GET)
 @get("/reddit/subreddit/{subreddit_name:str}/info")
-def get_subreddit_info_for_user(request: Request, subreddit_name: str):
+async def get_subreddit_info_for_user(request: Request, subreddit_name: str):
     principal: Final = get_principal(request)
     data = controller.get_subreddit_data_for_user(principal, subreddit_name)
 
@@ -70,7 +70,7 @@ def get_subreddit_info_for_user(request: Request, subreddit_name: str):
 
 # @router.authorized_route("/reddit/subreddits/favorite", method=HttpMethod.PUT)
 @put("/reddit/subreddits/favorite")
-def set_subreddit_as_favorite(request: Request, data: BasicSubredditRequest):
+async def set_subreddit_as_favorite(request: Request, data: BasicSubredditRequest):
     principal: Final = get_principal(request)
 
     try:
@@ -83,7 +83,7 @@ def set_subreddit_as_favorite(request: Request, data: BasicSubredditRequest):
 
 # @router.authorized_route("/reddit/subreddits/unfavorite", method=HttpMethod.PUT)
 @put("/reddit/subreddits/unfavorite")
-def set_subreddit_as_unfavorited(request: Request, data: BasicSubredditRequest):
+async def set_subreddit_as_unfavorited(request: Request, data: BasicSubredditRequest):
     principal: Final = get_principal(request)
 
     try:
@@ -103,7 +103,7 @@ class _GetSubredditAutocompletionsRequest(TypedDict):
 
 # @router.authorized_route("/reddit/subreddits/autocomplete", method=HttpMethod.GET)
 @get("/reddit/subreddits/autocomplete")
-def get_subreddit_autocompletions(request: Request):
+async def get_subreddit_autocompletions(request: Request):
     principal: Final = get_principal(request)
     params = trycast(_GetSubredditAutocompletionsRequest, request.query_params)
 
