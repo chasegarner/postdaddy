@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 import logging
-from typing import Final, Literal, ReadOnly, TypedDict, cast
+from typing import Final, Literal, Protocol, ReadOnly, TypedDict, cast
 
 from shared.content.filesystem import ContentFilesystem, FileRecord
 from shared.principal import Principal
@@ -67,8 +67,21 @@ class NewPostWarningInfo(TypedDict):
     scheduled_date: ReadOnly[str | None]
 
 
+class WarningStrategy(Protocol):
+    def check(
+        self,
+        principal: Principal,
+        *,
+        new_post: NewPostWarningInfo,
+        existing_post: RedditPost | None,
+        subscription: Subscription | None,
+        new_file_info: FileRecord | None,
+        media_destination: RedditMediaUploadDestination | None,
+    ) -> PostWarning | None: ...
+
+
 @dataclass(frozen=True)
-class ContentPreviouslyUsedStrategy:
+class ContentPreviouslyUsedStrategy(WarningStrategy):
     reddit_metadata_manager: RedditMetadataManager
 
     def check(
@@ -110,7 +123,7 @@ class ContentPreviouslyUsedStrategy:
 
 
 @dataclass(frozen=True)
-class ContentPreviouslyPostedToSubredditStrategy:
+class ContentPreviouslyPostedToSubredditStrategy(WarningStrategy):
     reddit_metadata_manager: RedditMetadataManager
 
     def check(
@@ -149,7 +162,7 @@ class ContentPreviouslyPostedToSubredditStrategy:
 
 
 @dataclass(frozen=True)
-class VideoTooLongForRedgifsStrategy:
+class VideoTooLongForRedgifsStrategy(WarningStrategy):
     def check(
         self,
         principal: Principal,
@@ -183,7 +196,7 @@ class VideoTooLongForRedgifsStrategy:
 
 
 @dataclass(frozen=True)
-class NoRedgifsAccountLinkedToRedditAccountStrategy:
+class NoRedgifsAccountLinkedToRedditAccountStrategy(WarningStrategy):
     reddit_connections_accessor: RedditConnectionsAccessor
 
     def check(
@@ -229,7 +242,7 @@ class NoRedgifsAccountLinkedToRedditAccountStrategy:
 
 
 @dataclass(frozen=True)
-class PostScheduledWithin24HoursInTheSameSubredditStrategy:
+class PostScheduledWithin24HoursInTheSameSubredditStrategy(WarningStrategy):
     post_scheduler: RedditScheduler
 
     def check(
@@ -272,7 +285,7 @@ class PostWarningsPipeline:
     ):
         self._content_filesystem = content_filesystem
         self._reddit_validator = reddit_validator
-        self._strategies = [
+        self._strategies: list[WarningStrategy] = [
             ContentPreviouslyUsedStrategy(reddit_metadata_manager),
             ContentPreviouslyPostedToSubredditStrategy(reddit_metadata_manager),
             VideoTooLongForRedgifsStrategy(),

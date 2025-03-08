@@ -4,68 +4,87 @@ from typing import Final, NotRequired, ReadOnly, TypedDict
 from litestar import Request, get, put
 from msgspec import Struct
 
+from api.model import SuccessResponse
 from api.router import controller, get_principal
 from shared.error import ResourceNotFoundError
 from shared.post_model import LifecycleStatus
-from shared.routing import ErrorResponse, success
+from shared.reddit.subreddits import UserVisibleSubredditData
+from shared.routing import ErrorResponse
 from shared.tc import trycast
 
 
-# @router.authorized_route("/reddit/subreddits/list/drafts", method=HttpMethod.GET)
+class FiltersResponse(TypedDict):
+    filters: list[str]
+
+
 @get("/reddit/subreddits/list/drafts")
-async def get_draft_subreddit_filters(request: Request):
+async def get_draft_subreddit_filters(
+    request: Request,
+) -> SuccessResponse[FiltersResponse]:
     principal: Final = get_principal(request)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.DRAFT, limit=15
     )
 
-    return success({"filters": results})
+    return SuccessResponse(data={"filters": results})
 
 
-# @router.authorized_route("/reddit/subreddits/list/scheduled", method=HttpMethod.GET)
 @get("/reddit/subreddits/list/scheduled")
-async def get_scheduled_subreddit_filters(request: Request):
+async def get_scheduled_subreddit_filters(
+    request: Request,
+) -> SuccessResponse[FiltersResponse]:
     principal: Final = get_principal(request)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.SCHEDULED, limit=15
     )
 
-    return success({"filters": results})
+    return SuccessResponse(data={"filters": results})
 
 
-# @router.authorized_route("/reddit/subreddits/list/attention", method=HttpMethod.GET)
 @get("/reddit/subreddits/list/attention")
-async def get_attention_subreddit_filters(request: Request):
+async def get_attention_subreddit_filters(
+    request: Request,
+) -> SuccessResponse[FiltersResponse]:
     principal: Final = get_principal(request)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.ATTENTION, limit=15
     )
 
-    return success({"filters": results})
+    return SuccessResponse(data={"filters": results})
 
 
-# @router.authorized_route("/reddit/subreddits/list/completed", method=HttpMethod.GET)
 @get("/reddit/subreddits/list/completed")
-async def get_completed_subreddit_filters(request: Request):
+async def get_completed_subreddit_filters(
+    request: Request,
+) -> SuccessResponse[FiltersResponse]:
     principal: Final = get_principal(request)
     results = controller.get_recent_subreddit_filter_autocompletions(
         principal, status=LifecycleStatus.COMPLETED, limit=15
     )
 
-    return success({"filters": results})
+    return SuccessResponse(data={"filters": results})
 
 
 class BasicSubredditRequest(Struct, frozen=True):
     name: str
 
 
-# @router.authorized_route("/reddit/subreddits/info", method=HttpMethod.GET)
+class SubredditUserInfoResponse(TypedDict):
+    data: UserVisibleSubredditData
+
+
 @get("/reddit/subreddit/{subreddit_name:str}/info")
-async def get_subreddit_info_for_user(request: Request, subreddit_name: str):
+async def get_subreddit_info_for_user(
+    request: Request, subreddit_name: str
+) -> SuccessResponse[SubredditUserInfoResponse]:
     principal: Final = get_principal(request)
     data = controller.get_subreddit_data_for_user(principal, subreddit_name)
 
-    return success({"data": data})
+    return SuccessResponse(data={"data": data})
+
+
+class FavoriteSubredditResponse(TypedDict):
+    favorited: str
 
 
 # @router.authorized_route("/reddit/subreddits/favorite", method=HttpMethod.PUT)
@@ -78,12 +97,17 @@ async def set_subreddit_as_favorite(request: Request, data: BasicSubredditReques
     except ResourceNotFoundError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Subreddit is invalid")
 
-    return success({"favorited": normalized_subreddit_name})
+    return SuccessResponse(data={"favorited": normalized_subreddit_name})
 
 
-# @router.authorized_route("/reddit/subreddits/unfavorite", method=HttpMethod.PUT)
+class UnfavoriteSubredditResponse(TypedDict):
+    unfavorited: str
+
+
 @put("/reddit/subreddits/unfavorite")
-async def set_subreddit_as_unfavorited(request: Request, data: BasicSubredditRequest):
+async def set_subreddit_as_unfavorited(
+    request: Request, data: BasicSubredditRequest
+) -> SuccessResponse[UnfavoriteSubredditResponse]:
     principal: Final = get_principal(request)
 
     try:
@@ -93,7 +117,7 @@ async def set_subreddit_as_unfavorited(request: Request, data: BasicSubredditReq
     except ResourceNotFoundError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Subreddit is invalid")
 
-    return success({"unfavorited": normalized_subreddit_name})
+    return SuccessResponse(data={"unfavorited": normalized_subreddit_name})
 
 
 class _GetSubredditAutocompletionsRequest(TypedDict):
@@ -101,9 +125,14 @@ class _GetSubredditAutocompletionsRequest(TypedDict):
     status: ReadOnly[NotRequired[str]]
 
 
-# @router.authorized_route("/reddit/subreddits/autocomplete", method=HttpMethod.GET)
+class SubredditAutocompletionsResponse(TypedDict):
+    subreddit: list[str]
+
+
 @get("/reddit/subreddits/autocomplete")
-async def get_subreddit_autocompletions(request: Request):
+async def get_subreddit_autocompletions(
+    request: Request,
+) -> SuccessResponse[SubredditAutocompletionsResponse]:
     principal: Final = get_principal(request)
     params = trycast(_GetSubredditAutocompletionsRequest, request.query_params)
 
@@ -127,7 +156,7 @@ async def get_subreddit_autocompletions(request: Request):
             principal, params["query"], status=status, limit=5
         )
 
-    return success({"subreddit": subreddits})
+    return SuccessResponse(data={"subreddit": subreddits})
 
 
 ROUTES = (

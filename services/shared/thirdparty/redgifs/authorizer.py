@@ -82,7 +82,7 @@ class RawRedgifsUserInfoRecord(TypedDict):
     authorized: ReadOnly[bool]
 
 
-class UserFacingRedgifsSettings(TypedDict):
+class RedgifsSettings(TypedDict):
     sexuality: ReadOnly[str | None]
     tags: ReadOnly[list[str]]
     private: ReadOnly[bool]
@@ -558,7 +558,7 @@ def _make_user_facing_settings(record: _RedgifsSettingsRecord):
         reddit_account_list = []
     else:
         reddit_account_list = sorted(linked_reddit_accounts)
-    settings: UserFacingRedgifsSettings = {
+    settings: RedgifsSettings = {
         "sexuality": record["sexuality"],
         "tags": record["default_tags"],
         "private": record["private"],

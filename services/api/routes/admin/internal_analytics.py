@@ -1,12 +1,14 @@
 from http import HTTPStatus
-from typing import Final, Literal
+from typing import Final, Literal, TypedDict
 
 from litestar import Request, post
 from msgspec import Struct
 
+from api.model import SuccessResponse
 from api.router import admin_controller, get_principal
 from shared.common_routing import is_admin
-from shared.routing import ErrorResponse, success
+from shared.internal_analytics.customers import CustomerSignUpData
+from shared.routing import ErrorResponse
 
 
 class _GetCustomerReferralsRequest(Struct, frozen=True):
@@ -21,12 +23,15 @@ class _GetCustomerReferralsRequest(Struct, frozen=True):
     continents: list[str] | None = None
 
 
+class GetCustomerSignUpInfoResponse(TypedDict):
+    results: list[CustomerSignUpData]
+
+
 # This is a POST request because it's more difficult to handle lists in query strings
-# @router.authorized_route(
-#     "/admin/internal_analytics/referrals", method=HttpMethod.POST, authorizer=is_admin
-# )
 @post("/admin/internal_analytics/referrals")
-def get_customer_referrals(request: Request, data: _GetCustomerReferralsRequest):
+async def get_customer_referrals(
+    request: Request, data: _GetCustomerReferralsRequest
+) -> SuccessResponse[GetCustomerSignUpInfoResponse]:
     principal: Final = get_principal(request)
     if not is_admin(principal):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Not authorized.")
@@ -47,7 +52,7 @@ def get_customer_referrals(request: Request, data: _GetCustomerReferralsRequest)
         continents=data.continents,
     )
 
-    return success({"results": results})
+    return SuccessResponse(data={"results": results})
 
 
 ROUTES = (get_customer_referrals,)

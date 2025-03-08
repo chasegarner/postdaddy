@@ -89,7 +89,7 @@ class _SignUpRow(TypedDict):
     account_deletion: ReadOnly[_AccountDeletedInfo | None]
 
 
-class _UserVisibleInnerSignUpData(TypedDict):
+class _InnerCustomerSignUpData(TypedDict):
     source: ReadOnly[str]
     medium: NotRequired[str]  # Whitelisted
     campaign: NotRequired[str]  # Whitelisted
@@ -105,11 +105,11 @@ class _UserVisibleInnerSignUpData(TypedDict):
     using_social: ReadOnly[bool]
 
 
-class _UserVisibleSignUpRow(TypedDict):
+class CustomerSignUpData(TypedDict):
     user_id: ReadOnly[str]
     email_address: ReadOnly[str]
     timestamp: ReadOnly[str]
-    sign_up: ReadOnly[_UserVisibleInnerSignUpData]
+    sign_up: ReadOnly[_InnerCustomerSignUpData]
     conversion_considered: NotRequired[_ConversionConsideredInfo]  # Whitelisted
     conversion: NotRequired[_ConversionInfo]  # Whitelisted
     account_deletion: NotRequired[_AccountDeletedInfo]  # Whitelisted
@@ -442,7 +442,7 @@ class CustomerAnalyticsManager:
 
 
 def _make_user_visible_sign_up_info(row: _SignUpRow):
-    data: _UserVisibleSignUpRow = {
+    data: CustomerSignUpData = {
         "timestamp": row["timestamp"],
         "user_id": row["id"],
         "email_address": row["email_address"],

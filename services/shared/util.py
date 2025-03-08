@@ -7,10 +7,6 @@ import uuid
 import shortuuid
 
 
-def is_none_or_empty_string(value: Any):
-    return value is None or value == ""
-
-
 # AWS types wrapped by boto (eg: responses from DynamoDB query) use Decimal rather than int,
 # so this handler ensures that JSON created from these objects is serialized correctly
 def default_type_error_handler(obj: Any):

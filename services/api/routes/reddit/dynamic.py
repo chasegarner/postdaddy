@@ -1,93 +1,105 @@
 # Rules and flair, real-time loaded stuff...
 from http import HTTPStatus
-from typing import Any, Final, NotRequired, ReadOnly, TypedDict
+from typing import Final, Literal, NotRequired, TypedDict
 
-from litestar import MediaType, Request, Response, get, post
+from litestar import Request, get, post
 from msgspec import Struct
 
+from api.model import SuccessResponse
 from api.router import controller, get_principal
-from api.warnings_pipeline import BulkPost
-from shared.routing import ErrorResponse, TypedErrorResponse, success
-from shared.tc import trycast
-from shared.util import is_none_or_empty_string
+from api.warnings_pipeline import BulkPost, PostWarning
+from shared.reddit.flair import UserVisibleLinkFlair
+from shared.reddit.validator_model import SubredditErrorCode, SubredditSpecificRules
+from shared.routing import TypedErrorResponse
 
 
-# @router.authorized_route("/reddit/subreddit/rules", method=HttpMethod.GET)
-@get("/reddit/subreddit/rules")
-async def get_subreddit_rules(request: Request):
+class CommonParams(Struct, frozen=True):
+    account: str | None = None
+
+
+class SubredditRulesAvailableResponse(TypedDict):
+    available: Literal[True]
+    rules: SubredditSpecificRules | None
+    display_name: NotRequired[str]
+
+
+class SubredditRulesUnavailableResponse(TypedDict):
+    available: Literal[False]
+    code: SubredditErrorCode
+
+
+@get("/reddit/subreddit/{subreddit_name:str}/rules")
+async def get_subreddit_rules(
+    request: Request, subreddit_name: str, query: CommonParams
+) -> SuccessResponse[
+    SubredditRulesAvailableResponse | SubredditRulesUnavailableResponse
+]:
     principal: Final = get_principal(request)
-    subreddit_name, reddit_account_name = _get_params(request)
 
-    rules = controller.get_subreddit_metadata(
-        principal, subreddit_name, reddit_account_name
-    )
+    rules = controller.get_subreddit_metadata(principal, subreddit_name, query.account)
 
     if rules["code"]:
-        return success({"available": False, "code": rules["code"]})
+        return SuccessResponse(data={"available": False, "code": rules["code"]})
 
-    response: dict[str, Any] = {"available": True, "rules": rules["rules"]}
+    response: SubredditRulesAvailableResponse = {
+        "available": True,
+        "rules": rules["rules"],
+    }
 
     if rules["attributes"]:
         response["display_name"] = rules["attributes"]["display_name"]
 
-    return success(response)
+    return SuccessResponse(data=response)
 
 
-class GetLinkFlairRequest(TypedDict):
-    account: ReadOnly[str]
-    subreddit: ReadOnly[str]
+class LinkFlairResponse(TypedDict):
+    flair: list[UserVisibleLinkFlair]
 
 
-# @router.authorized_route("/reddit/subreddit/link-flair", method=HttpMethod.GET)
-@get("/reddit/subreddit/link-flair")
-async def get_link_flair(request: Request):
+@get("/reddit/subreddit/{subreddit_name:str}/link-flair")
+async def get_link_flair(
+    request: Request, subreddit_name: str, query: CommonParams
+) -> SuccessResponse[LinkFlairResponse]:
     principal: Final = get_principal(request)
-    subreddit_name, account_name = _get_params(request)
 
-    flair = controller.get_subreddit_link_flair(principal, subreddit_name, account_name)
+    flair = controller.get_subreddit_link_flair(
+        principal, subreddit_name, query.account
+    )
 
     if flair is None:
         raise TypedErrorResponse(HTTPStatus.INTERNAL_SERVER_ERROR, "unavailable")
 
-    return success({"flair": flair})
+    return SuccessResponse(data={"flair": flair})
 
 
-def _get_params(context: Request):
-    if is_none_or_empty_string(reddit_account_name := context.query_params["account"]):
-        reddit_account_name = None
-    if is_none_or_empty_string(subreddit_name := context.query_params["subreddit"]):
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing subreddit name")
-
-    return subreddit_name.lower(), reddit_account_name
-
-
-class _GetWarningsForPostRequest(TypedDict):
-    account: ReadOnly[NotRequired[str]]
-    subreddit: ReadOnly[str]
-    file_id: ReadOnly[NotRequired[str]]
-    existing_post_id: ReadOnly[NotRequired[str]]
-    scheduled_date: ReadOnly[NotRequired[str]]
+class _GetWarningsForPostRequest(Struct, frozen=True):
+    subreddit: str
+    account: str | None = None
+    file_id: str | None = None
+    existing_post_id: str | None = None
+    scheduled_date: str | None = None
 
 
-# @router.authorized_route("/reddit/warnings", method=HttpMethod.GET)
+class WarningsForSinglePostResponse(TypedDict):
+    warnings: list[PostWarning]
+
+
 @get("/reddit/warnings", status_code=HTTPStatus.OK)
-async def get_warnings_for_post(request: Request):
+async def get_warnings_for_post(
+    request: Request, query: _GetWarningsForPostRequest
+) -> SuccessResponse[WarningsForSinglePostResponse]:
     principal: Final = get_principal(request)
-    params = trycast(_GetWarningsForPostRequest, request.query_params)
-    if params is None:
-        return Response(
-            "Bad request", media_type=MediaType.TEXT, status_code=HTTPStatus.BAD_REQUEST
-        )
+
     warnings = controller.get_reddit_post_warnings_for_single_post(
         principal,
-        subreddit=params["subreddit"],
-        account=params.get("account"),
-        scheduled_date=params.get("scheduled_date"),
-        file_id=params.get("file_id"),
-        existing_user_visible_post_id=params.get("existing_post_id"),
+        subreddit=query.subreddit,
+        account=query.account,
+        scheduled_date=query.scheduled_date,
+        file_id=query.file_id,
+        existing_user_visible_post_id=query.existing_post_id,
     )
 
-    return {"warnings": warnings}
+    return SuccessResponse(data={"warnings": warnings})
 
 
 class _GetWarningsForBulkPost(Struct, frozen=True):
@@ -96,11 +108,17 @@ class _GetWarningsForBulkPost(Struct, frozen=True):
     file_id: str | None = None
 
 
+class WarningsForBulkPostResponse(TypedDict):
+    warnings: dict[str, list[PostWarning]]
+
+
 # As an optimization, this should only get called from the frontend if account or file_id changes
 # Otherwise, use the primary endpoint to update warnings for an individual post
 # @router.authorized_route("/reddit/warnings/bulk", method=HttpMethod.POST)
 @post("/reddit/warnings/bulk")
-async def get_warnings_for_bulk_post(request: Request, data: _GetWarningsForBulkPost):
+async def get_warnings_for_bulk_post(
+    request: Request, data: _GetWarningsForBulkPost
+) -> SuccessResponse[WarningsForBulkPostResponse]:
     principal: Final = get_principal(request)
     warnings = controller.get_reddit_post_warnings_for_bulk_posts(
         principal,
@@ -109,7 +127,7 @@ async def get_warnings_for_bulk_post(request: Request, data: _GetWarningsForBulk
         posts=data.posts,
     )
 
-    return success({"warnings": warnings})
+    return SuccessResponse(data={"warnings": warnings})
 
 
 ROUTES = (

@@ -32,7 +32,7 @@ class ImportSessionRecord(TypedDict):
     type: ReadOnly[Literal["session"]]
 
 
-class _UserVisibleSessionRecord(TypedDict):
+class UserVisibleSessionRecord(TypedDict):
     import_id: ReadOnly[str]
     from_filename: ReadOnly[str]
     upload_date: ReadOnly[str]
@@ -58,7 +58,7 @@ class RedditPostImporter:
     def get_all_active_import_sessions(
         self,
         principal: SimplePrincipal,
-    ) -> list[_UserVisibleSessionRecord]:
+    ) -> list[UserVisibleSessionRecord]:
         query = QueryArgsBuilder(_build_principal_id_key(principal)).begins_with(
             _SORT_KEY_NAME, _IMPORT_SESSION_KEY_PREFIX
         )
@@ -383,7 +383,7 @@ def _build_pending_post_string(import_session_id: str, index: int):
 
 def _make_user_facing_session_data(
     record: ImportSessionRecord,
-) -> _UserVisibleSessionRecord:
+) -> UserVisibleSessionRecord:
     return {
         "import_id": record[_SORT_KEY_NAME].split("_")[-1],
         "from_filename": record["filename"],

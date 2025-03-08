@@ -108,8 +108,8 @@ class RedditAccountInfo(TypedDict):
 
 
 class RedditAccountSettings(TypedDict):
-    username: ReadOnly[str]
-    redgifs_account: ReadOnly[str | None]
+    username: str
+    redgifs_account: str | None
 
 
 class _RawRedditAccountSettingsRow(TypedDict):

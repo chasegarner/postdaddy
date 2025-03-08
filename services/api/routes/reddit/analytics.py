@@ -1,16 +1,25 @@
 from http import HTTPStatus
+from typing import TypedDict
 
 from litestar import Request, get
 
+from api.model import SuccessResponse
 from api.request import analytics_request
 from api.router import controller, get_principal, user_operations_controller
+from shared.analytics import AllAnalytics
 from shared.common_routing import resolve_timezone
-from shared.routing import success
+
+
+class PostAnalyticsResponse(TypedDict):
+    analytics: AllAnalytics
+    filters: dict[str, list[str]]
 
 
 # @router.authorized_route("/reddit/posts/analytics", method=HttpMethod.GET)
 @get("/reddit/posts/analytics", status_code=HTTPStatus.OK)
-async def get_post_analytics(request: Request):
+async def get_post_analytics(
+    request: Request,
+) -> SuccessResponse[PostAnalyticsResponse]:
     principal = get_principal(request)
     data = analytics_request.validate_get_all_analytics_request(request.query_params)
     timezone = resolve_timezone(
@@ -29,8 +38,8 @@ async def get_post_analytics(request: Request):
     )
     user_filters = controller.get_account_filters(principal, None)
 
-    return success(
-        {
+    return SuccessResponse(
+        data={
             "analytics": results,
             "filters": {"account": user_filters},
         }

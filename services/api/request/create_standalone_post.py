@@ -14,10 +14,7 @@ from marshmallow import (
 
 from shared.date import get_iso_time_string
 from shared.error import ValidationError
-from shared.reddit.post_model import (
-    CreateRedditPostRequest,
-    UpdatePendingRedditImportRequest,
-)
+from shared.reddit.post_model import CreateRedditPostRequest
 
 from . import shared as shared_fields
 
@@ -93,30 +90,11 @@ class _CreateRedditPostRequestSchema(Schema):
         return data
 
 
-class _UpdatePendingRedditPostRequestSchema(Schema):
-    post = fields.Nested(_CreateRedditPostRequestSchema, required=True)
-    import_id = fields.String(required=True)
-    index = fields.Integer(required=True)
-
-
-# @beartype
 def validate_standalone_post_request(body: Any):
     try:
         validated_body = cast(
             CreateRedditPostRequest,
             _CreateRedditPostRequestSchema().load(body),
-        )
-    except MValidationError as e:
-        raise ValidationError(e.messages)
-
-    return validated_body
-
-
-def validate_update_pending_post_request(body: Any):
-    try:
-        validated_body = cast(
-            UpdatePendingRedditImportRequest,
-            _UpdatePendingRedditPostRequestSchema().load(body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)

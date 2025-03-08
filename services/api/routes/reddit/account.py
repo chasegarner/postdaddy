@@ -1,9 +1,11 @@
 from http import HTTPStatus
-from typing import Final, cast
+from typing import Final, TypedDict, cast
 from urllib.parse import quote_plus
 
 from litestar import Request, delete, get, post, put
+from litestar.response import Redirect
 
+from api.model import SuccessResponse
 from api.router import (
     DOMAIN_NAME,
     build_principal_from_account_connection_response,
@@ -16,9 +18,10 @@ from shared.config import get_reddit_blacklist
 from shared.flags import UserFlag
 from shared.reddit.authorization import (
     CreateRedditConnectionError,
+    RedditAccountSettings,
     RedditAuthorizationResponse,
 )
-from shared.routing import ErrorResponse, redirect_found, success
+from shared.routing import ErrorResponse
 from shared.types import (
     PendingScheduledPostCount,
     SocialAccountConnectionUri,
@@ -29,19 +32,14 @@ from shared.types import (
 @post("/reddit/connect-account", status_code=HTTPStatus.ACCEPTED, tags=["Reddit"])
 async def stage_reddit_account_connection(
     request: Request,
-) -> SocialAccountConnectionUri:
+) -> SuccessResponse[SocialAccountConnectionUri]:
     principal: Final = get_principal(request)
     redirect_url = controller.initiate_connect_reddit_account(principal)
-    return {"redirect_uri": redirect_url}
+    return SuccessResponse(data={"redirect_uri": redirect_url})
 
 
-# @router.authorized_route_non_default(
-#     "/reddit/interactive/accept-connection",
-#     method=HttpMethod.GET,
-#     principal_builder=build_principal_from_account_connection_response,
-# )
 @get("/reddit/interactive/accept-connection", tags=["Reddit"])
-async def connect_reddit_account(request: Request):
+async def connect_reddit_account(request: Request) -> Redirect:
     # TODO (WSGI): Can we use the "data" parameter for this?
     data = _validate_reddit_response(request)
 
@@ -52,11 +50,14 @@ async def connect_reddit_account(request: Request):
         try:
             controller.connect_service_reddit_account(principal.context_id, data)
         except CreateRedditConnectionError as e:
-            return redirect_found(
-                f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_error={quote_plus(e.reason)}"
+            return Redirect(
+                f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_error={quote_plus(e.reason)}",
+                status_code=HTTPStatus.FOUND,
             )
 
-        return redirect_found(f"https://app.{DOMAIN_NAME}/admin")
+        return Redirect(
+            f"https://app.{DOMAIN_NAME}/admin", status_code=HTTPStatus.FOUND
+        )
 
     config = get_app_config()
     try:
@@ -64,18 +65,22 @@ async def connect_reddit_account(request: Request):
             principal, data, config["limits"], get_reddit_blacklist(config)
         )
     except CreateRedditConnectionError as e:
-        return redirect_found(
-            f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_error={quote_plus(e.reason)}"
+        return Redirect(
+            f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_error={quote_plus(e.reason)}",
+            status_code=HTTPStatus.FOUND,
         )
 
     with user_operations_controller.update_user_flags(principal.user) as flag_data:
         is_first = not (flag_data.flags & UserFlag.ONBOARDING)
         flag_data.flags = flag_data.flags | UserFlag.ONBOARDING
 
-    return redirect_found(
-        f"https://app.{DOMAIN_NAME}/?reddit_account={quote_plus(user)}&onboarding=1"
-        if is_first
-        else f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_account={quote_plus(user)}"
+    return Redirect(
+        (
+            f"https://app.{DOMAIN_NAME}/?reddit_account={quote_plus(user)}&onboarding=1"
+            if is_first
+            else f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_account={quote_plus(user)}"
+        ),
+        status_code=HTTPStatus.FOUND,
     )
 
 
@@ -93,69 +98,81 @@ def _validate_reddit_response(request: Request):
 async def check_for_pending_posts_before_removing_connection(
     request: Request,
     username: str,
-) -> PendingScheduledPostCount:
+) -> SuccessResponse[PendingScheduledPostCount]:
     principal: Final = get_principal(request)
 
     number_of_scheduled_posts = controller.get_scheduled_post_count_for_reddit_account(
         principal, username
     )
-    return {"scheduled": number_of_scheduled_posts}
+    return SuccessResponse(data={"scheduled": number_of_scheduled_posts})
 
 
 @delete("/reddit/account/{username:str}", status_code=HTTPStatus.OK, tags=["Reddit"])
 async def delete_reddit_account_connection(
     request: Request, username: str
-) -> SocialAccountDeletionConfirmation:
+) -> SuccessResponse[SocialAccountDeletionConfirmation]:
     principal: Final = get_principal(request)
     controller.delete_reddit_account_connection(principal, username)
-    return {"deleted": username}
+    return SuccessResponse(data={"deleted": username})
 
 
-# @router.authorized_route("/reddit/account/link/redgifs", method=HttpMethod.PUT)
+class LinkedRedgifsAccountResponse(TypedDict):
+    linked: str
+
+
 @put(
     "/reddit/account/{reddit_username:str}/link/redgifs/account/{redgifs_username}",
     tags=["Reddit", "RedGIFs"],
+    status_code=HTTPStatus.OK,
 )
 async def link_redgifs_account_to_reddit_account(
     request: Request,
     reddit_username: str,
     redgifs_username: str,
-):
+) -> SuccessResponse[LinkedRedgifsAccountResponse]:
     principal: Final = get_principal(request)
     redgifs_account_name = controller.link_reddit_and_redgifs_account(
         principal, reddit_username, redgifs_username
     )
 
-    return success({"linked": redgifs_account_name})
+    return SuccessResponse(data={"linked": redgifs_account_name})
 
 
-# @router.authorized_route("/reddit/account/link/redgifs", method=HttpMethod.DELETE)
-@delete("/reddit/account/{reddit_username:str}/link/redgifs", tags=["Reddit"])
+@delete(
+    "/reddit/account/{reddit_username:str}/link/redgifs",
+    tags=["Reddit"],
+    status_code=HTTPStatus.OK,
+)
 async def unlink_redgifs_account_from_reddit_account(
     request: Request,
     reddit_username: str,
-):
+) -> SuccessResponse[None]:
     principal: Final = get_principal(request)
     controller.unlink_reddit_and_redgifs_account(principal, reddit_username)
-    return success()
+    return SuccessResponse()
 
 
-# @router.authorized_route("/reddit/account/settings", method=HttpMethod.GET)
+class RedditAccountSettingsResponse(TypedDict):
+    settings: RedditAccountSettings
+
+
 @get("/reddit/account/{username:str}/settings", tags=["Reddit"])
-async def get_reddit_account_settings(request: Request, username: str):
+async def get_reddit_account_settings(
+    request: Request, username: str
+) -> SuccessResponse[RedditAccountSettingsResponse]:
     principal: Final = get_principal(request)
 
-    return success(
-        {"settings": controller.get_reddit_account_settings(principal, username)}
+    return SuccessResponse(
+        data={"settings": controller.get_reddit_account_settings(principal, username)}
     )
 
 
 ROUTES = (
     stage_reddit_account_connection,
-    # connect_reddit_account,
+    connect_reddit_account,
     check_for_pending_posts_before_removing_connection,
     delete_reddit_account_connection,
-    # link_redgifs_account_to_reddit_account,
-    # unlink_redgifs_account_from_reddit_account,
-    # get_reddit_account_settings,
+    link_redgifs_account_to_reddit_account,
+    unlink_redgifs_account_from_reddit_account,
+    get_reddit_account_settings,
 )

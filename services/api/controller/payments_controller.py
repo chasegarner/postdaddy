@@ -336,6 +336,7 @@ class PaymentsController:
         client_provided_current_billing_period: SubscriptionPeriod,
         confirm: bool,
     ):
+        # TODO: It is absolutely INSANE that this doesn't have an explicit return type
         app_config = self._get_app_config()
 
         if not app_config["control"][self._stage_name].get(

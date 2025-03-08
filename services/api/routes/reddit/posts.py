@@ -1,9 +1,10 @@
 from http import HTTPStatus
 import logging
-from typing import Final, NotRequired, ReadOnly, TypedDict
+from typing import Any, Final, NotRequired, ReadOnly, TypedDict
 
 from litestar import Request, delete, get, post, put
 
+from api.model import SuccessResponse
 from api.request import create_standalone_post, get_posts_request
 from api.router import controller, get_principal
 from shared.dynamo import LogicError
@@ -19,9 +20,9 @@ from shared.usage import LimitExceededError
 logger: Final = logging.getLogger(__name__)
 
 
-# @router.authorized_route("/reddit/posts", method=HttpMethod.GET)
+# TODO (WSGI): Add typings
 @get("/reddit/posts")
-async def get_posts(request: Request):
+async def get_posts(request: Request) -> SuccessResponse[Any]:
     post_request = get_posts_request.validate_get_posts_request(request.query_params)
     principal: Final = get_principal(request)
 
@@ -40,18 +41,18 @@ async def get_posts(request: Request):
             no_page=post_request.all,
         )
 
-    return success(payload)
+    return SuccessResponse(data=payload)
 
 
 @get("/reddit/post/{post_id:str}")
-async def get_post(request: Request, post_id: str):
+async def get_post(request: Request, post_id: str) -> SuccessResponse[Any]:
     principal: Final = get_principal(request)
     post = controller.get_standalone_post(principal, post_id)
 
     if post is None:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Specified post doesn't exist")
 
-    return success({"post": post})
+    return SuccessResponse(data={"post": post})
 
 
 class _GetAccountFiltersRequest(TypedDict):

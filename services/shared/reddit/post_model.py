@@ -126,12 +126,6 @@ class AllCsvValidatedRedditPostStub(TypedDict):
     display: ReadOnly[AllComputedRedditPostRequestInfo | None]
 
 
-class UpdatePendingRedditImportRequest(TypedDict):
-    post: ReadOnly[CreateRedditPostRequest]
-    import_id: ReadOnly[str]
-    index: ReadOnly[int]
-
-
 class _DefaultablePerSubredditPostOptions(TypedDict):
     spoilers: ReadOnly[bool]
     original_content: ReadOnly[bool]

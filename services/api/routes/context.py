@@ -6,6 +6,7 @@ from typing import Final, TypedDict
 from litestar import Request, get
 
 from api.context_types import ApplicationContext
+from api.model import SuccessResponse
 from api.router import (
     EMAIL_MARKETING_ENABLED,
     controller,
@@ -25,7 +26,7 @@ logger: Final = logging.getLogger(__name__)
 
 
 @get("/context", status_code=HTTPStatus.OK, tags=["Client Data"])
-def get_application_context(request: Request) -> ApplicationContext:
+def get_application_context(request: Request) -> SuccessResponse[ApplicationContext]:
     principal: Final = get_principal(request)
     user = principal.user
     # TODO: Combine all of these "get_connected_x_accounts" calls into a single
@@ -132,7 +133,7 @@ def get_application_context(request: Request) -> ApplicationContext:
         tiktok_accounts = controller.get_connected_tiktok_accounts(principal)
         body["context"]["tiktok"] = {"accounts": tiktok_accounts}
 
-    return body
+    return SuccessResponse(data=body)
 
 
 class _RedditPostStats(TypedDict):
@@ -145,18 +146,22 @@ class _GetRedditPostStatsResponse(TypedDict):
 
 
 @get("/context/reddit/post_stats", status_code=HTTPStatus.OK, tags=["Client Data"])
-async def get_reddit_post_stats(request: Request) -> _GetRedditPostStatsResponse:
+async def get_reddit_post_stats(
+    request: Request,
+) -> SuccessResponse[_GetRedditPostStatsResponse]:
     principal: Final = get_principal(request)
     scheduled_count = controller.get_scheduled_post_count_for_period(
         principal,
         now(),
     )
-    return {
-        "post_stats": {
-            "scheduled": scheduled_count,
-            "failed": controller.get_failed_post_count(principal),
-        },
-    }
+    return SuccessResponse(
+        data={
+            "post_stats": {
+                "scheduled": scheduled_count,
+                "failed": controller.get_failed_post_count(principal),
+            },
+        }
+    )
 
 
 class _GetFileUsageResponse(TypedDict):
@@ -164,12 +169,14 @@ class _GetFileUsageResponse(TypedDict):
 
 
 @get("/context/usage/content", status_code=HTTPStatus.OK, tags=["Client Data"])
-async def get_file_usage(request: Request) -> _GetFileUsageResponse:
+async def get_file_usage(request: Request) -> SuccessResponse[_GetFileUsageResponse]:
     principal: Final = get_principal(request)
     stats = files_controller.get_file_usage_stats(principal)
-    return {
-        "stats": stats,
-    }
+    return SuccessResponse(
+        data={
+            "stats": stats,
+        }
+    )
 
 
 def _make_chat_token(user_id: str):

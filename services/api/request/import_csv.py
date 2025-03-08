@@ -23,25 +23,6 @@ from . import normalize_csv, shared as shared_fields
 logger: Final = logging.getLogger(__name__)
 
 
-class GetCsvImportResultsRequest(TypedDict, total=False):
-    import_id: ReadOnly[str]
-    localzone: ReadOnly[str]
-
-
-class AcceptCsvImportResultsRequest(TypedDict):
-    import_id: ReadOnly[str]
-    localzone: ReadOnly[NotRequired[str]]
-
-
-class AuthorizeUploadRequest(TypedDict):
-    checksum: ReadOnly[str]
-    filename: ReadOnly[str]
-
-
-class DeleteImportSessionRequest(TypedDict):
-    import_id: ReadOnly[str]
-
-
 class CsvEntry(TypedDict):
     title: ReadOnly[str]
     subreddit: ReadOnly[str]
@@ -58,35 +39,6 @@ class CsvEntry(TypedDict):
     nsfw: ReadOnly[NotRequired[bool]]
     spoiler: ReadOnly[NotRequired[bool]]
     oc: ReadOnly[NotRequired[bool]]
-
-
-class _DeleteRestorePendingPostRequest(TypedDict):
-    import_id: ReadOnly[str]
-    index: ReadOnly[int]
-
-
-class _GetCsvImportResultsSchema(Schema):
-    import_id = fields.String(required=False)
-    localzone = fields.String(required=False)
-
-
-class _AcceptCsvImportResultsSchema(Schema):
-    import_id = fields.String(required=True)
-    localzone = fields.String(required=False)
-
-
-class _AuthorizeUploadRequest(Schema):
-    checksum = fields.String(required=True)
-    filename = fields.String(required=True)
-
-
-class _DeleteOpenSessionSchema(Schema):
-    import_id = fields.String(required=True)
-
-
-class _DeleteRestorePendingPostSchema(Schema):
-    import_id = fields.String(required=True)
-    index = fields.Integer(required=True)
 
 
 REQUIRED_COLUMNS: Final = frozenset(["title", "subreddit", "account", "post_at"])
@@ -206,56 +158,6 @@ class _CsvEntrySchema(Schema):
                 "link",
             )
         return data
-
-
-def validate_get_csv_import_results_request(query_params: Any):
-    try:
-        return cast(
-            GetCsvImportResultsRequest,
-            _GetCsvImportResultsSchema().load(query_params),
-        )
-    except MValidationError as e:
-        raise ValidationError(e.messages)
-
-
-def validate_accept_csv_import_results_request(body: Any):
-    try:
-        return cast(
-            AcceptCsvImportResultsRequest,
-            _AcceptCsvImportResultsSchema().load(body),
-        )
-    except MValidationError as e:
-        raise ValidationError(e.messages)
-
-
-def validate_authorize_upload_request(body: Any):
-    try:
-        return cast(
-            AuthorizeUploadRequest,
-            _AuthorizeUploadRequest().load(body),
-        )
-    except MValidationError as e:
-        raise ValidationError(e.messages)
-
-
-def validate_delete_open_session_request(body: Any):
-    try:
-        return cast(
-            DeleteImportSessionRequest,
-            _DeleteOpenSessionSchema().load(body),
-        )
-    except MValidationError as e:
-        raise ValidationError(e.messages)
-
-
-def validate_delete_restore_pending_post_request(body: Any):
-    try:
-        return cast(
-            _DeleteRestorePendingPostRequest,
-            _DeleteRestorePendingPostSchema().load(body),
-        )
-    except MValidationError as e:
-        raise ValidationError(e.messages)
 
 
 def validate_import_csv_data(csv_data: str):
