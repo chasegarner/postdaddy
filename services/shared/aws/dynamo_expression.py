@@ -1,8 +1,6 @@
 import abc
 from dataclasses import dataclass, field
-from typing import Final, Generic, ReadOnly, TypedDict, TypeVar
-
-from shared.error import PreconditionError
+from typing import Any, Final, Generic, ReadOnly, TypedDict, TypeVar
 
 DynamoDbBaseTypes = int | str | bool | None
 T = TypeVar("T", str, int)
@@ -21,6 +19,9 @@ class _AttributeHelper:
     attribute_values: Final[dict[str, DynamoDbBaseTypes]] = field(default_factory=dict)
     _current_name: int = 0
     _current_value: int = 0
+
+    def get_name(self, name: str):
+        return self._get_attribute_name(name)
 
     def get_pair(self, name: str, value: DynamoDbBaseTypes):
         attribute_name = self._get_attribute_name(name)
@@ -54,6 +55,27 @@ class _AttributeHelper:
         self.attribute_values[unique_attribute_key] = value
         self._current_value += 1
         return unique_attribute_key
+
+
+@dataclass(frozen=True)
+class AttributeExistsCondition:
+    attribute_name: str
+
+    def build(self, attribute_helper: _AttributeHelper):
+        name_key = attribute_helper.get_name(self.attribute_name)
+        return f"attribute_exists({name_key})"
+
+
+@dataclass(frozen=True)
+class AttributeNotExistsCondition:
+    attribute_name: str
+
+    def build(self, attribute_helper: _AttributeHelper):
+        name_key = attribute_helper.get_name(self.attribute_name)
+        return f"attribute_not_exists({name_key})"
+
+
+UnaryExpression = AttributeExistsCondition | AttributeNotExistsCondition
 
 
 @dataclass(frozen=True)
@@ -216,7 +238,11 @@ class AndExpression(CompoundExpressionBase):
 
 CompoundExpression = AndExpression | OrExpression
 Expression = (
-    BinaryExpression | RangeExpression | FunctionExpression | CompoundExpression
+    UnaryExpression
+    | BinaryExpression
+    | RangeExpression
+    | FunctionExpression
+    | CompoundExpression
 )
 
 
@@ -228,3 +254,9 @@ def build_expression(filter_: Expression) -> ExpressionData:
         "attribute_values": helper.attribute_values,
         "expression_string": expression_string,
     }
+
+
+class PreconditionError(Exception):
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason

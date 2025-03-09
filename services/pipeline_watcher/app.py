@@ -1,8 +1,8 @@
 import logging
 from typing import Final, cast
 
+from shared.aws.lambda_types import LambdaContext, LambdaEventBridgeEvent
 from shared.metrics import MetricConstants, use_metrics
-from shared.types import LambdaContext, LambdaEventBridgeEvent
 
 logging.getLogger().setLevel(logging.INFO)
 logger: Final = logging.getLogger(__name__)

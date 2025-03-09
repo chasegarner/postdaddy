@@ -1,9 +1,9 @@
 import logging
 from typing import Any, Final
 
+from shared.aws.lambda_types import LambdaApiGatewayEvent
 from shared.environment import get_application_stage_name, require
 from shared.routing import CaseInsensitiveStringMapping
-from shared.types import LambdaApiGatewayEvent
 
 STAGE: Final = get_application_stage_name()
 _ORIGIN_VERIFY_TOKEN: Final = require("ORIGIN_VERIFY_TOKEN")

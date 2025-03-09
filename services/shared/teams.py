@@ -18,8 +18,8 @@ from typing import (
     cast,
 )
 
+from shared.aws.dynamo import ConditionError, DynamoAdapter, QueryArgsBuilder
 from shared.date import get_iso_time_string
-from shared.dynamo import ConditionError, DynamoAdapter, QueryArgsBuilder
 from shared.error import (
     InvalidInputError,
     PermissionsError,

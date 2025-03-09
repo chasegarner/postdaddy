@@ -8,8 +8,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from shared.aws.dynamo import DynamoAdapter
 from shared.content.filesystem import FileRecord
-from shared.dynamo import DynamoAdapter
 from shared.principal import SimplePrincipal
 from shared.thirdparty.uploader import Uploader, UploadInformation
 from shared.uploads import UploadHandler

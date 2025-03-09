@@ -2,8 +2,14 @@ from datetime import timedelta
 import logging
 from typing import Final, cast
 
+from shared.aws.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.aws.lambda_types import (
+    LambdaContext,
+    LambdaEventBridgeEvent,
+    verify_running_in_eventbridge,
+)
+from shared.aws.sqs import SqsAdapter
 from shared.date import compute_local_date_bounds, now
-from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.environment import (  # default_type_error_handler,
     get_application_stage_name,
     require,
@@ -11,14 +17,7 @@ from shared.environment import (  # default_type_error_handler,
 from shared.event_manager import EventManager
 from shared.events.account_token_rotation import RotateConnectionTokenEvent
 from shared.events.model import EventType
-from shared.sqs import SqsAdapter
-from shared.types import (
-    TOKEN_ROTATION_DIRECTIVE,
-    LambdaContext,
-    LambdaEventBridgeEvent,
-    SocialAccountTokenRotationRecord,
-    verify_running_in_eventbridge,
-)
+from shared.types import TOKEN_ROTATION_DIRECTIVE, SocialAccountTokenRotationRecord
 
 _STAGE: Final = get_application_stage_name()
 

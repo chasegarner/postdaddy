@@ -7,15 +7,15 @@ from typing import Final, Literal, ReadOnly, TypedDict, TypeVar, cast
 from indexing.handlers.sources.error import StopIndexing
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.sqs import SqsAdapter
 from shared.date import get_datetime_from_iso_string, get_iso_time_string, now
-from shared.dynamo import DynamoAdapter
 from shared.reddit.client import (
     RedditAutocompleteV1Entry,
     RedditClient,
     RedditPermissionsError,
     RedditServiceUnavaliableError,
 )
-from shared.sqs import SqsAdapter
 
 logger: Final = logging.getLogger(__name__)
 

@@ -2,7 +2,7 @@ import abc
 from typing import ReadOnly, TypedDict
 import uuid
 
-from shared.dynamo import DynamoAdapter
+from shared.aws.dynamo import DynamoAdapter
 
 
 class UniquenessTestRow(TypedDict):

@@ -1,7 +1,7 @@
 from typing import Final
 
 from shared.all_posts import AllPostsType
-from shared.dynamo import DynamoKey
+from shared.aws.dynamo import DynamoKey
 from shared.principal import SimplePrincipal
 
 PARTITION_KEY_NAME: Final = "entity_id"

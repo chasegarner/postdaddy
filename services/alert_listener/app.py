@@ -5,8 +5,8 @@ import logging
 from typing import Final, ReadOnly, TypedDict, cast
 
 from alert_listener.sender import NotificationSender
+from shared.aws.lambda_types import LambdaContext
 from shared.environment import get_application_stage_name, require
-from shared.types import LambdaContext
 
 if get_application_stage_name() == "localstack":
     import boto3

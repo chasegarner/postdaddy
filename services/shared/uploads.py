@@ -2,8 +2,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Generic, Literal, ReadOnly, TypedDict, cast
 
+from shared.aws.dynamo import DynamoAdapter, DynamoKey
 from shared.content.filesystem import FileRecord
-from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.principal import SimplePrincipal
 from shared.thirdparty.uploader import AuthorizationInfo, DeletionInfo, Uploader
 

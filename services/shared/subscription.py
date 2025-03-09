@@ -3,13 +3,13 @@ from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
 from dateutil.relativedelta import relativedelta
 
+from shared.aws.dynamo import DynamoAdapter
 from shared.config import (
     AppConfigGetter,
     PaymentPeriod as SubscriptionPeriod,
     SubscriptionTypeLiteral,
 )
 from shared.date import get_datetime_from_iso_string, get_iso_time_string
-from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError, PreconditionError
 
 _PARTITION_KEY_NAME: Final = "id"

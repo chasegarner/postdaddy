@@ -9,7 +9,8 @@ from decimal import Decimal
 import logging
 from typing import Final, Literal, ReadOnly, TypedDict, cast
 
-from shared import dynamo_expression
+from shared.aws import dynamo_expression
+from shared.aws.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.date import (
     DateRange,
     compute_rounded_date_with_offset,
@@ -17,7 +18,6 @@ from shared.date import (
     get_iso_time_string,
     now,
 )
-from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.principal import Principal, SimplePrincipal, UserIdPrincipal
 from shared.reddit.post_model import (
     RedditDeletionCause,

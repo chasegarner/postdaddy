@@ -1,17 +1,17 @@
 import logging
 from typing import Final
 
-from shared.config import ConfigGetter
-from shared.dynamo import DynamoAdapter
-from shared.environment import get_application_stage_name, require
-from shared.reddit.authorization import ReadOnlyRedditConnectionsAccessor
-from shared.scheduling.scheduler import PostScheduler
-from shared.subscription import SubscriptionManager
-from shared.types import (
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import (
     LambdaContext,
     LambdaEventBridgeEvent,
     verify_running_in_eventbridge,
 )
+from shared.config import ConfigGetter
+from shared.environment import get_application_stage_name, require
+from shared.reddit.authorization import ReadOnlyRedditConnectionsAccessor
+from shared.scheduling.scheduler import PostScheduler
+from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
 from shared.user import NativeUserManager
 

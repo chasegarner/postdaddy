@@ -4,8 +4,8 @@ import logging
 from time import time
 from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
+from shared.aws.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.date import get_iso_time_string_from_epoch
-from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal, SimplePrincipal
 from shared.thirdparty.redgifs.api import Redgifs, RedgifsUserInfoResponse, get_tokens

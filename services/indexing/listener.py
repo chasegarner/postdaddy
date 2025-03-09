@@ -21,12 +21,12 @@ from indexing.handlers.subreddits.metadata.indexer import SubredditMetadataIndex
 from indexing.handlers.subreddits.metadata.model import (
     SUBREDDIT_METADATA_QUEUE_EVENT_TYPE,
 )
-from shared.dynamo import DynamoAdapter
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import LambdaContext, LambdaSqsEvent
+from shared.aws.secret import get_typed_secret
 from shared.environment import require
 from shared.reddit.authorization import RedditConnectionsAccessor, TokenGetter
 from shared.reddit.client import RedditClient, RedditSecret
-from shared.secret import get_typed_secret
-from shared.types import LambdaContext, LambdaSqsEvent
 
 _INDEX_TABLE_NAME: Final = require("INDEX_TABLE_NAME")
 _REDDIT_SECRET_NAME: Final = require("REDDIT_SECRET_NAME")

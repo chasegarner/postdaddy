@@ -9,7 +9,7 @@ from mypy_boto3_sqs.type_defs import (
     SendMessageBatchRequestEntryTypeDef,
 )
 
-from shared.types import SqsMessage, SqsMessageAttribute
+from shared.aws.lambda_types import SqsMessage, SqsMessageAttribute
 from shared.util import default_type_error_handler
 
 

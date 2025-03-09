@@ -4,12 +4,12 @@ from datetime import timedelta
 from functools import cached_property
 from typing import Any, Protocol
 
-from shared.cognito import HighLevelCognitoClient
+from shared.aws.cognito import HighLevelCognitoClient
+from shared.aws.dynamo import DynamoAdapter
 from shared.config import AppConfig
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.content.uc_types import UcKeys
-from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
 from shared.event_manager import EventManager
 from shared.events.model import EventInfo, RawRecurringScheduledEvent

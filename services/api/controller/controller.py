@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from api.validate import LimitChecker, RedditValidationPipeline
 from api.warnings_pipeline import BulkPost, PostWarningsPipeline
 from shared.analytics import AnalyticsManager
+from shared.aws.dynamo import QueryOpArgs
 from shared.config import LimitsConfig
 from shared.content.filesystem import ContentFilesystem
 from shared.date import (
@@ -15,7 +16,6 @@ from shared.date import (
     get_iso_time_string,
 )
 from shared.deletion import ContentDeleter, EventAlreadyRunningError
-from shared.dynamo import QueryOpArgs
 from shared.error import (
     ConflictError,
     PermissionsError,

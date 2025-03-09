@@ -20,7 +20,10 @@ from indexing.handlers.subreddits.handler import (
     SubredditPostsHandler,
 )
 from shared.analytics import AnalyticsManager
-from shared.cognito import HighLevelCognitoClient
+from shared.aws.cognito import HighLevelCognitoClient
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.secret import get_secret, get_typed_secret
+from shared.aws.sqs import SqsAdapter
 from shared.common_routing import make_principal_builder
 from shared.config import (
     ConfigGetter,
@@ -33,7 +36,6 @@ from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.content.uc_types import UcKeys
 from shared.deletion import ContentDeleter
-from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailUpdater
 from shared.environment import (
     get_application_stage_name,
@@ -65,9 +67,7 @@ from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import RedditContentValidator
 from shared.routing import ErrorResponse
 from shared.scheduling.scheduler import PostScheduler
-from shared.secret import get_secret, get_typed_secret
 from shared.settings import SettingsAccessor
-from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
 from shared.thirdparty.imgur import ImgurClient

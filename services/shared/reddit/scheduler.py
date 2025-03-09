@@ -2,18 +2,18 @@ from collections.abc import Iterable
 from datetime import timedelta
 from typing import Any, Literal, cast
 
+from shared.aws.dynamo import QueryArgsBuilder
+from shared.aws.dynamo_expression import (
+    AndExpression,
+    EqExpression,
+    Expression,
+    OrExpression,
+)
 from shared.date import (
     compute_rounded_date_with_offset_iso,
     get_datetime_from_iso_string,
     get_iso_time_string,
     now,
-)
-from shared.dynamo import QueryArgsBuilder
-from shared.dynamo_expression import (
-    AndExpression,
-    EqExpression,
-    Expression,
-    OrExpression,
 )
 from shared.error import DisallowedOperationError, InvalidInputError, PreconditionError
 from shared.post_model import LifecycleStatus, PostStatus

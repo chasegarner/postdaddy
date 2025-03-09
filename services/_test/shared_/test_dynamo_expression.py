@@ -1,6 +1,6 @@
 import pytest
 
-from shared.dynamo_expression import (
+from shared.aws.dynamo_expression import (
     AndExpression,
     BeginsWithFunctionExpression,
     BetweenExpression,

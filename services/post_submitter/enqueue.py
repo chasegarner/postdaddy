@@ -7,8 +7,8 @@ from mypy_boto3_sqs import SQSClient
 
 from shared.alerts import send_alarm
 from shared.analytics import RedditPostAnalytics
+from shared.aws.dynamo import DynamoItemType
 from shared.date import get_datetime_from_iso_string
-from shared.dynamo import DynamoItemType
 from shared.post_model import LifecycleStatus
 from shared.reddit.authorization import ReadOnlyRedditConnectionsAccessor
 from shared.reddit.post_model import RedditPost, RedditPostDeletion

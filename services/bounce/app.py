@@ -3,9 +3,9 @@ import json
 import logging
 from typing import Any, Final, ReadOnly, TypedDict
 
-from shared.dynamo import DynamoAdapter
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import LambdaContext
 from shared.environment import get_application_stage_name, require
-from shared.types import LambdaContext
 
 if get_application_stage_name() == "localstack":
     import boto3

@@ -3,12 +3,12 @@ from typing import Final, ReadOnly, TypedDict
 
 from aws_lambda_powertools import Tracer
 
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import LambdaContext, LambdaSqsEvent
+from shared.aws.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.config import ConfigGetter, MarketingConfig
-from shared.dynamo import DynamoAdapter
 from shared.environment import get_application_stage_name, require
 from shared.marketing.model import MarketingEmailType
-from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
-from shared.types import LambdaContext, LambdaSqsEvent
 from shared.user import NativeUserManager
 
 if get_application_stage_name() == "localstack":

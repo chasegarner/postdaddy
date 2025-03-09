@@ -5,8 +5,8 @@ from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 from dateutil.relativedelta import relativedelta
 
 from shared.alerts import send_alert
+from shared.aws.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.date import get_datetime_from_iso_string, get_iso_time_string
-from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.principal import SimplePrincipal
 from shared.scheduling.scheduler import PostScheduler
 

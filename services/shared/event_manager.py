@@ -5,9 +5,10 @@ import math
 import random
 from typing import Any, Final, ReadOnly, TypedDict, cast
 
+from shared.aws.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.aws.dynamo_expression import LteExpression
+from shared.aws.sqs import SqsAdapter
 from shared.date import get_epoch_with_offset, get_iso_time_string, now
-from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.dynamo_expression import LteExpression
 from shared.error import PreconditionError
 from shared.events.model import (
     EventCore,
@@ -21,7 +22,6 @@ from shared.events.model import (
     ScheduledEventStatus,
     ScheduledRetryInfo,
 )
-from shared.sqs import SqsAdapter
 from shared.util import make_short_uuid
 
 _AnyDict = Mapping[str, Any]

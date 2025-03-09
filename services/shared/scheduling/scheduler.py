@@ -10,13 +10,7 @@ from shared.all_posts import (
     AllPostsType,
     AllUserVisiblePostType,
 )
-from shared.date import (
-    compute_rounded_date_with_offset,
-    get_datetime_from_iso_string,
-    get_iso_time_string,
-    now,
-)
-from shared.dynamo import (
+from shared.aws.dynamo import (
     ConditionError,
     DynamoAdapter,
     DynamoItemType,
@@ -24,11 +18,17 @@ from shared.dynamo import (
     QueryArgsBuilder,
     QueryOpArgs,
 )
-from shared.dynamo_expression import (
+from shared.aws.dynamo_expression import (
     AndExpression,
     EqExpression,
     Expression,
     NeExpression,
+)
+from shared.date import (
+    compute_rounded_date_with_offset,
+    get_datetime_from_iso_string,
+    get_iso_time_string,
+    now,
 )
 from shared.error import (
     ConflictError,

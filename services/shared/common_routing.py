@@ -10,7 +10,7 @@ from aws_lambda_powertools import Tracer
 from litestar import Request, Response
 from litestar.exceptions import NotFoundException
 
-from shared.cognito import UserNotAuthorizedError, UserRateLimitedError
+from shared.aws.cognito import UserNotAuthorizedError, UserRateLimitedError
 from shared.error import (
     ConflictError,
     DisallowedOperationError,

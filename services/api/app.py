@@ -31,9 +31,9 @@ from api.routes import (
     uploads,
     user,
 )
+from shared.aws.lambda_types import LambdaApiGatewayEvent, LambdaContext
 from shared.common_routing import EXCEPTION_HANDLERS
 from shared.environment import get_application_stage_name
-from shared.types import LambdaApiGatewayEvent, LambdaContext
 
 _STAGE_NAME = get_application_stage_name()
 

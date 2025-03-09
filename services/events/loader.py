@@ -5,13 +5,13 @@ from typing import Any, Final
 import boto3
 from mypy_boto3_sqs import SQSClient
 
-from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.environment import get_application_stage_name, require
-from shared.types import (
+from shared.aws.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.aws.lambda_types import (
     LambdaContext,
     LambdaEventBridgeEvent,
     verify_running_in_eventbridge,
 )
+from shared.environment import get_application_stage_name, require
 from shared.util import default_type_error_handler
 
 DEBUG: Final = get_application_stage_name() != "prod"

@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from shared.dynamo import DynamoAdapter
+from shared.aws.dynamo import DynamoAdapter
 from shared.flags import FlagAccessor, UserFlag
 
 

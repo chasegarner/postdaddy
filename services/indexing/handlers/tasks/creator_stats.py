@@ -8,8 +8,8 @@ from indexing.handlers.operations.creator_stats import (
     TopCreatorData,
 )
 from indexing.task import DataEntry, IndexingTask, RunInfo
+from shared.aws.dynamo import DynamoAdapter
 from shared.date import get_iso_time_string
-from shared.dynamo import DynamoAdapter
 
 
 class CreatorStatsForSubredditRow(TypedDict):

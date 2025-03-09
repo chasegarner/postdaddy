@@ -2,8 +2,8 @@ from datetime import timedelta
 import logging
 from typing import Final, ReadOnly, TypedDict, cast
 
+from shared.aws.dynamo import DynamoAdapter
 from shared.date import get_iso_time_string, now, was_at_least_x_minutes_ago_iso
-from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
 from shared.error import ResourceNotFoundError
 from shared.user import UserDoesNotExistError, UserManager

@@ -4,7 +4,7 @@ from decimal import Decimal
 from enum import IntFlag, auto
 from typing import Final, Literal, ReadOnly, TypedDict, cast
 
-from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.aws.dynamo import DynamoAdapter, DynamoKey
 
 
 class _FlagRecord(TypedDict):

@@ -2,9 +2,9 @@ from enum import StrEnum, auto
 import logging
 from typing import Final, Literal, ReadOnly, TypedDict, cast
 
+from shared.aws.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.config import PaymentPeriod as SubscriptionPeriod, SubscriptionTypeLiteral
 from shared.date import get_iso_time_string
-from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.subscription import SubscriptionManager
 
 _MAX_FEEDBACK_LENGTH: Final = 4096

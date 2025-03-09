@@ -1,4 +1,4 @@
-from shared import dynamo_expression
+from shared.aws import dynamo_expression
 
 
 def test_filter_builder():

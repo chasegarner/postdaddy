@@ -5,18 +5,18 @@ from typing import Final
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler
 
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import LambdaContext, LambdaSqsEvent
+from shared.aws.sqs import SqsAdapter
+from shared.aws.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.deletion import (
     DELETE_ALL_SCHEDULED_REDDIT_POSTS_OPERATION_NAME,
     ContentDeleter,
     DeleteAllScheduledPostsMessage,
 )
-from shared.dynamo import DynamoAdapter
 from shared.environment import require
 from shared.principal import SimplePrincipal
 from shared.scheduling.scheduler import PostScheduler
-from shared.sqs import SqsAdapter
-from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
-from shared.types import LambdaContext, LambdaSqsEvent
 
 _EVENT_TYPE_ATTRIBUTE_NAME: Final = "event"
 

@@ -2,11 +2,11 @@ from decimal import Decimal
 import logging
 from typing import Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
-from shared import dynamo_expression
 from shared.alerts import send_alert
+from shared.aws import dynamo_expression
+from shared.aws.dynamo import ConditionError, DynamoAdapter, QueryArgsBuilder
 from shared.config import PaymentPeriod, PricingCategories, SubscriptionTypeLiteral
 from shared.date import DateRange
-from shared.dynamo import ConditionError, DynamoAdapter, QueryArgsBuilder
 from shared.internal_analytics.ip_resolver import (
     AttentionRequiredError,
     IpInfoResolver,

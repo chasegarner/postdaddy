@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
 from shared.analytics import AnalyticsManager
+from shared.aws.dynamo import DynamoAdapter
 from shared.content.filesystem import ContentFilesystem
-from shared.dynamo import DynamoAdapter
 from shared.reddit.scheduler import RedditScheduler
 from shared.subscription import SubscriptionManager
 from shared.thirdparty.imgvault.api import ImgvaultKey

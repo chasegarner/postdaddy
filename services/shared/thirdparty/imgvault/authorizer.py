@@ -1,6 +1,6 @@
 from typing import Final, ReadOnly, TypedDict, cast
 
-from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.aws.dynamo import DynamoAdapter, DynamoKey
 from shared.principal import SimplePrincipal
 from shared.thirdparty.imgvault.api import Imgvault, ImgvaultKey
 

@@ -8,9 +8,9 @@ from cachetools import TTLCache, cached
 from cachetools.keys import hashkey
 
 from post_submitter.config import RedditPostSubmissionServiceConfig
+from shared.aws.s3 import S3Adapter
 from shared.date import convert_friendly_interval_to_hours
 from shared.reddit import ContentPeriod
-from shared.s3 import S3Adapter
 
 logger: Final = logging.getLogger(__name__)
 

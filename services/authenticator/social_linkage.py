@@ -6,11 +6,11 @@ from typing import Final
 
 from authenticator.auth import AuthSpecificHighLevelCognitoClient, UserSignUpManager
 from authenticator.model import LinkageRequest
-from shared.dynamo import DynamoAdapter
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import LambdaContext, LambdaSqsEvent
 from shared.environment import require
 from shared.events.model import generate_batch_item_failures
 from shared.id_builder import VerifiedUniqueUuidBuilder
-from shared.types import LambdaContext, LambdaSqsEvent
 from shared.user import NativeUserManager
 
 _STAGE: Final = os.environ.get("STAGE", "prod")

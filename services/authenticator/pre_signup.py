@@ -4,11 +4,11 @@ import os
 from typing import Any, Final, NotRequired, ReadOnly, TypedDict, cast
 
 from authenticator.model import LinkageRequest
-from shared.cognito import HighLevelCognitoClient
+from shared.aws.cognito import HighLevelCognitoClient
+from shared.aws.sqs import SqsAdapter
 from shared.config import ConfigGetter, get_access_checker
 from shared.environment import require
 from shared.metrics import MetricConstants, use_metrics
-from shared.sqs import SqsAdapter
 
 
 class _CognitoPreSignUpRequest(TypedDict):

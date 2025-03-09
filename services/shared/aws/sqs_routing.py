@@ -6,8 +6,8 @@ import logging
 from typing import Any, Final, Generic, TypeVar
 from urllib.parse import parse_qs
 
+from shared.aws.lambda_types import LambdaSqsEvent, SqsMessage, SqsMessageAttributes
 from shared.tc import trycast
-from shared.types import LambdaSqsEvent, SqsMessage, SqsMessageAttributes
 
 T = TypeVar("T")
 

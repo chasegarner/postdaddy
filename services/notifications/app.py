@@ -3,13 +3,13 @@ from typing import Final
 
 from aws_lambda_powertools import Tracer
 
-from shared.emails import EmailSender
-from shared.environment import get_application_stage_name, require
+from shared.aws.lambda_types import LambdaContext, LambdaSqsEvent
 
 # from shared.notification_types import RedgifsConnectionNotificationMessage
-from shared.sqs import SqsAdapter
-from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
-from shared.types import LambdaContext, LambdaSqsEvent
+from shared.aws.sqs import SqsAdapter
+from shared.aws.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
+from shared.emails import EmailSender
+from shared.environment import get_application_stage_name, require
 
 if get_application_stage_name() == "localstack":
     import boto3

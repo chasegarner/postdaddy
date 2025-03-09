@@ -5,9 +5,7 @@ import logging
 import time
 from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
-from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
-from shared.date import get_iso_time_string
-from shared.dynamo import (
+from shared.aws.dynamo import (
     ConditionError,
     DynamoAdapter,
     DynamoKey,
@@ -15,7 +13,7 @@ from shared.dynamo import (
     QueryOpArgs,
     TransactionError,
 )
-from shared.dynamo_expression import (
+from shared.aws.dynamo_expression import (
     AndExpression,
     BeginsWithFunctionExpression,
     ContainsFunctionExpression,
@@ -24,6 +22,8 @@ from shared.dynamo_expression import (
     InExpression,
     OrExpression,
 )
+from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
+from shared.date import get_iso_time_string
 from shared.error import InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
 from shared.util import chain_functions

@@ -9,10 +9,13 @@ from codeguru_profiler_agent import with_lambda_profiler
 
 from shared.alerts import send_alert
 from shared.analytics import AnalyticsManager
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import LambdaContext, LambdaSqsEvent, SqsMessage
+from shared.aws.secret import get_typed_secret
+from shared.aws.sqs import SqsAdapter
 from shared.config import ConfigGetter
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
-from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailTemplate
 from shared.environment import get_application_stage_name, require
 from shared.events.model import generate_batch_item_failures
@@ -29,8 +32,6 @@ from shared.reddit.authorization import (
 from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.scheduler import RedditScheduler
 from shared.scheduling.scheduler import PostScheduler
-from shared.secret import get_typed_secret
-from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
 from shared.thirdparty.imgur import ImgurClient
 from shared.thirdparty.imgvault.api import ImgvaultKey
@@ -43,7 +44,6 @@ from shared.thirdparty.redgifs.authorizer import (
     RedgifsConnectionsAccessor,
     RedgifsSecret,
 )
-from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 from shared.uploads import UploadHandler
 from shared.user import NativeUserManager
 

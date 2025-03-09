@@ -3,8 +3,8 @@ from decimal import Decimal
 import logging
 from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
-from shared.cognito import HighLevelCognitoClient
-from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.aws.cognito import HighLevelCognitoClient
+from shared.aws.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.event_manager import EventManager
 from shared.events.account import (
     EmailVerifiedEvent,

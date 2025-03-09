@@ -14,6 +14,8 @@ from mypy_boto3_codepipeline import CodePipelineClient
 from mypy_boto3_s3 import S3Client
 
 from config.schema import CONFIGURATION_SCHEMA
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.secret import get_typed_secret
 from shared.config import (
     AppConfig,
     MarketingConfig,
@@ -24,12 +26,10 @@ from shared.config import (
     Sale,
 )
 from shared.date import convert_simple_date_to_datetime
-from shared.dynamo import DynamoAdapter
 from shared.environment import get_effective_application_stage_name, require
 from shared.lemonsqueezy.base import LemonsqueezyAdapter
 from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
 from shared.metrics import use_metrics
-from shared.secret import get_typed_secret
 
 _EFFECTIVE_STAGE: Final = get_effective_application_stage_name()
 _LEMONSQUEEZY_SECRET_NAME: Final = require("LEMONSQUEEZY_SECRET_NAME")

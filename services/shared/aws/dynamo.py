@@ -11,7 +11,7 @@ from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
 from mypy_boto3_dynamodb.type_defs import TransactWriteItemTypeDef
 
-from shared.dynamo_expression import (
+from shared.aws.dynamo_expression import (
     AndExpression,
     DynamoDbBaseTypes,
     EqExpression,

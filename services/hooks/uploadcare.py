@@ -3,6 +3,11 @@ from typing import Final, ReadOnly, TypedDict, cast
 
 from aws_lambda_powertools import Tracer
 
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import LambdaContext, LambdaSqsEvent
+from shared.aws.secret import get_typed_secret
+from shared.aws.sqs import SqsAdapter
+from shared.aws.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.config import ConfigGetter
 from shared.content.filesystem import (
     ContentClassification,
@@ -15,19 +20,14 @@ from shared.content.filesystem import (
 from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer, UploadcareAdapter
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
-from shared.dynamo import DynamoAdapter
 from shared.environment import get_application_stage_name, require
 from shared.error import InvalidInputError
 from shared.event_manager import EventManager
 from shared.events.content import DelayedDeleteFileEvent
 from shared.events.model import EventType
 from shared.principal import SimplePrincipal
-from shared.secret import get_typed_secret
-from shared.sqs import SqsAdapter
-from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.subscription import SubscriptionManager
 from shared.tc import trycast
-from shared.types import LambdaContext, LambdaSqsEvent
 from shared.usage import UsageManager
 from shared.user import NativeUserManager, UserDoesNotExistError
 

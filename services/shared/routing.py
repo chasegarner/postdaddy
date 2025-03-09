@@ -10,6 +10,7 @@ import logging
 import traceback
 from typing import Any, Final, Generic, NamedTuple, TypeVar, cast, overload
 
+from shared.aws.lambda_types import LambdaApiGatewayEvent
 from shared.error import (
     ConflictError,
     DisallowedOperationError,
@@ -21,7 +22,6 @@ from shared.error import (
     ServiceUnavaliableError,
     ValidationError,
 )
-from shared.types import LambdaApiGatewayEvent
 
 SECONDS_IN_A_MONTH: Final = 2_628_288
 

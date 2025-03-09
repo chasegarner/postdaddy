@@ -4,8 +4,9 @@ from typing import Any, Final, ReadOnly, TypedDict
 
 from pyisemail import is_email
 
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import LambdaApiGatewayEvent
 from shared.date import get_iso_time_string
-from shared.dynamo import DynamoAdapter
 from shared.environment import require
 from shared.routing import (
     ErrorResponse,
@@ -16,7 +17,6 @@ from shared.routing import (
     success,
 )
 from shared.tc import trycast
-from shared.types import LambdaApiGatewayEvent
 
 _NOTIFICATION_EMAIL_TABLE_NAME = require("NOTIFICATION_EMAIL_TABLE_NAME")
 

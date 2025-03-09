@@ -4,7 +4,7 @@ import functools
 from typing import Any, Final, Literal, TypedDict, cast, get_args
 from zoneinfo import available_timezones
 
-from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.aws.dynamo import DynamoAdapter, DynamoKey
 
 ViewType = Literal["list", "calendar"]
 VIEW_TYPES: Final = get_args(ViewType)

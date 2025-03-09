@@ -2,11 +2,11 @@ import logging
 from time import time
 from typing import Final, ReadOnly, TypedDict, cast
 
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.sqs import SqsAdapter
 from shared.date import get_iso_time_string, was_at_least_x_minutes_ago_iso
-from shared.dynamo import DynamoAdapter
 from shared.email_model import EmailPayload, EmailTemplate
 from shared.error import ConflictError
-from shared.sqs import SqsAdapter
 from shared.user import User, UserManager
 from shared.util import make_short_uuid
 

@@ -4,9 +4,9 @@ import logging
 from time import time
 from typing import Any, Final, Literal, ReadOnly, TypedDict, cast
 
+from shared.aws.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.aws.dynamo_expression import EqExpression
 from shared.date import get_iso_time_string, get_iso_time_string_from_epoch
-from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.dynamo_expression import EqExpression
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import POSTDADDY_USER, Principal, ProxyPrincipal
 from shared.reddit.client import (

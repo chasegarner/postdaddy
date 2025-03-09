@@ -4,7 +4,7 @@ import logging
 from time import time
 from typing import Any, Final, Literal, ReadOnly, TypedDict, cast
 
-from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.aws.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import OauthAccountConnectionAdapter
 from shared.principal import Principal, SimplePrincipal
 from shared.tiktok.api import (

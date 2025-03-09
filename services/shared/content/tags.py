@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Final, Literal, ReadOnly, TypedDict, cast
 
-from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.aws.dynamo import DynamoAdapter, DynamoKey
 from shared.error import InvalidInputError
 
 _SortOrder = Literal["popularity", "alphabetically"]

@@ -2,11 +2,11 @@ import json
 import logging
 from typing import Any, Final
 
+from shared.aws.lambda_types import LambdaApiGatewayEvent
+from shared.aws.secret import get_secret
 from shared.environment import get_application_stage_name, require
 from shared.routing import CaseInsensitiveStringMapping
-from shared.secret import get_secret
 from shared.simple_hmac import validate_hmac
-from shared.types import LambdaApiGatewayEvent
 
 STAGE: Final = get_application_stage_name()
 APP_SECRET_KEY_NAME: Final = require("APP_SECRET_KEY_NAME")

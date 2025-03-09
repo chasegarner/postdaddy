@@ -22,9 +22,12 @@ from events.process_events import (
     run_scheduled_event,
 )
 from shared.alerts import send_alarm
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import LambdaContext, LambdaSqsEvent, SqsMessage
+from shared.aws.secret import get_optional_typed_secret, get_secret, get_typed_secret
+from shared.aws.sqs import SqsAdapter
 from shared.config import ConfigGetter
 from shared.content.uc_types import UcKeys
-from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
 from shared.environment import require
 from shared.event_manager import (
@@ -39,10 +42,7 @@ from shared.lemonsqueezy.ls import LemonsqueezyKeys
 from shared.marketing import ActiveCampaignSecret
 from shared.metrics import use_metrics
 from shared.reddit.client import RedditSecret
-from shared.secret import get_optional_typed_secret, get_secret, get_typed_secret
-from shared.sqs import SqsAdapter
 from shared.thirdparty.redgifs.authorizer import RedgifsSecret
-from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 
 _REDDIT_SECRET_NAME: Final = require("REDDIT_SECRET_NAME")
 _REDGIFS_SECRET_NAME: Final = require("REDGIFS_SECRET_NAME")

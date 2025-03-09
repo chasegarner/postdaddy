@@ -2,9 +2,8 @@ import logging
 from typing import Any, Final, cast
 
 from shared.all_posts import AllPostsType
-from shared.content.filesystem import RawFileRecord
-from shared.dynamo import DynamoAdapter
-from shared.dynamo_stream import (
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.dynamo_stream import (
     AttributeValueTypeDef,
     DynamoRecordInfo,
     DynamoStreamHandler,
@@ -12,6 +11,9 @@ from shared.dynamo_stream import (
     get_new_image,
     get_old_image,
 )
+from shared.aws.lambda_types import LambdaContext
+from shared.aws.sqs import SqsAdapter
+from shared.content.filesystem import RawFileRecord
 from shared.environment import get_application_stage_name, require
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
@@ -20,10 +22,8 @@ from shared.events.model import EventType
 from shared.importer import ImportSessionRecord
 from shared.post_model import LifecycleStatus
 from shared.reddit.authorization import RawRedditAccountInfoRow
-from shared.sqs import SqsAdapter
 from shared.subscription import RawSubscriptionRow
 from shared.thirdparty.redgifs.authorizer import RawRedgifsUserInfoRecord
-from shared.types import LambdaContext
 from shared.usage import UsageManager
 
 # TODO: Subscription watcher should be both an audit log of subscription changes and a team user tracker.

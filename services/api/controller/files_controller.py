@@ -1,6 +1,7 @@
 import functools
 from typing import ReadOnly, TypedDict
 
+from shared.aws.dynamo import QueryOpArgs
 from shared.content.filesystem import (
     ContentClassification,
     ContentFilesystem,
@@ -16,7 +17,6 @@ from shared.content.filesystem import (
 )
 from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
-from shared.dynamo import QueryOpArgs
 from shared.error import ConflictError, InvalidInputError, ResourceNotFoundError
 from shared.pagination import CursorManager
 from shared.principal import Principal

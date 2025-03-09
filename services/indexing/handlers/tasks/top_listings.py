@@ -9,8 +9,8 @@ from indexing.handlers.operations.top_listings import (
     TopTitleBuilder,
 )
 from indexing.task import DataEntry, IndexingTask, RunInfo
+from shared.aws.dynamo import DynamoAdapter
 from shared.date import get_iso_time_string
-from shared.dynamo import DynamoAdapter
 
 
 class TopListingsIndexRow(TypedDict):

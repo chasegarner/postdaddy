@@ -3,9 +3,9 @@ from decimal import Decimal
 import logging
 from typing import Any, Final, Literal, ReadOnly, TypedDict, TypeVar, cast
 
+from shared.aws.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.aws.dynamo_expression import EqExpression
 from shared.date import get_iso_time_string
-from shared.dynamo import ConditionError, DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.dynamo_expression import EqExpression
 from shared.error import ConflictError, PreconditionError
 from shared.principal import Principal, SimplePrincipal
 from shared.reddit.post_model import CreateRedditPostRequest, CsvCreateRedditPostRequest

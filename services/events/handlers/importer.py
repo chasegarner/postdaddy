@@ -1,4 +1,4 @@
-from shared.dynamo import DynamoAdapter
+from shared.aws.dynamo import DynamoAdapter
 from shared.events.context import RunnerContext
 from shared.events.model import EventInfo, EventType
 from shared.importer import RedditPostImporter

@@ -9,7 +9,7 @@ from api.request import create_standalone_post, get_posts_request
 from api.router import controller, get_principal
 from api.warnings_pipeline import PostWarning
 from shared.all_posts import AllUserVisiblePostType
-from shared.dynamo import LogicError
+from shared.aws.dynamo import LogicError
 from shared.post_model import LifecycleStatus
 from shared.reddit.high_level_scheduler import (
     AllPostsResult,

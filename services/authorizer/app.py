@@ -5,11 +5,11 @@ from typing import Any, Final, cast
 import jwt
 from jwt import exceptions as jwt_exceptions
 
+from shared.aws.lambda_types import LambdaApiGatewayEvent
+from shared.aws.secret import get_secret
 from shared.environment import get_application_stage_name, require
 from shared.routing import CaseInsensitiveStringMapping, load_cookies
-from shared.secret import get_secret
 from shared.simple_hmac import validate_hmac
-from shared.types import LambdaApiGatewayEvent
 
 from .key_fetch import UnknownKeyError, get_known_key
 

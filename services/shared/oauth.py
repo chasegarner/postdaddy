@@ -1,7 +1,7 @@
 from time import time
 from typing import Any, Final, ReadOnly, TypedDict, cast
 
-from shared.dynamo import DynamoAdapter
+from shared.aws.dynamo import DynamoAdapter
 from shared.principal import Principal, ProxyPrincipal
 from shared.user import UserManager
 from shared.util import make_short_uuid

@@ -5,18 +5,18 @@ from typing import Any, Final, Literal, ReadOnly, TypedDict
 from aws_lambda_powertools import Tracer
 
 from payment.new_handler import subscription_created, subscription_updated
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import LambdaContext, LambdaSqsEvent, SqsMessage
+from shared.aws.secret import get_typed_secret
+from shared.aws.sqs import SqsAdapter
 from shared.config import ConfigGetter
-from shared.dynamo import DynamoAdapter
 from shared.environment import require
 from shared.event_manager import EventManager
 from shared.lemonsqueezy.base import LemonsqueezyAdapter
 from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
 from shared.metrics import MetricConstants, use_metrics
-from shared.secret import get_typed_secret
 from shared.simple_hmac import validate_hmac
-from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
-from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 
 logging.getLogger().setLevel(logging.INFO)
 logger: Final = logging.getLogger(__name__)

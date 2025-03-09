@@ -3,9 +3,9 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Final, Literal, ReadOnly, TypedDict, cast
 
+from shared.aws.dynamo import DynamoAdapter
 from shared.config import PricingCategories
 from shared.date import get_epoch_with_offset
-from shared.dynamo import DynamoAdapter
 from shared.lemonsqueezy.base import (
     LemonsqueezyAdapter,
     LemonsqueezyApiError,

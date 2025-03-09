@@ -2,9 +2,8 @@ import logging
 from typing import Any, Final, cast
 
 from shared.all_posts import AllPostsType
-from shared.content.filesystem import RawFileRecord
-from shared.dynamo import DynamoAdapter
-from shared.dynamo_stream import (
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.dynamo_stream import (
     AttributeValueTypeDef,
     DynamoRecordInfo,
     DynamoStreamHandler,
@@ -12,6 +11,9 @@ from shared.dynamo_stream import (
     get_new_image,
     get_old_image,
 )
+from shared.aws.lambda_types import LambdaContext
+from shared.aws.sqs import SqsAdapter
+from shared.content.filesystem import RawFileRecord
 from shared.environment import get_application_stage_name, require
 from shared.event_manager import EventManager
 from shared.events.content import (
@@ -29,8 +31,6 @@ from shared.events.reddit import (
 
 # TODO
 from shared.reddit.post_model import RedditPost
-from shared.sqs import SqsAdapter
-from shared.types import LambdaContext
 
 if get_application_stage_name() == "localstack":
     import boto3

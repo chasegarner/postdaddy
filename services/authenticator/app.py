@@ -23,9 +23,12 @@ from authenticator.auth import (
 from authenticator.model import SECONDS_IN_A_MONTH, Credentials, ErrorCodes, Tokens
 from authenticator.password_reset import PasswordUpdater
 from authenticator.validations import validate_reset_password_request
+from shared.aws.dynamo import DynamoAdapter
+from shared.aws.lambda_types import LambdaApiGatewayEvent
+from shared.aws.secret import get_secret
+from shared.aws.sqs import SqsAdapter
 from shared.config import ConfigGetter
 from shared.date import get_iso_time_string
-from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailUpdater
 from shared.environment import get_effective_application_stage_name, require
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
@@ -44,11 +47,8 @@ from shared.routing import (
     respond_with_cookies,
     success,
 )
-from shared.secret import get_secret
 from shared.simple_hmac import generate_hmac
-from shared.sqs import SqsAdapter
 from shared.tc import trycast
-from shared.types import LambdaApiGatewayEvent
 from shared.user import NativeUserManager
 
 STAGE: Final = os.environ.get("STAGE", "prod")
