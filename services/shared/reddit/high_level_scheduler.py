@@ -1,10 +1,11 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, ReadOnly, TypedDict, cast
 from zoneinfo import ZoneInfo
 
 from api.validate import LimitChecker, RedditValidationPipeline
 from api.warnings_pipeline import BulkPost, NewPostWarningInfo, PostWarningsPipeline
+from shared.all_posts import AllUserVisiblePostType
 from shared.config import BusinessLimits, PersonalLimits
 from shared.content.filesystem import ContentFilesystem
 from shared.date import get_datetime_from_iso_string, get_iso_time_string
@@ -47,6 +48,11 @@ class PostWarnings(Exception):
     def __init__(self, warnings: dict[str, Any], *args: object) -> None:
         super().__init__(*args)
         self.warnings = warnings
+
+
+class AllPostsResult(TypedDict):
+    posts: Sequence[AllUserVisiblePostType]
+    cursor: str | None
 
 
 @dataclass(frozen=True)
@@ -216,7 +222,7 @@ class RedditHighLevelScheduler:
         date_range: SimpleDateRange | None,
         *,
         no_page: bool,
-    ):
+    ) -> AllPostsResult:
         posts = self.scheduler.get_posts(
             principal,
             lifecycle=status,

@@ -38,7 +38,7 @@ from shared.reddit.authorization import (
 from shared.reddit.client import RedditSecret
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.filter_tracker import CategoryFilterTracker
-from shared.reddit.high_level_scheduler import RedditHighLevelScheduler
+from shared.reddit.high_level_scheduler import AllPostsResult, RedditHighLevelScheduler
 from shared.reddit.post_model import (
     CreateRedditPostRequest,
     CsvCreateRedditPostRequest,
@@ -241,7 +241,9 @@ class Controller:
             no_page=no_page,
         )
 
-    def get_all_posts_subsequent(self, principal: Principal, cursor: str):
+    def get_all_posts_subsequent(
+        self, principal: Principal, cursor: str
+    ) -> AllPostsResult:
         args = self._cursor_manager.decrypt_cursor(cursor, QueryOpArgs)
         posts = self._base_post_scheduler.get_posts_subsequent_page(principal, args)
 

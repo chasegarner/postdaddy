@@ -2,7 +2,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import Any, Final, Literal, ReadOnly, TypedDict, TypeVar, cast
+from typing import Any, Final, Literal, NotRequired, ReadOnly, TypedDict, TypeVar, cast
 
 from indexing.best import (
     BestTimeCondensed,
@@ -33,7 +33,11 @@ from indexing.handlers.subreddits.metadata.model import (
 from indexing.handlers.tasks.creator_stats import CreatorStatsForSubredditRow
 from indexing.handlers.tasks.heatmap_builder import HeatmapDataRow
 from indexing.handlers.tasks.ngram_builder import NGramsRow
-from indexing.handlers.tasks.top_listings import TopListingsDataRow, TopListingsIndexRow
+from indexing.handlers.tasks.top_listings import (
+    TitleInfo,
+    TopListingsDataRow,
+    TopListingsIndexRow,
+)
 from indexing.handlers.tasks.word_analysis import WordAnalysisRow
 from shared.date import get_datetime_from_iso_string, get_iso_time_string, now
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
@@ -43,7 +47,11 @@ from shared.reddit.about import get_info_for_subreddit
 from shared.reddit.client import RedditClient
 from shared.reddit.error import SubredditException
 from shared.reddit.flair import UserVisibleLinkFlair
-from shared.reddit.validator_model import SubredditErrorCode, SubredditMetadata
+from shared.reddit.validator_model import (
+    SubredditAttributes,
+    SubredditErrorCode,
+    SubredditMetadata,
+)
 from shared.sqs import SqsAdapter
 
 logger: Final = logging.getLogger(__name__)
@@ -56,6 +64,32 @@ T = TypeVar("T")
 class GroupedSubredditData:
     metadata: SubredditMetadata
     flair: list[UserVisibleLinkFlair]
+
+
+class FailedSubredditAttributesResponse(TypedDict):
+    status: Literal["failed"]
+    reason: SubredditErrorCode
+
+
+class PendingSubredditAttributesResponse(TypedDict):
+    status: Literal["pending"]
+
+
+class ReadySubredditAttributesResponse(TypedDict):
+    status: Literal["ready"]
+    attributes: SubredditAttributes | None
+
+
+class UnavailableSubredditAttributesResponse(TypedDict):
+    status: Literal["unavailable"]
+
+
+SubredditAttributesResponse = (
+    FailedSubredditAttributesResponse
+    | PendingSubredditAttributesResponse
+    | ReadySubredditAttributesResponse
+    | UnavailableSubredditAttributesResponse
+)
 
 
 class SubredditMetadataHandler:
@@ -76,7 +110,9 @@ class SubredditMetadataHandler:
         self._get_indexing_period = get_indexing_period
         self._get_access_token = get_access_token
 
-    def get_attributes_with_status(self, subreddit_name: str):
+    def get_attributes_with_status(
+        self, subreddit_name: str
+    ) -> SubredditAttributesResponse:
         if not SUBREDDIT_NAME_REGEX.match(subreddit_name):
             return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
         raw_metadata = self.get_raw_metadata(subreddit_name)
@@ -290,7 +326,7 @@ class _ReadyGetAllDataResponse(TypedDict):
     title: ReadOnly[dict[str, Any]]
 
 
-_GetAllDataResponse = (
+AllSubredditDataResponse = (
     _ReadyGetAllDataResponse
     | _PendingResponse
     | _FailureResponse
@@ -305,6 +341,33 @@ class _ReadyGetBestTimeForDateAndSubredditResponse(TypedDict):
 
 _GetBestTimeForDateAndSubredditResponse = (
     _ReadyGetBestTimeForDateAndSubredditResponse
+    | _PendingResponse
+    | _FailureResponse
+    | _UnavailableResponse
+)
+
+
+class _ReadyBestDateTimeForSubredditResponse(TypedDict):
+    status: Literal["ready"]
+    times: list[list[BestTimeCondensed]]
+
+
+AllBestDateTimeForSubredditResponse = (
+    _ReadyBestDateTimeForSubredditResponse
+    | _PendingResponse
+    | _FailureResponse
+    | _UnavailableResponse
+)
+
+
+class ReadyPaginatedPostsResponse(TypedDict):
+    status: Literal["ready"]
+    data: list[TitleInfo]
+    next: NotRequired[int]
+
+
+PaginatedPostsResponse = (
+    ReadyPaginatedPostsResponse
     | _PendingResponse
     | _FailureResponse
     | _UnavailableResponse
@@ -331,7 +394,7 @@ class SubredditPostsHandler:
 
     def get_all_data(
         self, subreddit_name: str, period: ContentPeriod
-    ) -> _GetAllDataResponse:
+    ) -> AllSubredditDataResponse:
         (
             aggregate_status_row,
             time_row,
@@ -391,7 +454,7 @@ class SubredditPostsHandler:
         page_size: int,
         page_number: int,
         media_only: bool = False,
-    ):
+    ) -> PaginatedPostsResponse:
         if page_size < 1:
             error_message = "Bad page size"
             raise ValueError(error_message)
@@ -449,19 +512,19 @@ class SubredditPostsHandler:
             items = []
             next_index = None
 
-        ret: dict[str, Any] = {
+        ret: ReadyPaginatedPostsResponse = {
             "status": "ready",
             "data": [item["data"] for item in items],
         }
 
         if next_index:
-            ret["next"] = next_index
+            ret["next"] = int(next_index)
 
         return ret
 
     def get_all_best_time_data(
         self, subreddit_name: str, period: ContentPeriod, timezone: str
-    ):
+    ) -> AllBestDateTimeForSubredditResponse:
         aggregate_status_row, time_row = self._get_public_data_rows(
             subreddit_name.lower(), period
         )

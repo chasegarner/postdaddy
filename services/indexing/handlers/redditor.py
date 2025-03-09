@@ -60,6 +60,33 @@ def _make_redditor_partition_key(username: str):
     return f"redditor_{username}"
 
 
+class FailedRedditorDataResponse(TypedDict):
+    status: Literal["failed"]
+    reason: Literal["no_exist", "suspended"]
+
+
+class PendingRedditorDataResponse(TypedDict):
+    status: Literal["pending"]
+
+
+class ReadyRedditorDataResponse(TypedDict):
+    status: Literal["ready"]
+    comments: Any
+    posts: Any
+
+
+class UnavailableRedditorDataResponse(TypedDict):
+    status: Literal["unavailable"]
+
+
+RedditorDataResponse = (
+    FailedRedditorDataResponse
+    | PendingRedditorDataResponse
+    | ReadyRedditorDataResponse
+    | UnavailableRedditorDataResponse
+)
+
+
 class RedditorHandler:
     def __init__(
         self,
@@ -72,7 +99,7 @@ class RedditorHandler:
         self._queue_adapter = queue_adapter
         self._allow_new_indexing = allow_new_indexing
 
-    def get_all_data(self, username: str):
+    def get_all_data(self, username: str) -> RedditorDataResponse:
         (
             metadata_row,
             post_times_row,
@@ -124,6 +151,11 @@ class RedditorHandler:
         self,
         username: str,
         metadata_row: RedditorMetadataRow | None,
+    ) -> (
+        FailedRedditorDataResponse
+        | PendingRedditorDataResponse
+        | UnavailableRedditorDataResponse
+        | None
     ):
         if not metadata_row:
             if not self._allow_new_indexing:

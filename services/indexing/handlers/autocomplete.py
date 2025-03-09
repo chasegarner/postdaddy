@@ -158,6 +158,26 @@ class SubredditAutocompleteIndexer(
         return iter(entries["subreddits"])
 
 
+class PendingSubredditAutocompleteResponse(TypedDict):
+    status: Literal["pending"]
+
+
+class ReadySubredditAutocompleteResponse(TypedDict):
+    status: Literal["ready"]
+    autocomplete: list[_AutoCompleteResult]
+
+
+class UnavailableSubredditAutocompleteResponse(TypedDict):
+    status: Literal["unavailable"]
+
+
+SubredditAutocompleteResponse = (
+    PendingSubredditAutocompleteResponse
+    | ReadySubredditAutocompleteResponse
+    | UnavailableSubredditAutocompleteResponse
+)
+
+
 class SubredditAutocompleteHandler:
     def __init__(
         self,
@@ -176,7 +196,7 @@ class SubredditAutocompleteHandler:
         self._allow_new_indexing = allow_new_indexing
         self._get_indexing_period = get_indexing_period
 
-    def get_all_data(self, query: str, *, nsfw: bool):
+    def get_all_data(self, query: str, *, nsfw: bool) -> SubredditAutocompleteResponse:
         sanitized_query = _sanitize_subreddit_query(query)
 
         data_row = self._get_all_data_rows(sanitized_query, nsfw=nsfw)
@@ -198,6 +218,10 @@ class SubredditAutocompleteHandler:
         *,
         nsfw: bool,
         data_row: AutocompleteDataRow | None,
+    ) -> (
+        PendingSubredditAutocompleteResponse
+        | UnavailableSubredditAutocompleteResponse
+        | None
     ):
         has_account = (nsfw and self._has_indexing_account) or (
             not nsfw and self._has_sfw_indexing_account

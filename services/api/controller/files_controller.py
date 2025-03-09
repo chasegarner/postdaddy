@@ -34,9 +34,9 @@ class _InnerFilesCursor(TypedDict):
     sr: ReadOnly[None]
 
 
-class _FilesCursor(TypedDict):
-    files: ReadOnly[list[FileRecord]]
-    cursor: ReadOnly[str | None]
+class FilesCursor(TypedDict):
+    files: list[FileRecord]
+    cursor: str | None
 
 
 class FilesController:
@@ -82,7 +82,7 @@ class FilesController:
         content_type: ContentType | None,
         content_classification: ContentClassification | None,
         subreddit_filter: RedditPostDestinationFilter | None,
-    ) -> _FilesCursor:
+    ) -> FilesCursor:
         filters: ContentFilters = {
             "classifications": (
                 None if content_classification is None else [content_classification]
@@ -129,7 +129,7 @@ class FilesController:
 
     def get_all_files_subsequent(
         self, principal: Principal, cursor: str
-    ) -> _FilesCursor:
+    ) -> FilesCursor:
         decrypted_cursor = self._cursor_manager.decrypt_cursor(
             cursor, _InnerFilesCursor
         )

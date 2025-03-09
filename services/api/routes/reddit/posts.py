@@ -1,6 +1,6 @@
 from http import HTTPStatus
 import logging
-from typing import Any, Final, NotRequired, ReadOnly, TypedDict
+from typing import Final, NotRequired, ReadOnly, TypedDict
 
 from litestar import Request, delete, get, post, put
 
@@ -10,9 +10,11 @@ from api.router import controller, get_principal
 from shared.dynamo import LogicError
 from shared.post_model import LifecycleStatus
 from shared.reddit.high_level_scheduler import (
+    AllPostsResult,
     PostWarnings,
     TimeslotInUseForAccountError,
 )
+from shared.reddit.post_model import UserVisibleRedditPost
 from shared.routing import ErrorResponse, TypedErrorResponse, respond, success
 from shared.tc import trycast
 from shared.usage import LimitExceededError
@@ -22,7 +24,7 @@ logger: Final = logging.getLogger(__name__)
 
 # TODO (WSGI): Add typings
 @get("/reddit/posts")
-async def get_posts(request: Request) -> SuccessResponse[Any]:
+async def get_posts(request: Request) -> SuccessResponse[AllPostsResult]:
     post_request = get_posts_request.validate_get_posts_request(request.query_params)
     principal: Final = get_principal(request)
 
@@ -44,8 +46,14 @@ async def get_posts(request: Request) -> SuccessResponse[Any]:
     return SuccessResponse(data=payload)
 
 
+class GetRedditPostResponse(TypedDict):
+    post: UserVisibleRedditPost
+
+
 @get("/reddit/post/{post_id:str}")
-async def get_post(request: Request, post_id: str) -> SuccessResponse[Any]:
+async def get_post(
+    request: Request, post_id: str
+) -> SuccessResponse[GetRedditPostResponse]:
     principal: Final = get_principal(request)
     post = controller.get_standalone_post(principal, post_id)
 
@@ -59,9 +67,14 @@ class _GetAccountFiltersRequest(TypedDict):
     status: ReadOnly[NotRequired[str]]
 
 
-# @router.authorized_route("/reddit/accounts", method=HttpMethod.GET)
+class AccountFilterResponse(TypedDict):
+    accounts: list[str]
+
+
 @get("/reddit/accounts")
-async def get_account_filters(request: Request):
+async def get_account_filters(
+    request: Request,
+) -> SuccessResponse[AccountFilterResponse]:
     principal: Final = get_principal(request)
     params = trycast(_GetAccountFiltersRequest, request.query_params)
     if not params:
@@ -73,7 +86,9 @@ async def get_account_filters(request: Request):
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad status")
     else:
         status = None
-    return success({"accounts": controller.get_account_filters(principal, status)})
+    return SuccessResponse(
+        data={"accounts": controller.get_account_filters(principal, status)}
+    )
 
 
 # @router.authorized_route("/reddit/posts", method=HttpMethod.POST)
@@ -222,8 +237,7 @@ async def delete_scheduled_post(request: Request, post_id: str):
     return success({"deleted": post_id})
 
 
-# @router.authorized_route("/reddit/posts/all", method=HttpMethod.DELETE)
-@delete("/reddit/posts")
+@delete("/reddit/posts/all")
 async def delete_all_scheduled_posts(request: Request):
     principal: Final = get_principal(request)
     controller.request_delete_all_scheduled_posts(principal)

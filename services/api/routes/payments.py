@@ -31,7 +31,7 @@ class CheckoutUrlResponse(TypedDict):
 
 
 @get("/public/subscription/prices", status_code=HTTPStatus.OK)
-async def get_public_prices(_request: Request):
+async def get_public_prices():
     (
         price_data,
         all_plan_features,
@@ -114,7 +114,7 @@ async def get_complimentary_subscription(request: Request):
 
 
 @post("/subscription/comp/accept")
-def accept_complimentary_subscription(
+async def accept_complimentary_subscription(
     request: Request,
 ) -> SuccessResponse[CheckoutUrlResponse]:
     principal: Final = get_principal(request)
@@ -133,7 +133,7 @@ def accept_complimentary_subscription(
 
 
 @post("/subscription/comp/deny")
-def deny_complimentary_subscription(request: Request) -> SuccessResponse[None]:
+async def deny_complimentary_subscription(request: Request) -> SuccessResponse[None]:
     principal: Final = get_principal(request)
     try:
         payments_controller.deny_complimentary_subscription_offer(principal)

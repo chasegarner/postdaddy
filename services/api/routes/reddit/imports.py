@@ -3,7 +3,7 @@ from http import HTTPStatus
 import logging
 from typing import Any, Final, TypedDict
 
-from litestar import Request, delete, get, post, put
+from litestar import Request, Response, delete, get, post, put
 from msgspec import Struct
 
 from api.model import SuccessResponse
@@ -208,10 +208,15 @@ async def delete_import_session(
     return SuccessResponse(data={"deleted": deleted_session})
 
 
-@post("/reddit/posts/import/{import_id:str}/accept")
+class AcceptImportedPostsResponse(TypedDict):
+    succeeded: int
+
+
+@post("/reddit/posts/import/{import_id:str}/accept", status_code=HTTPStatus.OK)
 async def accept_imported_posts(
     request: Request, import_id: str, data: ImportSessionParams
-):
+) -> SuccessResponse[AcceptImportedPostsResponse] | Response[Any]:
+    # TODO (WGSI): Typings on response types
     principal: Final = get_principal(request)
 
     timezone = resolve_timezone(
@@ -224,12 +229,16 @@ async def accept_imported_posts(
     )
 
     if errors:
-        return respond(
-            HTTPStatus.MULTI_STATUS,
-            {"status": "success", "succeeded": len(accepted), "errors": errors},
+        return Response(
+            {
+                "status": "success",
+                "data": {"succeeded": len(accepted), "errors": errors},
+            },
+            status_code=HTTPStatus.MULTI_STATUS,
         )
 
-    return success({"succeeded": len(accepted)})
+    result: AcceptImportedPostsResponse = {"succeeded": len(accepted)}
+    return SuccessResponse(data=result)
 
 
 class DeletePostInImportResponse(TypedDict):
