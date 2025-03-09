@@ -93,6 +93,7 @@ async def get_users_in_team(request: Request, team_id: str) -> SuccessResponse[A
     return SuccessResponse(data=memberships)
 
 
+# ruff: noqa: ARG001
 @put("/team/{team_id:str}/users", status_code=HTTPStatus.NOT_IMPLEMENTED)
 async def update_team_users(team_id: str) -> None:
     return None

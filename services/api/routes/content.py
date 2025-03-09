@@ -316,9 +316,9 @@ ROUTES = (
     update_content_classification,
     add_content_tag,
     delete_content_tag,
-    # get_all_content,
-    # get_all_content_subsequent,
-    # check_for_file_dependencies,
+    get_all_content,
+    get_all_content_subsequent,
+    check_for_file_dependencies,
     delete_files,
     get_upload_status,
 )

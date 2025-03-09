@@ -2,12 +2,13 @@
 
 from http import HTTPStatus
 import logging
-from typing import Final, ReadOnly, TypedDict
+from typing import Final, NotRequired, TypedDict
 
 from litestar import Request, get, post, put
 from msgspec import Struct
 
 from api.controller.payments_controller import (
+    CompOfferDetails,
     NoSubscriptionError,
     SubscriptionBillingDateReachedError,
     SubscriptionExistsError,
@@ -15,13 +16,16 @@ from api.controller.payments_controller import (
     SubscriptionLockedTierError,
     SubscriptionReferenceOutOfDateError,
     SubscriptionUpdateInProgressError,
+    UpdateSubscriptionResponse,
 )
 from api.model import SuccessResponse
 from api.router import get_principal, payments_controller
+from shared.config import PersonalLimits
+from shared.lemonsqueezy.ls import SimplePrice
 from shared.payments.churn import ChurnCode
+from shared.payments.model import Prices, Sale
 from shared.routing import ErrorResponse, TypedErrorResponse
 from shared.subscription import SubscriptionPeriod, UserVisibleCardInfo
-from shared.tc import trycast
 
 logger: Final = logging.getLogger(__name__)
 
@@ -30,27 +34,49 @@ class CheckoutUrlResponse(TypedDict):
     url: str
 
 
+class _InnerSubscriptionPricesResponse(TypedDict):
+    prices: Prices
+    sale: NotRequired[Sale]
+    features: dict[str, PersonalLimits]
+
+
+class SubscriptionPricesResponse(TypedDict):
+    subscriptions: _InnerSubscriptionPricesResponse
+
+
 @get("/public/subscription/prices", status_code=HTTPStatus.OK)
-async def get_public_prices():
+async def get_public_prices() -> SuccessResponse[SubscriptionPricesResponse]:
     (
         price_data,
         all_plan_features,
     ) = payments_controller.get_subscription_prices_and_features(None)
-    return {"subscriptions": {**price_data, "features": all_plan_features}}
+    return SuccessResponse(
+        data={"subscriptions": {**price_data, "features": all_plan_features}}
+    )
 
 
 @get("/subscription/prices", status_code=HTTPStatus.OK)
-async def get_authorized_prices(request: Request):
+async def get_authorized_prices(
+    request: Request,
+) -> SuccessResponse[SubscriptionPricesResponse]:
     principal: Final = get_principal(request)
     (
         price_data,
         all_plan_features,
     ) = payments_controller.get_subscription_prices_and_features(principal)
-    return {"subscriptions": {**price_data, "features": all_plan_features}}
+    return SuccessResponse(
+        data={"subscriptions": {**price_data, "features": all_plan_features}}
+    )
+
+
+class SubscriptionPricesWithCaveatResponse(SubscriptionPricesResponse):
+    caveat: bool
 
 
 @get("/subscription/update/prices", status_code=HTTPStatus.OK)
-async def get_prices_for_user(request: Request):
+async def get_prices_for_user(
+    request: Request,
+) -> SuccessResponse[SubscriptionPricesWithCaveatResponse]:
     principal: Final = get_principal(request)
     try:
         (
@@ -61,29 +87,28 @@ async def get_prices_for_user(request: Request):
     except NoSubscriptionError:
         raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "no-subscription")
 
-    return {
-        "subscriptions": {**price_data, "features": all_plan_features},
-        "caveat": buyable_caveat,
-    }
+    return SuccessResponse(
+        data={
+            "subscriptions": {**price_data, "features": all_plan_features},
+            "caveat": buyable_caveat,
+        }
+    )
 
 
-class _InitiateSubscriptionRequest(TypedDict):
-    plan: ReadOnly[str]
-    period: ReadOnly[SubscriptionPeriod]
+class _InitiateSubscriptionRequest(Struct, frozen=True):
+    plan: str
+    period: SubscriptionPeriod
 
 
 @get("/subscription/initiate")
 async def initiate_subscription(
-    request: Request,
+    request: Request, query: _InitiateSubscriptionRequest
 ) -> SuccessResponse[CheckoutUrlResponse]:
     principal: Final = get_principal(request)
-    params = trycast(_InitiateSubscriptionRequest, request.query_params)
-    if not params:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid subscription request")
 
     try:
         checkout_url = payments_controller.get_subscription_checkout_url(
-            principal, params["plan"], params["period"]
+            principal, query.plan, query.period
         )
     except SubscriptionExistsError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
@@ -101,7 +126,9 @@ async def initiate_subscription(
 
 
 @get("/subscription/comp")
-async def get_complimentary_subscription(request: Request):
+async def get_complimentary_subscription(
+    request: Request,
+) -> SuccessResponse[CompOfferDetails]:
     principal: Final = get_principal(request)
     try:
         offer_details = (
@@ -110,7 +137,7 @@ async def get_complimentary_subscription(request: Request):
     except SubscriptionExistsError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
-    return success(offer_details)
+    return SuccessResponse(data=offer_details)
 
 
 @post("/subscription/comp/accept")
@@ -213,15 +240,19 @@ async def get_update_payment_method_url(
     return SuccessResponse(data={"url": update_url})
 
 
+class NextPaymentResponse(TypedDict):
+    next: SimplePrice | None
+
+
 # @router.authorized_route("/subscription/payment/next", method=HttpMethod.GET)
 @get("/subscription/payment/next")
-async def get_next_payment(request: Request):
+async def get_next_payment(request: Request) -> SuccessResponse[NextPaymentResponse]:
     principal: Final = get_principal(request)
     try:
         next_update_price = payments_controller.get_next_update_price(principal)
     except NoSubscriptionError:
         raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "no-subscription")
-    return success({"next": next_update_price})
+    return SuccessResponse(data={"next": next_update_price})
 
 
 class _UpdateSubscriptionRequest(Struct, frozen=True):
@@ -234,7 +265,9 @@ class _UpdateSubscriptionRequest(Struct, frozen=True):
 
 # @router.authorized_route("/subscription/update", method=HttpMethod.PUT)
 @put("/subscription/update")
-async def update_subscription(request: Request, data: _UpdateSubscriptionRequest):
+async def update_subscription(
+    request: Request, data: _UpdateSubscriptionRequest
+) -> SuccessResponse[UpdateSubscriptionResponse]:
     principal: Final = get_principal(request)
     try:
         update_data = payments_controller.update_subscription(
@@ -264,7 +297,7 @@ async def update_subscription(request: Request, data: _UpdateSubscriptionRequest
             HTTPStatus.SERVICE_UNAVAILABLE, "update-subscription-disabled"
         )
 
-    return success(update_data)
+    return SuccessResponse(data=update_data)
 
 
 class GetPaymentMethodResponse(TypedDict):
@@ -297,17 +330,17 @@ async def confirm_subscription(
 
 ROUTES = (
     get_public_prices,
-    # get_authorized_prices,
-    # get_prices_for_user,
-    # initiate_subscription,
-    # get_complimentary_subscription,
-    # accept_complimentary_subscription,
-    # deny_complimentary_subscription,
-    # cancel_subscription,
-    # undo_cancel_subscription,
+    get_authorized_prices,
+    get_prices_for_user,
+    initiate_subscription,
+    get_complimentary_subscription,
+    accept_complimentary_subscription,
+    deny_complimentary_subscription,
+    cancel_subscription,
+    undo_cancel_subscription,
     get_update_payment_method_url,
-    # get_next_payment,
-    # update_subscription,
+    get_next_payment,
+    update_subscription,
     get_payment_method,
     confirm_subscription,
 )

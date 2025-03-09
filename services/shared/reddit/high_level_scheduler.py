@@ -1,10 +1,15 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, ReadOnly, TypedDict, cast
+from typing import Literal, ReadOnly, TypedDict
 from zoneinfo import ZoneInfo
 
 from api.validate import LimitChecker, RedditValidationPipeline
-from api.warnings_pipeline import BulkPost, NewPostWarningInfo, PostWarningsPipeline
+from api.warnings_pipeline import (
+    BulkPost,
+    NewPostWarningInfo,
+    PostWarning,
+    PostWarningsPipeline,
+)
 from shared.all_posts import AllUserVisiblePostType
 from shared.config import BusinessLimits, PersonalLimits
 from shared.content.filesystem import ContentFilesystem
@@ -45,7 +50,7 @@ _ImportPostFailure = _UsageImportPostFailure | _ValidationImportPostFailure
 
 
 class PostWarnings(Exception):
-    def __init__(self, warnings: dict[str, Any], *args: object) -> None:
+    def __init__(self, warnings: list[PostWarning], *args: object) -> None:
         super().__init__(*args)
         self.warnings = warnings
 
@@ -109,7 +114,7 @@ class RedditHighLevelScheduler:
                 media_destination=computed_info["subreddit_media_destination"],
             )
         ):
-            raise PostWarnings(cast(dict[str, Any], warnings))
+            raise PostWarnings(warnings)
         return self.scheduler.schedule_posts(
             principal, [(post_request, computed_info)], drafts=False, from_csv=False
         )
@@ -180,7 +185,7 @@ class RedditHighLevelScheduler:
                 media_destination=computed_info["subreddit_media_destination"],
             )
         ):
-            raise PostWarnings(cast(dict[str, Any], warnings))
+            raise PostWarnings(warnings)
         return self.scheduler.update_post_as_user(
             principal, (post_request, computed_info), existing_post, draft=False
         )

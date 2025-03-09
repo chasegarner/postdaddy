@@ -89,7 +89,9 @@ class FavoriteSubredditResponse(TypedDict):
 
 # @router.authorized_route("/reddit/subreddits/favorite", method=HttpMethod.PUT)
 @put("/reddit/subreddits/favorite")
-async def set_subreddit_as_favorite(request: Request, data: BasicSubredditRequest):
+async def set_subreddit_as_favorite(
+    request: Request, data: BasicSubredditRequest
+) -> SuccessResponse[FavoriteSubredditResponse]:
     principal: Final = get_principal(request)
 
     try:

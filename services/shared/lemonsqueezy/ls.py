@@ -52,9 +52,9 @@ class _LemonsqueezyCachedPriceData(TypedDict):
 
 
 class SimplePrice(TypedDict):
-    id: ReadOnly[str]
-    amount: ReadOnly[int]
-    currency: ReadOnly[Literal["usd"]]
+    id: str
+    amount: int
+    currency: Literal["usd"]
 
 
 class _CachedLemonsqueezySubscriptionLinkRow(TypedDict):

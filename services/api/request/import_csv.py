@@ -15,7 +15,7 @@ from marshmallow import (
 
 from api.date_query import resolve_date_from_query
 from shared.date import convert_friendly_interval_to_hours, get_iso_time_string
-from shared.error import PreconditionError, ValidationError
+from shared.error import PreconditionError
 from shared.reddit.post_model import CsvCreateRedditPostRequest, RedditDeletionOptions
 
 from . import normalize_csv, shared as shared_fields

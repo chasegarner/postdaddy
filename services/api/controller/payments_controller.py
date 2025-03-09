@@ -1,10 +1,12 @@
 from datetime import timedelta
 import logging
-from typing import Final
+from typing import Final, Literal, TypedDict
 
 from shared.alerts import send_notification
 from shared.config import (
     AppConfigGetter,
+    PaymentPeriod,
+    PersonalLimits,
     get_buyable_plan_types,
     is_personal_subscription_plan_downgrade,
 )
@@ -27,6 +29,7 @@ from shared.lemonsqueezy.ls import (
     HighLevelLemonsqueezyAdapter,
     PaymentOperationInternalError,
     PaymentServiceUnavailableError,
+    SimplePrice,
 )
 from shared.payments.churn import ChurnCode, ChurnTracker
 from shared.payments.price import PricingManager
@@ -35,6 +38,87 @@ from shared.subscription import Subscription, SubscriptionManager, SubscriptionP
 from shared.types import EffectiveApplicationStageName
 
 logger: Final = logging.getLogger(__name__)
+
+
+class _CompOfferSubscription(TypedDict):
+    plan: str
+    period: PaymentPeriod
+    features: PersonalLimits
+
+
+class CompOfferDetails(TypedDict):
+    subscription: _CompOfferSubscription
+    normal_price: SimplePrice
+
+
+class _PriceUpdatePreview(TypedDict):
+    amount: int
+    currency: str
+
+
+class _DowngradePreviewUpdateSubscriptionResponse(TypedDict):
+    type: Literal["downgrade"]
+    preview: Literal[True]
+    updated: Literal[False]
+    effective_date: str | None
+    total: _PriceUpdatePreview
+
+
+class _DowngradeAppliedUpdateSuscriptionResponse(TypedDict):
+    type: Literal["downgrade"]
+    preview: Literal[False]
+    updated: Literal[True]
+    applies: Literal["immediate", "scheduled"]
+
+
+_DowngradeUpdateSubscriptionResponse = (
+    _DowngradePreviewUpdateSubscriptionResponse
+    | _DowngradeAppliedUpdateSuscriptionResponse
+)
+
+
+class _RestorePreviewUpdateSubscriptionResponse(TypedDict):
+    type: Literal["restore"]
+    updated: Literal[False]
+    preview: Literal[True]
+
+
+class _RestoreAppliedUpdateSubscriptionResponse(TypedDict):
+    type: Literal["restore"]
+    updated: Literal[True]
+    preview: Literal[False]
+
+
+_RestoreUpdateSubscriptionResponse = (
+    _RestoreAppliedUpdateSubscriptionResponse
+    | _RestorePreviewUpdateSubscriptionResponse
+)
+
+
+class _UpgradePreviewUpdateSubscriptionResponse(TypedDict):
+    type: Literal["upgrade"]
+    updated: Literal[False]
+    preview: Literal[True]
+    total: _PriceUpdatePreview
+
+
+class _UpgradeAppliedUpdateSubscriptionResponse(TypedDict):
+    type: Literal["upgrade"]
+    updated: Literal[True]
+    preview: Literal[False]
+
+
+_UpgradeUpdateSubscriptionResponse = (
+    _UpgradeAppliedUpdateSubscriptionResponse
+    | _UpgradePreviewUpdateSubscriptionResponse
+)
+
+
+UpdateSubscriptionResponse = (
+    _DowngradeUpdateSubscriptionResponse
+    | _RestoreUpdateSubscriptionResponse
+    | _UpgradeUpdateSubscriptionResponse
+)
 
 
 class PaymentsController:
@@ -172,7 +256,9 @@ class PaymentsController:
 
         return checkout_url
 
-    def get_complimentary_subscription_offer_details(self, principal: Principal):
+    def get_complimentary_subscription_offer_details(
+        self, principal: Principal
+    ) -> CompOfferDetails:
         existing_subscription = self._subscription_manager.get_subscription(
             principal.entity_id
         )
@@ -335,7 +421,7 @@ class PaymentsController:
         client_provided_current_plan_name: str,
         client_provided_current_billing_period: SubscriptionPeriod,
         confirm: bool,
-    ):
+    ) -> UpdateSubscriptionResponse:
         # TODO: It is absolutely INSANE that this doesn't have an explicit return type
         app_config = self._get_app_config()
 

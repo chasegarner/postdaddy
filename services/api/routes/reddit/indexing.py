@@ -1,6 +1,6 @@
 from http import HTTPStatus
 import logging
-from typing import Final, Literal, TypedDict
+from typing import Final, Literal
 
 from litestar import Request, Response, get
 from msgspec import Struct

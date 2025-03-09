@@ -115,7 +115,7 @@ class PostScheduler:
         )
         return cast(AllPostsType | None, post)
 
-    def _transform_post(self, post: AllPostsType):
+    def _transform_post(self, post: AllPostsType) -> AllUserVisiblePostType:
         if post["service"] == "reddit":
             return reddit_transformer.make_user_visible_post(post)
         elif post["service"] == "tiktok":

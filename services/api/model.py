@@ -1,4 +1,4 @@
-from typing import Generic, Literal, TypeAlias, TypeVar
+from typing import Generic, Literal, TypeVar
 
 from litestar import Response
 from msgspec import Struct
@@ -11,4 +11,10 @@ class SuccessResponse(Struct, Generic[T], frozen=True):
     data: T | None = None
 
 
-Success: TypeAlias = SuccessResponse[T] | Response[SuccessResponse[T]]
+Success = SuccessResponse[T] | Response[SuccessResponse[T]]
+
+
+# def success(*, data: T | None = None, status_code: int | None = None):
+#     return Response(
+#         SuccessResponse(data=data), status_code=status_code or HTTPStatus.OK
+#     )

@@ -1,12 +1,14 @@
 from http import HTTPStatus
 import logging
-from typing import Final, NotRequired, ReadOnly, TypedDict
+from typing import Final, Literal, NotRequired, ReadOnly, TypedDict
 
-from litestar import Request, delete, get, post, put
+from litestar import Request, Response, delete, get, post, put
 
-from api.model import SuccessResponse
+from api.model import Success, SuccessResponse
 from api.request import create_standalone_post, get_posts_request
 from api.router import controller, get_principal
+from api.warnings_pipeline import PostWarning
+from shared.all_posts import AllUserVisiblePostType
 from shared.dynamo import LogicError
 from shared.post_model import LifecycleStatus
 from shared.reddit.high_level_scheduler import (
@@ -15,7 +17,7 @@ from shared.reddit.high_level_scheduler import (
     TimeslotInUseForAccountError,
 )
 from shared.reddit.post_model import UserVisibleRedditPost
-from shared.routing import ErrorResponse, TypedErrorResponse, respond, success
+from shared.routing import ErrorResponse, TypedErrorResponse
 from shared.tc import trycast
 from shared.usage import LimitExceededError
 
@@ -91,9 +93,21 @@ async def get_account_filters(
     )
 
 
-# @router.authorized_route("/reddit/posts", method=HttpMethod.POST)
+class WarningsResponse(TypedDict):
+    type: Literal["warnings"]
+    status: Literal["partial"]
+    warnings: list[PostWarning]
+
+
+class PostCreatedResponse(TypedDict):
+    # TODO (WGSI): Why is this not a Reddit-only type, but the PostEditedResponse is?
+    created: list[AllUserVisiblePostType]
+
+
 @post("/reddit/post")
-async def schedule_new_post(request: Request):
+async def schedule_new_post(
+    request: Request,
+) -> Success[PostCreatedResponse | WarningsResponse]:
     principal: Final = get_principal(request)
     post_request = create_standalone_post.validate_standalone_post_request(
         await request.json()
@@ -125,17 +139,21 @@ async def schedule_new_post(request: Request):
             },
         )
     except PostWarnings as e:
-        return respond(
-            HTTPStatus.UNPROCESSABLE_ENTITY,
-            {"status": "partial", "type": "warnings", "warnings": e.warnings},
+        return Response(
+            SuccessResponse(
+                data={"status": "partial", "type": "warnings", "warnings": e.warnings}
+            ),
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
         )
 
-    return success({"created": post})
+    result: PostCreatedResponse = {"created": post}
+    return SuccessResponse(data=result)
 
 
-# @router.authorized_route("/reddit/drafts", method=HttpMethod.POST)
 @post("/reddit/draft")
-async def schedule_new_draft_post(request: Request):
+async def schedule_new_draft_post(
+    request: Request,
+) -> Success[PostCreatedResponse | WarningsResponse]:
     principal: Final = get_principal(request)
     # TODO: This won't work since data can be left blank
     post_request = create_standalone_post.validate_standalone_post_request(
@@ -145,17 +163,25 @@ async def schedule_new_draft_post(request: Request):
     try:
         post = controller.schedule_draft_post(principal, post_request)
     except PostWarnings as e:
-        return respond(
-            HTTPStatus.UNPROCESSABLE_ENTITY,
-            {"status": "partial", "type": "warnings", "warnings": e.warnings},
+        return Response(
+            SuccessResponse(
+                data={"status": "partial", "type": "warnings", "warnings": e.warnings}
+            ),
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
         )
 
-    return success({"created": post})
+    result: PostCreatedResponse = {"created": post}
+    return SuccessResponse(data=result)
 
 
-# @router.authorized_route("/reddit/posts", method=HttpMethod.PUT)
+class PostEditedResponse(TypedDict):
+    updated: UserVisibleRedditPost
+
+
 @put("/reddit/post/{post_id:str}")
-async def edit_scheduled_post(request: Request, post_id: str):
+async def edit_scheduled_post(
+    request: Request, post_id: str
+) -> Success[PostEditedResponse | WarningsResponse]:
     principal: Final = get_principal(request)
     post_request = create_standalone_post.validate_standalone_post_request(
         await request.json()
@@ -188,17 +214,22 @@ async def edit_scheduled_post(request: Request, post_id: str):
             },
         )
     except PostWarnings as e:
-        return respond(
-            HTTPStatus.UNPROCESSABLE_ENTITY,
-            {"status": "partial", "type": "warnings", "warnings": e.warnings},
+        return Response(
+            SuccessResponse(
+                data={"status": "partial", "type": "warnings", "warnings": e.warnings}
+            ),
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
         )
 
-    return success({"updated": post})
+    result: PostEditedResponse = {"updated": post}
+    return SuccessResponse(data=result)
 
 
 # @router.authorized_route("/reddit/drafts", method=HttpMethod.PUT)
 @put("/reddit/draft/{draft_id:str}")
-async def edit_draft_post(request: Request, draft_id: str):
+async def edit_draft_post(
+    request: Request, draft_id: str
+) -> Success[PostEditedResponse | WarningsResponse]:
     principal: Final = get_principal(request)
     # TODO: This won't work since data can be left blank
     post_request = create_standalone_post.validate_standalone_post_request(
@@ -212,17 +243,25 @@ async def edit_draft_post(request: Request, draft_id: str):
             draft_id,
         )
     except PostWarnings as e:
-        return respond(
-            HTTPStatus.UNPROCESSABLE_ENTITY,
-            {"status": "partial", "type": "warnings", "warnings": e.warnings},
+        return Response(
+            SuccessResponse(
+                data={"status": "partial", "type": "warnings", "warnings": e.warnings}
+            ),
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
         )
 
-    return success({"updated": post})
+    result: PostEditedResponse = {"updated": post}
+    return SuccessResponse(data=result)
 
 
-# @router.authorized_route("/reddit/posts", method=HttpMethod.DELETE)
-@delete("/reddit/post/{post_id:str}")
-async def delete_scheduled_post(request: Request, post_id: str):
+class DeletedPostResponse(TypedDict):
+    deleted: str
+
+
+@delete("/reddit/posts/{post_id:str}")
+async def delete_scheduled_post(
+    request: Request, post_id: str
+) -> SuccessResponse[DeletedPostResponse]:
     principal: Final = get_principal(request)
 
     try:
@@ -234,14 +273,23 @@ async def delete_scheduled_post(request: Request, post_id: str):
             e,
         )
 
-    return success({"deleted": post_id})
+    return SuccessResponse(data={"deleted": post_id})
+
+
+class DeleteAllScheduledPostsResponse(TypedDict):
+    status: Literal["enqueued"]
 
 
 @delete("/reddit/posts/all")
-async def delete_all_scheduled_posts(request: Request):
+async def delete_all_scheduled_posts(
+    request: Request,
+) -> Success[DeleteAllScheduledPostsResponse]:
     principal: Final = get_principal(request)
     controller.request_delete_all_scheduled_posts(principal)
-    return respond(HTTPStatus.ACCEPTED, {"status": "enqueued"})
+    return Response(
+        SuccessResponse(data={"status": "enqueued"}),
+        status_code=HTTPStatus.ACCEPTED,
+    )
 
 
 ROUTES = (
