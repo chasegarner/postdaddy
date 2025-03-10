@@ -40,17 +40,13 @@ async def connect_redgifs_account(request: Request) -> Redirect:
     )
 
 
-class _DeleteRedgifsAccountConnectionRequest(Struct, frozen=True):
-    username: str
-
-
-@delete("/redgifs/account", status_code=HTTPStatus.OK, tags=["RedGIFs"])
+@delete("/redgifs/account/{username:str}", status_code=HTTPStatus.OK, tags=["RedGIFs"])
 async def delete_redgifs_account_connection(
-    request: Request, data: _DeleteRedgifsAccountConnectionRequest
+    request: Request, username: str
 ) -> SuccessResponse[SocialAccountDeletionConfirmation]:
     principal: Final = get_principal(request)
-    controller.delete_redgifs_account_connection(principal, data.username)
-    return SuccessResponse(data={"deleted": data.username})
+    controller.delete_redgifs_account_connection(principal, username)
+    return SuccessResponse(data={"deleted": username})
 
 
 class RedgifsSettingsResponse(TypedDict):

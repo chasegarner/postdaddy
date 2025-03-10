@@ -1,5 +1,6 @@
 // TODO: Retries (actually, just use TanStack Query)
 // TODO: If access token is expired, use refresh token to get another
+// TODO: Update "options" to be more ergonomic per request method
 
 import { z } from "zod";
 
@@ -69,7 +70,7 @@ type ApiOptions = {
   accessToken?: string;
   abortController?: AbortController;
   json?: object;
-  query?: Record<string, string | number | boolean>;
+  query?: Record<string, string | number | boolean | string[] | undefined>;
 };
 
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
@@ -171,8 +172,9 @@ function createAuthHeaders(authorizationToken: string | undefined) {
 }
 
 function objToQueryString(
-  obj: Record<string, string | boolean | number>,
+  obj: Record<string, string | boolean | number | string[] | undefined>,
 ): string {
+  // TODO: Need to support string[] and undefined
   const params = new URLSearchParams();
   for (const key in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {

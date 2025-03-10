@@ -1,39 +1,38 @@
-
-import { runGetRequest } from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "@/api/base";
+import { z } from "zod";
+import { ApiResponse, makeApiEndpoint, makeGetRequest } from "@/api/base";
 
 export interface DateRange {
   startDate: string;
   endDate: string;
 }
 
-export interface BaseAnalytics {
-  posts: number;
-  score: number;
-  comments: number;
-}
+const baseAnalyticsSchema = z.object({
+  posts: z.number(),
+  score: z.number(),
+  comments: z.number(),
+});
+export type BaseAnalytics = z.infer<typeof baseAnalyticsSchema>;
 
-export interface AllPostAnalytics {
-  summary: BaseAnalytics;
-  time: {
-    aggregate: "daily";
-    data: Record<string, BaseAnalytics>;
-  };
+const allPostAnalyticsSchema = z.object({
+  summary: baseAnalyticsSchema,
+  time: z.object({
+    aggregate: z.literal("daily"),
+    data: z.record(baseAnalyticsSchema),
+  }),
   // per_account: Record<string, BaseAnalytics>;
   // per_subreddit: Record<string, BaseAnalytics>;
-}
+});
+export type AllPostAnalytics = z.infer<typeof allPostAnalyticsSchema>;
 
-interface GetAllPostAnalyticsResponse extends GenericSuccessResponse {
-  analytics: AllPostAnalytics;
-  filters: {
-    account: string[];
-  };
-}
+const getAllPostAnalyticsResponseSchema = z.object({
+  analytics: allPostAnalyticsSchema,
+  filters: z.object({
+    account: z.array(z.string()),
+  }),
+});
+type GetAllPostAnalyticsResponse = z.infer<
+  typeof getAllPostAnalyticsResponseSchema
+>;
 
 export interface AnalyticsFilters {
   range: DateRange;
@@ -43,16 +42,18 @@ export interface AnalyticsFilters {
 
 export async function getAllPostAnalytics(
   filters: AnalyticsFilters,
-): AsyncApiResponse<GetAllPostAnalyticsResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("reddit/posts/analytics"),
+): ApiResponse<GetAllPostAnalyticsResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/reddit/posts/analytics"),
+    getAllPostAnalyticsResponseSchema,
     {
-      localzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      start_date: filters.range?.startDate,
-      end_date: filters.range?.endDate,
-      accounts: filters.accounts,
-      subreddits: filters.subreddits,
+      query: {
+        localzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        start_date: filters.range?.startDate,
+        end_date: filters.range?.endDate,
+        accounts: filters.accounts,
+        subreddits: filters.subreddits,
+      },
     },
   );
-  return makeApiResponse(response);
 }

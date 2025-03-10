@@ -1,67 +1,77 @@
+import { z } from "zod";
 import {
-  runDeleteRequest,
-  runGetRequest,
-  runPostRequest,
-  runPutRequest,
-} from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
+  ApiResponse,
+  makeApiEndpoint,
+  makeDeleteRequest,
+  makeGetRequest,
+  makePostRequest,
+  makePutRequest,
+} from "@/api/base";
 
-interface ConnectRedditAccountResponse {
-  redirect_uri: string;
-}
+const connectRedgifsAccountResponseSchema = z.object({
+  redirect_uri: z.string(),
+});
+type ConnectRedgifsAccountResponse = z.infer<
+  typeof connectRedgifsAccountResponseSchema
+>;
 
-export async function connectRedgifsAccount(): AsyncApiResponse<ConnectRedditAccountResponse> {
-  const response = await runPostRequest(
-    getApiEndpoint("redgifs/connect-account"),
+export async function connectRedgifsAccount(): ApiResponse<ConnectRedgifsAccountResponse> {
+  return await makePostRequest(
+    makeApiEndpoint("/redgifs/connect-account"),
+    connectRedgifsAccountResponseSchema,
   );
-  return makeApiResponse(response);
 }
+
+const deleteRedgifsAccountResponseSchema = z.object({
+  deleted: z.string(),
+});
+type DeleteRedgifsAccountResponse = z.infer<
+  typeof deleteRedgifsAccountResponseSchema
+>;
 
 export async function deleteRedgifsAccount(
   username: string,
-): AsyncApiResponse<ConnectRedditAccountResponse> {
-  const response = await runDeleteRequest(getApiEndpoint("redgifs/account"), {
-    username,
-  });
-  return makeApiResponse(response);
+): ApiResponse<DeleteRedgifsAccountResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`/redgifs/account/${username}`),
+    deleteRedgifsAccountResponseSchema,
+  );
 }
 
-export interface RedgifsAccountSettings {
-  sexuality: string | null;
-  tags: string[];
-  private: boolean;
-  keep_audio: boolean;
-  linked_reddit_accounts: string[];
-}
+const redgifsAccountSettingsSchema = z.object({
+  sexuality: z.string().nullable(),
+  tags: z.array(z.string()),
+  private: z.boolean(),
+  keep_audio: z.boolean(),
+  linked_reddit_accounts: z.array(z.string()),
+});
+export type RedgifsAccountSettings = z.infer<
+  typeof redgifsAccountSettingsSchema
+>;
 
-interface GetRedgifsAccountSettingsResponse extends GenericSuccessResponse {
-  settings: RedgifsAccountSettings;
-}
+const getRedgifsAccountSettingsResponseSchema = z.object({
+  settings: redgifsAccountSettingsSchema,
+});
+type GetRedgifsAccountSettingsResponse = z.infer<
+  typeof getRedgifsAccountSettingsResponseSchema
+>;
 
 export async function getRedgifsAccountSettings(
   username: string,
-): AsyncApiResponse<GetRedgifsAccountSettingsResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("redgifs/account/settings"),
-    {
-      redgifs: username,
-    },
+): ApiResponse<GetRedgifsAccountSettingsResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint(`/redgifs/account/${username}/settings`),
+    getRedgifsAccountSettingsResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
 export async function linkRedgifsAccountToSocialAccounts(
   username: string,
   redditAccounts: string[],
-): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(getApiEndpoint("redgifs/account/link"), {
-    redgifs: username,
-    reddit: redditAccounts,
-  });
-  return makeApiResponse(response);
+): ApiResponse<null> {
+  return await makePutRequest(
+    makeApiEndpoint(`/redgifs/account/${username}/link`),
+    z.null(),
+    { json: { reddit: redditAccounts } },
+  );
 }

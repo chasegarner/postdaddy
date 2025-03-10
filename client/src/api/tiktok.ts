@@ -1,47 +1,53 @@
-import { runDeleteRequest, runPostRequest } from "@/client";
+import { z } from "zod";
 import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
+  ApiResponse,
+  makeApiEndpoint,
+  makeDeleteRequest,
+  makePostRequest,
+} from "@/api/base";
 
-interface ConnectTikTokAccountResponse {
-  redirect_uri: string;
-}
+const connectTikTokAccountResponseSchema = z.object({
+  redirect_uri: z.string(),
+});
+type ConnectTikTokAccountResponse = z.infer<
+  typeof connectTikTokAccountResponseSchema
+>;
 
-export async function connectTikTokAccount(): AsyncApiResponse<ConnectTikTokAccountResponse> {
-  const response = await runPostRequest(
-    getApiEndpoint("tiktok/connect-account"),
+export async function connectTikTokAccount(): ApiResponse<ConnectTikTokAccountResponse> {
+  return await makePostRequest(
+    makeApiEndpoint("/tiktok/connect-account"),
+    connectTikTokAccountResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-interface PreviewDeleteTikTokAccountResponse {
-  scheduled: number;
-}
+const previewDeleteTikTokAccountResponseSchema = z.object({
+  scheduled: z.number(),
+});
+type PreviewDeleteTikTokAccountResponse = z.infer<
+  typeof previewDeleteTikTokAccountResponseSchema
+>;
 
 export async function previewDeleteRedditAccount(
   id: string,
-): AsyncApiResponse<PreviewDeleteTikTokAccountResponse> {
-  const response = await runDeleteRequest(
-    getApiEndpoint("tiktok/account/preview"),
-    {
-      id,
-    },
+): ApiResponse<PreviewDeleteTikTokAccountResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`/tiktok/account/${id}/preview`),
+    previewDeleteTikTokAccountResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-interface DeleteTikTokAccountResponse extends GenericSuccessResponse {
-  deleted: string;
-}
+const deleteTikTokAccountResponseSchema = z.object({
+  deleted: z.string(),
+});
+type DeleteTikTokAccountResponse = z.infer<
+  typeof deleteTikTokAccountResponseSchema
+>;
 
 export async function deleteTikTokAccount(
   id: string,
-): AsyncApiResponse<DeleteTikTokAccountResponse> {
-  const response = await runDeleteRequest(getApiEndpoint("tiktok/account"), {
-    id,
-  });
-  return makeApiResponse(response);
+): ApiResponse<DeleteTikTokAccountResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`tiktok/account/${id}`),
+    deleteTikTokAccountResponseSchema,
+  );
 }

@@ -1,58 +1,71 @@
-import { ThirdPartyUploadProvider } from "@/model/app-context";
-import { runDeleteRequest, runGetRequest } from "@/client";
+import { z } from "zod";
 import {
-  GeneralApiErrorType,
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
+  ApiResponse,
+  makeApiEndpoint,
+  makeDeleteRequest,
+  makeGetRequest,
+} from "@/api/base";
+import { ThirdPartyUploadProvider } from "@/model/app-context";
 
-export interface GetUploadedContentDataResponse extends GenericSuccessResponse {
-  info: {
-    linked_post_count: number;
-    deleted: boolean;
-  };
-}
+const getUploadedContentDataResponseSchema = z.object({
+  info: z.object({
+    linked_post_count: z.number(),
+    deleted: z.boolean(),
+  }),
+});
+export type GetUploadedContentDataResponse = z.infer<
+  typeof getUploadedContentDataResponseSchema
+>;
 
-export interface GetUploadedContentDataNotFoundError {
-  status: "not-found";
-  info: null;
-}
+// export interface GetUploadedContentDataNotFoundError {
+//   status: "not-found";
+//   info: null;
+// }
 
+// TODO: GetUploadedContentDataNotFoundError as an expected error response
 export async function getUploadedContentData(
   service: ThirdPartyUploadProvider,
   url: string,
   postId: string,
   username?: string,
-): AsyncApiResponse<
-  GetUploadedContentDataResponse,
-  GeneralApiErrorType | GetUploadedContentDataNotFoundError
-> {
-  const response = await runGetRequest(getApiEndpoint("upload/data"), {
-    service,
-    url,
-    username,
-    post: postId,
-  });
-  return makeApiResponse(response);
+): ApiResponse<GetUploadedContentDataResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/upload/data"),
+    getUploadedContentDataResponseSchema,
+    {
+      query: {
+        service,
+        url,
+        username,
+        post: postId,
+      },
+    },
+  );
 }
 
-interface DeleteUploadedContentResponse extends GenericSuccessResponse {
-  deleted: string;
-}
+const deleteUploadedContentResponseSchema = z.object({
+  deleted: z.string(),
+});
+type DeleteUploadedContentResponse = z.infer<
+  typeof deleteUploadedContentResponseSchema
+>;
 
 export async function deleteUploadedContent(
   service: ThirdPartyUploadProvider,
   url: string,
   postId: string,
   username?: string,
-): AsyncApiResponse<DeleteUploadedContentResponse> {
-  const response = await runDeleteRequest(getApiEndpoint("upload/delete"), {
-    service,
-    url,
-    username,
-    post: postId,
-  });
-  return makeApiResponse(response);
+): ApiResponse<DeleteUploadedContentResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint("/upload/delete"),
+    deleteUploadedContentResponseSchema,
+    {
+      json: {
+        service,
+        url,
+        username,
+        post: postId,
+      },
+    },
+  );
 }
