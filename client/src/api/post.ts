@@ -4,22 +4,19 @@ import {
   PostRow,
   PostStatus,
 } from "@/model/posts";
+import { runDeleteRequest, runGetRequest } from "@/client";
 import {
-  runDeleteRequest,
-  runGetRequest,
-  runPostRequest,
-  runPutRequest,
-} from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
+  ApiResponse,
+  makeApiEndpoint,
+  makeDeleteRequest,
+  makePostRequest,
+  makePutRequest,
+} from "@/api/base";
 import { makeVeryShortFormatDate } from "@/utilities/date";
 import { ApplicationData } from "./context";
 import { TypedApiErrorType } from "./error";
 import { PostWarnings } from "./warnings";
+import { z } from "zod";
 
 export type TypedApiErrorOrWarningType = TypedApiErrorType | PostWarnings;
 
@@ -33,38 +30,41 @@ export interface CreateStandalonePostPayload {
   bypass_warnings?: boolean;
 }
 
-export interface CreateStandalonePostResponse extends GenericSuccessResponse {
-  created: string;
-}
+const createStandalonePostResponseSchema = z.object({
+  created: z.string(),
+});
+export type CreateStandalonePostResponse = z.infer<
+  typeof createStandalonePostResponseSchema
+>;
 
 export async function createStandalonePost(
   payload: CreateStandalonePostPayload,
-): AsyncApiResponse<CreateStandalonePostResponse, TypedApiErrorOrWarningType> {
-  const response = await runPostRequest(
-    getApiEndpoint("reddit/posts"),
-    payload,
+): ApiResponse<CreateStandalonePostResponse, TypedApiErrorOrWarningType> {
+  return await makePostRequest(
+    makeApiEndpoint("/reddit/posts"),
+    createStandalonePostResponseSchema,
+    {
+      json: payload,
+    },
   );
-  return makeApiResponse(response);
 }
 
-export interface EditStandalonePostResponse extends GenericSuccessResponse {
-  updated: string;
-}
+const editStandalonePostResponseSchema = z.object({
+  updated: z.string(),
+});
+export type EditStandalonePostResponse = z.infer<
+  typeof editStandalonePostResponseSchema
+>;
 
 export async function editStandalonePost(
   id: string,
   payload: CreateStandalonePostPayload,
-): AsyncApiResponse<EditStandalonePostResponse, TypedApiErrorOrWarningType> {
-  const response = await runPutRequest(
-    getApiEndpoint("reddit/posts"),
-    payload,
-    { id },
+): ApiResponse<EditStandalonePostResponse, TypedApiErrorOrWarningType> {
+  return await makePutRequest(
+    makeApiEndpoint(`/reddit/posts/${id}`),
+    editStandalonePostResponseSchema,
+    { json: payload },
   );
-  return makeApiResponse(response);
-}
-
-interface DeleteScheduledPostResponse extends GenericSuccessResponse {
-  deleted: string;
 }
 
 interface DeleteScheduledPostsResponse {
@@ -75,9 +75,7 @@ interface GetPostResponse extends GenericSuccessResponse {
   post: PostRow;
 }
 
-export async function getPost(
-  postId: string,
-): AsyncApiResponse<GetPostResponse> {
+export async function getPost(postId: string): ApiResponse<GetPostResponse> {
   const response = await runGetRequest(getApiEndpoint("reddit/posts"), {
     id: postId,
   });
@@ -107,7 +105,7 @@ export interface GetPostsResponse extends GenericSuccessResponse {
 
 export async function getPosts(
   args: GetPostsRequestArguments,
-): AsyncApiResponse<GetPostsResponse> {
+): ApiResponse<GetPostsResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/posts"),
     args as any,
@@ -115,16 +113,23 @@ export async function getPosts(
   return makeApiResponse(response);
 }
 
+const deleteScheduledPostResponseSchema = z.object({
+  deleted: z.string(),
+});
+type DeleteScheduledPostResponse = z.infer<
+  typeof deleteScheduledPostResponseSchema
+>;
+
 export async function deletePost(
   postId: string,
-): AsyncApiResponse<DeleteScheduledPostResponse> {
-  const response = await runDeleteRequest(getApiEndpoint("reddit/posts"), {
-    id: postId,
-  });
-  return makeApiResponse(response);
+): ApiResponse<DeleteScheduledPostResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`/reddit/posts/${postId}`),
+    deleteScheduledPostResponseSchema,
+  );
 }
 
-export async function deleteAllScheduledPosts(): AsyncApiResponse<DeleteScheduledPostsResponse> {
+export async function deleteAllScheduledPosts(): ApiResponse<DeleteScheduledPostsResponse> {
   const response = await runDeleteRequest(
     getApiEndpoint("reddit/posts/all"),
     {},

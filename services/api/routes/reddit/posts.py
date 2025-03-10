@@ -104,7 +104,7 @@ class PostCreatedResponse(TypedDict):
     created: list[AllUserVisiblePostType]
 
 
-@post("/reddit/post")
+@post("/reddit/posts")
 async def schedule_new_post(
     request: Request,
 ) -> Success[PostCreatedResponse | WarningsResponse]:
@@ -178,7 +178,7 @@ class PostEditedResponse(TypedDict):
     updated: UserVisibleRedditPost
 
 
-@put("/reddit/post/{post_id:str}")
+@put("/reddit/posts/{post_id:str}")
 async def edit_scheduled_post(
     request: Request, post_id: str
 ) -> Success[PostEditedResponse | WarningsResponse]:

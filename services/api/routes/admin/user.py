@@ -39,7 +39,6 @@ class AdminBanUnbanUserResponse(TypedDict):
     result: _InnerAdminUnbanUserResponse
 
 
-# @router.authorized_route("/admin/user/ban", method=HttpMethod.PUT, authorizer=is_admin)
 @put("/admin/user/{user_id:str}/ban", tags=["User"])
 async def ban_user(
     request: Request, user_id: str
@@ -58,9 +57,6 @@ async def ban_user(
     )
 
 
-# @router.authorized_route(
-#     "/admin/user/unban", method=HttpMethod.PUT, authorizer=is_admin
-# )
 @put("/admin/user/{user_id:str}/unban", tags=["User"])
 async def unban_user(
     request: Request, user_id: str

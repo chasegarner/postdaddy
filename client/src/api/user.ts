@@ -1,18 +1,10 @@
 import { runPostRequest, runPutRequest } from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
+import { ApiResponse, makeApiEndpoint, makePutRequest } from "@/api/base";
 
-export async function updateUserName(
-  name: string,
-): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(getApiEndpoint("user/name"), {
-    name,
+export async function updateUserName(name: string): ApiResponse<null> {
+  return await makePutRequest(makeApiEndpoint("/user/name"), null, {
+    json: { name },
   });
-  return makeApiResponse(response);
 }
 
 export async function updateEmailAddress(newEmail: string) {
@@ -25,7 +17,7 @@ export async function updateEmailAddress(newEmail: string) {
 export async function updatePassword(
   oldPassword: string,
   newPassword: string,
-): AsyncApiResponse<GenericSuccessResponse> {
+): ApiResponse<GenericSuccessResponse> {
   const response = await runPostRequest(
     getApiEndpoint("user/password/update"),
     {
@@ -38,7 +30,7 @@ export async function updatePassword(
 
 export async function confirmEmailAddress(
   authId: string,
-): AsyncApiResponse<GenericSuccessResponse> {
+): ApiResponse<GenericSuccessResponse> {
   const response = await runPostRequest(getApiEndpoint("user/email/confirm"), {
     auth_id: authId,
   });
@@ -52,7 +44,7 @@ export type MarketingEmailType =
 
 export async function subscribeUserToEmailType(
   emailType: MarketingEmailType,
-): AsyncApiResponse<GenericSuccessResponse> {
+): ApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(
     getApiEndpoint("user/marketing/subscribe"),
     {
@@ -64,7 +56,7 @@ export async function subscribeUserToEmailType(
 
 export async function unsubscribeUserFromEmailType(
   emailType: MarketingEmailType,
-): AsyncApiResponse<GenericSuccessResponse> {
+): ApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(
     getApiEndpoint("user/marketing/unsubscribe"),
     {

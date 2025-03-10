@@ -1,100 +1,110 @@
+import { z } from "zod";
 import {
-  runDeleteRequest,
-  runGetRequest,
-  runPostRequest,
-  runPutRequest,
-} from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
+  ApiResponse,
+  makeApiEndpoint,
+  makeDeleteRequest,
+  makeGetRequest,
+  makePostRequest,
+  makePutRequest,
+} from "@/api/base";
 
-interface ConnectRedditAccountResponse {
-  redirect_uri: string;
-}
+const serviceRedditAccountTypeSchema = z.union([
+  z.literal("indexing"),
+  z.literal("indexing_sfw"),
+]);
+export type ServiceRedditAccountType = z.infer<
+  typeof serviceRedditAccountTypeSchema
+>;
 
-export type ServiceRedditAccountType = "indexing" | "indexing_sfw";
+const connectRedditAccountResponseSchema = z.object({
+  redirect_uri: z.string(),
+});
+type ConnectRedditAccountResponse = z.infer<
+  typeof connectRedditAccountResponseSchema
+>;
 
 export async function connectServiceRedditAccount(
   type: ServiceRedditAccountType,
-): AsyncApiResponse<ConnectRedditAccountResponse> {
-  const response = await runPostRequest(
-    getApiEndpoint("admin/reddit/connect-service-account"),
-    {
-      type,
-    },
+): ApiResponse<ConnectRedditAccountResponse> {
+  return await makePostRequest(
+    makeApiEndpoint("/admin/reddit/connect-service-account"),
+    connectRedditAccountResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-interface DeleteRedditServiceAccountResponse extends GenericSuccessResponse {
-  deleted: ServiceRedditAccountType;
-}
+const deleteRedditServiceAccountResponseSchema = z.object({
+  deleted: serviceRedditAccountTypeSchema,
+});
+type DeleteRedditServiceAccountResponse = z.infer<
+  typeof deleteRedditServiceAccountResponseSchema
+>;
 
 export async function deleteRedditServiceAccount(
   type: ServiceRedditAccountType,
-): AsyncApiResponse<DeleteRedditServiceAccountResponse> {
-  const response = await runDeleteRequest(
-    getApiEndpoint("admin/reddit/account"),
-    {
-      type,
-    },
+): ApiResponse<DeleteRedditServiceAccountResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint("/admin/reddit/account"),
+    deleteRedditServiceAccountResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-interface GetRedditServiceAccountNamesResponse extends GenericSuccessResponse {
-  accounts: Record<ServiceRedditAccountType, string | null>;
+const getRedditServiceAccountNamesResponseSchema = z.object({
+  accounts: z.object({
+    indexing: z.string().nullable(),
+    indexing_sfw: z.string().nullable(),
+  }),
+});
+type GetRedditServiceAccountNamesResponse = z.infer<
+  typeof getRedditServiceAccountNamesResponseSchema
+>;
+
+export async function getRedditServiceAccountNames(): ApiResponse<GetRedditServiceAccountNamesResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/admin/reddit/account"),
+    getRedditServiceAccountNamesResponseSchema,
+  );
 }
 
-export async function getRedditServiceAccountNames(): AsyncApiResponse<GetRedditServiceAccountNamesResponse> {
-  const response = await runGetRequest(getApiEndpoint("admin/reddit/account"));
-  return makeApiResponse(response);
-}
-
-type AdminGetEmailOrEntityIdResponse = GenericSuccessResponse & {
-  id: string;
-};
+const adminGetEmailOrEntityIdResponseSchema = z.object({
+  id: z.string(),
+});
+type AdminGetEmailOrEntityIdResponse = z.infer<
+  typeof adminGetEmailOrEntityIdResponseSchema
+>;
 
 export async function adminGetEmailOrEntityId(
   knownId: string,
-): AsyncApiResponse<AdminGetEmailOrEntityIdResponse> {
-  const response = await runGetRequest(getApiEndpoint("admin/entity/find"), {
-    id: knownId,
-  });
-  return makeApiResponse(response);
+): ApiResponse<AdminGetEmailOrEntityIdResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint(`/admin/entity/find/${knownId}`),
+    adminGetEmailOrEntityIdResponseSchema,
+  );
 }
 
-type AdminBanUserResponse = GenericSuccessResponse & {
-  result: {
-    user: string;
-    status: "banned";
-  };
-};
+const adminBanUnbanUserResponseSchema = z.object({
+  result: z.object({
+    user: z.string(),
+    status: z.union([z.literal("banned"), z.literal("unbanned")]),
+  }),
+});
+type AdminBanUnbanUserResponse = z.infer<
+  typeof adminBanUnbanUserResponseSchema
+>;
 
 export async function adminBanUser(
   knownId: string,
-): AsyncApiResponse<AdminBanUserResponse> {
-  const response = await runPutRequest(getApiEndpoint("admin/user/ban"), {
-    id: knownId,
-  });
-  return makeApiResponse(response);
+): ApiResponse<AdminBanUnbanUserResponse> {
+  return await makePutRequest(
+    makeApiEndpoint(`/admin/user/${knownId}/ban`),
+    adminBanUnbanUserResponseSchema,
+  );
 }
-
-type AdminUnbanUserResponse = GenericSuccessResponse & {
-  result: {
-    user: string;
-    status: "unbanned";
-  };
-};
 
 export async function adminUnbanUser(
   knownId: string,
-): AsyncApiResponse<AdminUnbanUserResponse> {
-  const response = await runPutRequest(getApiEndpoint("admin/user/unban"), {
-    id: knownId,
-  });
-  return makeApiResponse(response);
+): ApiResponse<AdminBanUnbanUserResponse> {
+  return await makePutRequest(
+    makeApiEndpoint(`/admin/user/${knownId}/unban`),
+    adminBanUnbanUserResponseSchema,
+  );
 }

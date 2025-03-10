@@ -1,149 +1,146 @@
 import {
-  AllSettings,
-  Invite,
-  RedditAccount,
-  RedgifsAccount,
-  Team,
-  TikTokAccount,
+  allSettingsSchema,
+  inviteSchema,
+  redditAccountSchema,
+  redgifsAccountSchema,
+  teamSchema,
+  tikTokAccountSchema,
 } from "@/model/app-context";
-import { PaymentPeriod } from "@/model/subscriptions";
-import { runGetRequest } from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
+import { paymentPeriodSchema } from "@/model/subscriptions";
+import { ApiResponse, makeApiEndpoint, makeGetRequest } from "@/api/base";
+import { z } from "zod";
 
-export interface Price {
-  amount: number;
-  currency: string;
-}
+const priceSchema = z.object({
+  amount: z.number(),
+  currency: z.string(),
+});
+export type Price = z.infer<typeof priceSchema>;
 
-interface UserInformation {
-  name: string;
-  email: string;
-  email_verified: boolean;
-  profile_picture: string;
-  emails: {
-    product_offers: boolean;
-    product_updates: boolean;
-    product_feedback: boolean;
-  };
-  chat: {
-    token: string;
-    signature: string;
-  };
-  settings: AllSettings;
-  teams?: Team[];
-  invites?: Invite[];
-  admin?: boolean;
-  spoofer?: boolean;
-  spoofed?: boolean;
-}
+const userInformationSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+  email_verified: z.boolean(),
+  profile_picture: z.string(),
+  emails: z.object({
+    product_offers: z.boolean(),
+    product_updates: z.boolean(),
+    product_feedback: z.boolean(),
+  }),
+  chat: z.object({
+    token: z.string(),
+    signature: z.string(),
+  }),
+  settings: allSettingsSchema,
+  team: z.array(teamSchema).optional(),
+  invites: z.array(inviteSchema).optional(),
+  admin: z.boolean().optional(),
+  spoofer: z.boolean().optional(),
+  spoofed: z.boolean().optional(),
+});
 
-export interface FileStats {
-  size: number;
-  count: number;
-}
+const fileStatsSchema = z.object({
+  size: z.number(),
+  count: z.number(),
+});
+export type FileStats = z.infer<typeof fileStatsSchema>;
 
-export interface RedditPostContext {
-  scheduled: number;
-  failed: number;
-}
+const redditPostContextSchema = z.object({
+  scheduled: z.number(),
+  failed: z.number(),
+});
+export type RedditPostContext = z.infer<typeof redditPostContextSchema>;
 
-interface SocialsContext {
-  reddit: {
-    accounts: RedditAccount[];
-    post_stats: RedditPostContext;
-  };
-  redgifs?: {
-    accounts: RedgifsAccount[];
-  };
-  tiktok?: {
-    accounts: TikTokAccount[];
-  };
-}
+const socialsContextSchema = z.object({
+  reddit: z.object({
+    accounts: z.array(redditAccountSchema),
+    post_stats: redditPostContextSchema,
+  }),
+  redgifs: z
+    .object({
+      accounts: z.array(redgifsAccountSchema),
+    })
+    .optional(),
+  tiktok: z
+    .object({
+      accounts: z.array(tikTokAccountSchema),
+    })
+    .optional(),
+});
 
-interface SubscriptionTerms {
-  plan: {
-    value: string;
-    downgrade?: boolean;
-  };
-  period: {
-    value: PaymentPeriod;
-    downgrade?: boolean;
-  };
-  pricing_tier?: string;
-}
+const subscriptionTermsSchema = z.object({
+  plan: z.object({
+    value: z.string(),
+    downgrade: z.boolean().optional(),
+  }),
+  period: z.object({
+    value: paymentPeriodSchema,
+    downgrade: z.boolean().optional(),
+  }),
+  pricing_tier: z.string().optional(),
+});
 
-interface CurrentSubscriptionTerms extends SubscriptionTerms {
-  billing_date: string;
-  end_date: string;
-  capped: boolean;
-  status:
-    | "on_trial"
-    | "active"
-    | "paused"
-    | "past_due"
-    | "unpaid"
-    | "cancelled"
-    | "expired";
-  comp?: true;
-}
+const currentSubscriptionTermsSchema = subscriptionTermsSchema.extend({
+  billing_date: z.string(),
+  end_date: z.string(),
+  capped: z.boolean(),
+  status: z.union([
+    z.literal("on_trial"),
+    z.literal("active"),
+    z.literal("paused"),
+    z.literal("past_due"),
+    z.literal("unpaid"),
+    z.literal("cancelled"),
+    z.literal("expired"),
+  ]),
+  comp: z.boolean().optional(),
+});
 
-interface SubscriptionInfo {
-  current: CurrentSubscriptionTerms | null;
-  renewal: SubscriptionTerms | null;
-  limits: {
-    reddit: {
-      accounts: number | null;
-      posts: number | null;
-    };
-    redgifs: {
-      accounts: number | null;
-    };
-    storage_bytes: number | null;
-  };
-  usage_period: {
-    start: string;
-    end: string;
-  };
-  comp?: true;
-}
+const subscriptionInfoSchema = z.object({
+  current: currentSubscriptionTermsSchema.nullable(),
+  renewal: subscriptionTermsSchema.nullable(),
+  limits: z.object({
+    reddit: z.object({
+      accounts: z.number().nullable(),
+      posts: z.number().nullable(),
+    }),
+    redgifs: z.object({
+      accounts: z.number().nullable(),
+    }),
+    storage_bytes: z.number().nullable(),
+  }),
+  usage_period: z.object({
+    start: z.string(),
+    end: z.string(),
+  }),
+  comp: z.boolean().optional(),
+});
 
-export interface ApplicationData {
-  user: UserInformation;
-  context: SocialsContext;
-  subscription: SubscriptionInfo;
-  flags?: string[];
-  experiments?: string[];
-  features: {
-    email_marketing: boolean;
-  };
-}
+const applicationDataSchema = z.object({
+  user: userInformationSchema,
+  context: socialsContextSchema,
+  subscription: subscriptionInfoSchema,
+  flags: z.array(z.string()).nullable(),
+  experiments: z.array(z.string()).nullable(),
+  features: z.object({
+    email_marketing: z.boolean(),
+  }),
+});
+export type ApplicationData = z.infer<typeof applicationDataSchema>;
 
-export async function getApplicationData(): AsyncApiResponse<ApplicationData> {
-  const response = await runGetRequest(getApiEndpoint("context"));
-  return makeApiResponse(response);
-}
-
-interface GetFileStatsResponse extends GenericSuccessResponse {
-  stats: FileStats;
-}
-
-export async function getFileStats(): AsyncApiResponse<GetFileStatsResponse> {
-  const response = await runGetRequest(getApiEndpoint("usage/files"));
-  return makeApiResponse(response);
-}
-
-interface GetRedditPostContextResponse extends GenericSuccessResponse {
-  post_stats: RedditPostContext;
-}
-
-export async function getRedditPostContext(): AsyncApiResponse<GetRedditPostContextResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("context/reddit/post_stats"),
+export async function getApplicationData(): ApiResponse<ApplicationData> {
+  return await makeGetRequest(
+    makeApiEndpoint("/context"),
+    applicationDataSchema,
   );
-  return makeApiResponse(response);
+}
+
+export async function getFileStats(): ApiResponse<FileStats> {
+  return await makeGetRequest(makeApiEndpoint("/usage/files"), fileStatsSchema);
+}
+
+export async function getRedditPostContext(): ApiResponse<RedditPostContext> {
+  return await makeGetRequest(
+    makeApiEndpoint("/context/reddit/post_stats"),
+    redditPostContextSchema,
+  );
 }
