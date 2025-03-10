@@ -3,6 +3,8 @@
 
 import { z } from "zod";
 
+const nullResponse = z.null();
+
 export type SuccessResponse<T> = {
   status: "success";
   data: T;
@@ -71,7 +73,7 @@ type ApiOptions = {
 };
 
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-export async function makeGetRequest<Z extends z.ZodObject<any>>(
+export async function makeGetRequest<Z extends z.ZodType<any>>(
   endpoint: string,
   responseSchema: Z,
   options: ApiOptions = {},
@@ -80,7 +82,7 @@ export async function makeGetRequest<Z extends z.ZodObject<any>>(
 }
 
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-export async function makePutRequest<Z extends z.ZodObject<any>>(
+export async function makePutRequest<Z extends z.ZodType<any>>(
   endpoint: string,
   responseSchema: Z,
   options: ApiOptions = {},
@@ -89,7 +91,7 @@ export async function makePutRequest<Z extends z.ZodObject<any>>(
 }
 
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-export async function makePostRequest<Z extends z.ZodObject<any>>(
+export async function makePostRequest<Z extends z.ZodType<any>>(
   endpoint: string,
   responseSchema: Z,
   options: ApiOptions = {},
@@ -98,7 +100,7 @@ export async function makePostRequest<Z extends z.ZodObject<any>>(
 }
 
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-export async function makePatchRequest<Z extends z.ZodObject<any>>(
+export async function makePatchRequest<Z extends z.ZodType<any>>(
   endpoint: string,
   responseSchema: Z,
   options: ApiOptions = {},
@@ -107,7 +109,7 @@ export async function makePatchRequest<Z extends z.ZodObject<any>>(
 }
 
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-export async function makeDeleteRequest<Z extends z.ZodObject<any>>(
+export async function makeDeleteRequest<Z extends z.ZodType<any>>(
   endpoint: string,
   responseSchema: Z,
   options: ApiOptions = {},
@@ -116,7 +118,7 @@ export async function makeDeleteRequest<Z extends z.ZodObject<any>>(
 }
 
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-export async function makeRequest<Z extends z.ZodObject<any>>(
+export async function makeRequest<Z extends z.ZodType<any>>(
   method: string,
   endpoint: string,
   responseSchema: Z,
@@ -186,7 +188,7 @@ function objToQueryString(
 }
 
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-async function processResponse<Z extends z.ZodObject<any>>(
+async function processResponse<Z extends z.ZodType<any>>(
   response: globalThis.Response,
   responseSchema: Z,
 ): ApiResponse<z.infer<Z>> {

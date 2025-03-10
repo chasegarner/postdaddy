@@ -106,4 +106,11 @@ export const allSettingsSchema = z.union([
 ]);
 export type AllSettings = z.infer<typeof allSettingsSchema>;
 
-export type ThirdPartyUploadProvider = "imgur" | "redgifs" | "imgvault";
+export const thirdPartyUploadProviderSchema = z.union([
+  z.literal("imgur"),
+  z.literal("redgifs"),
+  z.literal("imgvault"),
+]);
+export type ThirdPartyUploadProvider = z.infer<
+  typeof thirdPartyUploadProviderSchema
+>;

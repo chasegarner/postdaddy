@@ -1,14 +1,12 @@
-import { runPostRequest } from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
+import { z } from "zod";
 
-export async function resendVerificationEmail(): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPostRequest(
-    getApiEndpoint("user/email/resend-verify"),
+import { ApiResponse, makeApiEndpoint, makePostRequest } from "@/api/base";
+
+const nullResponse = z.null();
+
+export async function resendVerificationEmail(): ApiResponse<null> {
+  return await makePostRequest(
+    makeApiEndpoint("/user/email/resend-verify"),
+    nullResponse,
   );
-  return makeApiResponse(response);
 }

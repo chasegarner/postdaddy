@@ -1,10 +1,11 @@
+
 import { runGetRequest } from "@/client";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
   getApiEndpoint,
   makeApiResponse,
-} from "./base";
+} from "@/api/base";
 
 export interface DateRange {
   startDate: string;

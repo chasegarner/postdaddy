@@ -2,13 +2,15 @@ import {
   DeletionOptions,
   PostRequestContent,
   PostRow,
+  postRowSchema,
   PostStatus,
 } from "@/model/posts";
-import { runDeleteRequest, runGetRequest } from "@/client";
+import { runGetRequest } from "@/client";
 import {
   ApiResponse,
   makeApiEndpoint,
   makeDeleteRequest,
+  makeGetRequest,
   makePostRequest,
   makePutRequest,
 } from "@/api/base";
@@ -67,19 +69,16 @@ export async function editStandalonePost(
   );
 }
 
-interface DeleteScheduledPostsResponse {
-  status: "enqueued";
-}
-
-interface GetPostResponse extends GenericSuccessResponse {
-  post: PostRow;
-}
+const getPostResponseSchema = z.object({
+  post: postRowSchema,
+});
+type GetPostResponse = z.infer<typeof getPostResponseSchema>;
 
 export async function getPost(postId: string): ApiResponse<GetPostResponse> {
-  const response = await runGetRequest(getApiEndpoint("reddit/posts"), {
-    id: postId,
-  });
-  return makeApiResponse(response);
+  return await makeGetRequest(
+    makeApiEndpoint(`/reddit/posts/${postId}`),
+    getPostResponseSchema,
+  );
 }
 
 interface GetPostsFirstRequestArguments {
@@ -129,12 +128,18 @@ export async function deletePost(
   );
 }
 
+const deleteScheduledPostsResponseSchema = z.object({
+  status: z.literal("enqueued"),
+});
+type DeleteScheduledPostsResponse = z.infer<
+  typeof deleteScheduledPostsResponseSchema
+>;
+
 export async function deleteAllScheduledPosts(): ApiResponse<DeleteScheduledPostsResponse> {
-  const response = await runDeleteRequest(
-    getApiEndpoint("reddit/posts/all"),
-    {},
+  return await makeDeleteRequest(
+    makeApiEndpoint("/reddit/posts/all"),
+    deleteScheduledPostsResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
 export interface SubscriptionPostLimitError {

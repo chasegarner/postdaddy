@@ -1,83 +1,106 @@
 // Maps up with the backend service response
 
-import { ContentClassification } from "@/api/content";
+import { z } from "zod";
 import { LinkFlair } from "@/api/subreddits";
-import { ThirdPartyUploadProvider } from "./app-context";
+import { thirdPartyUploadProviderSchema } from "./app-context";
 
-interface TextContent {
-  type: "text";
-  text: string;
-}
+const textContentSchema = z.object({
+  type: z.literal("text"),
+  text: z.string(),
+});
+type TextContent = z.infer<typeof textContentSchema>;
 
-interface LinkContent {
-  type: "link";
-  link: string;
-}
+const linkContentSchema = z.object({
+  type: z.literal("link"),
+  link: z.string(),
+});
+type LinkContent = z.infer<typeof linkContentSchema>;
 
-interface MediaFileInfoForDisplay {
-  file_id: string;
-  url: string;
-  file_type: "animation" | "image" | "video";
-  mime_type: string;
-  classification: ContentClassification;
-}
+const mediaFileInfoForDisplaySchema = z.object({
+  file_id: z.string(),
+  url: z.string(),
+  file_type: z.union([
+    z.literal("animation"),
+    z.literal("image"),
+    z.literal("video"),
+  ]),
+  mime_type: z.string(),
+  classification: z.union([
+    z.literal("sfw"),
+    z.literal("nsfw"),
+    z.literal("adult"),
+  ]),
+});
+type MediaFileInfoForDisplay = z.infer<typeof mediaFileInfoForDisplaySchema>;
 
-interface MediaContent {
-  type: "media";
-  info: MediaFileInfoForDisplay;
-}
+const mediaContentSchema = z.object({
+  type: z.literal("media"),
+  info: mediaFileInfoForDisplaySchema,
+});
+type MediaContent = z.infer<typeof mediaContentSchema>;
 
-interface InvalidMediaContent {
-  type: "media";
-  info: null;
-}
+const invalidMediaContentSchema = z.object({
+  type: z.literal("media"),
+  info: z.null(),
+});
+type InvalidMediaContent = z.infer<typeof invalidMediaContentSchema>;
 
-export type PostBodyContents = TextContent | LinkContent | MediaContent;
+const postBodyContentsSchema = z.union([
+  textContentSchema,
+  linkContentSchema,
+  mediaContentSchema,
+]);
+export type PostBodyContents = z.infer<typeof postBodyContentsSchema>;
 export type PostBodyContentsUiLayer = PostBodyContents | InvalidMediaContent;
 
-interface Metadata {
-  id: string;
-  date_created: string;
-  created_by: string;
-  date_updated: string;
-  last_updated_by: string;
-}
+const metadataSchema = z.object({
+  id: z.string(),
+  date_created: z.string(),
+  created_by: z.string(),
+  date_updated: z.string(),
+  last_updated_by: z.string(),
+});
+type Metadata = z.infer<typeof metadataSchema>;
 
-export interface DeletionOptions {
-  interval_in_hours: number;
-  karma_threshold: number | null;
-}
+const deletionOptionsSchema = z.object({
+  interval_in_hours: z.number(),
+  karma_threshold: z.number().nullable(),
+});
+type DeletionOptions = z.infer<typeof deletionOptionsSchema>;
 
-interface Comment {
-  body: string;
-  account?: string;
-}
+const commentSchema = z.object({
+  body: z.string(),
+  account: z.string().optional(),
+});
+type Comment = z.infer<typeof commentSchema>;
 
-export interface PostRequestContent {
-  title: string;
-  subreddit: string;
-  send_replies_to_inbox: boolean;
-  nsfw: boolean;
-  spoilers: boolean;
-  original_content: boolean;
-  comments: Comment[] | null;
-  flair: string | null;
-  text: string | null;
-  link: string | null;
-  file_id: string | null;
-}
+const postRequestContentSchema = z.object({
+  title: z.string(),
+  subreddit: z.string(),
+  send_replies_to_inbox: z.boolean(),
+  nsfw: z.boolean(),
+  spoilers: z.boolean(),
+  original_content: z.boolean(),
+  comments: z.array(commentSchema).nullable(),
+  flair: z.string().nullable(),
+  text: z.string().nullable(),
+  link: z.string().nullable(),
+  file_id: z.string().nullable(),
+});
+type PostRequestContent = z.infer<typeof postRequestContentSchema>;
 
-export interface PostContent {
-  title: string;
-  subreddit: string;
-  flair: string | null;
-  original_content: boolean;
-  send_replies_to_inbox: boolean;
-  spoilers: boolean;
-  comments: Comment[];
-  body: PostBodyContents;
-  nsfw: boolean;
-}
+const postContentSchema = z.object({
+  title: z.string(),
+  subreddit: z.string(),
+  flair: z.string().nullable(),
+  original_content: z.boolean(),
+  send_replies_to_inbox: z.boolean(),
+  spoilers: z.boolean(),
+  comments: z.array(commentSchema),
+  body: postBodyContentsSchema,
+  nsfw: z.boolean(),
+});
+export type PostContent = z.infer<typeof postContentSchema>;
 
 export type LifecycleStatus = "scheduled" | "completed" | "attention" | "draft";
 export type PostStatus =
@@ -88,57 +111,78 @@ export type PostStatus =
   | "failed"
   | "canceled";
 
-interface PostRowBase {
-  id: string;
-  content: PostContent;
-  date_created: string;
-  date_updated: string;
-  date_scheduled: string;
-  deletion_options: DeletionOptions | null;
-  account: string;
-}
+const postRowBaseSchema = z.object({
+  id: z.string(),
+  content: postContentSchema,
+  date_created: z.string(),
+  date_updated: z.string(),
+  date_scheduled: z.string(),
+  deletion_options: deletionOptionsSchema.nullable(),
+  account: z.string(),
+});
+type PostRowBase = z.infer<typeof postRowBaseSchema>;
 
-export interface ScheduledPostRow extends PostRowBase {
-  lifecycle: "scheduled";
-  status: "scheduled" | "rescheduled" | "pending";
-}
+const scheduledPostRowSchema = postRowBaseSchema.extend({
+  lifecycle: z.literal("scheduled"),
+  status: z.union([
+    z.literal("scheduled"),
+    z.literal("rescheduled"),
+    z.literal("pending"),
+  ]),
+});
+export type ScheduledPostRow = z.infer<typeof scheduledPostRowSchema>;
 
-type DeletionCause = "autodelete" | "app" | "deleted" | "removed";
+const deletionCauseSchema = z.union([
+  z.literal("autodelete"),
+  z.literal("app"),
+  z.literal("deleted"),
+  z.literal("removed"),
+]);
+type DeletionCause = z.infer<typeof deletionCauseSchema>;
 
-export interface PostContentUploadData {
-  url: string;
-  provider: ThirdPartyUploadProvider;
-  username?: string;
-  deleted?: true;
-}
+const postContentUploadDataSchema = z.object({
+  url: z.string(),
+  provider: thirdPartyUploadProviderSchema,
+  username: z.string().optional(),
+  deleted: z.literal(true).optional(),
+});
+export type PostContentUploadData = z.infer<typeof postContentUploadDataSchema>;
 
-export interface CompletedPostRow extends PostRowBase {
-  lifecycle: "completed";
-  status: "completed";
-  date_posted: string;
-  link: string;
-  caveats: string[];
-  score: number;
-  comments: number;
-  last_refreshed: string;
-  deleted: boolean;
-  deletion_cause: DeletionCause | null;
-  upload: PostContentUploadData | null;
-}
+const completedPostRowSchema = postRowBaseSchema.extend({
+  lifecycle: z.literal("completed"),
+  status: z.literal("completed"),
+  date_posted: z.string(),
+  link: z.string(),
+  caveats: z.array(z.string()),
+  score: z.number(),
+  comments: z.number(),
+  last_refreshed: z.string(),
+  deleted: z.boolean(),
+  deletion_cause: deletionCauseSchema.nullable(),
+  upload: postContentUploadDataSchema.nullable(),
+});
+export type CompletedPostRow = z.infer<typeof completedPostRowSchema>;
 
-export interface FailedPostRow extends PostRowBase {
-  lifecycle: "attention";
-  status: "canceled" | "failed";
-  date_attempted: string;
-  failure_codes: string[];
-}
+const failedPostRowSchema = postRowBaseSchema.extend({
+  lifecycle: z.literal("attention"),
+  status: z.union([z.literal("canceled"), z.literal("failed")]),
+  date_attempted: z.string(),
+  failure_codes: z.array(z.string()),
+});
+export type FailedPostRow = z.infer<typeof failedPostRowSchema>;
 
-export type PostRow = ScheduledPostRow | CompletedPostRow | FailedPostRow;
+export const postRowSchema = z.union([
+  scheduledPostRowSchema,
+  completedPostRowSchema,
+  failedPostRowSchema,
+]);
+export type PostRow = z.infer<typeof postRowSchema>;
 
-export interface PostData {
-  posts: PostRow[];
-  cursor?: string;
-}
+const postDataSchema = z.object({
+  posts: z.array(postRowSchema),
+  cursor: z.string().optional(),
+});
+export type PostData = z.infer<typeof postDataSchema>;
 
 enum ContentStatus {
   active = "ACTIVE",
