@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal
 import logging
-from typing import Final, Literal, ReadOnly, TypedDict, cast
+from typing import Final, Literal, TypedDict, cast
 
 from shared.aws import dynamo_expression
 from shared.aws.dynamo import DynamoAdapter, QueryArgsBuilder
@@ -49,21 +49,21 @@ class PostDetails(PostStats):
 
 
 class BaseAnalytics(TypedDict):
-    posts: int | Decimal  # Whitelisted (used as an accumulator)
-    score: int | Decimal  # Whitelisted
-    comments: int | Decimal  # Whitelisted
+    posts: int | Decimal
+    score: int | Decimal
+    comments: int | Decimal
 
 
 class _TimeAnalytics(TypedDict):
-    aggregate: ReadOnly[Literal["daily"]]
-    data: ReadOnly[dict[str, BaseAnalytics]]
+    aggregate: Literal["daily"]
+    data: dict[str, BaseAnalytics]
 
 
 class AllAnalytics(TypedDict):
-    summary: ReadOnly[BaseAnalytics]
-    time: ReadOnly[_TimeAnalytics]
-    # per_account: ReadOnly[dict[str, BaseAnalytics]]
-    # per_subreddit: ReadOnly[dict[str, BaseAnalytics]]
+    summary: BaseAnalytics
+    time: _TimeAnalytics
+    # per_account: dict[str, BaseAnalytics]
+    # per_subreddit: dict[str, BaseAnalytics]
 
 
 class AnalyticsManager:

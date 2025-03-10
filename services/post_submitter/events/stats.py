@@ -1,7 +1,6 @@
 import logging
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
-import aiohttp
 import asyncpraw
 from asyncprawcore import exceptions as pc_exceptions
 
@@ -9,6 +8,10 @@ from post_submitter.context import SubmissionContext
 from post_submitter.events.common import load_submission
 from post_submitter.model import UpdateStatsPayload
 from shared.analytics import PostStats, RedditDeletionCause
+
+if TYPE_CHECKING:
+    import aiohttp
+
 
 _KNOWN_ERROR_CODES: Final = frozenset([503])
 

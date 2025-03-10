@@ -1,14 +1,16 @@
 import base64
 import logging
 import os
-from typing import Any, Final, NotRequired, ReadOnly, TypedDict, cast
+from typing import TYPE_CHECKING, Any, Final, NotRequired, ReadOnly, TypedDict, cast
 
-from authenticator.model import LinkageRequest
 from shared.aws.cognito import HighLevelCognitoClient
 from shared.aws.sqs import SqsAdapter
 from shared.config import ConfigGetter, get_access_checker
 from shared.environment import require
 from shared.metrics import MetricConstants, use_metrics
+
+if TYPE_CHECKING:
+    from authenticator.model import LinkageRequest
 
 
 class _CognitoPreSignUpRequest(TypedDict):

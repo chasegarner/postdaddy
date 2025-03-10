@@ -21,34 +21,34 @@ logger: Final = logging.getLogger(__name__)
 
 
 class BulkPost(TypedDict):
-    subreddit: ReadOnly[str]
-    scheduled_date: ReadOnly[str]
+    subreddit: str
+    scheduled_date: str
 
 
 class _ContentPreviouslyUsedWarning(TypedDict):
-    type: ReadOnly[Literal["global-content-previously-used"]]
-    filename: ReadOnly[str | None]
-    post_count: ReadOnly[int]
+    type: Literal["global-content-previously-used"]
+    filename: str | None
+    post_count: int
 
 
 class _ContentPreviouslyScheduledToSubredditWarning(TypedDict):
-    type: ReadOnly[Literal["content-previously-scheduled-to-same-subreddit"]]
-    filename: ReadOnly[str | None]
+    type: Literal["content-previously-scheduled-to-same-subreddit"]
+    filename: str | None
 
 
 class _VideoTooLongForRedgifsWarning(TypedDict):
-    type: ReadOnly[Literal["video-too-long-for-redgifs"]]
-    filename: ReadOnly[str]
-    duration: ReadOnly[int]
+    type: Literal["video-too-long-for-redgifs"]
+    filename: str
+    duration: int
 
 
 class _NoRedgifsAccountLinkedToRedditAccountWarning(TypedDict):
-    type: ReadOnly[Literal["no-redgifs-account-linked-to-reddit-account"]]
-    filename: ReadOnly[str]
+    type: Literal["no-redgifs-account-linked-to-reddit-account"]
+    filename: str
 
 
 class _PostScheduledWithin24HoursInTheSameSubredditWarning(TypedDict):
-    type: ReadOnly[Literal["post-scheduled-within-24-hours-in-the-same-subreddit"]]
+    type: Literal["post-scheduled-within-24-hours-in-the-same-subreddit"]
 
 
 PostWarning = (

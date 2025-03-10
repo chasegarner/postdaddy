@@ -83,11 +83,11 @@ class RawRedgifsUserInfoRecord(TypedDict):
 
 
 class RedgifsSettings(TypedDict):
-    sexuality: ReadOnly[str | None]
-    tags: ReadOnly[list[str]]
-    private: ReadOnly[bool]
-    keep_audio: ReadOnly[bool]
-    linked_reddit_accounts: ReadOnly[list[str]]
+    sexuality: str | None
+    tags: list[str]
+    private: bool
+    keep_audio: bool
+    linked_reddit_accounts: list[str]
 
 
 class UserFacingRedgifAccountInfo(TypedDict):

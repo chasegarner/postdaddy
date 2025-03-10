@@ -1,8 +1,11 @@
 import logging
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import boto3
-from mypy_boto3_sns import SNSClient
+
+if TYPE_CHECKING:
+    from mypy_boto3_sns import SNSClient
+
 
 logger: Final = logging.getLogger(__name__)
 

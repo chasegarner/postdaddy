@@ -1,6 +1,6 @@
 from datetime import timedelta
 import logging
-from typing import Final, cast
+from typing import TYPE_CHECKING, Final, cast
 
 from shared.aws.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.aws.lambda_types import (
@@ -15,9 +15,12 @@ from shared.environment import (  # default_type_error_handler,
     require,
 )
 from shared.event_manager import EventManager
-from shared.events.account_token_rotation import RotateConnectionTokenEvent
 from shared.events.model import EventType
 from shared.types import TOKEN_ROTATION_DIRECTIVE, SocialAccountTokenRotationRecord
+
+if TYPE_CHECKING:
+    from shared.events.account_token_rotation import RotateConnectionTokenEvent
+
 
 _STAGE: Final = get_application_stage_name()
 

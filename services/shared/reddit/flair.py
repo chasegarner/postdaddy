@@ -64,21 +64,21 @@ LinkFlairV2ResponseData = list[LinkFlairV2Item] | FlairErrorItem
 
 
 class BaseUserVisibleFlair(TypedDict):
-    id: ReadOnly[str]
-    bg: ReadOnly[str]
-    c: ReadOnly[Literal["l", "d"]]
-    m: ReadOnly[bool]
+    id: str
+    bg: str
+    c: Literal["l", "d"]
+    m: bool
 
 
 class _UserVisibleTextOnlyFlair(BaseUserVisibleFlair):
-    t: ReadOnly[Literal["t"]]
-    v: ReadOnly[str]
+    t: Literal["t"]
+    v: str
 
 
 class _UserVisibleRichTextFlair(BaseUserVisibleFlair):
-    t: ReadOnly[Literal["rt"]]
-    v: ReadOnly[list[str]]
-    f: ReadOnly[str]
+    t: Literal["rt"]
+    v: list[str]
+    f: str
 
 
 UserVisibleLinkFlair = _UserVisibleTextOnlyFlair | _UserVisibleRichTextFlair

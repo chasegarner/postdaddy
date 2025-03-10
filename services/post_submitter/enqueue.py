@@ -1,9 +1,8 @@
 import json
 import logging
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import boto3
-from mypy_boto3_sqs import SQSClient
 
 from shared.alerts import send_alarm
 from shared.analytics import RedditPostAnalytics
@@ -19,6 +18,10 @@ from shared.user import NativeUserManager
 from shared.util import default_type_error_handler
 
 from .model import ConditionalDeletePostPayload, NewPostPayload, UpdateStatsPayload
+
+if TYPE_CHECKING:
+    from mypy_boto3_sqs import SQSClient
+
 
 _ENTITY_ID_LITERAL: Final = "entity_id"
 

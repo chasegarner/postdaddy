@@ -92,8 +92,8 @@ def _get_indices_of_top_n_values(data: list[int], n: int):
 
 
 class BestTimeCondensed(TypedDict):
-    h: ReadOnly[int | Decimal]
-    m: ReadOnly[int | Decimal]
+    h: int | Decimal
+    m: int | Decimal
 
 
 def get_n_best_times_for_each_weekday(

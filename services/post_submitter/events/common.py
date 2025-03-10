@@ -1,19 +1,22 @@
 from collections.abc import Mapping
 from http import HTTPStatus
 import logging
-from typing import Final, Literal, NotRequired, ReadOnly, TypedDict, cast
+from typing import TYPE_CHECKING, Final, Literal, NotRequired, ReadOnly, TypedDict, cast
 
-import aiohttp
 from asyncpraw import Reddit, exceptions as praw_exceptions, models as praw_models
-from asyncpraw.models.reddit.submission import SubmissionModeration
-from asyncpraw.models.reddit.subreddit import (
-    SubredditFlair,
-    SubredditLinkFlairTemplates,
-)
 from asyncprawcore import exceptions as prawcore_exceptions
 
 from post_submitter.prawwrap import MetricsOperation, get_reddit_operation_metrics
 from shared.metrics import MetricConstants
+
+if TYPE_CHECKING:
+    import aiohttp
+    from asyncpraw.models.reddit.submission import SubmissionModeration
+    from asyncpraw.models.reddit.subreddit import (
+        SubredditFlair,
+        SubredditLinkFlairTemplates,
+    )
+
 
 logger: Final = logging.getLogger(__name__)
 

@@ -33,12 +33,12 @@ class ImportSessionRecord(TypedDict):
 
 
 class UserVisibleSessionRecord(TypedDict):
-    import_id: ReadOnly[str]
-    from_filename: ReadOnly[str]
-    upload_date: ReadOnly[str]
-    # uploaded_by: ReadOnly[str]
-    # last_edited_by: ReadOnly[str]
-    last_modified: ReadOnly[str]
+    import_id: str
+    from_filename: str
+    upload_date: str
+    # uploaded_by: str
+    # last_edited_by: str
+    last_modified: str
 
 
 class _CsvCreateRedditPostRequestWithKeys(CsvCreateRedditPostRequest):

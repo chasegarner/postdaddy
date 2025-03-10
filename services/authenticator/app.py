@@ -4,7 +4,7 @@ import os
 import re
 import time
 import traceback
-from typing import Any, Final, ReadOnly, TypedDict, cast
+from typing import TYPE_CHECKING, Any, Final, ReadOnly, TypedDict, cast
 from urllib.parse import quote_plus
 
 from aws_lambda_powertools import Tracer
@@ -33,7 +33,6 @@ from shared.emails import EmailSender, EmailUpdater
 from shared.environment import get_effective_application_stage_name, require
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.event_manager import EventManager
-from shared.events.account import SignUpCompletedEvent
 from shared.events.model import EventType
 from shared.id_builder import VerifiedUniqueUuidBuilder
 from shared.routing import (
@@ -50,6 +49,10 @@ from shared.routing import (
 from shared.simple_hmac import generate_hmac
 from shared.tc import trycast
 from shared.user import NativeUserManager
+
+if TYPE_CHECKING:
+    from shared.events.account import SignUpCompletedEvent
+
 
 STAGE: Final = os.environ.get("STAGE", "prod")
 

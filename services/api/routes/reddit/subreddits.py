@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Final, NotRequired, ReadOnly, TypedDict
+from typing import Final, NotRequired, TypedDict
 
 from litestar import Request, get, put
 from msgspec import Struct
@@ -123,8 +123,8 @@ async def set_subreddit_as_unfavorited(
 
 
 class _GetSubredditAutocompletionsRequest(TypedDict):
-    query: ReadOnly[str]
-    status: ReadOnly[NotRequired[str]]
+    query: str
+    status: NotRequired[str]
 
 
 class SubredditAutocompletionsResponse(TypedDict):

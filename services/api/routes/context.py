@@ -26,7 +26,9 @@ logger: Final = logging.getLogger(__name__)
 
 
 @get("/context", status_code=HTTPStatus.OK, tags=["Client Data"])
-def get_application_context(request: Request) -> SuccessResponse[ApplicationContext]:
+async def get_application_context(
+    request: Request,
+) -> SuccessResponse[ApplicationContext]:
     principal: Final = get_principal(request)
     user = principal.user
     # TODO: Combine all of these "get_connected_x_accounts" calls into a single

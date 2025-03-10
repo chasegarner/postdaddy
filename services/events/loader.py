@@ -1,9 +1,8 @@
 import json
 import logging
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 import boto3
-from mypy_boto3_sqs import SQSClient
 
 from shared.aws.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.aws.lambda_types import (
@@ -13,6 +12,10 @@ from shared.aws.lambda_types import (
 )
 from shared.environment import get_application_stage_name, require
 from shared.util import default_type_error_handler
+
+if TYPE_CHECKING:
+    from mypy_boto3_sqs import SQSClient
+
 
 DEBUG: Final = get_application_stage_name() != "prod"
 EVENT_TABLE_NAME: Final = require("EVENT_TABLE_NAME")

@@ -25,40 +25,40 @@ class SubredditErrorCode(StrEnum):
 
 
 class SubredditSpecificRules(TypedDict):
-    title_blacklist: ReadOnly[list[str]]
-    title_required_words: ReadOnly[list[str]]
-    title_min_length: ReadOnly[int | None]
-    title_max_length: ReadOnly[int | None]
-    title_regex_requirements: ReadOnly[list[str]]
-    text_enabled: ReadOnly[bool]
-    text_body_mode: ReadOnly[Literal["required", "optional", "title_only"]]
-    text_body_blacklist: ReadOnly[list[str]]
-    text_body_required_words: ReadOnly[list[str]]
-    text_body_min_length: ReadOnly[int | None]
-    text_body_max_length: ReadOnly[int | None]
-    text_regex_requirements: ReadOnly[list[str]]
-    links_enabled: ReadOnly[bool]
-    link_blacklist: ReadOnly[list[str]]
-    link_whitelist: ReadOnly[list[str]]
-    images_enabled: ReadOnly[bool]
-    gifs_enabled: ReadOnly[bool]
-    videos_enabled: ReadOnly[bool]
-    original_content_enabled: ReadOnly[bool]
-    original_content_required: ReadOnly[bool]
-    flair_enabled: ReadOnly[bool]
-    flair_required: ReadOnly[bool]
-    spoilers_enabled: ReadOnly[bool]
-    nsfw: ReadOnly[bool]
+    title_blacklist: list[str]
+    title_required_words: list[str]
+    title_min_length: int | None
+    title_max_length: int | None
+    title_regex_requirements: list[str]
+    text_enabled: bool
+    text_body_mode: Literal["required", "optional", "title_only"]
+    text_body_blacklist: list[str]
+    text_body_required_words: list[str]
+    text_body_min_length: int | None
+    text_body_max_length: int | None
+    text_regex_requirements: list[str]
+    links_enabled: bool
+    link_blacklist: list[str]
+    link_whitelist: list[str]
+    images_enabled: bool
+    gifs_enabled: bool
+    videos_enabled: bool
+    original_content_enabled: bool
+    original_content_required: bool
+    flair_enabled: bool
+    flair_required: bool
+    spoilers_enabled: bool
+    nsfw: bool
 
 
 class SubredditAttributes(TypedDict):
-    display_name: ReadOnly[str]
-    nsfw: ReadOnly[bool]
-    title: ReadOnly[str]
-    description: ReadOnly[str]
-    icon_url: ReadOnly[str]
-    subscriber_count: ReadOnly[int]
-    created_date: ReadOnly[str]
+    display_name: str
+    nsfw: bool
+    title: str
+    description: str
+    icon_url: str
+    subscriber_count: int
+    created_date: str
 
 
 class _AccessibleSubredditMetadata(TypedDict):

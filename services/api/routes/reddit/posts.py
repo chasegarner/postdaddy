@@ -258,7 +258,7 @@ class DeletedPostResponse(TypedDict):
     deleted: str
 
 
-@delete("/reddit/posts/{post_id:str}")
+@delete("/reddit/posts/{post_id:str}", status_code=HTTPStatus.OK)
 async def delete_scheduled_post(
     request: Request, post_id: str
 ) -> SuccessResponse[DeletedPostResponse]:
@@ -280,7 +280,7 @@ class DeleteAllScheduledPostsResponse(TypedDict):
     status: Literal["enqueued"]
 
 
-@delete("/reddit/posts/all")
+@delete("/reddit/posts/all", status_code=HTTPStatus.ACCEPTED)
 async def delete_all_scheduled_posts(
     request: Request,
 ) -> Success[DeleteAllScheduledPostsResponse]:

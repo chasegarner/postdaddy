@@ -1,5 +1,5 @@
 import logging
-from typing import Final, ReadOnly, TypedDict, cast
+from typing import TYPE_CHECKING, Final, ReadOnly, TypedDict, cast
 
 from aws_lambda_powertools import Tracer
 
@@ -23,13 +23,16 @@ from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.environment import get_application_stage_name, require
 from shared.error import InvalidInputError
 from shared.event_manager import EventManager
-from shared.events.content import DelayedDeleteFileEvent
 from shared.events.model import EventType
 from shared.principal import SimplePrincipal
 from shared.subscription import SubscriptionManager
 from shared.tc import trycast
 from shared.usage import UsageManager
 from shared.user import NativeUserManager, UserDoesNotExistError
+
+if TYPE_CHECKING:
+    from shared.events.content import DelayedDeleteFileEvent
+
 
 _STAGE: Final = get_application_stage_name()
 

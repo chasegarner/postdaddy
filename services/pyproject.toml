@@ -112,8 +112,6 @@ ignore = [
     "N818",      # Exceptions should end with an "Error" suffix
     "RET505",    # Unnecessary else/elif after return
     "RET506",    # Unnecessary else/elif after raise
-    "TC001",     # Move application imports into type checking blocks
-    "TC002",     # Move 3rd party imports into type checking blocks
 ]
 
 [tool.ruff.lint.per-file-ignores]

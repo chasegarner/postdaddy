@@ -1,11 +1,10 @@
 import logging
-from typing import Any, Final, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from shared.alerts import send_notification
 from shared.config import AppConfig
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
-from shared.events.account import SubscriptionCreatedEvent
 from shared.events.model import EventType
 from shared.lemonsqueezy.ls import (
     HighLevelLemonsqueezyAdapter,
@@ -19,6 +18,10 @@ from shared.lemonsqueezy.webhooks.subscription_created import (
 )
 from shared.marketing.model import MarketingTier
 from shared.subscription import SubscriptionManager
+
+if TYPE_CHECKING:
+    from shared.events.account import SubscriptionCreatedEvent
+
 
 logger: Final = logging.getLogger(__name__)
 

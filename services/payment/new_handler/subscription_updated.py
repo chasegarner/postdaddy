@@ -1,13 +1,11 @@
 from datetime import timedelta
 import logging
-from typing import Any, Final, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from shared.config import AppConfig
 from shared.date import get_datetime_from_iso_string
 from shared.error import InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
-from shared.events.account import SubscriptionDeletedEvent as EmSubscriptionDeletedEvent
-from shared.events.computed_usage import UpdateEntityStartDateEvent
 from shared.events.model import EventType
 from shared.lemonsqueezy.ls import (
     HighLevelLemonsqueezyAdapter,
@@ -17,6 +15,12 @@ from shared.lemonsqueezy.webhooks.subscription_updated import (
     LemonsqueezySubscriptionUpdatedWebhook,
 )
 from shared.subscription import SubscriptionManager
+
+if TYPE_CHECKING:
+    from shared.events.account import (
+        SubscriptionDeletedEvent as EmSubscriptionDeletedEvent,
+    )
+    from shared.events.computed_usage import UpdateEntityStartDateEvent
 
 logger: Final = logging.getLogger(__name__)
 

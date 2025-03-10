@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Final, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from shared.all_posts import AllPostsType
 from shared.aws.dynamo import DynamoAdapter
@@ -23,14 +23,14 @@ from shared.events.content import (
     UpdateFileEvent,
 )
 from shared.events.model import EventType
-from shared.events.reddit import (
-    RedditPostCreatedEvent,
-    RedditPostDeletedEvent,
-    RedditPostUpdatedEvent,
-)
+from shared.reddit.post_model import RedditPost  # TODO
 
-# TODO
-from shared.reddit.post_model import RedditPost
+if TYPE_CHECKING:
+    from shared.events.reddit import (
+        RedditPostCreatedEvent,
+        RedditPostDeletedEvent,
+        RedditPostUpdatedEvent,
+    )
 
 if get_application_stage_name() == "localstack":
     import boto3

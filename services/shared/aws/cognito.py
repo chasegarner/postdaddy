@@ -3,11 +3,10 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 import json
 import logging
-from typing import Any, Final, ReadOnly, TypedDict, cast
+from typing import TYPE_CHECKING, Any, Final, ReadOnly, TypedDict, cast
 
 import boto3
 from botocore import exceptions
-from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 from mypy_boto3_cognito_idp.type_defs import (
     AdminGetUserResponseTypeDef,
     AttributeTypeTypeDef,
@@ -16,6 +15,10 @@ from mypy_boto3_cognito_idp.type_defs import (
 )
 
 from shared.error import InvalidInputError, PreconditionError, RateLimitError
+
+if TYPE_CHECKING:
+    from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
+
 
 ADMIN_ATTRIBUTE_NAME: Final = "custom:admin"
 USER_ID_ATTRIBUTE_NAME: Final = "custom:uid"

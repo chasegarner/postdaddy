@@ -28,9 +28,9 @@ SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE: Final = "sr-ac"
 
 
 class _AutoCompleteResult(TypedDict):
-    name: ReadOnly[str]
-    subs: ReadOnly[int]
-    icon: ReadOnly[str | None]
+    name: str
+    subs: int
+    icon: str | None
 
 
 class AutocompleteDataRow(TypedDict):

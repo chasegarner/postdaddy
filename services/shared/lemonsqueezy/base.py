@@ -1,31 +1,36 @@
 from datetime import timedelta
 from http import HTTPStatus
 import logging
-from typing import Final, Literal, cast
+from typing import TYPE_CHECKING, Final, Literal, cast
 
 import httpx
 
 from shared.date import get_iso_time_string_with_offset
-from shared.lemonsqueezy.common import LemonsqueezyApiHeaders
-from shared.lemonsqueezy.objects.customer import LemonsqueezyCustomerWithRelationships
-from shared.lemonsqueezy.objects.variant import LemonsqueezyVariantWithPriceModel
-from shared.lemonsqueezy.requests.create_checkout import (
-    LemonsqueezyCreateCheckoutRequest,
-)
-from shared.lemonsqueezy.requests.update_customer import (
-    LemonsqueezyUpdateCustomerRequest,
-)
 from shared.lemonsqueezy.requests.update_subscription import (
     LemonsqueezyUpdateSubscriptionRequest,
     PauseOptions,
 )
-from shared.lemonsqueezy.responses.create_checkout import (
-    LemonsqueezyCreateCheckoutResponse,
-)
-from shared.lemonsqueezy.responses.get_subscription import (
-    LemonsqueezyGetSubscriptionResponse,
-)
 from shared.metrics import MetricConstants, MetricsGenerator, Timer
+
+if TYPE_CHECKING:
+    from shared.lemonsqueezy.common import LemonsqueezyApiHeaders
+    from shared.lemonsqueezy.objects.customer import (
+        LemonsqueezyCustomerWithRelationships,
+    )
+    from shared.lemonsqueezy.objects.variant import LemonsqueezyVariantWithPriceModel
+    from shared.lemonsqueezy.requests.create_checkout import (
+        LemonsqueezyCreateCheckoutRequest,
+    )
+    from shared.lemonsqueezy.requests.update_customer import (
+        LemonsqueezyUpdateCustomerRequest,
+    )
+    from shared.lemonsqueezy.responses.create_checkout import (
+        LemonsqueezyCreateCheckoutResponse,
+    )
+    from shared.lemonsqueezy.responses.get_subscription import (
+        LemonsqueezyGetSubscriptionResponse,
+    )
+
 
 _LEMONSQUEEZY_CHECKOUTS_API_ENDPOINT: Final = (
     "https://api.lemonsqueezy.com/v1/checkouts"

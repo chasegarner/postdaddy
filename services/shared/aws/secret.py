@@ -1,10 +1,13 @@
 import json
-from typing import TypeVar, cast
+from typing import TYPE_CHECKING, TypeVar, cast
 
 import boto3
-from mypy_boto3_secretsmanager import SecretsManagerClient
 
 from shared.tc import trycast
+
+if TYPE_CHECKING:
+    from mypy_boto3_secretsmanager import SecretsManagerClient
+
 
 T = TypeVar("T")
 

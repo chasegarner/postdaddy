@@ -23,37 +23,37 @@ _SIGN_UP_ROW_SORT_KEY_VALUE: Final = "sign-up"
 
 
 class _AccountDeletedInfo(TypedDict):
-    timestamp: ReadOnly[str]
+    timestamp: str
 
 
 class _ConversionConsideredInfo(TypedDict):
-    times: ReadOnly[int | Decimal]
-    latest_timestamp: ReadOnly[str | None]
+    times: int | Decimal
+    latest_timestamp: str | None
 
 
 class _ConversionInfo(TypedDict):
-    timestamp: ReadOnly[str]
-    plan: ReadOnly[SubscriptionTypeLiteral]
-    period: ReadOnly[PaymentPeriod]
-    category: ReadOnly[PricingCategories]
+    timestamp: str
+    plan: SubscriptionTypeLiteral
+    period: PaymentPeriod
+    category: PricingCategories
 
 
 class _UserLocationData(TypedDict):
-    continent: ReadOnly[str]
-    country: ReadOnly[str]
-    city: ReadOnly[str]
-    region: ReadOnly[str | None]
-    in_eu: ReadOnly[bool]
-    timezone: ReadOnly[str]
-    is_anonymous: ReadOnly[bool]
-    using_proxy: ReadOnly[bool]
-    user_type: ReadOnly[IpUserType]
+    continent: str
+    country: str
+    city: str
+    region: str | None
+    in_eu: bool
+    timezone: str
+    is_anonymous: bool
+    using_proxy: bool
+    user_type: IpUserType
 
 
 class _ScreenSize(TypedDict):
-    width: ReadOnly[int | Decimal]
-    height: ReadOnly[int | Decimal]
-    ratio: ReadOnly[int | Decimal]
+    width: int | Decimal
+    height: int | Decimal
+    ratio: int | Decimal
 
 
 class _SignUpRow(TypedDict):
@@ -90,29 +90,29 @@ class _SignUpRow(TypedDict):
 
 
 class _InnerCustomerSignUpData(TypedDict):
-    source: ReadOnly[str]
-    medium: NotRequired[str]  # Whitelisted
-    campaign: NotRequired[str]  # Whitelisted
-    term: NotRequired[str]  # Whitelisted
-    user_agent: NotRequired[str]  # Whitelisted
-    ip: ReadOnly[str]
-    language: NotRequired[str]  # Whitelisted
-    timezone: NotRequired[str]  # Whitelisted
-    screen_size: NotRequired[_ScreenSize]  # Whitelisted
-    location: NotRequired[_UserLocationData]  # Whitelisted
-    initial_email_address: ReadOnly[str]
-    marketing_opt_in: ReadOnly[bool]
-    using_social: ReadOnly[bool]
+    source: str
+    medium: NotRequired[str]
+    campaign: NotRequired[str]
+    term: NotRequired[str]
+    user_agent: NotRequired[str]
+    ip: str
+    language: NotRequired[str]
+    timezone: NotRequired[str]
+    screen_size: NotRequired[_ScreenSize]
+    location: NotRequired[_UserLocationData]
+    initial_email_address: str
+    marketing_opt_in: bool
+    using_social: bool
 
 
 class CustomerSignUpData(TypedDict):
-    user_id: ReadOnly[str]
-    email_address: ReadOnly[str]
-    timestamp: ReadOnly[str]
-    sign_up: ReadOnly[_InnerCustomerSignUpData]
-    conversion_considered: NotRequired[_ConversionConsideredInfo]  # Whitelisted
-    conversion: NotRequired[_ConversionInfo]  # Whitelisted
-    account_deletion: NotRequired[_AccountDeletedInfo]  # Whitelisted
+    user_id: str
+    email_address: str
+    timestamp: str
+    sign_up: _InnerCustomerSignUpData
+    conversion_considered: NotRequired[_ConversionConsideredInfo]
+    conversion: NotRequired[_ConversionInfo]
+    account_deletion: NotRequired[_AccountDeletedInfo]
 
 
 # class _AccountDeletionRow(TypedDict):

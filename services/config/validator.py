@@ -4,14 +4,12 @@ import logging
 import os
 from pathlib import Path
 import shutil
-from typing import Any, Final, Literal, ReadOnly, TypedDict, cast
+from typing import TYPE_CHECKING, Any, Final, Literal, ReadOnly, TypedDict, cast
 import zoneinfo
 
 import boto3
 import jsonschema
 import jsonschema.exceptions
-from mypy_boto3_codepipeline import CodePipelineClient
-from mypy_boto3_s3 import S3Client
 
 from config.schema import CONFIGURATION_SCHEMA
 from shared.aws.dynamo import DynamoAdapter
@@ -30,6 +28,11 @@ from shared.environment import get_effective_application_stage_name, require
 from shared.lemonsqueezy.base import LemonsqueezyAdapter
 from shared.lemonsqueezy.ls import HighLevelLemonsqueezyAdapter, LemonsqueezyKeys
 from shared.metrics import use_metrics
+
+if TYPE_CHECKING:
+    from mypy_boto3_codepipeline import CodePipelineClient
+    from mypy_boto3_s3 import S3Client
+
 
 _EFFECTIVE_STAGE: Final = get_effective_application_stage_name()
 _LEMONSQUEEZY_SECRET_NAME: Final = require("LEMONSQUEEZY_SECRET_NAME")

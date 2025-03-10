@@ -47,7 +47,7 @@ class SubredditManagementRow(_SubredditManagementFilterLookupsIndexRow):
 
 class UserVisibleSubredditData(TypedDict):
     # TODO (PD-12): Add more here later
-    favorited: ReadOnly[bool]
+    favorited: bool
 
 
 # TODO (PD-12): Pull some stats from the filters table rather than tracking them in 2 places

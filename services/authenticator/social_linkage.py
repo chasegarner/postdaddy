@@ -2,16 +2,19 @@ import json
 import logging
 import os
 import time
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from authenticator.auth import AuthSpecificHighLevelCognitoClient, UserSignUpManager
-from authenticator.model import LinkageRequest
 from shared.aws.dynamo import DynamoAdapter
 from shared.aws.lambda_types import LambdaContext, LambdaSqsEvent
 from shared.environment import require
 from shared.events.model import generate_batch_item_failures
 from shared.id_builder import VerifiedUniqueUuidBuilder
 from shared.user import NativeUserManager
+
+if TYPE_CHECKING:
+    from authenticator.model import LinkageRequest
+
 
 _STAGE: Final = os.environ.get("STAGE", "prod")
 _CLIENT_ID: Final = require("CLIENT_ID")

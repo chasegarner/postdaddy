@@ -24,8 +24,8 @@ class BasicCardPaymentInfo(TypedDict):
 
 
 class UserVisibleCardInfo(TypedDict):
-    brand: ReadOnly[str]
-    last_4: ReadOnly[str]
+    brand: str
+    last_4: str
 
 
 class _TermsBase(TypedDict, total=False):

@@ -25,8 +25,8 @@ class _UploadDeletionRecord(TypedDict, Generic[DeletionInfo]):
 
 
 class UserVisibleDeletionData(TypedDict):
-    linked_post_count: ReadOnly[int]
-    deleted: ReadOnly[bool]
+    linked_post_count: int
+    deleted: bool
 
 
 class UploadHandler(Generic[AuthorizationInfo, DeletionInfo]):

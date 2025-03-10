@@ -4,15 +4,18 @@
 # ruff: noqa: PLR2004
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
 
 from shared.aws.dynamo import DynamoAdapter
-from shared.content.filesystem import FileRecord
 from shared.principal import SimplePrincipal
 from shared.thirdparty.uploader import Uploader, UploadInformation
 from shared.uploads import UploadHandler
+
+if TYPE_CHECKING:
+    from shared.content.filesystem import FileRecord
 
 
 @pytest.fixture

@@ -1,16 +1,18 @@
 from collections.abc import Generator, Mapping
 import json
-from typing import Any, NotRequired, ReadOnly, TypedDict, TypeVar
+from typing import TYPE_CHECKING, Any, NotRequired, ReadOnly, TypedDict, TypeVar
 
 import boto3
-from mypy_boto3_sqs import SQSClient
-from mypy_boto3_sqs.type_defs import (
-    MessageAttributeValueTypeDef,
-    SendMessageBatchRequestEntryTypeDef,
-)
 
 from shared.aws.lambda_types import SqsMessage, SqsMessageAttribute
 from shared.util import default_type_error_handler
+
+if TYPE_CHECKING:
+    from mypy_boto3_sqs import SQSClient
+    from mypy_boto3_sqs.type_defs import (
+        MessageAttributeValueTypeDef,
+        SendMessageBatchRequestEntryTypeDef,
+    )
 
 
 class BatchQueueMessage(TypedDict):
@@ -67,7 +69,8 @@ class SqsAdapter:
         self,
         message: SqsMessage,
         *,
-        additional_attributes: dict[str, MessageAttributeValueTypeDef] | None = None,
+        # "Any" is actually MessageAttributeValueTypeDef
+        additional_attributes: dict[str, Any] | None = None,
     ):
         # TODO: This doesn't support FIFO queue parameters
         original_attributes = _convert_message_attributes_to_input_format(message)
@@ -85,14 +88,14 @@ class SqsAdapter:
 
 def _convert_message_attributes_to_input_format(
     message: SqsMessage,
-) -> dict[str, MessageAttributeValueTypeDef]:
+):
     return {
         attribute_name: _convert_attribute(attribute_data)
         for attribute_name, attribute_data in message["messageAttributes"].items()
     }
 
 
-def _convert_attribute(attribute: SqsMessageAttribute) -> MessageAttributeValueTypeDef:
+def _convert_attribute(attribute: SqsMessageAttribute):
     new_attribute: MessageAttributeValueTypeDef = {"DataType": attribute["dataType"]}
     if (string_value := attribute.get("stringValue")) is not None:
         new_attribute["StringValue"] = string_value

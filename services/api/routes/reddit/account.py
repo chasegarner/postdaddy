@@ -121,7 +121,7 @@ class LinkedRedgifsAccountResponse(TypedDict):
 
 
 @put(
-    "/reddit/account/{reddit_username:str}/link/redgifs/account/{redgifs_username}",
+    "/reddit/account/{reddit_username:str}/link/redgifs/account/{redgifs_username:str}",
     tags=["Reddit", "RedGIFs"],
     status_code=HTTPStatus.OK,
 )

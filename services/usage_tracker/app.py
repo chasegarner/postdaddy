@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Final, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from shared.all_posts import AllPostsType
 from shared.aws.dynamo import DynamoAdapter
@@ -17,7 +17,6 @@ from shared.content.filesystem import RawFileRecord
 from shared.environment import get_application_stage_name, require
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
-from shared.events.computed_usage import UpdateEntityStartDateEvent
 from shared.events.model import EventType
 from shared.importer import ImportSessionRecord
 from shared.post_model import LifecycleStatus
@@ -27,6 +26,9 @@ from shared.thirdparty.redgifs.authorizer import RawRedgifsUserInfoRecord
 from shared.usage import UsageManager
 
 # TODO: Subscription watcher should be both an audit log of subscription changes and a team user tracker.
+
+if TYPE_CHECKING:
+    from shared.events.computed_usage import UpdateEntityStartDateEvent
 
 if get_application_stage_name() == "localstack":
     import boto3

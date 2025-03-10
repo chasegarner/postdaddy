@@ -52,7 +52,7 @@ class DeleteTeamResponse(TypedDict):
     deleted: str
 
 
-@delete("/team/{team_id:str}")
+@delete("/team/{team_id:str}", status_code=HTTPStatus.OK)
 async def delete_team(
     request: Request, team_id: str
 ) -> SuccessResponse[DeleteTeamResponse]:
@@ -131,7 +131,7 @@ class DeleteUsersFromTeamResponse(TypedDict):
     deleted: list[str]
 
 
-@delete("/team/{team_id:str}/users")
+@delete("/team/{team_id:str}/users", status_code=HTTPStatus.OK)
 async def delete_users_from_team(
     request: Request, team_id: str, data: DeleteUsersFromTeamBody
 ) -> SuccessResponse[DeleteUsersFromTeamResponse]:
@@ -168,7 +168,7 @@ async def get_team_invites_for_user() -> None:
     return None
 
 
-@delete("/team/{team_id:str}/membership")
+@delete("/team/{team_id:str}/membership", status_code=HTTPStatus.OK)
 async def remove_self_from_team(
     request: Request, team_id: str
 ) -> SuccessResponse[None]:

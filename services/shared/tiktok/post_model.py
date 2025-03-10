@@ -74,49 +74,47 @@ TikTokPost = (
 
 
 class _TikTokUserVisiblePostContent(TypedDict):
-    title: ReadOnly[str]
+    title: str
 
 
 class _TikTokUserVisiblePostBase(TypedDict):
-    service: ReadOnly[Literal["tiktok"]]
-    id: ReadOnly[str]
-    content: ReadOnly[_TikTokUserVisiblePostContent]
-    date_created: ReadOnly[str]
-    date_updated: ReadOnly[str]
-    date_scheduled: ReadOnly[str]
-    account: ReadOnly[str]
-    # created_by: ReadOnly[str]
-    # last_updated_by: ReadOnly[str]
+    service: Literal["tiktok"]
+    id: str
+    content: _TikTokUserVisiblePostContent
+    date_created: str
+    date_updated: str
+    date_scheduled: str
+    account: str
+    # created_by: str
+    # last_updated_by: str
 
 
 class _TikTokUserVisibleScheduledPost(_TikTokUserVisiblePostBase):
-    status: ReadOnly[
-        Literal[PostStatus.SCHEDULED, PostStatus.RESCHEDULED, PostStatus.PENDING]
-    ]
-    lifecycle: ReadOnly[Literal[LifecycleStatus.SCHEDULED]]
+    status: Literal[PostStatus.SCHEDULED, PostStatus.RESCHEDULED, PostStatus.PENDING]
+    lifecycle: Literal[LifecycleStatus.SCHEDULED]
 
 
 class _TikTokUserVisibleDraftPost(_TikTokUserVisiblePostBase):
-    status: ReadOnly[Literal["draft"]]
-    lifecycle: ReadOnly[Literal[LifecycleStatus.DRAFT]]
+    status: Literal["draft"]
+    lifecycle: Literal[LifecycleStatus.DRAFT]
 
 
 class _TikTokUserVisibleCompletedPost(_TikTokUserVisiblePostBase):
-    date_posted: ReadOnly[str]
-    lifecycle: ReadOnly[Literal[LifecycleStatus.COMPLETED]]
-    status: ReadOnly[Literal[PostStatus.COMPLETED]]
-    link: ReadOnly[str]
-    caveats: ReadOnly[list[str]]
-    likes: ReadOnly[int | Decimal]
-    comments: ReadOnly[int | Decimal]
-    last_refreshed: ReadOnly[str]
+    date_posted: str
+    lifecycle: Literal[LifecycleStatus.COMPLETED]
+    status: Literal[PostStatus.COMPLETED]
+    link: str
+    caveats: list[str]
+    likes: int | Decimal
+    comments: int | Decimal
+    last_refreshed: str
 
 
 class _TikTokUserVisibleAttentionPost(_TikTokUserVisiblePostBase):
-    lifecycle: ReadOnly[Literal[LifecycleStatus.ATTENTION]]
-    status: ReadOnly[Literal[PostStatus.CANCELED, PostStatus.FAILED]]
-    date_attempted: ReadOnly[str]
-    failure_codes: ReadOnly[list[str]]
+    lifecycle: Literal[LifecycleStatus.ATTENTION]
+    status: Literal[PostStatus.CANCELED, PostStatus.FAILED]
+    date_attempted: str
+    failure_codes: list[str]
 
 
 TikTokUserVisiblePost = (

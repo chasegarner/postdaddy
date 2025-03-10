@@ -1,6 +1,6 @@
 from datetime import timedelta
 import logging
-from typing import Final, Literal, TypedDict
+from typing import TYPE_CHECKING, Final, Literal, TypedDict
 
 from shared.alerts import send_notification
 from shared.config import (
@@ -22,9 +22,7 @@ from shared.event_manager import (
     EventManager,
     EventNotFoundError,
 )
-from shared.events.account import ConversionConsideredEvent
 from shared.events.model import EventType
-from shared.events.subscription import SubscriptionDowngradedEvent
 from shared.lemonsqueezy.ls import (
     HighLevelLemonsqueezyAdapter,
     PaymentOperationInternalError,
@@ -36,6 +34,11 @@ from shared.payments.price import PricingManager
 from shared.principal import Principal
 from shared.subscription import Subscription, SubscriptionManager, SubscriptionPeriod
 from shared.types import EffectiveApplicationStageName
+
+if TYPE_CHECKING:
+    from shared.events.account import ConversionConsideredEvent
+    from shared.events.subscription import SubscriptionDowngradedEvent
+
 
 logger: Final = logging.getLogger(__name__)
 

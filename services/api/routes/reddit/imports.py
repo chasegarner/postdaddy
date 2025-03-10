@@ -197,7 +197,7 @@ class DeleteImportSessionResponse(TypedDict):
     deleted: str
 
 
-@delete("/reddit/posts/import/{import_id:str}")
+@delete("/reddit/posts/import/{import_id:str}", status_code=HTTPStatus.OK)
 async def delete_import_session(
     request: Request, import_id: str
 ) -> SuccessResponse[DeleteImportSessionResponse]:

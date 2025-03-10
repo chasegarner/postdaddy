@@ -1,20 +1,20 @@
 import abc
 from decimal import Decimal
-from typing import Generic, ReadOnly, TypedDict, TypeVar
+from typing import Generic, TypedDict, TypeVar
 
 T = TypeVar("T")
 
 
 class TitleInfo(TypedDict):
-    title: ReadOnly[str]
-    author: ReadOnly[str]
-    subreddit: ReadOnly[str]
-    score: ReadOnly[int | Decimal]
-    permalink: ReadOnly[str]
-    nsfw: ReadOnly[bool]
-    media: ReadOnly[bool]
-    src: ReadOnly[str | None]
-    comment_count: ReadOnly[int]
+    title: str
+    author: str
+    subreddit: str
+    score: int | Decimal
+    permalink: str
+    nsfw: bool
+    media: bool
+    src: str | None
+    comment_count: int
 
 
 class InfoGetter(Generic[T], metaclass=abc.ABCMeta):

@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Final, Literal, NotRequired, ReadOnly, TypedDict
+from typing import TYPE_CHECKING, Final, Literal, NotRequired, ReadOnly, TypedDict
 
 from litestar import Request, Response, delete, get, post, put
 from msgspec import Struct
@@ -9,9 +9,11 @@ from api.model import SuccessResponse
 from api.router import files_controller, get_principal
 from shared.content.filesystem import ContentClassification, ContentType, FileRecord
 from shared.post_model import LifecycleStatus
-from shared.reddit.file_metadata import RedditPostDestinationFilter
 from shared.routing import ErrorResponse
 from shared.tc import trycast
+
+if TYPE_CHECKING:
+    from shared.reddit.file_metadata import RedditPostDestinationFilter
 
 
 class ContentSignedUrlData(TypedDict):
@@ -231,7 +233,7 @@ class FileDependencyResponse(TypedDict):
     unsafe: list[str]
 
 
-@delete("/content/pre-delete")
+@delete("/content/pre-delete", status_code=HTTPStatus.OK)
 async def check_for_file_dependencies(
     request: Request, data: _CheckFileDependencyRequest
 ) -> SuccessResponse[FileDependencyResponse]:
@@ -264,7 +266,7 @@ class DeleteFilesResponse(TypedDict):
     files: list[str]
 
 
-@delete("/content")
+@delete("/content", status_code=HTTPStatus.OK)
 async def delete_files(
     request: Request, data: _DeleteFilesRequest
 ) -> SuccessResponse[DeleteFilesResponse]:
