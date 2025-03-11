@@ -1,123 +1,122 @@
+import { z } from "zod";
 import { LifecycleStatus } from "@/model/posts";
 import {
-  runDeleteRequest,
-  runGetRequest,
-  runPostRequest,
-  runPutRequest,
-} from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
+  ApiResponse,
+  makeApiEndpoint,
+  makeDeleteRequest,
+  makeGetRequest,
+  makePostRequest,
+  makePutRequest,
+  nullResponse,
+} from "@/api/base";
 
-interface ConnectRedditAccountResponse {
-  redirect_uri: string;
-}
+const connectRedditAccountResponseSchema = z.object({
+  redirect_uri: z.string(),
+});
+type ConnectRedditAccountResponse = z.infer<
+  typeof connectRedditAccountResponseSchema
+>;
 
-export async function connectRedditAccount(): AsyncApiResponse<ConnectRedditAccountResponse> {
-  const response = await runPostRequest(
-    getApiEndpoint("reddit/connect-account"),
+export async function connectRedditAccount(): ApiResponse<ConnectRedditAccountResponse> {
+  return await makePostRequest(
+    makeApiEndpoint("reddit/connect-account"),
+    connectRedditAccountResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-interface PreviewRemoveRedditAccountResponse {
-  scheduled: number;
-}
+const previewRemoveRedditAccountResponseSchema = z.object({
+  scheduled: z.number(),
+});
+type PreviewRemoveRedditAccountResponse = z.infer<
+  typeof previewRemoveRedditAccountResponseSchema
+>;
 
 export async function previewDeleteRedditAccount(
   username: string,
-): AsyncApiResponse<PreviewRemoveRedditAccountResponse> {
-  const response = await runDeleteRequest(
-    getApiEndpoint("reddit/account/preview"),
-    {
-      username,
-    },
+): ApiResponse<PreviewRemoveRedditAccountResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`/reddit/account/${username}/preview`),
+    previewRemoveRedditAccountResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-interface RemoveRedditAccountResponse {
-  deleted: string;
-}
+const removeRedditAccountResponseSchema = z.object({
+  deleted: z.string(),
+});
+type RemoveRedditAccountResponse = z.infer<
+  typeof removeRedditAccountResponseSchema
+>;
 
 export async function removeRedditAccount(
   username: string,
-): AsyncApiResponse<RemoveRedditAccountResponse> {
-  const response = await runDeleteRequest(getApiEndpoint("reddit/account"), {
-    username,
-  });
-  return makeApiResponse(response);
+): ApiResponse<RemoveRedditAccountResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`/reddit/account/${username}`),
+    removeRedditAccountResponseSchema,
+  );
 }
 
-export async function skipRedditOnboarding(): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPostRequest(getApiEndpoint("reddit/skip-onboard"));
-  return makeApiResponse(response);
-}
-
-interface LinkRedgifsAccountToRedditAccountResponse
-  extends GenericSuccessResponse {
-  linked: string;
-}
+const linkRedgifsAccountToRedditAccountResponseSchema = z.object({
+  linked: z.string(),
+});
+type LinkRedgifsAccountToRedditAccountResponse = z.infer<
+  typeof linkRedgifsAccountToRedditAccountResponseSchema
+>;
 
 export async function linkRedgifsAccountToRedditAccount(
   redditUsername: string,
   redgifsUsername: string,
-): AsyncApiResponse<LinkRedgifsAccountToRedditAccountResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("reddit/account/link/redgifs"),
-    {
-      reddit: redditUsername,
-      redgifs: redgifsUsername,
-    },
+): ApiResponse<LinkRedgifsAccountToRedditAccountResponse> {
+  return await makePutRequest(
+    makeApiEndpoint(
+      `/reddit/account/${redditUsername}/link/redgifs/account/${redgifsUsername}`,
+    ),
+    linkRedgifsAccountToRedditAccountResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
 export async function unlinkRedgifsAccountFromRedditAccount(
   redditUsername: string,
-): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runDeleteRequest(
-    getApiEndpoint("reddit/account/link/redgifs"),
-    {
-      reddit: redditUsername,
-    },
+): ApiResponse<null> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`/reddit/account/${redditUsername}/link/redgifs`),
+    nullResponse,
   );
-  return makeApiResponse(response);
 }
 
-export interface RedditAccountSettings {
-  username: string;
-  redgifs_account: string | null;
-}
-
-interface RedditAccountSettingsResponse extends GenericSuccessResponse {
-  settings: RedditAccountSettings;
-}
+const redditAccountSettingsSchema = z.object({
+  username: z.string(),
+  redgifs_account: z.string().nullable(),
+});
+const redditAccountSettingsResponseSchema = z.object({
+  settings: redditAccountSettingsSchema,
+});
+type RedditAccountSettingsResponse = z.infer<
+  typeof redditAccountSettingsResponseSchema
+>;
 
 export async function getRedditAccountSettings(
   redditUsername: string,
-): AsyncApiResponse<RedditAccountSettingsResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("reddit/account/settings"),
-    {
-      reddit: redditUsername,
-    },
+): ApiResponse<RedditAccountSettingsResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint(`/reddit/account/${redditUsername}/settings`),
+    redditAccountSettingsResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-interface GetRedditAccountFiltersResponse extends GenericSuccessResponse {
-  accounts: string[];
-}
+const getRedditAccountFiltersResponseSchema = z.object({
+  accounts: z.array(z.string()),
+});
+type GetRedditAccountFiltersResponse = z.infer<
+  typeof getRedditAccountFiltersResponseSchema
+>;
 
 export async function getRedditAccountFilters(
   status?: LifecycleStatus,
-): AsyncApiResponse<GetRedditAccountFiltersResponse> {
-  const response = await runGetRequest(getApiEndpoint("reddit/accounts"), {
-    status,
-  });
-  return makeApiResponse(response);
+): ApiResponse<GetRedditAccountFiltersResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/reddit/accounts"),
+    getRedditAccountFiltersResponseSchema,
+    { query: { status } },
+  );
 }

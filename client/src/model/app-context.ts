@@ -99,11 +99,9 @@ const contentSettingsSchema = z.object({
 });
 export type ContentSettings = z.infer<typeof contentSettingsSchema>;
 
-export const allSettingsSchema = z.union([
-  settingsSchema,
-  timeSettingsSchema,
-  contentSettingsSchema,
-]);
+export const allSettingsSchema = settingsSchema
+  .and(timeSettingsSchema)
+  .and(contentSettingsSchema);
 export type AllSettings = z.infer<typeof allSettingsSchema>;
 
 export const thirdPartyUploadProviderSchema = z.union([

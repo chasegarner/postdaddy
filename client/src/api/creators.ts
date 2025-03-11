@@ -1,55 +1,58 @@
-import { TopTitleDataWithAuthor, WordFrequency } from "@/model/insights";
-import { runGetRequest } from "@/client";
-import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
+import { z } from "zod";
+import {
+  topTitleDataWithAuthorSchema,
+  wordFrequencySchema,
+} from "@/model/insights";
+import { ApiResponse, makeApiEndpoint, makeGetRequest } from "@/api/base";
 
-interface CountBySubreddit {
-  subreddit: string;
-  count: number;
-}
+const countBySubredditSchema = z.object({
+  subreddit: z.string(),
+  count: z.number(),
+});
 
-interface ContentTypeInfo<T> {
-  by_subreddit: CountBySubreddit[];
-  time: number[];
-  words: WordFrequency[];
-  top: T[];
-  total: number;
-  last_updated: string;
-}
+const contentTypeInfoSchema = z.object({
+  by_subreddit: z.array(countBySubredditSchema),
+  time: z.array(z.number()),
+  words: z.array(wordFrequencySchema),
+  top: z.array(topTitleDataWithAuthorSchema),
+  total: z.number(),
+  last_updated: z.string(),
+});
 
-export interface GetCreatorInsightsSuccessResponse {
-  status: "ready";
-  // comments: ContentTypeInfo<CommentInfo>;
-  comments: ContentTypeInfo<TopTitleDataWithAuthor>;
-  posts: ContentTypeInfo<TopTitleDataWithAuthor>;
-}
+const getCreatorInsightsSuccessResponseSchema = z.object({
+  status: z.literal("ready"),
+  comments: contentTypeInfoSchema,
+  posts: contentTypeInfoSchema,
+});
 
-interface GetCreatorInsightsPendingResponse {
-  status: "pending";
-}
+const getCreatorInsightsPendingResponseSchema = z.object({
+  status: z.literal("pending"),
+});
 
-interface GetCreatorInsightsFailedResponse {
-  status: "failed";
-  reason: string;
-}
+const getCreatorInsightsFailedResponseSchema = z.object({
+  status: z.literal("failed"),
+  reason: z.string(),
+});
 
-interface GetCreatorInsightsUnavailableResponse {
-  status: "unavailable";
-}
+const getCreatorInsightsUnavailableResponseSchema = z.object({
+  status: z.literal("unavailable"),
+});
 
-export type GetCreatorInsightsResponse =
-  | GetCreatorInsightsSuccessResponse
-  | GetCreatorInsightsPendingResponse
-  | GetCreatorInsightsFailedResponse
-  | GetCreatorInsightsUnavailableResponse;
+const getCreatorInsightsResponseSchema = z.union([
+  getCreatorInsightsFailedResponseSchema,
+  getCreatorInsightsPendingResponseSchema,
+  getCreatorInsightsSuccessResponseSchema,
+  getCreatorInsightsUnavailableResponseSchema,
+]);
+export type GetCreatorInsightsResponse = z.infer<
+  typeof getCreatorInsightsResponseSchema
+>;
 
 export async function getCreatorData(
   username: string,
-): AsyncApiResponse<GetCreatorInsightsResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("reddit/data/redditor/all"),
-    {
-      user: username,
-    },
+): ApiResponse<GetCreatorInsightsResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint(`/reddit/data/redditor/${username}/all`),
+    getCreatorInsightsResponseSchema,
   );
-  return makeApiResponse(response);
 }

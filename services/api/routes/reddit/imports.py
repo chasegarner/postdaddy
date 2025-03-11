@@ -209,9 +209,10 @@ async def delete_import_session(
 
 
 class AcceptImportedPostsResponse(TypedDict):
-    succeeded: int
+    accepted: int
 
 
+# TODO (WSGI): Return type
 @post("/reddit/posts/import/{import_id:str}/accept", status_code=HTTPStatus.OK)
 async def accept_imported_posts(
     request: Request, import_id: str, data: ImportSessionParams
@@ -232,12 +233,12 @@ async def accept_imported_posts(
         return Response(
             {
                 "status": "success",
-                "data": {"succeeded": len(accepted), "errors": errors},
+                "data": {"accepted": len(accepted), "errors": errors},
             },
             status_code=HTTPStatus.MULTI_STATUS,
         )
 
-    result: AcceptImportedPostsResponse = {"succeeded": len(accepted)}
+    result: AcceptImportedPostsResponse = {"accepted": len(accepted)}
     return SuccessResponse(data=result)
 
 

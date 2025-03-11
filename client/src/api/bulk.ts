@@ -1,22 +1,14 @@
-import { ValidatedPostStub } from "@/model/posts";
+import { z } from "zod";
+import { validatedPostStubSchema } from "@/model/posts";
 import {
-  runDeleteRequest,
-  runGetRequest,
-  runPostRequest,
-  runPutRequest,
-} from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
+  ApiResponse,
+  makeApiEndpoint,
+  makeDeleteRequest,
+  makeGetRequest,
+  makePostRequest,
+  makePutRequest,
+} from "@/api/base";
 import { CreateStandalonePostPayload } from "./post";
-
-interface UploadBulkPostsResponse extends GenericSuccessResponse {
-  import_id: string;
-  truncated: boolean;
-}
 
 interface BaseError {
   type: "string";
@@ -65,21 +57,33 @@ export type ServerError =
   | DuplicateColumnsError
   | LimitExceededError;
 
-export interface BulkImportSession {
-  import_id: string;
-  upload_date: string;
-  from_filename: string;
-  last_modified: string;
+const bulkImportSessionSchema = z.object({
+  import_id: z.string(),
+  upload_date: z.string(),
+  from_filename: z.string(),
+  last_modified: z.string(),
+});
+export type BulkImportSession = z.infer<typeof bulkImportSessionSchema>;
+
+const getOpenImportSessionsResponseSchema = z.object({
+  sessions: z.array(bulkImportSessionSchema),
+});
+type GetOpenImportSessionResponse = z.infer<
+  typeof getOpenImportSessionsResponseSchema
+>;
+
+export async function getOpenImportSessions(): ApiResponse<GetOpenImportSessionResponse> {
+  return makeGetRequest(
+    makeApiEndpoint("/reddit/posts/import"),
+    getOpenImportSessionsResponseSchema,
+  );
 }
 
-interface GetOpenImportSessionResponse extends GenericSuccessResponse {
-  sessions: BulkImportSession[];
-}
-
-export async function getOpenImportSessions(): AsyncApiResponse<GetOpenImportSessionResponse> {
-  const response = await runGetRequest(getApiEndpoint("reddit/posts/import"));
-  return makeApiResponse(response);
-}
+const uploadBulkPostsResponseSchema = z.object({
+  import_id: z.string(),
+  truncated: z.boolean(),
+});
+type UploadBulkPostsResponse = z.infer<typeof uploadBulkPostsResponseSchema>;
 
 export async function uploadAndImportPosts(
   file: string,
@@ -89,161 +93,167 @@ export async function uploadAndImportPosts(
     loaded: number,
     total: number | undefined,
   ) => void,
-): AsyncApiResponse<UploadBulkPostsResponse, ServerError> {
+): ApiResponse<UploadBulkPostsResponse> {
   const data = new FormData();
   data.append("file", file);
-  const response = await runPostRequest(
-    getApiEndpoint("reddit/posts/import"),
-    data,
+  return await makePostRequest(
+    makeApiEndpoint("/reddit/posts/import"),
+    uploadBulkPostsResponseSchema,
     {
-      token,
-      localzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      formData: data,
+      query: {
+        token,
+        localzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
     },
-    true,
-    onProgress,
   );
-
-  return makeApiResponse(response);
 }
 
-export interface GetImportedPostsResponse extends GenericSuccessResponse {
-  session: BulkImportSession;
-  posts: ValidatedPostStub[];
-}
+const getImportedPostsResponseSchema = z.object({
+  session: bulkImportSessionSchema,
+  posts: z.array(validatedPostStubSchema),
+});
+export type GetImportedPostsResponse = z.infer<
+  typeof getImportedPostsResponseSchema
+>;
 
 export async function getPendingPosts(
   importId: string,
   localzone: string,
-): AsyncApiResponse<GetImportedPostsResponse> {
-  const response = await runGetRequest(getApiEndpoint("reddit/posts/import"), {
-    import_id: importId,
-    localzone,
-  });
-  return makeApiResponse(response);
+): ApiResponse<GetImportedPostsResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint(`/reddit/posts/import/${importId}`),
+    getImportedPostsResponseSchema,
+    { json: { localzone } },
+  );
 }
 
-interface ReloadPendingPostsResponse extends GenericSuccessResponse {
-  posts: ValidatedPostStub[];
-}
+const reloadPendingPostsResponseSchema = z.object({
+  posts: z.array(validatedPostStubSchema),
+});
+type ReloadPendingPostsResponse = z.infer<
+  typeof reloadPendingPostsResponseSchema
+>;
 
 export async function reloadPendingPosts(
   sessionId: string,
   entries: number[],
   localzone: string,
-): AsyncApiResponse<ReloadPendingPostsResponse> {
-  const response = await runPostRequest(
-    getApiEndpoint("reddit/posts/import/select"),
+): ApiResponse<ReloadPendingPostsResponse> {
+  return await makePostRequest(
+    makeApiEndpoint(`/reddit/posts/import/${sessionId}/select`),
+    reloadPendingPostsResponseSchema,
     {
-      session: sessionId,
-      entries,
-      localzone,
+      json: { entries, localzone },
     },
   );
-  return makeApiResponse(response);
 }
 
-interface UploadAuthorizationTokenReponse extends GenericSuccessResponse {
-  token: string;
-}
+const uploadAuthorizationTokenReponseSchema = z.object({
+  token: z.string(),
+});
+type UploadAuthorizationTokenReponse = z.infer<
+  typeof uploadAuthorizationTokenReponseSchema
+>;
 
 export async function getUploadAuthorizationToken(
   filename: string,
   checksum: string,
-): AsyncApiResponse<UploadAuthorizationTokenReponse, ServerError> {
-  const response = await runPutRequest(getApiEndpoint("reddit/posts/import"), {
-    filename,
-    checksum,
-  });
-  return makeApiResponse(response);
+): ApiResponse<UploadAuthorizationTokenReponse> {
+  return await makePutRequest(
+    makeApiEndpoint("/reddit/posts/import"),
+    uploadAuthorizationTokenReponseSchema,
+    {
+      json: { filename, checksum },
+    },
+  );
 }
 
-export interface DeleteImportSessionResponse extends GenericSuccessResponse {
-  deleted: string;
-}
+const deleteImportSessionResponseSchema = z.object({
+  deleted: z.string(),
+});
+export type DeleteImportSessionResponse = z.infer<
+  typeof deleteImportSessionResponseSchema
+>;
 
 export async function deleteImportSession(
   importId: string,
-): AsyncApiResponse<DeleteImportSessionResponse> {
-  const response = await runDeleteRequest(
-    getApiEndpoint("reddit/posts/import"),
-    {
-      import_id: importId,
-    },
+): ApiResponse<DeleteImportSessionResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`/reddit/posts/import/${importId}`),
+    deleteImportSessionResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-export interface UpdatePendingPostResponse extends GenericSuccessResponse {
-  updated: ValidatedPostStub;
-}
+const updatePendingPostResponseSchema = z.object({
+  updated: validatedPostStubSchema,
+});
+export type UpdatePendingPostResponse = z.infer<
+  typeof updatePendingPostResponseSchema
+>;
 
 export async function updatePendingPost(
   importId: string,
   index: number,
   post: CreateStandalonePostPayload,
-): AsyncApiResponse<UpdatePendingPostResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("reddit/posts/import/update"),
-    {
-      import_id: importId,
-      index,
-      post,
-    },
+): ApiResponse<UpdatePendingPostResponse> {
+  return await makePutRequest(
+    makeApiEndpoint(`/reddit/posts/import/${importId}/update/${index}`),
+    updatePendingPostResponseSchema,
+    { json: post },
   );
-  return makeApiResponse(response);
 }
 
-export interface DeletePendingPostResponse extends GenericSuccessResponse {
-  deleted: number;
-}
+const deletePendingPostResponseSchema = z.object({
+  deleted: z.number(),
+});
+export type DeletePendingPostResponse = z.infer<
+  typeof deletePendingPostResponseSchema
+>;
 
 export async function deletePendingPost(
   importId: string,
   index: number,
-): AsyncApiResponse<DeletePendingPostResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("reddit/posts/import/delete"),
-    {
-      import_id: importId,
-      index,
-    },
+): ApiResponse<DeletePendingPostResponse> {
+  return await makePutRequest(
+    makeApiEndpoint(`/reddit/posts/import/${importId}/delete/${index}`),
+    deletePendingPostResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-interface RestorePendingPostResponse extends GenericSuccessResponse {
-  restored: number;
-}
+const restorePendingPostResponseSchema = z.object({
+  restored: z.number(),
+});
+type RestorePendingPostResponse = z.infer<
+  typeof restorePendingPostResponseSchema
+>;
 
 export async function restorePendingPost(
   importId: string,
   index: number,
-): AsyncApiResponse<RestorePendingPostResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("reddit/posts/import/restore"),
-    {
-      import_id: importId,
-      index,
-    },
+): ApiResponse<RestorePendingPostResponse> {
+  return await makePutRequest(
+    makeApiEndpoint(`/reddit/posts/import/${importId}/restore/${index}`),
+    restorePendingPostResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-interface ConfirmImportedPostsResponse extends GenericSuccessResponse {
-  accepted: number[];
-  errors: Record<number, string[]>;
-}
+const confirmImportedPostsResponseSchema = z.object({
+  accepted: z.array(z.number()),
+  errors: z.record(z.number(), z.array(z.string())),
+});
+type ConfirmImportedPostsResponse = z.infer<
+  typeof confirmImportedPostsResponseSchema
+>;
 
+// TODO (WGSI): Return type
 export async function confirmPendingPosts(
   importId: string,
   localzone: string,
-): AsyncApiResponse<ConfirmImportedPostsResponse | GenericSuccessResponse> {
-  const response = await runPostRequest(
-    getApiEndpoint("reddit/posts/import/accept"),
-    {
-      import_id: importId,
-      localzone,
-    },
+): ApiResponse<ConfirmImportedPostsResponse> {
+  return await makePostRequest(
+    makeApiEndpoint(`/reddit/posts/import/${importId}/accept`),
+    confirmImportedPostsResponseSchema,
+    { json: { localzone } },
   );
-  return makeApiResponse(response, new Set([200, 207]));
 }

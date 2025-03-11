@@ -1,4 +1,4 @@
-import { GeneralApiErrorType, GenericErrorResponse } from "./base";
+import { GeneralApiErrorType, GenericErrorResponse } from "@/api/base";
 import { ApplicationData } from "./context";
 import { PostErrorType, postErrorStringBuilders } from "./post";
 import {

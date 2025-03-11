@@ -1,11 +1,9 @@
 import {
   DeletionOptions,
   PostRequestContent,
-  PostRow,
   postRowSchema,
   PostStatus,
 } from "@/model/posts";
-import { runGetRequest } from "@/client";
 import {
   ApiResponse,
   makeApiEndpoint,
@@ -97,19 +95,20 @@ export type GetPostsRequestArguments =
   | GetPostsFirstRequestArguments
   | GetPostsSubsequentRequestArguments;
 
-export interface GetPostsResponse extends GenericSuccessResponse {
-  posts: PostRow[];
-  cursor: string | null;
-}
+const getPostsResponseSchema = z.object({
+  posts: z.array(postRowSchema),
+  cursor: z.string().nullable(),
+});
+type GetPostsResponse = z.infer<typeof getPostsResponseSchema>;
 
 export async function getPosts(
   args: GetPostsRequestArguments,
 ): ApiResponse<GetPostsResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("reddit/posts"),
-    args as any,
+  return await makeGetRequest(
+    makeApiEndpoint("/reddit/posts"),
+    getPostsResponseSchema,
+    { query: args as any },
   );
-  return makeApiResponse(response);
 }
 
 const deleteScheduledPostResponseSchema = z.object({

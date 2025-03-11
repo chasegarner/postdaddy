@@ -1,107 +1,105 @@
-import { LifecycleStatus } from "@/model/posts";
+import { z } from "zod";
 import {
-  runDeleteRequest,
-  runGetRequest,
-  runPostRequest,
-  runPutRequest,
-} from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
+  ApiResponse,
+  makeApiEndpoint,
+  makeDeleteRequest,
+  makeGetRequest,
+  makePostRequest,
+  makePutRequest,
+} from "@/api/base";
 
-export interface SignedUploadParameters {
-  expire: number;
-  signature: string;
-  token: string;
-}
+const signedUploadParametersSchema = z.object({
+  expire: z.number(),
+  signature: z.string(),
+  token: z.string(),
+});
+export type SignedUploadParameters = z.infer<
+  typeof signedUploadParametersSchema
+>;
 
-interface GetContentUploadUrlParametersSuccessResponse
-  extends GenericSuccessResponse {
-  params: SignedUploadParameters;
-}
+const getContentUploadUrlParametersSuccessResponseSchema = z.object({
+  params: signedUploadParametersSchema,
+});
+const getContentUploadUrlParametersLimitExceededResponseSchema = z.object({
+  status: z.literal("limit_exceeded"),
+});
+const getContentUploadUrlParametersResponseSchema = z.union([
+  getContentUploadUrlParametersLimitExceededResponseSchema,
+  getContentUploadUrlParametersSuccessResponseSchema,
+]);
+type GetContentUploadUrlParametersResponse = z.infer<
+  typeof getContentUploadUrlParametersResponseSchema
+>;
 
-interface GetContentUploadUrlParametersLimitExceededResponse {
-  status: "limit_exceeded";
-}
-
-type GetContentUploadUrlParametersResponse =
-  | GetContentUploadUrlParametersSuccessResponse
-  | GetContentUploadUrlParametersLimitExceededResponse;
-
-export async function getContentUploadUrlParameters(): AsyncApiResponse<GetContentUploadUrlParametersResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("content/upload/get-link"),
+export async function getContentUploadUrlParameters(): ApiResponse<GetContentUploadUrlParametersResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/content/upload"),
+    getContentUploadUrlParametersResponseSchema,
   );
-  return makeApiResponse(response, new Set([200, 402]));
 }
 
 export const CONTENT_CLASSIFICATION_VALUES = ["sfw", "nsfw", "adult"] as const;
-export type ContentClassification =
-  (typeof CONTENT_CLASSIFICATION_VALUES)[number];
+const contentClassificationSchema = z.union([
+  z.literal("sfw"),
+  z.literal("nsfw"),
+  z.literal("adult"),
+]);
+export type ContentClassification = z.infer<typeof contentClassificationSchema>;
 
-interface BaseContentFile {
-  id: string;
-  upload_date: string;
-  last_modified: string;
-  filename: string;
-  classification: ContentClassification;
-  url: string;
-  original_url: string;
-  preview_url: string;
-  size: number;
-  last_posted: string | "never";
-  tags: string[];
-  comment: string;
-  mime: string;
-}
+const baseContentFileSchema = z.object({
+  id: z.string(),
+  upload_date: z.string(),
+  last_modified: z.string(),
+  filename: z.string(),
+  classification: contentClassificationSchema,
+  url: z.string(),
+  original_url: z.string(),
+  preview_url: z.string(),
+  size: z.number(),
+  last_posted: z.union([z.string(), z.literal("never")]),
+  tags: z.array(z.string()),
+  comment: z.string(),
+  mime: z.string(),
+});
 
-export interface ContentResolution {
-  x: number;
-  y: number;
-}
+const contentResolutionSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+});
+export type ContentResolution = z.infer<typeof contentResolutionSchema>;
 
-interface ImageContentFile extends BaseContentFile {
-  type: "image";
-  image: {
-    resolution: {
-      x: number;
-      y: number;
-    };
-    transforms: string | null;
-  };
-}
+const imageContentFileSchema = baseContentFileSchema.extend({
+  type: z.literal("image"),
+  image: z.object({
+    resolution: contentResolutionSchema,
+    transforms: z.string().nullable(),
+  }),
+});
 
-interface AnimatedImageContentFile extends BaseContentFile {
-  type: "animation";
-  image: {
-    resolution: {
-      x: number;
-      y: number;
-    };
-    transforms: string | null;
-  };
-}
+const animatedImageContentFileSchema = baseContentFileSchema.extend({
+  type: z.literal("animation"),
+  image: z.object({
+    resolution: contentResolutionSchema,
+    transforms: z.string().nullable(),
+  }),
+});
 
-interface VideoContentFile extends BaseContentFile {
-  type: "video";
-  video: {
-    resolution: {
-      x: number;
-      y: number;
-    };
-    transforms: string | null;
-    duration: number;
-    codec: string;
-  };
-}
+const videoContentFileSchema = baseContentFileSchema.extend({
+  type: z.literal("video"),
+  video: z.object({
+    resolution: contentResolutionSchema,
+    transforms: z.string().nullable(),
+    duration: z.number(),
+    codec: z.string(),
+  }),
+});
 
-export type ContentFile =
-  | ImageContentFile
-  | AnimatedImageContentFile
-  | VideoContentFile;
+const contentFileSchema = z.union([
+  imageContentFileSchema,
+  animatedImageContentFileSchema,
+  videoContentFileSchema,
+]);
+export type ContentFile = z.infer<typeof contentFileSchema>;
 
 interface ByStatusRedditPostDestinationFilter {
   subreddit?: string;
@@ -117,10 +115,11 @@ export type RedditPostDestinationFilter =
   | ByStatusRedditPostDestinationFilter
   | NoneRedditPostDestinationFilter;
 
-export interface GetAllContentResponse {
-  files: ContentFile[];
-  cursor: string | undefined;
-}
+const getAllContentResponseSchema = z.object({
+  files: z.array(contentFileSchema),
+  cursor: z.string().nullable(),
+});
+export type GetAllContentResponse = z.infer<typeof getAllContentResponseSchema>;
 
 export async function getAllContent(
   by: "name" | "upload_date" | "last_posted",
@@ -129,194 +128,204 @@ export async function getAllContent(
   classification?: ContentClassification,
   type?: ContentFile["type"],
   submissionStatus?: RedditPostDestinationFilter,
-): AsyncApiResponse<GetAllContentResponse> {
-  const response = await runGetRequest(getApiEndpoint("content/all"), {
-    by,
-    order,
-    tag,
-    classification,
-    type,
-    submission_status: submissionStatus?.status,
-    submission_subreddit: submissionStatus?.subreddit,
-  });
-  return makeApiResponse(response);
+): ApiResponse<GetAllContentResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/content/all"),
+    getAllContentResponseSchema,
+    {
+      query: {
+        by,
+        order,
+        tag,
+        classification,
+        type,
+        submission_status: submissionStatus?.status,
+        submission_subreddit: submissionStatus?.subreddit,
+      },
+    },
+  );
 }
 
 export async function getAllContentSubsequent(
   cursor: string,
-): AsyncApiResponse<GetAllContentResponse> {
-  const response = await runGetRequest(getApiEndpoint("content/all/more"), {
-    next: cursor,
-  });
-  return makeApiResponse(response);
+): ApiResponse<GetAllContentResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/content/all/more"),
+    getAllContentResponseSchema,
+    { query: { next: cursor } },
+  );
 }
 
-export interface GetContentFileResponse {
-  file: ContentFile;
-}
+const contentFileResponseSchema = z.object({
+  file: contentFileSchema,
+});
+type ContentFileResponse = z.infer<typeof contentFileResponseSchema>;
 
 export async function getContentFile(
   id: string,
-): AsyncApiResponse<GetContentFileResponse> {
-  const response = await runGetRequest(getApiEndpoint("content"), { id });
-  return makeApiResponse(response);
+): ApiResponse<ContentFileResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint(`/content/${id}`),
+    contentFileResponseSchema,
+  );
 }
 
-export interface CheckFilePostDependenciesResponse {
-  safe: string[];
-  unsafe: string[];
-}
+const checkFilePostDependenciesResponseSchema = z.object({
+  safe: z.array(z.string()),
+  unsafe: z.array(z.string()),
+});
+export type CheckFilePostDependenciesResponse = z.infer<
+  typeof checkFilePostDependenciesResponseSchema
+>;
 
 export async function checkFilePostDependencies(
   ids: string[],
-): AsyncApiResponse<CheckFilePostDependenciesResponse> {
-  const response = await runDeleteRequest(
-    getApiEndpoint("content/pre-delete"),
-    {
-      files: ids,
-    },
+): ApiResponse<CheckFilePostDependenciesResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint("/content/pre-delete"),
+    checkFilePostDependenciesResponseSchema,
+    { json: { files: ids } },
   );
-  return makeApiResponse(response);
 }
 
-interface DeleteContentFilesResponse extends GenericSuccessResponse {
-  files: string[];
-}
+const deleteContentFilesResponseSchema = z.object({
+  files: z.array(z.string()),
+});
+type DeleteContentFilesResponse = z.infer<
+  typeof deleteContentFilesResponseSchema
+>;
 
 export async function deleteFiles(
   ids: string[],
-): AsyncApiResponse<DeleteContentFilesResponse> {
-  const response = await runDeleteRequest(getApiEndpoint("content"), {
-    files: ids,
-  });
-  return makeApiResponse(response);
-}
-
-interface UpdateContentFileResponse extends GenericSuccessResponse {
-  file: ContentFile;
+): ApiResponse<DeleteContentFilesResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint("/content"),
+    deleteContentFilesResponseSchema,
+    { json: { files: ids } },
+  );
 }
 
 export async function updateContentClassification(
   id: string,
   classification: ContentClassification,
-): AsyncApiResponse<UpdateContentFileResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("content/update/classification"),
+): ApiResponse<ContentFileResponse> {
+  return await makePutRequest(
+    makeApiEndpoint(`/content/${id}/classification`),
+    contentFileResponseSchema,
     {
-      id,
-      classification,
+      json: { classification },
     },
   );
-  return makeApiResponse(response);
 }
 
 export async function updateContentFilename(
   id: string,
   name: string,
-): AsyncApiResponse<UpdateContentFileResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("content/update/filename"),
-    {
-      id,
-      name,
-    },
+): ApiResponse<ContentFileResponse> {
+  return await makePutRequest(
+    makeApiEndpoint(`/content/${id}/filename`),
+    contentFileResponseSchema,
+    { json: { name } },
   );
-  return makeApiResponse(response);
-}
-
-interface UpdateContentCommentResponse extends GenericSuccessResponse {
-  file: ContentFile;
 }
 
 export async function updateContentComment(
   id: string,
   comment: string,
-): AsyncApiResponse<UpdateContentCommentResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("content/update/comment"),
-    {
-      id,
-      comment: comment.slice(0, 255),
-    },
+): ApiResponse<ContentFileResponse> {
+  return await makePutRequest(
+    makeApiEndpoint(`/content/${id}/comment`),
+    contentFileResponseSchema,
+    { json: { comment: comment.slice(0, 255) } },
   );
-  return makeApiResponse(response);
 }
 
-interface AddTagToContentResponse extends GenericSuccessResponse {
-  added: string;
-}
+const addTagToContentResponseSchema = z.object({
+  added: z.string(),
+});
+type AddTagToContentResponse = z.infer<typeof addTagToContentResponseSchema>;
 
 export async function addTagToContent(
   id: string,
   tag: string,
-): AsyncApiResponse<AddTagToContentResponse> {
-  const response = await runPostRequest(getApiEndpoint("content/update/tags"), {
-    id,
-    tag,
-  });
-  return makeApiResponse(response);
+): ApiResponse<AddTagToContentResponse> {
+  return await makePostRequest(
+    makeApiEndpoint(`/content/${id}/tags`),
+    addTagToContentResponseSchema,
+    { json: { tag } },
+  );
 }
 
-interface DeleteTagFromContentResponse extends GenericSuccessResponse {
-  deleted: string;
-}
+const deleteTagFromContentResponseSchema = z.object({
+  deleted: z.string(),
+});
+type DeleteTagFromContentResponse = z.infer<
+  typeof deleteTagFromContentResponseSchema
+>;
 
 export async function deleteTagFromContent(
   id: string,
   tag: string,
-): AsyncApiResponse<DeleteTagFromContentResponse> {
-  const response = await runDeleteRequest(
-    getApiEndpoint("content/update/tags"),
+): ApiResponse<DeleteTagFromContentResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`/content/${id}/tags`),
+    deleteTagFromContentResponseSchema,
     {
-      id,
-      tag,
+      json: { tag },
     },
   );
-  return makeApiResponse(response);
 }
 
-interface GetAllTagsResponse extends GenericSuccessResponse {
-  tags: string[];
+const getAllTagsResponseSchema = z.object({
+  tags: z.array(z.string()),
+});
+type GetAllTagsResponse = z.infer<typeof getAllTagsResponseSchema>;
+
+export async function getAllTags(): ApiResponse<GetAllTagsResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/content/tags"),
+    getAllTagsResponseSchema,
+  );
 }
 
-export async function getAllTags(): AsyncApiResponse<GetAllTagsResponse> {
-  const response = await runGetRequest(getApiEndpoint("content/tags"));
-  return makeApiResponse(response);
-}
+const uploadErrorCodeSchema = z.union([
+  z.literal("bad_token"),
+  z.literal("bad_user"),
+  z.literal("bad_type"),
+  z.literal("disallowed_mime"),
+  z.literal("infected"),
+  z.literal("bad_metadata"),
+  z.literal("filename_taken"),
+  z.literal("quota_exceeded"),
+  z.literal("max_duration_exceeded"),
+  z.literal("max_image_size_exceeded"),
+  z.literal("max_gif_size_exceeded"),
+  z.literal("max_video_size_exceeded"),
+]);
 
-type UploadErrorCode =
-  | "bad_token"
-  | "bad_user"
-  | "bad_type"
-  | "disallowed_mime"
-  | "infected"
-  | "bad_metadata"
-  | "filename_taken"
-  | "quota_exceeded"
-  | "max_duration_exceeded"
-  | "max_image_size_exceeded"
-  | "max_gif_size_exceeded"
-  | "max_video_size_exceeded";
+const uploadErrorSchema = z.object({
+  type: z.literal("error"),
+  id: z.string(),
+  filename: z.string(),
+  code: uploadErrorCodeSchema,
+});
+export type UploadError = z.infer<typeof uploadErrorSchema>;
 
-export interface UploadError {
-  type: "error";
-  id: string;
-  filename: string;
-  code: UploadErrorCode;
-}
-
-export interface GetUploadStatusResponse {
-  items: (ContentFile | UploadError | null)[];
-}
+const getUploadStatusResponseSchema = z.object({
+  items: z.array(z.union([contentFileSchema, uploadErrorSchema, z.null()])),
+});
+export type GetUploadStatusResponse = z.infer<
+  typeof getUploadStatusResponseSchema
+>;
 
 export async function getUploadStatus(
   ids: string[],
-): AsyncApiResponse<GetUploadStatusResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("content/upload/status"),
+): ApiResponse<GetUploadStatusResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/content/upload/status"),
+    getUploadStatusResponseSchema,
     {
-      ids,
+      query: { ids },
     },
   );
-  return makeApiResponse(response);
 }

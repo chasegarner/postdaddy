@@ -1,28 +1,35 @@
-export interface WordFrequency {
-  word: string;
-  frequency: number;
-}
+import { z } from "zod";
 
-export interface TopTitleData {
-  score: number;
-  title: string;
-  permalink: string;
-  src: string | null;
-  nsfw: boolean;
-  comment_count: number;
-}
+export const wordFrequencySchema = z.object({
+  word: z.string(),
+  frequency: z.number(),
+});
+export type WordFrequency = z.infer<typeof wordFrequencySchema>;
 
-export interface TopTitleDataWithAuthor extends TopTitleData {
-  author: string;
-  subreddit: string;
-}
+const topTitleDataSchema = z.object({
+  score: z.number(),
+  title: z.string(),
+  permalink: z.string(),
+  src: z.string().nullable(),
+  nsfw: z.boolean(),
+  comment_count: z.number(),
+});
 
-export interface SubredditMediaData extends TopTitleDataWithAuthor {
-  src: string;
-}
+export const topTitleDataWithAuthorSchema = topTitleDataSchema.extend({
+  author: z.string(),
+  subreddit: z.string(),
+});
+export type TopTitleDataWithAuthor = z.infer<
+  typeof topTitleDataWithAuthorSchema
+>;
 
-export interface BestTimeLives {
-  day: number;
-  hour: number;
-  minute: number;
-}
+export const subredditMediaDataSchema = topTitleDataWithAuthorSchema.extend({
+  src: z.string(),
+});
+export type SubredditMediaData = z.infer<typeof subredditMediaDataSchema>;
+
+const bestTimeLivesSchema = z.object({
+  day: z.number(),
+  hour: z.number(),
+  minute: z.number(),
+});

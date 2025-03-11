@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 
-const nullResponse = z.null();
+export const nullResponse = z.null();
 
 export type SuccessResponse<T> = {
   status: "success";
@@ -66,12 +66,16 @@ export function getAuthEndpoint(path: string) {
   return `${AUTH_ENDPOINT_BASE}/${path}`;
 }
 
-type ApiOptions = {
+type ApiOptionsBase = {
   accessToken?: string;
   abortController?: AbortController;
-  json?: object;
   query?: Record<string, string | number | boolean | string[] | undefined>;
 };
+
+type JsonApiOptions = ApiOptionsBase & { json?: object };
+type FormDataApiOptions = ApiOptionsBase & { formData?: FormData };
+
+type ApiOptions = JsonApiOptions | FormDataApiOptions;
 
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
 export async function makeGetRequest<Z extends z.ZodType<any>>(
@@ -135,8 +139,7 @@ export async function makeRequest<Z extends z.ZodType<any>>(
       headers: {
         ...createAuthHeaders(options.accessToken),
       },
-      body:
-        options.json === undefined ? undefined : JSON.stringify(options.json),
+      body: getBody(options),
       signal: options.abortController?.signal,
     },
   );
@@ -144,6 +147,15 @@ export async function makeRequest<Z extends z.ZodType<any>>(
   // Can throw, but fine because Tanstack Query
   const response = await fetch(request);
   return await processResponse(response, responseSchema);
+}
+
+function getBody(options: ApiOptions) {
+  if ("json" in options) {
+    return JSON.stringify(options.json);
+  } else if ("formData" in options) {
+    return options.formData;
+  }
+  return undefined;
 }
 
 function createAuthHeaders(authorizationToken: string | undefined) {

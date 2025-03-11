@@ -31,7 +31,7 @@ export const paymentPeriodSchema = z.union([
 ]);
 export type PaymentPeriod = z.infer<typeof paymentPeriodSchema>;
 
-const subscriptionPricesSchema = z.object({
+export const subscriptionPricesSchema = z.object({
   prices: pricesSchema,
   sale: z
     .object({
@@ -46,7 +46,7 @@ const subscriptionPricesSchema = z.object({
 });
 export type SubscriptionPrices = z.infer<typeof subscriptionPricesSchema>;
 
-const paymentCardSchema = z.object({
+export const paymentCardSchema = z.object({
   brand: z.string(),
   last_4: z.string(),
   exp_month: z.number(),
@@ -54,7 +54,7 @@ const paymentCardSchema = z.object({
 });
 export type PaymentCard = z.infer<typeof paymentCardSchema>;
 
-const compedSubscriptionSchema = z.object({
+export const compedSubscriptionSchema = z.object({
   plan: z.string(),
   period: paymentPeriodSchema,
   features: subscriptionFeaturesSchema,

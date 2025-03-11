@@ -1,40 +1,51 @@
-import { runPostRequest, runPutRequest } from "@/client";
-import { ApiResponse, makeApiEndpoint, makePutRequest } from "@/api/base";
+import {
+  ApiResponse,
+  makeApiEndpoint,
+  makePostRequest,
+  makePutRequest,
+  nullResponse,
+} from "@/api/base";
 
 export async function updateUserName(name: string): ApiResponse<null> {
-  return await makePutRequest(makeApiEndpoint("/user/name"), null, {
+  return await makePutRequest(makeApiEndpoint("/user/name"), nullResponse, {
     json: { name },
   });
 }
 
-export async function updateEmailAddress(newEmail: string) {
-  const response = await runPutRequest(getApiEndpoint("user/email/update"), {
-    new_email: newEmail,
-  });
-  return makeApiResponse(response);
+export async function updateEmailAddress(newEmail: string): ApiResponse<null> {
+  return await makePutRequest(
+    makeApiEndpoint("/user/email/update"),
+    nullResponse,
+    {
+      json: { new_email: newEmail },
+    },
+  );
 }
 
 export async function updatePassword(
   oldPassword: string,
   newPassword: string,
-): ApiResponse<GenericSuccessResponse> {
-  const response = await runPostRequest(
-    getApiEndpoint("user/password/update"),
+): ApiResponse<null> {
+  return await makePostRequest(
+    makeApiEndpoint("/user/password/update"),
+    nullResponse,
     {
-      old_password: oldPassword,
-      new_password: newPassword,
+      json: {
+        old_password: oldPassword,
+        new_password: newPassword,
+      },
     },
   );
-  return makeApiResponse(response);
 }
 
-export async function confirmEmailAddress(
-  authId: string,
-): ApiResponse<GenericSuccessResponse> {
-  const response = await runPostRequest(getApiEndpoint("user/email/confirm"), {
-    auth_id: authId,
-  });
-  return makeApiResponse(response);
+export async function confirmEmailAddress(authId: string): ApiResponse<null> {
+  return await makePostRequest(
+    makeApiEndpoint("/user/email/confirm"),
+    nullResponse,
+    {
+      json: { auth_id: authId },
+    },
+  );
 }
 
 export type MarketingEmailType =
@@ -44,24 +55,35 @@ export type MarketingEmailType =
 
 export async function subscribeUserToEmailType(
   emailType: MarketingEmailType,
-): ApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("user/marketing/subscribe"),
+): ApiResponse<null> {
+  return await makePutRequest(
+    makeApiEndpoint("/user/marketing/subscribe"),
+    nullResponse,
     {
-      type: emailType,
+      json: {
+        type: emailType,
+      },
     },
   );
-  return makeApiResponse(response);
 }
 
 export async function unsubscribeUserFromEmailType(
   emailType: MarketingEmailType,
-): ApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("user/marketing/unsubscribe"),
+): ApiResponse<null> {
+  return await makePutRequest(
+    makeApiEndpoint("/user/marketing/unsubscribe"),
+    nullResponse,
     {
-      type: emailType,
+      json: {
+        type: emailType,
+      },
     },
   );
-  return makeApiResponse(response);
+}
+
+export async function skipOnboarding(): ApiResponse<null> {
+  return await makePutRequest(
+    makeApiEndpoint("/user/skip-onboarding"),
+    nullResponse,
+  );
 }

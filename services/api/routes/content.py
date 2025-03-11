@@ -287,7 +287,7 @@ async def get_all_content_tags(request: Request) -> SuccessResponse[AllTagsRespo
 
 
 class _GetUploadStatusRequest(TypedDict):
-    ids: ReadOnly[str]
+    ids: str
 
 
 class ContentListResponse(TypedDict):
@@ -295,15 +295,12 @@ class ContentListResponse(TypedDict):
 
 
 @get("/content/upload/status")
-async def get_upload_status(request: Request) -> SuccessResponse[ContentListResponse]:
+async def get_upload_status(
+    request: Request, query: _GetUploadStatusRequest
+) -> SuccessResponse[ContentListResponse]:
     principal: Final = get_principal(request)
-    params = trycast(_GetUploadStatusRequest, request.query_params)
 
-    if not params:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing content IDs")
-
-    ids = params["ids"].split(",")
-
+    ids = query["ids"].split(",")
     items = files_controller.get_file_upload_status_codes(principal, ids)
 
     return SuccessResponse(data={"items": items})

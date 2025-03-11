@@ -1,70 +1,75 @@
+import { z } from "zod";
 import {
   PaymentPeriod,
-  SubscriptionPrices,
-  PaymentCard,
-  CompedSubscription,
+  subscriptionPricesSchema,
+  paymentCardSchema,
+  compedSubscriptionSchema,
 } from "@/model/subscriptions";
 import {
-  runDeleteRequest,
-  runGetRequest,
-  runPostRequest,
-  runPutRequest,
-} from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
-} from "./base";
-import { ApplicationData, Price } from "./context";
+  ApiResponse,
+  makeApiEndpoint,
+  makeGetRequest,
+  makePostRequest,
+  makePutRequest,
+  nullResponse,
+} from "@/api/base";
+import { ApplicationData, Price, priceSchema } from "./context";
 
-interface GetSubscriptionPricesResponse extends GenericSuccessResponse {
-  subscriptions: SubscriptionPrices;
-}
+const getSubscriptionPricesResponseSchema = z.object({
+  subscriptions: subscriptionPricesSchema,
+});
+type GetSubscriptionPricesResponse = z.infer<
+  typeof getSubscriptionPricesResponseSchema
+>;
 
-export async function getSubscriptionPrices(): AsyncApiResponse<GetSubscriptionPricesResponse> {
-  const response = await runGetRequest(getApiEndpoint("subscription/prices"));
-  return makeApiResponse(response);
-}
-
-interface GetSubscriptionUpdatePricesResponse
-  extends GetSubscriptionPricesResponse {
-  caveat: boolean;
-}
-
-export async function getSubscriptionUpdatePrices(): AsyncApiResponse<GetSubscriptionUpdatePricesResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("subscription/update/prices"),
+export async function getSubscriptionPrices(): ApiResponse<GetSubscriptionPricesResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/subscription/prices"),
+    getSubscriptionPricesResponseSchema,
   );
-  return makeApiResponse(response);
+}
+
+const getSubscriptionUpdatePricesResponseSchema =
+  getSubscriptionPricesResponseSchema.extend({
+    caveat: z.boolean(),
+  });
+type GetSubscriptionUpdatePricesResponse = z.infer<
+  typeof getSubscriptionUpdatePricesResponseSchema
+>;
+
+export async function getSubscriptionUpdatePrices(): ApiResponse<GetSubscriptionUpdatePricesResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/subscription/update/prices"),
+    getSubscriptionUpdatePricesResponseSchema,
+  );
 }
 
 export type SubscriptionPeriod = "monthly" | "annual";
 export type SubscriptionPlan = "basic" | "standard" | "premium";
 
-type CheckoutUrlResponse = GenericSuccessResponse & {
-  url: string;
-};
+const checkoutUrlResponseSchema = z.object({
+  url: z.string(),
+});
+type CheckoutUrlResponse = z.infer<typeof checkoutUrlResponseSchema>;
 
 export async function getCheckoutLinkForSubscription(
   plan: SubscriptionPlan,
   period: SubscriptionPeriod,
-): AsyncApiResponse<CheckoutUrlResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("subscription/initiate"),
+): ApiResponse<CheckoutUrlResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/subscription/initiate"),
+    checkoutUrlResponseSchema,
     {
-      plan,
-      period,
+      query: { plan, period },
     },
   );
-  return makeApiResponse(response);
 }
 
-export async function getChangePaymentMethodUrl(): AsyncApiResponse<CheckoutUrlResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("subscription/payment/change"),
+export async function getChangePaymentMethodUrl(): ApiResponse<CheckoutUrlResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/subscription/payment/change"),
+    checkoutUrlResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
 const CHURN_CODES = [
@@ -83,19 +88,19 @@ export type ChurnCode = (typeof CHURN_CODES)[number];
 export async function cancelSubscription(
   code: ChurnCode,
   feedback: string,
-): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(getApiEndpoint("subscription/cancel"), {
-    code,
-    feedback,
-  });
-  return makeApiResponse(response);
+): ApiResponse<null> {
+  return await makePutRequest(
+    makeApiEndpoint("/subscription/cancel"),
+    nullResponse,
+    { json: { code, feedback } },
+  );
 }
 
-export async function undoCancelSubscription(): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("subscription/cancel/undo"),
+export async function undoCancelSubscription(): ApiResponse<null> {
+  return await makePutRequest(
+    makeApiEndpoint("/subscription/cancel/undo"),
+    nullResponse,
   );
-  return makeApiResponse(response);
 }
 
 interface UpgradePreviewChangeSubscriptionResponse {
@@ -160,14 +165,14 @@ export function previewChangeSubscription(
   period: PaymentPeriod,
   current_plan: string,
   current_period: PaymentPeriod,
-): AsyncApiResponse<PreviewChangeSubscriptionResponse> {
+): ApiResponse<PreviewChangeSubscriptionResponse> {
   return _changeSubscription(
     plan,
     period,
     current_plan,
     current_period,
     true,
-  ) as AsyncApiResponse<PreviewChangeSubscriptionResponse>;
+  ) as ApiResponse<PreviewChangeSubscriptionResponse>;
 }
 
 export function changeSubscription(
@@ -175,14 +180,14 @@ export function changeSubscription(
   period: PaymentPeriod,
   current_plan: string,
   current_period: PaymentPeriod,
-): AsyncApiResponse<ChangeSubscriptionResponse> {
+): ApiResponse<ChangeSubscriptionResponse> {
   return _changeSubscription(
     plan,
     period,
     current_plan,
     current_period,
     false,
-  ) as AsyncApiResponse<ChangeSubscriptionResponse>;
+  ) as ApiResponse<ChangeSubscriptionResponse>;
 }
 
 async function _changeSubscription(
@@ -202,116 +207,78 @@ async function _changeSubscription(
   return makeApiResponse(response, new Set([200, 402]));
 }
 
-interface GetPaymentMethodResponse extends GenericSuccessResponse {
-  card: PaymentCard;
-}
+const getPaymentMethodResponseSchema = z.object({
+  card: paymentCardSchema,
+});
+type GetPaymentMethodResponse = z.infer<typeof getPaymentMethodResponseSchema>;
 
-export async function getPaymentMethod(): AsyncApiResponse<GetPaymentMethodResponse> {
-  const response = await runGetRequest(getApiEndpoint("subscription/payment"));
-  return makeApiResponse(response);
-}
-
-export interface GetNextPaymentResponse extends GenericSuccessResponse {
-  next: Price | null;
-}
-
-export async function getNextPayment(): AsyncApiResponse<GetNextPaymentResponse> {
-  const response = await runGetRequest(
-    getApiEndpoint("subscription/payment/next"),
+export async function getPaymentMethod(): ApiResponse<GetPaymentMethodResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/subscription/payment"),
+    getPaymentMethodResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-export interface ConfirmSubscriptionResponse extends GenericSuccessResponse {
-  confirmed: boolean;
-}
+const getNextPaymentResponseSchema = z.object({
+  next: priceSchema.nullable(),
+});
+type GetNextPaymentResponse = z.infer<typeof getNextPaymentResponseSchema>;
 
-export async function confirmSubscription(): AsyncApiResponse<ConfirmSubscriptionResponse> {
-  const response = await runGetRequest(getApiEndpoint("subscription/confirm"));
-  return makeApiResponse(response);
-}
-
-export async function adminSendUserCompOffer(
-  email: string,
-  plan: string,
-  period: string,
-): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPostRequest(
-    getApiEndpoint("admin/subscription/comp/grant"),
-    {
-      email,
-      plan,
-      period,
-    },
+export async function getNextPayment(): ApiResponse<GetNextPaymentResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/subscription/payment/next"),
+    getNextPaymentResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-export async function adminRevokeCompOffer(
-  email: string,
-): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runDeleteRequest(
-    getApiEndpoint("admin/subscription/comp"),
-    {
-      email,
-    },
+const confirmSubscriptionResponseSchema = z.object({
+  confirmed: z.boolean(),
+});
+type ConfirmSubscriptionResponse = z.infer<
+  typeof confirmSubscriptionResponseSchema
+>;
+
+export async function confirmSubscription(): ApiResponse<ConfirmSubscriptionResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/subscription/confirm"),
+    confirmSubscriptionResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-export async function adminLockSubscriptionPricingTier(
-  email: string,
-  tier: string,
-): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(
-    getApiEndpoint("admin/subscription/tier"),
-    {
-      email,
-      tier,
-    },
+const getComplimentarySubscriptionDetailsResponseSchema = z.object({
+  subscription: compedSubscriptionSchema,
+  normal_price: priceSchema,
+});
+type GetComplimentarySubscriptionDetailsResponse = z.infer<
+  typeof getComplimentarySubscriptionDetailsResponseSchema
+>;
+
+export async function getComplimentarySubscriptionDetails(): ApiResponse<GetComplimentarySubscriptionDetailsResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint("/subscription/comp"),
+    getComplimentarySubscriptionDetailsResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-export async function adminRevokeSubscriptionPricingTier(
-  email: string,
-): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runDeleteRequest(
-    getApiEndpoint("admin/subscription/tier"),
-    {
-      email,
-    },
+const acceptComplimentarySubscriptionResponseSchema = z.object({
+  url: z.string(),
+});
+type AcceptComplimentarySubscriptionResponse = z.infer<
+  typeof acceptComplimentarySubscriptionResponseSchema
+>;
+
+export async function acceptComplimentarySubscription(): ApiResponse<AcceptComplimentarySubscriptionResponse> {
+  return await makePostRequest(
+    makeApiEndpoint("/subscription/comp/accept"),
+    acceptComplimentarySubscriptionResponseSchema,
   );
-  return makeApiResponse(response);
 }
 
-export interface GetComplimentarySubscriptionDetailsResponse
-  extends GenericSuccessResponse {
-  subscription: CompedSubscription;
-  normal_price: Price;
-}
-
-export async function getComplimentarySubscriptionDetails(): AsyncApiResponse<GetComplimentarySubscriptionDetailsResponse> {
-  const response = await runGetRequest(getApiEndpoint("subscription/comp"));
-  return makeApiResponse(response);
-}
-
-type AcceptComplimentarySubscriptionResponse = GenericSuccessResponse & {
-  url: string;
-};
-
-export async function acceptComplimentarySubscription(): AsyncApiResponse<AcceptComplimentarySubscriptionResponse> {
-  const response = await runPostRequest(
-    getApiEndpoint("subscription/comp/accept"),
+export async function declineComplimentarySubscription(): ApiResponse<null> {
+  return await makePostRequest(
+    makeApiEndpoint("/subscription/comp/deny"),
+    nullResponse,
   );
-  return makeApiResponse(response);
-}
-
-export async function declineComplimentarySubscription(): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPostRequest(
-    getApiEndpoint("subscription/comp/deny"),
-  );
-  return makeApiResponse(response);
 }
 
 export interface NoSubscriptionError {

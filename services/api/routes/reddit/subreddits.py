@@ -87,15 +87,16 @@ class FavoriteSubredditResponse(TypedDict):
     favorited: str
 
 
-# @router.authorized_route("/reddit/subreddits/favorite", method=HttpMethod.PUT)
-@put("/reddit/subreddits/favorite")
+@put("/reddit/subreddits/{subreddit_name:str}/favorite")
 async def set_subreddit_as_favorite(
-    request: Request, data: BasicSubredditRequest
+    request: Request, subreddit_name: str
 ) -> SuccessResponse[FavoriteSubredditResponse]:
     principal: Final = get_principal(request)
 
     try:
-        normalized_subreddit_name = controller.favorite_subreddit(principal, data.name)
+        normalized_subreddit_name = controller.favorite_subreddit(
+            principal, subreddit_name
+        )
     except ResourceNotFoundError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Subreddit is invalid")
 
@@ -106,15 +107,16 @@ class UnfavoriteSubredditResponse(TypedDict):
     unfavorited: str
 
 
-@put("/reddit/subreddits/unfavorite")
+@put("/reddit/subreddits/{subreddit_name:str}/unfavorite")
 async def set_subreddit_as_unfavorited(
-    request: Request, data: BasicSubredditRequest
+    request: Request,
+    subreddit_name: str,
 ) -> SuccessResponse[UnfavoriteSubredditResponse]:
     principal: Final = get_principal(request)
 
     try:
         normalized_subreddit_name = controller.unfavorite_subreddit(
-            principal, data.name
+            principal, subreddit_name
         )
     except ResourceNotFoundError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Subreddit is invalid")

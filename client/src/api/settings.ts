@@ -6,7 +6,7 @@ import {
   GenericSuccessResponse,
   getApiEndpoint,
   makeApiResponse,
-} from "./base";
+} from "@/api/base";
 
 async function updateSettingsRaw(
   settings: Partial<AllSettings>,

@@ -1,20 +1,18 @@
 // Maps up with the backend service response
 
 import { z } from "zod";
-import { LinkFlair } from "@/api/subreddits";
+import { linkFlairSchema } from "@/api/subreddits";
 import { thirdPartyUploadProviderSchema } from "./app-context";
 
 const textContentSchema = z.object({
   type: z.literal("text"),
   text: z.string(),
 });
-type TextContent = z.infer<typeof textContentSchema>;
 
 const linkContentSchema = z.object({
   type: z.literal("link"),
   link: z.string(),
 });
-type LinkContent = z.infer<typeof linkContentSchema>;
 
 const mediaFileInfoForDisplaySchema = z.object({
   file_id: z.string(),
@@ -31,19 +29,16 @@ const mediaFileInfoForDisplaySchema = z.object({
     z.literal("adult"),
   ]),
 });
-type MediaFileInfoForDisplay = z.infer<typeof mediaFileInfoForDisplaySchema>;
 
 const mediaContentSchema = z.object({
   type: z.literal("media"),
   info: mediaFileInfoForDisplaySchema,
 });
-type MediaContent = z.infer<typeof mediaContentSchema>;
 
 const invalidMediaContentSchema = z.object({
   type: z.literal("media"),
   info: z.null(),
 });
-type InvalidMediaContent = z.infer<typeof invalidMediaContentSchema>;
 
 const postBodyContentsSchema = z.union([
   textContentSchema,
@@ -51,7 +46,14 @@ const postBodyContentsSchema = z.union([
   mediaContentSchema,
 ]);
 export type PostBodyContents = z.infer<typeof postBodyContentsSchema>;
-export type PostBodyContentsUiLayer = PostBodyContents | InvalidMediaContent;
+
+const postBodyContentsUiLayerSchema = z.union([
+  postBodyContentsSchema,
+  invalidMediaContentSchema,
+]);
+export type PostBodyContentsUiLayer = z.infer<
+  typeof postBodyContentsUiLayerSchema
+>;
 
 const metadataSchema = z.object({
   id: z.string(),
@@ -66,13 +68,12 @@ const deletionOptionsSchema = z.object({
   interval_in_hours: z.number(),
   karma_threshold: z.number().nullable(),
 });
-type DeletionOptions = z.infer<typeof deletionOptionsSchema>;
+export type DeletionOptions = z.infer<typeof deletionOptionsSchema>;
 
 const commentSchema = z.object({
   body: z.string(),
   account: z.string().optional(),
 });
-type Comment = z.infer<typeof commentSchema>;
 
 const postRequestContentSchema = z.object({
   title: z.string(),
@@ -87,7 +88,7 @@ const postRequestContentSchema = z.object({
   link: z.string().nullable(),
   file_id: z.string().nullable(),
 });
-type PostRequestContent = z.infer<typeof postRequestContentSchema>;
+export type PostRequestContent = z.infer<typeof postRequestContentSchema>;
 
 const postContentSchema = z.object({
   title: z.string(),
@@ -184,62 +185,71 @@ const postDataSchema = z.object({
 });
 export type PostData = z.infer<typeof postDataSchema>;
 
-enum ContentStatus {
-  active = "ACTIVE",
-  archived = "ARCHIVED",
-}
+const contentStatusSchema = z.union([
+  z.literal("ACTIVE"),
+  z.literal("ARCHIVED"),
+]);
 
-export interface ReusableContent extends Metadata {
-  status: ContentStatus;
-  content_title: string;
-  default_post_title: string;
-  default_account: string;
-  default_original_content: boolean;
-  default_send_replies_to_inbox: boolean;
-  default_spoilers: boolean;
-  nsfw: boolean;
-}
+const reusableContentSchema = z.object({
+  status: contentStatusSchema,
+  content_title: z.string(),
+  default_post_title: z.string(),
+  default_account: z.string(),
+  default_original_content: z.boolean(),
+  default_send_replies_to_inbox: z.boolean(),
+  default_spoilers: z.boolean(),
+  nsfw: z.boolean(),
+});
+export type ReusableContent = z.infer<typeof reusableContentSchema>;
 
-export interface PostStub {
-  account: string;
-  scheduled_date: string;
-  csv_index: number;
-  edited_after_upload: boolean;
-  marked_as_deleted: boolean;
-  marked_as_scheduled: boolean;
-  id: string;
-  content: PostRequestContent;
-  flair: string | null;
-  deletion_options: {
-    interval_in_hours: number;
-    karma_threshold: number | null;
-  } | null;
-  errors?: {
-    title?: string[];
-    text?: string[];
-    link?: string[];
-    subreddit?: string[];
-    account?: string[];
-    flair?: string[];
-    spoiler?: string[];
-    oc?: string[];
-    nsfw?: string[];
-    send_replies?: string[];
-    delete_after?: string[];
-    deletion_threshold?: string[];
-    scheduled_date?: string[];
-    comment?: string[];
-    file_id?: string[];
-  };
-}
+const postStubSchema = z.object({
+  account: z.string(),
+  scheduled_date: z.string(),
+  csv_index: z.number(),
+  edited_after_upload: z.boolean(),
+  marked_as_deleted: z.boolean(),
+  marked_as_scheduled: z.boolean(),
+  id: z.string(),
+  content: postRequestContentSchema,
+  flair: z.string().nullable(),
+  deletion_options: z
+    .object({
+      interval_in_hours: z.number(),
+      karma_threshold: z.number().nullable(),
+    })
+    .nullable(),
+  errors: z
+    .object({
+      title: z.array(z.string()).optional(),
+      text: z.array(z.string()).optional(),
+      link: z.array(z.string()).optional(),
+      subreddit: z.array(z.string()).optional(),
+      account: z.array(z.string()).optional(),
+      flair: z.array(z.string()).optional(),
+      spoiler: z.array(z.string()).optional(),
+      oc: z.array(z.string()).optional(),
+      nsfw: z.array(z.string()).optional(),
+      send_replies: z.array(z.string()).optional(),
+      delete_after: z.array(z.string()).optional(),
+      deletion_threshold: z.array(z.string()).optional(),
+      scheduled_date: z.array(z.string()).optional(),
+      comment: z.array(z.string()).optional(),
+      file_id: z.array(z.string()).optional(),
+    })
+    .nullable(),
+});
+export type PostStub = z.infer<typeof postStubSchema>;
 
-export interface ValidatedPostStub {
-  data: PostStub;
-  display: {
-    subreddit_display_name: string;
-    flair?: LinkFlair;
-    media_file_info?: MediaFileInfoForDisplay;
-    computed_time?: true;
-    loading_time: boolean;
-  } | null;
-}
+export const validatedPostStubSchema = z.object({
+  data: postStubSchema,
+  display: z
+    .object({
+      subreddit_display_name: z.string(),
+      flair: linkFlairSchema.optional(),
+      media_file_info: mediaFileInfoForDisplaySchema.optional(),
+      computed_time: z.literal(true).optional(),
+      loading_time: z.boolean(),
+    })
+    .nullable(),
+});
+export type ValidatedPostStub = z.infer<typeof validatedPostStubSchema>;

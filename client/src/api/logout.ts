@@ -1,7 +1,7 @@
 import Cookies from "js-cookie";
 import { clearAllSpoofing } from "@/team";
 import { runPostRequest } from "@/client";
-import { getAuthEndpoint } from "./base";
+import { getAuthEndpoint } from "@/api/base";
 
 export async function logout() {
   clearAllSpoofing();

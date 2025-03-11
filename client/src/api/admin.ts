@@ -6,6 +6,7 @@ import {
   makeGetRequest,
   makePostRequest,
   makePutRequest,
+  nullResponse,
 } from "@/api/base";
 
 const serviceRedditAccountTypeSchema = z.union([
@@ -106,5 +107,57 @@ export async function adminUnbanUser(
   return await makePutRequest(
     makeApiEndpoint(`/admin/user/${knownId}/unban`),
     adminBanUnbanUserResponseSchema,
+  );
+}
+
+export async function adminSendUserCompOffer(
+  email: string,
+  plan: string,
+  period: string,
+): ApiResponse<null> {
+  return await makePostRequest(
+    makeApiEndpoint("/admin/subscription/comp/grant"),
+    nullResponse,
+    {
+      json: {
+        email,
+        plan,
+        period,
+      },
+    },
+  );
+}
+
+export async function adminRevokeCompOffer(email: string): ApiResponse<null> {
+  return await makeDeleteRequest(
+    makeApiEndpoint("/admin/subscription/comp"),
+    nullResponse,
+    { query: { email } },
+  );
+}
+
+export async function adminLockSubscriptionPricingTier(
+  email: string,
+  tier: string,
+): ApiResponse<null> {
+  return await makePutRequest(
+    makeApiEndpoint("/admin/subscription/tier"),
+    nullResponse,
+    {
+      json: {
+        email,
+        tier,
+      },
+    },
+  );
+}
+
+export async function adminRevokeSubscriptionPricingTier(
+  email: string,
+): ApiResponse<null> {
+  return await makeDeleteRequest(
+    makeApiEndpoint("/admin/subscription/tier"),
+    nullResponse,
+    { json: { email } },
   );
 }

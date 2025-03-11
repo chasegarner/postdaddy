@@ -4,7 +4,7 @@ import {
   GenericSuccessResponse,
   getApiEndpoint,
   makeApiResponse,
-} from "./base";
+} from "@/api/base";
 
 // fileId
 export type ContentUsedWarning = {

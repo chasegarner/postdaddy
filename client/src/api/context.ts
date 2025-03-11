@@ -10,7 +10,7 @@ import { paymentPeriodSchema } from "@/model/subscriptions";
 import { ApiResponse, makeApiEndpoint, makeGetRequest } from "@/api/base";
 import { z } from "zod";
 
-const priceSchema = z.object({
+export const priceSchema = z.object({
   amount: z.number(),
   currency: z.string(),
 });
