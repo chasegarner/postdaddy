@@ -1,48 +1,63 @@
-import { runGetRequest, runPostRequest } from "@/client";
+import { z } from "zod";
 import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
+  ApiResponse,
+  makeApiEndpoint,
+  makeGetRequest,
+  makePostRequest,
 } from "@/api/base";
 
 // fileId
-export type ContentUsedWarning = {
-  type: "global-content-previously-used";
-  filename: string | null;
-  post_count: number;
-};
+const contentUsedWarningSchema = z.object({
+  type: z.literal("global-content-previously-used"),
+  filename: z.string().nullable(),
+  post_count: z.number(),
+});
+export type ContentUsedWarning = z.infer<typeof contentUsedWarningSchema>;
 
 // fileId
-export type ContentPreviouslyScheduledToSubredditWarning = {
-  type: "content-previously-scheduled-to-same-subreddit";
-  filename: string | null;
-};
+const contentPreviouslyScheduledToSubredditWarningSchema = z.object({
+  type: z.literal("content-previously-scheduled-to-same-subreddit"),
+  filename: z.string().nullable(),
+});
+export type ContentPreviouslyScheduledToSubredditWarning = z.infer<
+  typeof contentPreviouslyScheduledToSubredditWarningSchema
+>;
 
 // fileId
-export type VideoTooLongForRedgifsWarning = {
-  type: "video-too-long-for-redgifs";
-  filename: string;
-  duration: number;
-};
+const videoTooLongForRedgifsWarningSchema = z.object({
+  type: z.literal("video-too-long-for-redgifs"),
+  filename: z.string(),
+  duration: z.number(),
+});
+export type VideoTooLongForRedgifsWarning = z.infer<
+  typeof videoTooLongForRedgifsWarningSchema
+>;
 
 // fileId
-export type NoRedgifsAccountLinkedToRedditAccountWarning = {
-  type: "no-redgifs-account-linked-to-reddit-account";
-  filename: string;
-};
+const noRedgifsAccountLinkedToRedditAccountWarningSchema = z.object({
+  type: z.literal("no-redgifs-account-linked-to-reddit-account"),
+  filename: z.string(),
+});
+export type NoRedgifsAccountLinkedToRedditAccountWarning = z.infer<
+  typeof noRedgifsAccountLinkedToRedditAccountWarningSchema
+>;
 
 // date
-export type PostScheduledWithin24HoursInTheSameSubredditWarning = {
-  type: "post-scheduled-within-24-hours-in-the-same-subreddit";
-};
+const postScheduledWithin24HoursInTheSameSubredditWarningSchema = z.object({
+  type: z.literal("post-scheduled-within-24-hours-in-the-same-subreddit"),
+});
+export type PostScheduledWithin24HoursInTheSameSubredditWarning = z.infer<
+  typeof postScheduledWithin24HoursInTheSameSubredditWarningSchema
+>;
 
-export type PostWarning =
-  | ContentUsedWarning
-  | ContentPreviouslyScheduledToSubredditWarning
-  | VideoTooLongForRedgifsWarning
-  | NoRedgifsAccountLinkedToRedditAccountWarning
-  | PostScheduledWithin24HoursInTheSameSubredditWarning;
+const postWarningSchema = z.union([
+  contentUsedWarningSchema,
+  contentPreviouslyScheduledToSubredditWarningSchema,
+  videoTooLongForRedgifsWarningSchema,
+  noRedgifsAccountLinkedToRedditAccountWarningSchema,
+  postScheduledWithin24HoursInTheSameSubredditWarningSchema,
+]);
+export type PostWarning = z.infer<typeof postWarningSchema>;
 
 export type PostWarnings = {
   status: "partial";
@@ -66,13 +81,16 @@ type GetRedditPostWarningsRequest = {
   existing_post_id: string | undefined;
 };
 
-type GetRedditPostWarningsResponse = GenericSuccessResponse & {
-  warnings: PostWarning[];
-};
+const getRedditPostWarningsResponseSchema = z.object({
+  warnings: z.array(postWarningSchema),
+});
+type GetRedditPostWarningsResponse = z.infer<
+  typeof getRedditPostWarningsResponseSchema
+>;
 
 export async function getRedditPostWarnings(
   fields: WarningContextFields,
-): AsyncApiResponse<GetRedditPostWarningsResponse> {
+): ApiResponse<GetRedditPostWarningsResponse> {
   const requestData: GetRedditPostWarningsRequest = {
     account: fields.account,
     file_id: fields.fileId,
@@ -80,11 +98,11 @@ export async function getRedditPostWarnings(
     subreddit: fields.subreddit,
     existing_post_id: fields.existingPostId,
   };
-  const response = await runGetRequest(
-    getApiEndpoint("reddit/warnings"),
-    requestData,
+  return await makeGetRequest(
+    makeApiEndpoint("/reddit/warnings"),
+    getRedditPostWarningsResponseSchema,
+    { query: requestData },
   );
-  return makeApiResponse(response);
 }
 
 export type BulkWarningContextFields = {
@@ -105,13 +123,16 @@ type BulkRedditPostWarningsRequest = {
   }[];
 };
 
-type GetBulkRedditPostWarningsResponse = GenericSuccessResponse & {
-  warnings: Record<string, PostWarning[]>;
-};
+const getBulkRedditPostWarningsResponseSchema = z.object({
+  warnings: z.record(z.array(postWarningSchema)),
+});
+type GetBulkRedditPostWarningsResponse = z.infer<
+  typeof getBulkRedditPostWarningsResponseSchema
+>;
 
 export async function getBulkRedditPostWarnings(
   fields: BulkWarningContextFields,
-): AsyncApiResponse<GetBulkRedditPostWarningsResponse> {
+): ApiResponse<GetBulkRedditPostWarningsResponse> {
   const requestData: BulkRedditPostWarningsRequest = {
     account: fields.account,
     file_id: fields.fileId,
@@ -119,9 +140,9 @@ export async function getBulkRedditPostWarnings(
       return { subreddit: post.subreddit, scheduled_date: post.scheduledDate };
     }),
   };
-  const response = await runPostRequest(
-    getApiEndpoint("reddit/warnings/bulk"),
-    requestData,
+  return await makePostRequest(
+    makeApiEndpoint("/reddit/warnings/bulk"),
+    getBulkRedditPostWarningsResponseSchema,
+    { json: requestData },
   );
-  return makeApiResponse(response);
 }

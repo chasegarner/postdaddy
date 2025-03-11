@@ -60,7 +60,7 @@ import {
   inviteUsers,
   promoteUser,
   updateTeam,
-  User,
+  TeamUser,
 } from "@/api/team";
 import { Team } from "@/model/app-context";
 import { useActionModal } from "@/components/ActionDialog";
@@ -216,7 +216,7 @@ interface TeamMembersProps {
 
 function TeamMembers(props: TeamMembersProps) {
   const disclosure = useDisclosure();
-  const [users, setUsers] = React.useState<User[] | undefined>(undefined);
+  const [users, setUsers] = React.useState<TeamUser[] | undefined>(undefined);
   const toast = useToast();
   const { showModal } = useActionModal();
 
@@ -231,7 +231,7 @@ function TeamMembers(props: TeamMembersProps) {
     getUsers1();
   }, []);
 
-  function buildColumns(): Column<User>[] {
+  function buildColumns(): Column<TeamUser>[] {
     return [
       {
         header: "User",

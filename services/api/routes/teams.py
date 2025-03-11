@@ -18,7 +18,7 @@ class CreateTeamResponse(TypedDict):
 
 
 # @require_verified_email
-@post("/team")
+@post("/teams")
 async def create_team(
     request: Request, data: CreateTeamRequest
 ) -> SuccessResponse[CreateTeamResponse]:
@@ -34,7 +34,7 @@ class UpdateTeamRequest(Struct, frozen=True):
     description: str | None = None
 
 
-@put("/team/{team_id:str}")
+@put("/teams/{team_id:str}")
 async def update_team(
     request: Request, team_id: str, data: UpdateTeamRequest
 ) -> SuccessResponse[None]:
@@ -52,7 +52,7 @@ class DeleteTeamResponse(TypedDict):
     deleted: str
 
 
-@delete("/team/{team_id:str}", status_code=HTTPStatus.OK)
+@delete("/teams/{team_id:str}", status_code=HTTPStatus.OK)
 async def delete_team(
     request: Request, team_id: str
 ) -> SuccessResponse[DeleteTeamResponse]:
@@ -86,7 +86,7 @@ async def invite_users_to_team(
     return SuccessResponse(data={"invitees": invited_users})
 
 
-@get("/team/{team_id:str}/users")
+@get("/teams/{team_id:str}/users")
 async def get_users_in_team(request: Request, team_id: str) -> SuccessResponse[Any]:
     principal: Final = get_principal(request)
     memberships = team_operations_controller.get_users_in_team(principal.user, team_id)
@@ -103,7 +103,7 @@ class PromotedResponse(TypedDict):
     promoted: str
 
 
-@put("/team/{team_id:str}/user/{user_id:str}/promote")
+@put("/teams/{team_id:str}/user/{user_id:str}/promote")
 async def promote_team_user(
     request: Request, team_id: str, user_id: str
 ) -> SuccessResponse[PromotedResponse]:
@@ -116,7 +116,7 @@ class DemotedResponse(TypedDict):
     demoted: str
 
 
-@put("/team/{team_id:str}/user/{user_id:str}/demote")
+@put("/teams/{team_id:str}/user/{user_id:str}/demote")
 async def demote_team_user(request: Request, team_id: str, user_id: str):
     principal: Final = get_principal(request)
     team_operations_controller.demote_user_to_member(principal.user, team_id, user_id)
@@ -131,7 +131,7 @@ class DeleteUsersFromTeamResponse(TypedDict):
     deleted: list[str]
 
 
-@delete("/team/{team_id:str}/users", status_code=HTTPStatus.OK)
+@delete("/teams/{team_id:str}/users", status_code=HTTPStatus.OK)
 async def delete_users_from_team(
     request: Request, team_id: str, data: DeleteUsersFromTeamBody
 ) -> SuccessResponse[DeleteUsersFromTeamResponse]:
@@ -168,7 +168,7 @@ async def get_team_invites_for_user() -> None:
     return None
 
 
-@delete("/team/{team_id:str}/membership", status_code=HTTPStatus.OK)
+@delete("/teams/{team_id:str}/membership", status_code=HTTPStatus.OK)
 async def remove_self_from_team(
     request: Request, team_id: str
 ) -> SuccessResponse[None]:

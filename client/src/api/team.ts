@@ -1,152 +1,156 @@
-import { Invite, TeamRole } from "@/model/app-context";
+import { z } from "zod";
+import { Invite, teamRoleSchema } from "@/model/app-context";
 import {
-  runDeleteRequest,
-  runGetRequest,
-  runPostRequest,
-  runPutRequest,
-} from "@/client";
-import {
-  AsyncApiResponse,
-  GenericSuccessResponse,
-  getApiEndpoint,
-  makeApiResponse,
+  ApiResponse,
+  makeApiEndpoint,
+  makeDeleteRequest,
+  makeGetRequest,
+  makePostRequest,
+  makePutRequest,
+  nullResponse,
 } from "@/api/base";
 
-export interface User {
-  name: string;
-  email: string;
-  image: string;
-  confirmed: boolean;
-  role: TeamRole;
-  id: string;
+const teamUserSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+  image: z.string(),
+  confirmed: z.boolean(),
+  role: teamRoleSchema,
+  id: z.string(),
+});
+export type TeamUser = z.infer<typeof teamUserSchema>;
+
+const getTeamUsersResponseSchema = z.array(teamUserSchema);
+type GetTeamUsersResponse = z.infer<typeof getTeamUsersResponseSchema>;
+
+export async function getUsers(
+  teamId: string,
+): ApiResponse<GetTeamUsersResponse> {
+  return await makeGetRequest(
+    makeApiEndpoint(`/teams/${teamId}/users`),
+    getTeamUsersResponseSchema,
+  );
 }
 
-interface CreateTeamResponse extends GenericSuccessResponse {
-  created: string;
-}
-
-interface InviteUsersResponse extends GenericSuccessResponse {
-  invitees: string[];
-}
-
-interface DeleteUsersResponse extends GenericSuccessResponse {
-  deleted: string[];
-}
-
-interface DeleteTeamResponse extends GenericSuccessResponse {
-  deleted: string;
-}
-
-export async function getUsers(teamId: string): AsyncApiResponse<User[]> {
-  const response = await runGetRequest(getApiEndpoint("team/users"), {
-    team_id: teamId,
-  });
-  return makeApiResponse(response);
-}
+const inviteUsersResponseSchema = z.object({
+  invitees: z.array(z.string()),
+});
+type InviteUsersResponse = z.infer<typeof inviteUsersResponseSchema>;
 
 export async function inviteUsers(
   emails: string[],
   teamId: string,
   contextId: string,
-): AsyncApiResponse<InviteUsersResponse> {
-  const response = await runPostRequest(getApiEndpoint("teams/invite"), {
-    emails,
-    team_id: teamId,
-    contexts: [contextId],
-  });
-  return makeApiResponse(response);
+): ApiResponse<InviteUsersResponse> {
+  return await makePostRequest(
+    makeApiEndpoint(`/teams/${teamId}/invite`),
+    inviteUsersResponseSchema,
+    { json: { emails, contexts: [contextId] } },
+  );
 }
+
+const deleteUsersResponseSchema = z.object({
+  deleted: z.array(z.string()),
+});
+type DeleteUsersResponse = z.infer<typeof deleteUsersResponseSchema>;
 
 export async function deleteUsersFromTeam(
   teamId: string,
   emails: string[],
-): AsyncApiResponse<DeleteUsersResponse> {
-  const response = await runDeleteRequest(getApiEndpoint("team/users"), {
-    team_id: teamId,
-    emails,
-  });
-  return makeApiResponse(response);
+): ApiResponse<DeleteUsersResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`/teams/${teamId}/users`),
+    deleteUsersResponseSchema,
+    { json: { emails } },
+  );
 }
+
+const createTeamResponseSchema = z.object({
+  created: z.string(),
+});
+type CreateTeamResponse = z.infer<typeof createTeamResponseSchema>;
 
 export async function addTeam(
   name: string,
   description: string,
-): AsyncApiResponse<CreateTeamResponse> {
-  const response = await runPostRequest(getApiEndpoint("team"), {
-    name,
-    description,
-  });
-  return makeApiResponse(response);
+): ApiResponse<CreateTeamResponse> {
+  return await makePostRequest(
+    makeApiEndpoint("/teams"),
+    createTeamResponseSchema,
+    { json: { name, description } },
+  );
 }
 
 export async function updateTeam(
   teamId: string,
   name?: string,
   description?: string,
-): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(getApiEndpoint("team"), {
-    team_id: teamId,
-    name,
-    description,
-  });
-  return makeApiResponse(response);
+): ApiResponse<null> {
+  return await makePutRequest(
+    makeApiEndpoint(`/teams/${teamId}`),
+    nullResponse,
+    { json: { name, description } },
+  );
 }
+
+const deleteTeamResponseSchema = z.object({
+  deleted: z.string(),
+});
+type DeleteTeamResponse = z.infer<typeof deleteTeamResponseSchema>;
 
 export async function deleteTeam(
   teamId: string,
-): AsyncApiResponse<DeleteTeamResponse> {
-  const response = await runDeleteRequest(getApiEndpoint("team"), {
-    team_id: teamId,
-  });
-  return makeApiResponse(response);
+): ApiResponse<DeleteTeamResponse> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`/teams/${teamId}`),
+    deleteTeamResponseSchema,
+  );
 }
 
 export async function respondToInvite(
   invite: Invite,
   choice: "accept" | "deny",
-): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runPutRequest(getApiEndpoint("teams/invite"), {
-    team_id: invite.id,
-    choice,
-  });
-  return makeApiResponse(response);
+): ApiResponse<null> {
+  return await makePutRequest(
+    makeApiEndpoint(`/teams/${invite.id}/invite`),
+    nullResponse,
+    { json: { choice } },
+  );
 }
 
-export async function leaveTeam(
-  teamId: string,
-): AsyncApiResponse<GenericSuccessResponse> {
-  const response = await runDeleteRequest(getApiEndpoint("team/membership"), {
-    team_id: teamId,
-  });
-  return makeApiResponse(response);
+export async function leaveTeam(teamId: string): ApiResponse<null> {
+  return await makeDeleteRequest(
+    makeApiEndpoint(`/teams/${teamId}/membership`),
+    nullResponse,
+  );
 }
 
-interface PromoteUserResponse extends GenericSuccessResponse {
-  promoted: string;
-}
+const promoteUserResponseSchema = z.object({
+  promoted: z.string(),
+});
+type PromoteUserResponse = z.infer<typeof promoteUserResponseSchema>;
 
 export async function promoteUser(
   userId: string,
   teamId: string,
-): AsyncApiResponse<PromoteUserResponse> {
-  const response = await runPutRequest(getApiEndpoint("team/user/promote"), {
-    team_id: teamId,
-    user_id: userId,
-  });
-  return makeApiResponse(response);
+): ApiResponse<PromoteUserResponse> {
+  return await makePutRequest(
+    makeApiEndpoint(`/teams/${teamId}/user/${userId}/promote`),
+    promoteUserResponseSchema,
+  );
 }
 
-interface DemoteUserResponse extends GenericSuccessResponse {
-  demoted: string;
-}
+const demoteUserResponseSchema = z.object({
+  demoted: z.string(),
+});
+type DemoteUserResponse = z.infer<typeof demoteUserResponseSchema>;
 
 export async function demoteUser(
   userId: string,
   teamId: string,
-): AsyncApiResponse<DemoteUserResponse> {
-  const response = await runPutRequest(getApiEndpoint("team/user/demote"), {
-    team_id: teamId,
-    user_id: userId,
-  });
-  return makeApiResponse(response);
+): ApiResponse<DemoteUserResponse> {
+  return await makePutRequest(
+    makeApiEndpoint(`/teams/${teamId}/user/${userId}/demote`),
+    demoteUserResponseSchema,
+  );
 }

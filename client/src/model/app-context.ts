@@ -1,17 +1,15 @@
 import { z } from "zod";
 
-const teamRoleSchema = z.union([
+export const teamRoleSchema = z.union([
   z.literal("owner"),
   z.literal("administrator"),
   z.literal("member"),
 ]);
-export type TeamRole = z.infer<typeof teamRoleSchema>;
 
 const contextSchema = z.object({
   name: z.string(),
   id: z.string(),
 });
-type Context = z.infer<typeof contextSchema>;
 
 export const teamSchema = z.object({
   name: z.string(),

@@ -364,14 +364,15 @@ type GetSubredditLinkFlairResponse = z.infer<
   typeof getSubredditLinkFlairResponseSchema
 >;
 
-interface FlairLoadingError {
-  type: "unavailable";
-}
+// interface FlairLoadingError {
+//   type: "unavailable";
+// }
 
+// TODO (WSGI): Handle FlairLoadingError
 export async function getSubredditLinkFlair(
   account: string,
   subreddit: string,
-): ApiResponse<GetSubredditLinkFlairResponse, FlairLoadingError> {
+): ApiResponse<GetSubredditLinkFlairResponse> {
   return makeGetRequest(
     makeApiEndpoint(`/reddit/subreddit/${subreddit}/link-flair`),
     getSubredditLinkFlairResponseSchema,
