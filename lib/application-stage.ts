@@ -36,7 +36,6 @@ import { EmailSenderServiceStack } from "./email-sender-service-stack";
 import { CdkCleanupStack } from "./cdk-cleanup-stack";
 import { DowntimeAppStack } from "./dt/downtime-app-stack";
 import { DowntimeRedirectStack } from "./dt/downtime-redirect-stack";
-import { DowntimeApiServiceStack } from "./dt/downtime-api-service-stack";
 
 interface ApplicationStageProps extends StageProps {
   stage: StageName;
@@ -114,6 +113,10 @@ export class ApplicationStage extends Stage {
 
     let webAclId = undefined;
 
+    if (props.stage === "beta") {
+      return;
+    }
+
     if (props.stage === "prod") {
       new DowntimeAppStack(this, "DowntimeApp", {
         stage: props.stage,
@@ -130,14 +133,6 @@ export class ApplicationStage extends Stage {
         applicationSubdomain: props.stageConfig.applicationSubdomain,
         hostedZone: certificateStack.hostedZone,
         countryWhitelist,
-        crossRegionReferences: true,
-      });
-      new DowntimeApiServiceStack(this, "DowntimeApi", {
-        certificate: cloudfrontCertificateStack.cloudfrontCertificate,
-        hostedZone: certificateStack.hostedZone,
-        countryWhitelist,
-        webDomainName,
-        baseApiEndpoint,
         crossRegionReferences: true,
       });
       return;
