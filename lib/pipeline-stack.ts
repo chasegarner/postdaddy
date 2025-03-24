@@ -27,6 +27,7 @@ import {
 } from "aws-cdk-lib/aws-lambda";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import path = require("path");
+import { Pipeline, PipelineType } from "aws-cdk-lib/aws-codepipeline";
 
 export class PipelineStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -37,10 +38,14 @@ export class PipelineStack extends Stack {
 
     const pipelineName = "PostDaddy";
 
-    const pipeline = new CodePipeline(this, "Pipeline", {
-      // The pipeline name
-      pipelineName,
+    const codePipeline = new Pipeline(this, "CodePipeline", {
+      pipelineName: pipelineName,
+      pipelineType: PipelineType.V2,
       crossAccountKeys: true,
+    });
+
+    const pipeline = new CodePipeline(this, "Pipeline", {
+      codePipeline,
       dockerEnabledForSynth: true,
       dockerEnabledForSelfMutation: true,
       // How it will be built and synthesized
@@ -127,6 +132,7 @@ export class PipelineStack extends Stack {
         },
       },
       useChangeSets: false,
+      publishAssetsInParallel: false,
     });
 
     const unitTestStep = new ShellStep("BackendUnitTestStep", {
@@ -214,5 +220,7 @@ export class PipelineStack extends Stack {
       datapointsToAlarm: 1,
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
+
+    pipeline.buildPipeline();
   }
 }
